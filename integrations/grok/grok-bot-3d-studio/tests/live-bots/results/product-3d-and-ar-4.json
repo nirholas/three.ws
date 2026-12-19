@@ -1,0 +1,50 @@
+{
+  "bot": "product-3d-and-ar",
+  "starter": 4,
+  "text": "Give me the embed code so customers can view our lamp in their room.",
+  "simulated": [
+    "earlier bot message with a model link"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "ar_link"
+      ],
+      "text": "Getting the AR embed for the lamp now."
+    },
+    {
+      "calls": [],
+      "text": "Embed for the product page. One link works for customers too: on iPhone and iPad it opens in Quick Look, on Android in Scene Viewer, and on a computer in the 3D viewer.\n\nAR link: https://three.ws/api/ar?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\n\nViewer: https://three.ws/viewer?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\n\nPaste this for the web team:\n\n```html\n<script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"></script>\n<model-viewer src=\"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb\" alt=\"Lamp\" ar ar-modes=\"webxr scene-viewer quick-look\" camera-controls auto-rotate shadow-intensity=\"1\" style=\"width:100%;height:480px\"></model-viewer>\n```\n\nThe \"View in your space\" button is included via the `ar` attribute."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "ar_link",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb",
+        "title": "Lamp"
+      },
+      "at_s": 2,
+      "status": "done",
+      "isError": false,
+      "result": "AR link: https://three.ws/api/ar?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\nOn an iPhone or iPad it opens in Quick Look, on Android in Scene Viewer, and on a computer in the 3D viewer, so one link works for everyone in the thread.\n3D viewer: https://three.ws/viewer?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\nFor a product page, paste the model-viewer snippet in product_page_embed: it shows the model with a \"View in your space\" button.\n{\"ok\":true,\"status\":\"done\",\"ar_url\":\"https://three.ws/api/ar?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\",\"viewer_url\":\"https://three.ws/viewer?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\",\"glb_url\":\"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb\",\"product_page_embed\":\"<script type=\\\"module\\\" src=\\\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\\\"></script>\\n<model-viewer src=\\\"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb\\\" alt=\\\"Lamp\\\" ar ar-modes=\\\"webxr scene-viewer quick-look\\\" camera-controls auto-rotate shadow-intensity=\\\"1\\\" style=\\\"width:100%;height:480px\\\"></model-viewer>\"}"
+    }
+  ],
+  "replies": [
+    "Getting the AR embed for the lamp now.",
+    "Embed for the product page. One link works for customers too: on iPhone and iPad it opens in Quick Look, on Android in Scene Viewer, and on a computer in the 3D viewer.\n\nAR link: https://three.ws/api/ar?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\n\nViewer: https://three.ws/viewer?src=https%3A%2F%2Fraw.githubusercontent.com%2FKhronosGroup%2FglTF-Sample-Assets%2Fmain%2FModels%2FLantern%2FglTF-Binary%2FLantern.glb&title=Lamp\n\nPaste this for the web team:\n\n```html\n<script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"></script>\n<model-viewer src=\"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb\" alt=\"Lamp\" ar ar-modes=\"webxr scene-viewer quick-look\" camera-controls auto-rotate shadow-intensity=\"1\" style=\"width:100%;height:480px\"></model-viewer>\n```\n\nThe \"View in your space\" button is included via the `ar` attribute."
+  ],
+  "errors": [],
+  "user": "Give me the embed code so customers can view our lamp in their room.",
+  "seconds": 8,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "ar_link"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

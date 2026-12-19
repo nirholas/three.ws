@@ -10,6 +10,10 @@
     threeRevision: null,
     rafFrames: 0,
     glErrors: [],
+    // three.js LoadingManager items (GLTFLoader, TextureLoader, ...) started and not yet ended.
+    // GLTFLoader ends its item only after parsing, texture decoding and the page's onLoad callback.
+    loading: new Map(), // url -> { count, since }
+    managers: new WeakSet(),
   };
   const GL_ERRORS = { 1280: 'INVALID_ENUM', 1281: 'INVALID_VALUE', 1282: 'INVALID_OPERATION', 1285: 'OUT_OF_MEMORY', 1286: 'INVALID_FRAMEBUFFER_OPERATION', 37442: 'CONTEXT_LOST_WEBGL' };
 
@@ -39,14 +43,40 @@
       const rec = { renderer: o, frames: 0, lastScene: null, lastCamera: null };
       state.renderers.push(rec);
       const origRender = o.render;
+      rec.sig = null;
+      rec.sigAt = 0;
       o.render = function (scene, camera) {
         rec.frames++;
         rec.lastScene = scene;
         rec.lastCamera = camera;
-        return origRender.apply(this, arguments);
+        const out = origRender.apply(this, arguments);
+        // When what is drawn last changed (draw calls, triangles, geometries, textures): lets the
+        // capture wait until a model that finished loading has actually reached the screen.
+        try {
+          const i = o.info;
+          const sig = i && i.render && i.memory ? `${i.render.calls}|${i.render.triangles}|${i.memory.geometries}|${i.memory.textures}` : null;
+          if (sig !== rec.sig) { rec.sig = sig; rec.sigAt = performance.now(); }
+        } catch { /* info is optional */ }
+        return out;
       };
     } else if (o.isScene) {
       state.scenes.push(o);
+    } else if (o.manager && typeof o.manager.itemStart === 'function' && !state.managers.has(o.manager)) {
+      // A Loader: count its manager's pending items (once per manager).
+      const m = o.manager;
+      state.managers.add(m);
+      const start = m.itemStart, end = m.itemEnd;
+      m.itemStart = function (url) {
+        const e = state.loading.get(url);
+        if (e) e.count++;
+        else state.loading.set(url, { count: 1, since: performance.now() });
+        return start.apply(this, arguments);
+      };
+      m.itemEnd = function (url) {
+        const e = state.loading.get(url);
+        if (e && --e.count <= 0) state.loading.delete(url);
+        return end.apply(this, arguments);
+      };
     }
   });
   try {
@@ -297,6 +327,14 @@
 
   window.__threeWs3dToolkitProbe = {
     state,
+    /** Loader items still pending, and how long ago what each renderer draws last changed (ms). */
+    settle() {
+      const now = performance.now();
+      return {
+        loading: [...state.loading.entries()].map(([url, e]) => ({ url: String(url).slice(0, 300), ms: Math.round(now - e.since) })),
+        renderStableMs: state.renderers.length ? Math.min(...state.renderers.map((r) => (r.frames ? now - r.sigAt : 0))) : null,
+      };
+    },
     snapshot(opts) {
       const canvas = pickCanvas(opts && opts.selector);
       const rec = state.renderers.find((x) => x.renderer.domElement === canvas) || state.renderers[0] || null;

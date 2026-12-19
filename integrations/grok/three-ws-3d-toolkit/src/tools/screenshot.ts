@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Route } from 'playwright-core';
+import type { Request, Route } from 'playwright-core';
 import { ToolError } from '../config.js';
 import { PACKAGE_ROOT, dataUrlToBuffer } from '../render/engine.js';
 import { guardedFetch, hostMatches, isLoopbackHost } from '../security/ssrf.js';
@@ -11,7 +11,15 @@ export interface ScreenshotArgs {
   probe?: boolean;
   selector?: string;
   wait_ms?: number;
+  max_load_ms?: number;
   viewport?: { width: number; height: number };
+}
+
+interface LoadState {
+  settled: boolean;
+  ms: number;
+  pendingRequests: Array<{ url: string; ms: number }>;
+  loading: Array<{ url: string; ms: number }>;
 }
 
 interface Finding {
@@ -76,7 +84,10 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   const L = config.limits;
   const target = checkScreenshotUrl(args.url, config.mode, config.allowHosts);
   const probe = args.probe !== false;
-  const waitMs = Math.min(Math.max(args.wait_ms ?? 1500, 0), 30_000);
+  const waitMs = Math.min(Math.max(args.wait_ms ?? 500, 0), 30_000);
+  const pageTimeoutMs = Math.min(L.requestTimeoutMs, 120_000);
+  // Leave room in the page budget for navigation (30 s), the canvas (15 s) and the first frames (10 s).
+  const maxLoadMs = Math.min(Math.max(args.max_load_ms ?? 20_000, 0), 60_000, Math.max(pageTimeoutMs - 55_000, 5_000));
   const viewport = args.viewport ?? { width: 1280, height: 800 };
   probeSource ??= fs.readFileSync(path.join(PACKAGE_ROOT, 'renderer', 'probe.js'), 'utf8');
 
@@ -139,9 +150,13 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
     return route.continue();
   };
 
+  // Requests in flight (WebSockets and event streams never finish, so they are not counted).
+  const inflight = new Map<Request, number>();
+  let lastNetActivity = Date.now();
+
   const t0 = Date.now();
   const snap = await env.engine.withPage(
-    { timeoutMs: Math.min(L.requestTimeoutMs, 120_000), viewport, handler: config.mode === 'remote' ? remoteHandler : localHandler, signal: env.signal },
+    { timeoutMs: pageTimeoutMs, viewport, handler: config.mode === 'remote' ? remoteHandler : localHandler, signal: env.signal },
     async (page, context) => {
       if (config.mode === 'remote') await context.routeWebSocket(/.*/, (ws) => ws.close({ code: 1008, reason: 'blocked by 3d-toolkit' }));
       await page.addInitScript({ content: probeSource! });
@@ -154,7 +169,17 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
       page.on('pageerror', (e) => {
         if (pageErrors.length < 20) pageErrors.push(String(e.message ?? e).slice(0, 600));
       });
+      page.on('request', (r) => {
+        const t = r.resourceType();
+        if (t === 'websocket' || t === 'eventsource' || r.url().startsWith('data:')) return;
+        inflight.set(r, Date.now());
+        lastNetActivity = Date.now();
+      });
+      page.on('requestfinished', (r) => {
+        if (inflight.delete(r)) lastNetActivity = Date.now();
+      });
       page.on('requestfailed', (r) => {
+        if (inflight.delete(r)) lastNetActivity = Date.now();
         if (failed.length < 40) failed.push({ url: r.url(), error: r.failure()?.errorText ?? 'failed' });
       });
       page.on('response', (r) => {
@@ -191,6 +216,34 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
           { timeout: 10_000, polling: 100 },
         )
         .catch(() => {});
+      // Then wait until the page has settled: no requests in flight for 500 ms, no three.js loader
+      // items pending (GLTFLoader ends its item after parsing, decoding and the page's onLoad), and
+      // what the renderer draws unchanged for 500 ms. A big model can take many seconds; probing
+      // before it arrives would report an empty scene instead of the real problem.
+      const settleStart = Date.now();
+      let settle: LoadState;
+      for (;;) {
+        const now = Date.now();
+        const st = (await page
+          .evaluate(() => (window as unknown as { __threeWs3dToolkitProbe?: { settle: () => unknown } }).__threeWs3dToolkitProbe?.settle() ?? null)
+          .catch(() => null)) as { loading: Array<{ url: string; ms: number }>; renderStableMs: number | null } | null;
+        const netIdle = inflight.size === 0 && now - lastNetActivity >= 500;
+        const loadersIdle = !st || st.loading.length === 0;
+        // A scene whose draw counts keep changing (particles, streaming) cannot be "stable"; 3 s of
+        // network and loader quiet is enough for those.
+        const drawn = !st || st.renderStableMs === null || st.renderStableMs >= 500 || now - lastNetActivity >= 3000;
+        const timedOut = now - settleStart >= maxLoadMs;
+        if ((netIdle && loadersIdle && drawn) || timedOut) {
+          settle = {
+            settled: !timedOut || (netIdle && loadersIdle && drawn),
+            ms: now - settleStart,
+            pendingRequests: [...inflight.entries()].slice(0, 10).map(([r, at]) => ({ url: r.url().slice(0, 300), ms: now - at })),
+            loading: st?.loading.slice(0, 10) ?? [],
+          };
+          break;
+        }
+        await page.waitForTimeout(250);
+      }
       if (waitMs) await page.waitForTimeout(waitMs);
       const s = (await page.evaluate(
         (o) => (window as unknown as { __threeWs3dToolkitProbe: { snapshot: (o: unknown) => unknown } }).__threeWs3dToolkitProbe.snapshot(o),
@@ -200,10 +253,29 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
       if (!s.image) {
         fallback = await page.screenshot({ timeout: 8_000, animations: 'disabled' }).catch(() => null);
       }
-      return { s, fallback };
+      return { s, fallback, settle };
     },
   );
   const s = snap.s;
+  const settle = snap.settle;
+
+  // Still loading when the capture was taken: say so, and do not blame the scene for being empty.
+  const stillLoading = !settle.settled && (settle.pendingRequests.length > 0 || settle.loading.length > 0);
+  if (stillLoading) {
+    const items = [...settle.pendingRequests.map((p) => `${p.url} (request open ${(p.ms / 1000).toFixed(1)} s)`), ...settle.loading.map((l) => `${l.url} (three.js loader busy ${(l.ms / 1000).toFixed(1)} s)`)];
+    netFindings.push({
+      id: 'still_loading',
+      severity: 'warning',
+      message: `The page was still loading after ${(settle.ms / 1000).toFixed(1)} s, so the capture shows it mid-load: ${[...new Set(items)].slice(0, 5).join('; ')}.`,
+      fix: 'Call again with a larger max_load_ms (up to 60000) to see the loaded scene. If real users wait this long too, the asset is too heavy: inspect_model shows what is big, optimize_model shrinks it.',
+    });
+    for (const f of s.probes) {
+      if (f.id === 'empty_scene') {
+        f.severity = 'info';
+        f.message = 'Nothing is drawn yet, but assets were still loading (see still_loading), so this is not necessarily a bug.';
+      }
+    }
+  }
 
   // Network-level findings that explain blank scenes.
   for (const b of badResponses) {
@@ -228,7 +300,10 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   const errors = findings.filter((f) => f.severity === 'error');
 
   const L2: string[] = [];
-  L2.push(`Opened ${target} in headless Chromium (${viewport.width}x${viewport.height}) in ${((Date.now() - t0) / 1000).toFixed(1)} s.`);
+  L2.push(
+    `Opened ${target} in headless Chromium (${viewport.width}x${viewport.height}) in ${((Date.now() - t0) / 1000).toFixed(1)} s` +
+      (settle.settled ? `; waited ${(settle.ms / 1000).toFixed(1)} s for assets and loaders to finish.` : `; stopped waiting for assets after ${(settle.ms / 1000).toFixed(1)} s (max_load_ms).`),
+  );
   if (s.canvas) L2.push(`Captured canvas${s.canvas.id ? ` #${s.canvas.id}` : ''}: drawing buffer ${s.canvas.width}x${s.canvas.height}, shown at ${s.canvas.cssWidth}x${s.canvas.cssHeight} CSS px. ${s.canvases.length} canvas(es), ${s.webglContexts} WebGL context(s)${s.lostContexts ? `, ${s.lostContexts} lost` : ''}.`);
   if (s.pixels && !s.pixels.error) L2.push(`Pixels: ${s.pixels.distinctColors} distinct colors, ${(s.pixels.transparentFraction * 100).toFixed(0)}% transparent, dominant ${s.pixels.dominant} (${(s.pixels.dominantFraction * 100).toFixed(0)}%).`);
   if (s.three) {
@@ -264,7 +339,7 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   return {
     text: L2.join('\n'),
     images,
-    data: { url: target.toString(), findings, three: s.three, babylon: s.babylon, canvas: s.canvas, pixels: s.pixels, console: consoleMsgs, pageErrors, httpErrors: badResponses, failedRequests: failed, glErrors: s.glErrors },
+    data: { url: target.toString(), findings, load: settle, three: s.three, babylon: s.babylon, canvas: s.canvas, pixels: s.pixels, console: consoleMsgs, pageErrors, httpErrors: badResponses, failedRequests: failed, glErrors: s.glErrors },
   };
 }
 

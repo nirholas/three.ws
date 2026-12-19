@@ -5,7 +5,7 @@ inside the MediaPipe ``pose_landmarker_*.task`` bundles (a zip of two
 ``.tflite`` files). The MediaPipe Tasks runtime that normally drives them
 reports usage statistics to Google (we observed HTTPS connections to
 ``play.googleapis.com`` from mediapipe 1.3.0 during plain pose inference, see
-LEDGER.md). This module re-implements the small amount of glue the runtime
+docs/BUILD-NOTES.md, D2). This module re-implements the small amount of glue the runtime
 provides — SSD anchor decoding, weighted NMS, the rotated region-of-interest
 crop, landmark projection, heatmap refinement and ROI tracking — so the service
 runs the same models with no telemetry code loaded at all.

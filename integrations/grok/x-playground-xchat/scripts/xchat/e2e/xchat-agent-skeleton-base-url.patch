@@ -1,0 +1,112 @@
+From ffc4670dfb1586505095855e654ea6d8c5b963dc Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 23:47:29 +0000
+Subject: [PATCH] Add X_API_BASE_URL and XAI_API_BASE_URL overrides
+
+Lets the bot run against a local X API simulator (or any other host) in
+tests without editing code. Both default to the production hosts.
+---
+ .env.example       |  7 +++++++
+ README.md          |  2 ++
+ xchat_bot/grok.py  | 10 +++++++---
+ xchat_bot/x_api.py |  9 ++++++---
+ 4 files changed, 22 insertions(+), 6 deletions(-)
+
+diff --git a/.env.example b/.env.example
+index 4c5e317..acc6a1e 100644
+--- a/.env.example
++++ b/.env.example
+@@ -40,3 +40,10 @@ POLL_INTERVAL=4
+ 
+ # Optional. How many prior turns to send Grok (default 20).
+ # GROK_HISTORY_LIMIT=20
++
++# Optional. Point the bot at another X API host (default https://api.x.com),
++# for example a local X API playground in tests.
++# X_API_BASE_URL=http://localhost:8080
++
++# Optional. Point Grok calls at another xAI-compatible host (default https://api.x.ai).
++# XAI_API_BASE_URL=
+diff --git a/README.md b/README.md
+index 85b4352..39bd53c 100644
+--- a/README.md
++++ b/README.md
+@@ -72,6 +72,8 @@ Anyone who DMs the bot gets a Grok reply, with per-user history.
+ 
+ Change the voice with `GROK_SYSTEM_PROMPT` in `.env`, or edit `DEFAULT_SYSTEM_PROMPT` in `config.py`.
+ 
++To run the bot against a local X API simulator or another host, set `X_API_BASE_URL` (default `https://api.x.com`). `XAI_API_BASE_URL` does the same for Grok (default `https://api.x.ai`). Both default to production when unset.
++
+ ## Build your bot
+ 
+ `handler.py` is the product layer. The rest of the process (keys, decrypt, send, media) stays as-is.
+diff --git a/xchat_bot/grok.py b/xchat_bot/grok.py
+index 981cd31..3f6c206 100644
+--- a/xchat_bot/grok.py
++++ b/xchat_bot/grok.py
+@@ -4,14 +4,18 @@ from __future__ import annotations
+ 
+ import base64
+ import json
++import os
+ from typing import Any
+ from urllib.request import Request, urlopen
+ 
+ from xchat_bot.config import Settings
+ 
+-CHAT_URL = "https://api.x.ai/v1/chat/completions"
+-IMAGES_URL = "https://api.x.ai/v1/images/generations"
+-EDITS_URL = "https://api.x.ai/v1/images/edits"
++# Override with XAI_API_BASE_URL to use another xAI-compatible host, such as a
++# local stub in tests.
++XAI_BASE_URL = (os.environ.get("XAI_API_BASE_URL", "").strip() or "https://api.x.ai").rstrip("/")
++CHAT_URL = f"{XAI_BASE_URL}/v1/chat/completions"
++IMAGES_URL = f"{XAI_BASE_URL}/v1/images/generations"
++EDITS_URL = f"{XAI_BASE_URL}/v1/images/edits"
+ 
+ 
+ def _data_uri(image: bytes) -> str:
+diff --git a/xchat_bot/x_api.py b/xchat_bot/x_api.py
+index 8f191b5..cf7c69f 100644
+--- a/xchat_bot/x_api.py
++++ b/xchat_bot/x_api.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ import base64
+ import json
+ import logging
++import os
+ import time
+ from typing import Any
+ from urllib.error import HTTPError
+@@ -15,7 +16,9 @@ from xdk.chat.models import SendMessageRequest
+ 
+ logger = logging.getLogger("xchat_bot.x_api")
+ 
+-BASE_URL = "https://api.x.com"
++# Override with X_API_BASE_URL to point the bot at another X API host, such as
++# a local X API playground for tests.
++BASE_URL = (os.environ.get("X_API_BASE_URL", "").strip() or "https://api.x.com").rstrip("/")
+ 
+ 
+ class RateLimited(Exception):
+@@ -125,7 +128,7 @@ def _merge_pages(pages: list[dict[str, Any]]) -> dict[str, Any]:
+ 
+ class XChatClient:
+     def __init__(self, access_token: str) -> None:
+-        self.client = Client(access_token=access_token)
++        self.client = Client(access_token=access_token, base_url=BASE_URL)
+         self._token = access_token
+ 
+     def _headers(self) -> dict[str, str]:
+@@ -361,7 +364,7 @@ class XChatClient:
+     def iter_activity_stream(self, bearer_token: str, *, backfill_minutes: int = 5):
+         from xdk.streaming import StreamConfig
+ 
+-        app = Client(bearer_token=bearer_token)
++        app = Client(bearer_token=bearer_token, base_url=BASE_URL)
+         cfg = StreamConfig(max_retries=-1, timeout=90)
+         minutes = max(0, min(int(backfill_minutes), 5))
+         while True:
+-- 
+2.43.0
+

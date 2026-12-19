@@ -1,0 +1,46 @@
+{
+  "bot": "3d-studio",
+  "starter": 5,
+  "text": "Show me the 3D models our team made this week.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "list_my_models"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "Nothing yet this week. This workspace has no finished models.\n\nSay what you want and I’ll make one."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "list_my_models",
+      "args": {
+        "limit": 48
+      },
+      "at_s": 1,
+      "status": "done",
+      "isError": false,
+      "result": "This workspace has no finished models yet. Make one with create_model.\n{\"ok\":true,\"status\":\"done\",\"models\":[]}"
+    }
+  ],
+  "replies": [
+    "Nothing yet this week. This workspace has no finished models.\n\nSay what you want and I’ll make one."
+  ],
+  "errors": [],
+  "user": "Show me the 3D models our team made this week.",
+  "seconds": 3,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "list_my_models"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

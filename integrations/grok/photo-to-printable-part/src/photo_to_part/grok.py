@@ -143,7 +143,9 @@ class XaiModel:
 
     name: str = DEFAULT_MODEL
     budget: Budget = field(default_factory=lambda: Budget(cap_usd=1.0))
-    timeout_s: float = 900.0
+    # Live high-effort calls took 190-660 s on a simple bracket (2026-12-19), and a T-slot
+    # profile ran past 900 s, so each call gets up to 30 minutes.
+    timeout_s: float = 1800.0
     log: list[Exchange] = field(default_factory=list)
 
     def ask(
@@ -176,12 +178,20 @@ class XaiModel:
                 response, parsed = chat.parse(shape)
                 break
             except Exception as error:
-                last_error = error
-                if "UNAVAILABLE" not in str(error) and "DEADLINE" not in str(error):
+                if "DEADLINE_EXCEEDED" in str(error):
+                    # Not retried: a call that reasoned past the deadline will most likely do it
+                    # again, and the abandoned call may still be billed without being counted.
+                    raise RuntimeError(
+                        f"{step}: no answer within {self.timeout_s:.0f} s (reasoning effort "
+                        f"{effort}). The cut-off call may still be billed; it is not counted "
+                        "in this run's cost."
+                    ) from error
+                if "UNAVAILABLE" not in str(error):
                     raise
+                last_error = error
                 time.sleep(2 ** (attempt + 1))
         else:
-            raise RuntimeError(f"{step}: the xAI API did not answer after 3 tries") from last_error
+            raise RuntimeError(f"{step}: the xAI API was unavailable 3 times") from last_error
         raw = response.usage
         usage = Usage(
             prompt_text_tokens=raw.prompt_text_tokens,

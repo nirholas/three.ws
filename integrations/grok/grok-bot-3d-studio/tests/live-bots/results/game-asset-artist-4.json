@@ -1,0 +1,141 @@
+{
+  "bot": "game-asset-artist",
+  "starter": 4,
+  "text": "Take this GLB and make LODs for Unreal with 2K textures.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "make_game_ready"
+      ],
+      "text": "Making Unreal LODs of the BoomBox now, gameplay-prop budget of 8,000 triangles and 2K textures."
+    },
+    {
+      "calls": [
+        "make_turntable"
+      ],
+      "text": "Source was already under the 8,000 triangle budget, so LOD0 kept the same mesh. Rendering a turntable so you can judge it in the thread."
+    },
+    {
+      "calls": [
+        "get_job"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "make_turntable"
+      ],
+      "text": "Turntable failed once. Trying it again."
+    },
+    {
+      "calls": [
+        "get_job"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "make_poster"
+      ],
+      "text": "Turntable failed twice. Pulling a poster instead so you can still judge the mesh."
+    },
+    {
+      "calls": [],
+      "text": "BoomBox LODs for Unreal. Gameplay-prop budget of 8,000 triangles, 2K textures. The source was already under budget (6,036 triangles), so LOD0 kept that mesh. File size dropped from 10,365 KB to 2,798 KB.\n\n- LOD0: 6,036 tris, 2,798 KB — https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb\n- LOD1: 4,000 tris, 2,732 KB — https://three.ws/cdn/forge/optimized/766aebc12f64347ccaca0d52125384433a857c7a.glb\n- LOD2: 1,999 tris, 2,666 KB — https://three.ws/cdn/forge/optimized/784039cd5d2d13b9abfd7a689de61afb6f63a73a.glb\n\nUnreal Engine 5: drag LOD0 into the Content Browser (Interchange glTF importer). In the Static Mesh Editor, open Details, then LOD Settings, then LOD Import, and import LOD Level 1, then Level 2. Leave the import scale at 1.0 (glTF metres become centimetres).\n\nViewer: https://three.ws/viewer?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fforge%2Foptimized%2Fe6ba772bcfc551b35e0e85a02837047be5a236ed.glb&title=3D%20model\n\nThe turntable failed twice, so there is no GIF. Poster attached instead.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/511b880b60f97dfced621667.png as boombox-lod0.png]"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "make_game_ready",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BoomBox/glTF-Binary/BoomBox.glb",
+        "engine": "unreal",
+        "poly_budget": 8000,
+        "lod_count": 3,
+        "texture_size": 2048
+      },
+      "at_s": 6,
+      "status": "done",
+      "isError": false,
+      "result": "Game-ready set for unreal: 3 level(s) of detail, textures up to 2048 px.\nBefore: 6,036 triangles, 10365 KB.\nLOD0: 6,036 triangles, 2798 KB: https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb\nLOD1: 4,000 triangles, 2732 KB: https://three.ws/cdn/forge/optimized/766aebc12f64347ccaca0d52125384433a857c7a.glb\nLOD2: 1,999 triangles, 2666 KB: https://three.ws/cdn/forge/optimized/784039cd5d2d13b9abfd7a689de61afb6f63a73a.glb\nImport: Unreal Engine 5: drag the .glb into the Content Browser; the built-in Interchange glTF importer creates the static mesh, materials and textures. For levels of detail, import LOD0, then in the Static Mesh Editor open Details > LOD Settings > LOD Import and choose Import LOD Level 1, then Import LOD Level 2, picking the LOD1 and LOD2 files. Unreal converts glTF metres to centimetres on import, so leave the import scale at 1.0.\n{\"ok\":true,\"status\":\"done\",\"engine\":\"unreal\",\"poly_budget\":8000,\"texture_size\":2048,\"before\":{\"bytes\":10614184,\"triangles\":6036,\"vertices\":3575,\"materials\":1,\"textures\":[{\"mimeType\":\"image/png\",\"width\":2048,\"height\":2048,\"bytes\":3285844},{\"mimeType\":\"image/png\",\"width\":2048,\"height\":2048,\"bytes\":4471451},{\"mimeType\":\"image/png\",\"width\":2048,\"height\":2048,\"bytes\":2514469},{\"mimeType\":\"image/png\",\"width\":2048,\"height\":2048,\"bytes\":132833}],\"skins\":0,\"joints\":0,\"morphTargets\":0,\"animations\":0},\"lods\":[{\"lod\":0,\"target_triangles\":8000,\"triangles\":6036,\"bytes\":2864840,\"glb_url\":\"https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb\",\"unchanged\":false},{\"lod\":1,\"target_triangles\":4000,\"triangles\":4000,\"bytes\":2797908,\"glb_url\":\"https://three.ws/cdn/forge/optimized/766aebc12f64347ccaca0d52125384433a857c7a.glb\",\"unchanged\":false},{\"lod\":2,\"target_triangles\":2000,\"triangles\":1999,\"bytes\":2730220,\"glb_url\":\"https://three.ws/cdn/forge/optimized/784039cd5d2d13b9abfd7a689de61afb6f63a73a.glb\",\"unchanged\":false}],\"import_notes\":\"Unreal Engine 5: drag the .glb into the Content Browser; the built-in Interchange glTF importer creates the static mesh, materials and textures. For levels of detail, import LOD0, then in the Static Mesh Editor open Details > LOD Settings > LOD Import and choose Import LOD Level 1, then Import LOD Level 2, picking the LOD1 and LOD2 files. Unreal converts glTF metres to centimetres on import, so leave the import scale at 1.0.\",\"viewer_url\":\"https://three.ws/viewer?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fforge%2Foptimized%2Fe6ba772bcfc551b35e0e85a02837047be5a236ed.glb&title=3D%20model\"}"
+    },
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb",
+        "aspect": "square",
+        "seconds": 5
+      },
+      "at_s": 11,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s square turntable (720x720) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6Ijk0OTg2NTgxOGYzMTYxNzI0NjcyMDNmZCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczODMyOTI0LCJ4Ijp7ImciOiJodHRwczovL3RocmVlLndzL2Nkbi9mb3JnZS9vcHRpbWl6ZWQvZTZiYTc3MmJjZmM1NTFiMzVlMGU4NWEwMjgzNzA0N2JlNWEyMzZlZC5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.yZ9aLtKsXBphEFAUyZpGCLGuVfYnJxTM4n40va-EyAA\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"square\",\"width\":720,\"height\":720,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6Ijk0OTg2NTgxOGYzMTYxNzI0NjcyMDNmZCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczODMyOTI0LCJ4Ijp7ImciOiJodHRwczovL3RocmVlLndzL2Nkbi9mb3JnZS9vcHRpbWl6ZWQvZTZiYTc3MmJjZmM1NTFiMzVlMGU4NWEwMjgzNzA0N2JlNWEyMzZlZC5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.yZ9aLtKsXBphEFAUyZpGCLGuVfYnJxTM4n40va-EyAA\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6Ijk0OTg2NTgxOGYzMTYxNzI0NjcyMDNmZCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczODMyOTI0LCJ4Ijp7ImciOiJodHRwczovL3RocmVlLndzL2Nkbi9mb3JnZS9vcHRpbWl6ZWQvZTZiYTc3MmJjZmM1NTFiMzVlMGU4NWEwMjgzNzA0N2JlNWEyMzZlZC5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.yZ9aLtKsXBphEFAUyZpGCLGuVfYnJxTM4n40va-EyAA"
+      },
+      "at_s": 14,
+      "reason": "render_failed",
+      "isError": true,
+      "result": "ERROR:\nThe turntable render failed. Next: Call make_turntable again; if it fails twice, send the poster images instead.\n{\"ok\":false,\"reason\":\"render_failed\",\"message\":\"The turntable render failed.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Call make_turntable again; if it fails twice, send the poster images instead.\"}"
+    },
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb",
+        "aspect": "square",
+        "seconds": 5
+      },
+      "at_s": 73,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s square turntable (720x720) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6Ijk0OTg2NTgxOGYzMTYxNzI0NjcyMDNmZCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczODk0Nzk5LCJ4Ijp7ImciOiJodHRwczovL3RocmVlLndzL2Nkbi9mb3JnZS9vcHRpbWl6ZWQvZTZiYTc3MmJjZmM1NTFiMzVlMGU4NWEwMjgzNzA0N2JlNWEyMzZlZC5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.QXeeOG2I8YqdOr8qvHRtmNqyVMdwDMcnj9XzDEQabac\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"square\",\"width\":720,\"height\":720,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6Ijk0OTg2NTgxOGYzMTYxNzI0NjcyMDNmZCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczODk0Nzk5LCJ4Ijp7ImciOiJodHRwczovL3RocmVlLndzL2Nkbi9mb3JnZS9vcHRpbWl6ZWQvZTZiYTc3MmJjZmM1NTFiMzVlMGU4NWEwMjgzNzA0N2JlNWEyMzZlZC5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.QXeeOG2I8YqdOr8qvHRtmNqyVMdwDMcnj9XzDEQabac\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6Ijk0OTg2NTgxOGYzMTYxNzI0NjcyMDNmZCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczODk0Nzk5LCJ4Ijp7ImciOiJodHRwczovL3RocmVlLndzL2Nkbi9mb3JnZS9vcHRpbWl6ZWQvZTZiYTc3MmJjZmM1NTFiMzVlMGU4NWEwMjgzNzA0N2JlNWEyMzZlZC5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.QXeeOG2I8YqdOr8qvHRtmNqyVMdwDMcnj9XzDEQabac"
+      },
+      "at_s": 75,
+      "reason": "render_failed",
+      "isError": true,
+      "result": "ERROR:\nThe turntable render failed. Next: Call make_turntable again; if it fails twice, send the poster images instead.\n{\"ok\":false,\"reason\":\"render_failed\",\"message\":\"The turntable render failed.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Call make_turntable again; if it fails twice, send the poster images instead.\"}"
+    },
+    {
+      "name": "make_poster",
+      "args": {
+        "glb_url": "https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb",
+        "formats": [
+          "slack"
+        ]
+      },
+      "at_s": 136,
+      "status": "done",
+      "isError": false,
+      "result": "Posters ready (PNG):\nSlack and Teams post (16:9), 1200x675: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/511b880b60f97dfced621667.png\n{\"ok\":true,\"status\":\"done\",\"posters\":[{\"format\":\"slack\",\"label\":\"Slack and Teams post (16:9)\",\"width\":1200,\"height\":675,\"url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/511b880b60f97dfced621667.png\",\"bytes\":88004}]}"
+    }
+  ],
+  "replies": [
+    "Making Unreal LODs of the BoomBox now, gameplay-prop budget of 8,000 triangles and 2K textures.",
+    "Source was already under the 8,000 triangle budget, so LOD0 kept the same mesh. Rendering a turntable so you can judge it in the thread.",
+    "Turntable failed once. Trying it again.",
+    "Turntable failed twice. Pulling a poster instead so you can still judge the mesh.",
+    "BoomBox LODs for Unreal. Gameplay-prop budget of 8,000 triangles, 2K textures. The source was already under budget (6,036 triangles), so LOD0 kept that mesh. File size dropped from 10,365 KB to 2,798 KB.\n\n- LOD0: 6,036 tris, 2,798 KB — https://three.ws/cdn/forge/optimized/e6ba772bcfc551b35e0e85a02837047be5a236ed.glb\n- LOD1: 4,000 tris, 2,732 KB — https://three.ws/cdn/forge/optimized/766aebc12f64347ccaca0d52125384433a857c7a.glb\n- LOD2: 1,999 tris, 2,666 KB — https://three.ws/cdn/forge/optimized/784039cd5d2d13b9abfd7a689de61afb6f63a73a.glb\n\nUnreal Engine 5: drag LOD0 into the Content Browser (Interchange glTF importer). In the Static Mesh Editor, open Details, then LOD Settings, then LOD Import, and import LOD Level 1, then Level 2. Leave the import scale at 1.0 (glTF metres become centimetres).\n\nViewer: https://three.ws/viewer?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fforge%2Foptimized%2Fe6ba772bcfc551b35e0e85a02837047be5a236ed.glb&title=3D%20model\n\nThe turntable failed twice, so there is no GIF. Poster attached instead.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/511b880b60f97dfced621667.png as boombox-lod0.png]"
+  ],
+  "errors": [],
+  "user": "Take this GLB and make LODs for Unreal with 2K textures.\nhttps://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/BoomBox/glTF-Binary/BoomBox.glb",
+  "seconds": 143,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "make_game_ready"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

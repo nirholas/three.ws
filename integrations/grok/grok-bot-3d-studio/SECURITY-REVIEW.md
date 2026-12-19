@@ -1,6 +1,6 @@
 # Security review: three.ws 3D Studio for teams
 
-Scope: the MCP server at `https://three.ws/api/mcp-studio/teams` (code in nirholas/three.ws: `api/mcp-studio/teams.js`, `api/_mcp-studio/teams/*`, and the small shared edits listed at the end) and this repository (plugin manifests, skills, bot templates, scripts). Reviewed 2026-12-18, revised 2026-12-19 after the independent review (LEDGER.md, "Review"). Every claim below names the test or command that backs it.
+Scope: the MCP server at `https://three.ws/api/mcp-studio/teams` (code in nirholas/three.ws: `api/mcp-studio/teams.js`, `api/_mcp-studio/teams/*`, and the small shared edits listed at the end) and this repository (plugin manifests, skills, bot templates, scripts). Reviewed 2026-12-18, revised 2026-12-19 after the independent review (docs/BUILD-NOTES.md, "Review"). Every claim below names the test or command that backs it.
 
 ## Threat model
 
@@ -111,7 +111,7 @@ This repository has no dependencies (`scripts/directory-check.mjs` uses Node bui
 
 ## Later passes (2026-12-19)
 
-Two more passes ran on the fixes (LEDGER.md, "Review"); what they changed here:
+Two more passes ran on the fixes (docs/BUILD-NOTES.md, "Review"); what they changed here:
 
 - **Turntables:** the MP4 turned a full circle every 12-frame chunk because the renderer floors a clip-less spin at 360 degrees; the chunked encoder now passes its exact share (`minSpin: 0`; test in `tests/render-cpu-min-spin.test.js` and the encode test). Turntable ids include the workspace, so two workspaces never share a render. `get_job` never starts a render (a lost one answers `render_lost`); a Redis mark tells "running in another process" from "lost".
 - **Refunds:** `get_job` hands back the starting call's units only on the generator's structured `busy`, once per handle (Redis `SET NX`), and only while the charge window is current (12 hours for the daily units, 30 minutes for the shared hourly breaker), so a status-check hiccup or an old handle cannot farm units or push a window below zero. A refunded new-model call also hands back the shared breaker hit. `not_printable` keeps its charge (the repair ran).
@@ -123,4 +123,4 @@ Two more passes ran on the fixes (LEDGER.md, "Review"); what they changed here:
 
 ## Review findings
 
-See the "Review" section of LEDGER.md for each finding from the code-review, security-review and independent passes and how it was fixed.
+See the "Review" section of [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md) for each finding from the code review, the security reviews and the independent pass, and how it was fixed.

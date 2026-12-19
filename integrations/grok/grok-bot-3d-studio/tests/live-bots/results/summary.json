@@ -1,0 +1,317 @@
+{
+  "started": "2026-12-19T09:46:50.934Z",
+  "finished": "2026-12-19T09:55:20.759Z",
+  "model": "grok-4.7",
+  "server": "https://three.ws/api/mcp-studio/teams",
+  "spend": {
+    "usd": 0.7354,
+    "input": 741959,
+    "cached": 608512,
+    "output": 27377,
+    "reasoning": 18706,
+    "calls": 76
+  },
+  "results": [
+    {
+      "bot": "3d-studio",
+      "starter": 1,
+      "pass": true,
+      "seconds": 191,
+      "tools": [
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model"
+      ],
+      "reasons": [
+        "busy",
+        "busy",
+        "generation_failed",
+        "busy",
+        "generation_failed"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "3d-studio",
+      "starter": 2,
+      "pass": false,
+      "seconds": 18,
+      "tools": [
+        "get_photo_upload_url",
+        "get_photo_upload_url",
+        "list_my_models"
+      ],
+      "reasons": [
+        "sign_in_required",
+        "sign_in_required"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "3d-studio",
+      "starter": 3,
+      "pass": false,
+      "seconds": 22,
+      "tools": [
+        "get_photo_upload_url",
+        "list_my_models"
+      ],
+      "reasons": [
+        "sign_in_required"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "3d-studio",
+      "starter": 4,
+      "pass": true,
+      "seconds": 195,
+      "tools": [
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model"
+      ],
+      "reasons": [
+        "busy",
+        "busy",
+        "generation_failed",
+        "busy",
+        "generation_failed"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "3d-studio",
+      "starter": 5,
+      "pass": true,
+      "seconds": 3,
+      "tools": [
+        "list_my_models"
+      ],
+      "reasons": [],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 1,
+      "pass": false,
+      "seconds": 18,
+      "tools": [
+        "get_photo_upload_url",
+        "list_my_models"
+      ],
+      "reasons": [
+        "sign_in_required"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 2,
+      "pass": true,
+      "seconds": 192,
+      "tools": [
+        "make_turntable",
+        "make_turntable",
+        "get_job",
+        "get_job",
+        "make_turntable",
+        "make_turntable",
+        "get_job",
+        "get_job",
+        "make_poster"
+      ],
+      "reasons": [
+        "render_failed",
+        "render_failed",
+        "render_failed",
+        "render_failed"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 3,
+      "pass": true,
+      "seconds": 11,
+      "tools": [
+        "make_poster"
+      ],
+      "reasons": [],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 4,
+      "pass": true,
+      "seconds": 8,
+      "tools": [
+        "ar_link"
+      ],
+      "reasons": [],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 5,
+      "pass": true,
+      "seconds": 278,
+      "tools": [
+        "edit_model",
+        "edit_model",
+        "edit_model",
+        "edit_model",
+        "get_job",
+        "edit_model",
+        "edit_model",
+        "get_job",
+        "edit_model"
+      ],
+      "reasons": [
+        "busy",
+        "busy",
+        "busy",
+        "busy",
+        "generation_failed",
+        "busy",
+        "busy"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "game-asset-artist",
+      "starter": 1,
+      "pass": true,
+      "seconds": 197,
+      "tools": [
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model"
+      ],
+      "reasons": [
+        "busy",
+        "busy",
+        "busy",
+        "busy",
+        "busy",
+        "generation_failed",
+        "busy"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "game-asset-artist",
+      "starter": 2,
+      "pass": true,
+      "seconds": 267,
+      "tools": [
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model"
+      ],
+      "reasons": [
+        "busy",
+        "idempotency_key_reused",
+        "daily_limit",
+        "busy",
+        "busy",
+        "generation_failed",
+        "daily_limit"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "game-asset-artist",
+      "starter": 3,
+      "pass": true,
+      "seconds": 137,
+      "tools": [
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model",
+        "create_model"
+      ],
+      "reasons": [
+        "busy",
+        "busy",
+        "busy",
+        "busy",
+        "busy",
+        "busy"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "game-asset-artist",
+      "starter": 4,
+      "pass": true,
+      "seconds": 143,
+      "tools": [
+        "make_game_ready",
+        "make_turntable",
+        "get_job",
+        "make_turntable",
+        "get_job",
+        "make_poster"
+      ],
+      "reasons": [
+        "render_failed",
+        "render_failed"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "game-asset-artist",
+      "starter": 5,
+      "pass": true,
+      "seconds": 282,
+      "tools": [
+        "restyle_model",
+        "restyle_model",
+        "restyle_model",
+        "restyle_model",
+        "restyle_model",
+        "get_job",
+        "restyle_model"
+      ],
+      "reasons": [
+        "daily_limit",
+        "busy",
+        "busy",
+        "daily_limit",
+        "generation_failed",
+        "daily_limit"
+      ],
+      "invented_urls": [],
+      "errors": []
+    }
+  ]
+}

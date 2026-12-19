@@ -1,11 +1,31 @@
 {
-  "checked_at": "2026-12-19T03:45:55.760Z",
+  "checked_at": "2026-12-19T09:48:41.297Z",
   "community_plugins_sha": "3fc94aabe4ff641fa1a76768f7f283cc65455bdb",
-  "mode": "local (127.0.0.1 allowed through the address guards only)",
+  "mode": "public",
   "servers": [
     {
-      "url": "http://127.0.0.1:18931/api/mcp-studio/teams",
-      "ms": 523,
+      "url": "https://three.ws/api/mcp-studio/teams?auth=oauth",
+      "ms": 251,
+      "ok": true,
+      "server": {
+        "name": null,
+        "title": null,
+        "version": null,
+        "websiteUrl": null,
+        "icon": null
+      },
+      "tools": null,
+      "auth": "oauth",
+      "website": {
+        "url": "https://three.ws/",
+        "name": "three.ws",
+        "description": "Make a 3D AI agent from a selfie in 60 seconds. Drop one HTML tag to embed it on any website. Agents think on IBM watsonx.ai (Granite); optionally charge per chat with built-in micropayments.",
+        "icon": "https://three.ws/apple-touch-icon.png"
+      }
+    },
+    {
+      "url": "https://three.ws/api/mcp-studio/teams",
+      "ms": 450,
       "ok": true,
       "server": {
         "name": "three-ws-3d-studio-teams",
@@ -65,22 +85,12 @@
         }
       ],
       "auth": "none",
-      "website": null
-    },
-    {
-      "url": "http://127.0.0.1:18931/api/mcp-studio/teams?auth=oauth",
-      "ms": 18,
-      "ok": true,
-      "server": {
-        "name": null,
-        "title": null,
-        "version": null,
-        "websiteUrl": null,
-        "icon": null
-      },
-      "tools": null,
-      "auth": "oauth",
-      "website": null
+      "website": {
+        "url": "https://three.ws/docs/grok-bot-3d-studio",
+        "name": "three.ws",
+        "description": "A 3D production app for Grok Bot in Slack and Teams and any MCP client: text, photos or a sketch to a model, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. Connection, tools, daily limits, guards, privacy and the measured state of each lane.",
+        "icon": "https://three.ws/favicon.ico"
+      }
     }
   ],
   "github": {

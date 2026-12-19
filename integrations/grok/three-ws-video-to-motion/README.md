@@ -14,7 +14,7 @@ Build CLI and desktop app, Cursor, any MCP client) can call it. Built with the t
 Licensed Apache-2.0.
 
 > Status: built and tested locally, **not deployed yet**. The production URL will be `https://motion.three.ws/mcp`
-> once the owner deploys it (see [Owner actions in LEDGER.md](LEDGER.md#owner-actions)).
+> once it is deployed.
 
 ## Connect
 
@@ -26,8 +26,8 @@ No account or key is needed for the free tier. An optional API key (`Authorizati
 
 | Tool | What it does |
 |---|---|
-| `create_motion_from_video` | `video_url` (https MP4/MOV/WebM, up to 30 s and 200 MB) or `upload_id`; optional `person`, `trim`, `fps`, `rig`, `loop`, `idempotency_key`. Returns `job_id`, an estimate, the preview link and a private `delete_token`. |
-| `get_motion_job` | Status, progress, queue position; when done: download links (character GLB, animation-only GLB, BVH, report, preview video), the preview page, a key-pose thumbnail as MCP image content, and quality warnings in plain language. |
+| `create_motion_from_video` | `video_url` (https MP4/MOV/WebM, up to 30 s and 200 MB) or `upload_id`; optional `person`, `trim`, `fps`, `rig`, `loop` (adds seamless-loop files; the full capture is kept), `idempotency_key`. Returns `job_id`, an estimate, the preview link and a private `delete_token`. |
+| `get_motion_job` | Status, progress, queue position; when done: download links (character GLB, animation-only GLB, BVH, report, preview video, and the `loop_*` files when asked), the preview page, a key-pose thumbnail as MCP image content, and quality warnings in plain language. |
 | `make_loop` | Best loop window (pose + velocity match) or a given window, seam blended; in place or with root motion. |
 | `retarget_motion` | `avatar_url` / `avatar_upload_id` (humanoid GLB or VRM) or a bundled `rig`; returns the animated avatar GLB. |
 | `list_rigs`, `list_sample_motions` | Bundled characters and three CC0 sample motions to try at once. |
@@ -55,14 +55,14 @@ video ─▶ API (SSRF-guarded download or signed upload) ─▶ SQLite queue �
 - **Pose runtime:** Google's BlazePose GHUM 3D models (Apache-2.0) on `ai-edge-litert`, with our own pre/post
   processing (`src/v2m/pose/blazepose.py`). The MediaPipe runtime was rejected because it contacts
   `play.googleapis.com`; LiteRT was checked with `strace` to open no sockets. In production the worker has no
-  network at all. Details and evidence: [LEDGER.md](LEDGER.md) D2.
+  network at all. Details and evidence: [build notes, D2](docs/BUILD-NOTES.md#d2-pose-runtime-blazepose-ghum-3d-models-on-the-litert-interpreter-our-own-glue-no-mediapipe-runtime).
 - **FBX is not produced.** There is no permissively licensed converter that writes correct skinned FBX animation;
   import the GLB, or convert in Blender (steps in [skills/game-animation](skills/game-animation/SKILL.md)).
 - **Fingers and face are not captured.** Hands follow the wrist.
 
 ## Measurements
 
-From [LEDGER.md](LEDGER.md) (this machine, a shared 4-CPU Cloud Shell VM; every number has its command there):
+From the [build notes](docs/BUILD-NOTES.md) (a shared 4-CPU cloud VM; every number has its command there):
 
 | Measurement | Result |
 |---|---|
@@ -70,7 +70,7 @@ From [LEDGER.md](LEDGER.md) (this machine, a shared 4-CPU Cloud Shell VM; every 
 | 10 s clip, 720p, worker container limited to **1 CPU**, empty queue | **50 s** from request to done (46.6 s of worker CPU) |
 | Load test: 25 jobs from 25 sessions, queue cap 20, one 1-CPU worker | 20 accepted and done, 5 clean "busy, retry in 50 s", 0 failures, 0 restarts, 0 OOM; the last job's wait estimate 296 s, actual 266 s |
 | Seamless loop seam (2-step clip) | 0.66° joint jump vs 0.89° typical frame step |
-| Tests | see "Test results" in LEDGER.md (unit, integration with real clips, MCP end to end, Playwright) |
+| Tests | see [Test results](docs/BUILD-NOTES.md#test-results) (unit, integration with real clips, MCP end to end, Playwright) |
 
 Numbers come from a shared, busy 4-CPU VM (load average 7 to 29), so a dedicated CPU is faster.
 

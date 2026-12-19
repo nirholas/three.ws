@@ -1,6 +1,6 @@
 # grok-build.directory: MCP server and plugin
 
-Submitting is an owner action. grok-build.directory lists Grok Build plugins and MCP servers (it shares its catalog
+Submit by hand. grok-build.directory lists Grok Build plugins and MCP servers (it shares its catalog
 with cursor.directory). Two ways in, both prepared:
 
 1. **MCP server** (works while the repository is private): submit `https://motion.three.ws/mcp` with the fields

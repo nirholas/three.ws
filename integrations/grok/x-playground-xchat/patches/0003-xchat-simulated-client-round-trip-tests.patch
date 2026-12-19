@@ -1,0 +1,598 @@
+From f7e726cf25254163f8357d902e56fb97f9f8cd85 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:22:40 +0000
+Subject: [PATCH 03/10] xchat: simulated client round-trip tests
+
+---
+ internal/xchat/client_test.go | 579 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 579 insertions(+)
+ create mode 100644 internal/xchat/client_test.go
+
+diff --git a/internal/xchat/client_test.go b/internal/xchat/client_test.go
+new file mode 100644
+index 0000000..0d82827
+--- /dev/null
++++ b/internal/xchat/client_test.go
+@@ -0,0 +1,579 @@
++package xchat
++
++import (
++	"bytes"
++	"crypto/rand"
++	"crypto/sha256"
++	"encoding/json"
++	"reflect"
++	"sort"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++type testUser struct {
++	*Client
++	record PublicKeyRecord
++}
++
++func newTestUser(t *testing.T, id string) testUser {
++	t.Helper()
++	keys, err := GeneratePrivateKeys()
++	if err != nil {
++		t.Fatal(err)
++	}
++	c := NewClient(id, "17000000"+id, keys)
++	record, err := c.PublicKeyRecord()
++	if err != nil {
++		t.Fatal(err)
++	}
++	return testUser{c, record}
++}
++
++// fakeServer plays the X API: it stores what clients post as the events it
++// fans out.
++type fakeServer struct {
++	t   *testing.T
++	seq int
++}
++
++func (s *fakeServer) next() string {
++	s.seq++
++	return strconv.Itoa(1900000000000000000 + s.seq)
++}
++
++func (s *fakeServer) action(a ActionSignature, sender, conversation string) string {
++	s.t.Helper()
++	detail := mustB64(s.t, a.EncodedMessageEventDetail)
++	if _, err := DecodeDetail(detail); err != nil {
++		s.t.Fatal(err)
++	}
++	return b64.EncodeToString(EncodeMessageEvent(Envelope{
++		SequenceID: s.next(), MessageID: a.MessageID, SenderID: sender,
++		ConversationID: CanonicalConversationID(conversation, sender), CreatedAtMsec: 1797000000000 + int64(s.seq),
++	}, detail, a.MessageEventSignature.Thrift().Encode()))
++}
++
++func (s *fakeServer) send(p *SendPayload, sender string) (string, string) {
++	s.t.Helper()
++	mce := mustB64(s.t, p.RequestBody["encoded_message_create_event"].(string))
++	sig := mustB64(s.t, p.RequestBody["encoded_message_event_signature"].(string))
++	if _, err := DecodeMessageCreateEvent(mce); err != nil {
++		s.t.Fatal(err)
++	}
++	if _, err := DecodeMessageEventSignature(sig); err != nil {
++		s.t.Fatal(err)
++	}
++	seq := s.next()
++	return b64.EncodeToString(EncodeMessageEvent(Envelope{
++		SequenceID: seq, MessageID: p.RequestBody["message_id"].(string), SenderID: sender,
++		ConversationID: p.ConversationID, CreatedAtMsec: 1797000000000 + int64(s.seq),
++	}, WrapMessageCreateEvent(mce), sig)), seq
++}
++
++func mustOK(t *testing.T, err error) {
++	t.Helper()
++	if err != nil {
++		t.Fatal(err)
++	}
++}
++
++func decryptAll(t *testing.T, u testUser, events []string, signers ...testUser) []DecryptedEvent {
++	t.Helper()
++	var records []PublicKeyRecord
++	for _, s := range signers {
++		records = append(records, s.record)
++	}
++	res, err := u.DecryptEvents(events, records)
++	mustOK(t, err)
++	return res.Events
++}
++
++func requireVerified(t *testing.T, events []DecryptedEvent) {
++	t.Helper()
++	for _, e := range events {
++		if !e.Verified || e.Err != "" {
++			t.Fatalf("event %d (%s) not verified: %s", e.Index, e.Type, e.Err)
++		}
++	}
++}
++
++func jsonKeys(t *testing.T, v any) []string {
++	t.Helper()
++	raw, err := json.Marshal(v)
++	mustOK(t, err)
++	var m map[string]any
++	mustOK(t, json.Unmarshal(raw, &m))
++	var keys []string
++	for k := range m {
++		keys = append(keys, k)
++	}
++	sort.Strings(keys)
++	return keys
++}
++
++func TestOneToOneConversation(t *testing.T) {
++	alice, bob := newTestUser(t, "100"), newTestUser(t, "200")
++	srv := &fakeServer{t: t}
++
++	kc, err := alice.PrepareKeyChange("200", []PublicKeyRecord{alice.record, bob.record})
++	mustOK(t, err)
++	if kc.ConversationID != "100:200" || kc.RESTConversationID != "100-200" || len(kc.ConversationKey) != 32 {
++		t.Fatalf("prepared %+v", kc)
++	}
++	if got := jsonKeys(t, kc.RequestBody); !reflect.DeepEqual(got, []string{"action_signatures", "conversation_key_version", "conversation_participant_keys"}) {
++		t.Fatalf("key change body keys %v", got)
++	}
++	if kc.ActionSignatures[0].MessageEventSignature.SignatureVersion != "10" {
++		t.Fatal("key change not signed at 10")
++	}
++	kcEvent := srv.action(kc.ActionSignatures[0], "100", kc.ConversationID)
++
++	v1, err := alice.EncryptMessage(MessageParams{ConversationID: "100-200", Text: "hello v1", TTLMsec: 60000})
++	mustOK(t, err)
++	v0, err := alice.EncryptMessage(MessageParams{ConversationID: "200", Text: "hello v0", V0: true})
++	mustOK(t, err)
++	if v1.SignatureVersion != "10" || v0.SignatureVersion != "7" || v1.RequestBody["xdk_version"] != SimulatorXDKVersion {
++		t.Fatalf("versions %s %s", v1.SignatureVersion, v0.SignatureVersion)
++	}
++	v1Event, v1Seq := srv.send(v1, "100")
++	v0Event, _ := srv.send(v0, "100")
++	react, err := alice.EncryptReaction("100:200", v1Seq, "🔥", false)
++	mustOK(t, err)
++	unreact, err := alice.EncryptReaction("100:200", v1Seq, "🔥", true)
++	mustOK(t, err)
++	edit, err := alice.EncryptEdit("100:200", v1Seq, v1.MessageID, "hello, edited")
++	mustOK(t, err)
++	if !react.ShouldNotify || unreact.ShouldNotify || edit.ShouldNotify {
++		t.Fatal("should_notify of reactions and edits")
++	}
++	reactEvent, _ := srv.send(react, "100")
++	unreactEvent, _ := srv.send(unreact, "100")
++	editEvent, _ := srv.send(edit, "100")
++
++	got := decryptAll(t, bob, []string{v1Event, kcEvent, v0Event, reactEvent, unreactEvent, editEvent}, alice, bob)
++	requireVerified(t, got)
++	want := []struct{ typ, text, emoji, target string }{
++		{"Message", "hello v1", "", ""},
++		{"KeyChange", "", "", ""},
++		{"Message", "hello v0", "", ""},
++		{"ReactionAdd", "", "🔥", v1Seq},
++		{"ReactionRemove", "", "🔥", v1Seq},
++		{"Edit", "hello, edited", "", v1Seq},
++	}
++	for i, w := range want {
++		e := got[i]
++		if e.Type != w.typ || e.Text != w.text || e.Emoji != w.emoji || e.TargetSequenceID != w.target || e.ConversationID != "100:200" || e.SenderID != "100" {
++			t.Fatalf("event %d: %+v", i, e)
++		}
++	}
++	if got[5].TargetMessageID != v1.MessageID {
++		t.Fatal("v1 edit does not name the edited message")
++	}
++	if !bytes.Equal(got[1].ConversationKey, kc.ConversationKey) {
++		t.Fatal("bob extracted another key")
++	}
++	if got[0].Event.Detail.MessageCreate.TTLMsec == nil || *got[0].Event.Detail.MessageCreate.TTLMsec != 60000 {
++		t.Fatal("ttl lost")
++	}
++
++	// Bob can now answer with the key he received.
++	reply, err := bob.EncryptMessage(MessageParams{ConversationID: "100", Text: "hi alice"})
++	mustOK(t, err)
++	replyEvent, _ := srv.send(reply, "200")
++	back := decryptAll(t, alice, []string{replyEvent}, alice, bob)
++	requireVerified(t, back)
++	if back[0].Text != "hi alice" {
++		t.Fatalf("reply %+v", back[0])
++	}
++}
++
++func TestMediaAttachments(t *testing.T) {
++	alice, bob := newTestUser(t, "100"), newTestUser(t, "200")
++	srv := &fakeServer{t: t}
++	kc, err := alice.PrepareKeyChange("", []PublicKeyRecord{alice.record, bob.record})
++	mustOK(t, err)
++	kcEvent := srv.action(kc.ActionSignatures[0], "100", kc.ConversationID)
++
++	photos := [][]byte{make([]byte, 5000), make([]byte, 1024)}
++	for _, p := range photos {
++		rand.Read(p)
++	}
++	for _, v0 := range []bool{false, true} {
++		var inputs []MediaAttachmentInput
++		for i, p := range photos {
++			sum := sha256.Sum256(p)
++			inputs = append(inputs, MediaAttachmentInput{
++				MediaHashKey: "hash-" + strconv.Itoa(i) + strconv.FormatBool(v0), Width: 10, Height: 20,
++				FilesizeBytes: EncryptedFileSize(int64(len(p))), Filename: "p.jpg", PlaintextSHA256: sum[:],
++			})
++		}
++		msg, err := alice.EncryptMessage(MessageParams{ConversationID: "100:200", Text: "photos", Attachments: inputs, V0: v0})
++		mustOK(t, err)
++		if !v0 {
++			want := MediaMessageID(kc.ConversationKey, kc.ConversationKeyVersion, "100", "100:200", []string{inputs[0].MediaHashKey, inputs[1].MediaHashKey})
++			if msg.MessageID != want {
++				t.Fatal("v1 message with files does not take the derived id")
++			}
++		}
++		var uploads [][]byte
++		for i, p := range photos {
++			ct, err := alice.EncryptFile(msg.EventB64, inputs[i].MediaHashKey, p)
++			mustOK(t, err)
++			if int64(len(ct)) != inputs[i].FilesizeBytes {
++				t.Fatal("encrypted size differs from filesize_bytes")
++			}
++			uploads = append(uploads, ct)
++		}
++		event, _ := srv.send(msg, "100")
++		got := decryptAll(t, bob, []string{kcEvent, event}, alice)
++		requireVerified(t, got)
++		atts := got[1].Attachments
++		if len(atts) != 2 {
++			t.Fatalf("attachments %+v", atts)
++		}
++		for i := range photos {
++			if deref(atts[i].MediaHashKey) != inputs[i].MediaHashKey || *atts[i].FilesizeBytes != inputs[i].FilesizeBytes {
++				t.Fatalf("attachment %d: %+v", i, atts[i])
++			}
++			if v0 != (atts[i].AttachmentID == nil) {
++				t.Fatalf("v0=%v attachment id %v", v0, atts[i].AttachmentID)
++			}
++			plain, err := bob.DecryptFile(event, inputs[i].MediaHashKey, uploads[i])
++			if err != nil || !bytes.Equal(plain, photos[i]) {
++				t.Fatalf("v0=%v file %d: %v", v0, i, err)
++			}
++			if _, err := bob.DecryptFile(event, inputs[1-i].MediaHashKey, uploads[i]); err == nil && !v0 {
++				t.Fatal("a v1 file opened under another attachment's key")
++			}
++		}
++		if _, err := bob.DecryptFile(event, "missing", uploads[0]); err == nil {
++			t.Fatal("unknown media hash key accepted")
++		}
++		if _, err := bob.DecryptFile(event, inputs[0].MediaHashKey, uploads[0][:FileHeaderSize]); err == nil {
++			t.Fatal("empty file accepted")
++		}
++	}
++
++	bad := []MessageParams{
++		{ConversationID: "100:200", Attachments: []MediaAttachmentInput{{MediaHashKey: "", Filename: "a", FilesizeBytes: 1}}},
++		{ConversationID: "100:200", Attachments: []MediaAttachmentInput{{MediaHashKey: "a", Filename: "", FilesizeBytes: 1}}},
++		{ConversationID: "100:200", Attachments: []MediaAttachmentInput{{MediaHashKey: "a", Filename: "a", FilesizeBytes: 0}}},
++		{ConversationID: "100:200", Attachments: []MediaAttachmentInput{{MediaHashKey: "a", Filename: "a", FilesizeBytes: 1}, {MediaHashKey: "a", Filename: "a", FilesizeBytes: 1}}},
++		{ConversationID: "100:200", Attachments: []MediaAttachmentInput{{MediaHashKey: "a", Filename: "a", FilesizeBytes: 1, MediaType: MediaTypeFile}, {MediaHashKey: "b", Filename: "b", FilesizeBytes: 1}}},
++		{ConversationID: "100:200", Attachments: []MediaAttachmentInput{{MediaHashKey: "a", Filename: "a", FilesizeBytes: 1, PlaintextSHA256: []byte{1}}}},
++	}
++	for i, p := range bad {
++		if _, err := alice.EncryptMessage(p); err == nil {
++			t.Errorf("bad attachments %d accepted", i)
++		}
++	}
++}
++
++func TestForgeriesAreNotVerified(t *testing.T) {
++	alice, bob, mallory := newTestUser(t, "100"), newTestUser(t, "200"), newTestUser(t, "300")
++	srv := &fakeServer{t: t}
++	kc, _ := alice.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bob.record})
++	kcEvent := srv.action(kc.ActionSignatures[0], "100", kc.ConversationID)
++	msg, _ := alice.EncryptMessage(MessageParams{ConversationID: "100:200", Text: "genuine"})
++	msgEvent, _ := srv.send(msg, "100")
++
++	// Contents changed in transit.
++	ev, _ := DecodeMessageEventBase64(msgEvent)
++	ev.Detail.MessageCreate.Contents[50] ^= 1
++	tampered := b64.EncodeToString(ev.Encode())
++
++	// Mallory learns the key, then signs a message claiming to be alice.
++	mallory.AddConversationKey("100:200", kc.ConversationKeyVersion, kc.ConversationKey)
++	mallory.UserID = "100"
++	forged, _ := mallory.EncryptMessage(MessageParams{ConversationID: "100:200", Text: "forged"})
++	mallory.UserID = "300"
++	forgedEvent, _ := srv.send(forged, "100")
++
++	// Mallory's own key change, pretending alice sent it.
++	evil, _ := mallory.PrepareKeyChange("100:200", []PublicKeyRecord{bob.record, mallory.record})
++	evilEvent := srv.action(evil.ActionSignatures[0], "100", "100:200")
++
++	got := decryptAll(t, bob, []string{kcEvent, msgEvent, tampered, forgedEvent, evilEvent}, alice, bob)
++	if !got[0].Verified || !got[1].Verified || got[1].Text != "genuine" {
++		t.Fatalf("genuine events: %+v %+v", got[0], got[1])
++	}
++	for _, i := range []int{2, 3, 4} {
++		if got[i].Verified || got[i].Err == "" || got[i].Text != "" {
++			t.Fatalf("forgery %d verified: %+v", i, got[i])
++		}
++	}
++	if _, ok := bob.ConversationKey("100:200", evil.ConversationKeyVersion); ok {
++		t.Fatal("unverified key change stored a key")
++	}
++
++	// A signing key whose identity binding does not verify is not used.
++	unbound := alice.record
++	unbound.IdentityPublicKeySignature = mallory.record.IdentityPublicKeySignature
++	res, _ := bob.DecryptEvents([]string{msgEvent}, []PublicKeyRecord{unbound})
++	if res.Events[0].Verified {
++		t.Fatal("verified with an unbound signing key")
++	}
++	// Without the sender's key nothing verifies.
++	res, _ = bob.DecryptEvents([]string{msgEvent}, nil)
++	if res.Events[0].Verified || !strings.Contains(res.Events[0].Err, "no signing key") {
++		t.Fatalf("no keys: %+v", res.Events[0])
++	}
++
++	// A key change not addressed to the reader.
++	carol := newTestUser(t, "400")
++	res, _ = carol.DecryptEvents([]string{kcEvent}, []PublicKeyRecord{alice.record})
++	if res.Events[0].Verified || !strings.Contains(res.Events[0].Err, "no key for this user") {
++		t.Fatalf("carol: %+v", res.Events[0])
++	}
++
++	// An unencrypted message decodes but never verifies.
++	plain := (&MessageEntryHolder{Contents: &MessageEntryContents{Message: &MessageContents{MessageText: ptr("legacy")}}}).Encode()
++	legacy := b64.EncodeToString(EncodeMessageEvent(Envelope{SequenceID: "1", MessageID: "x", SenderID: "100", ConversationID: "100:200"},
++		WrapMessageCreateEvent((&MessageCreateEvent{Contents: plain}).Encode()), nil))
++	res, _ = bob.DecryptEvents([]string{legacy, "not base64!", ""}, nil)
++	if res.Events[0].Text != "legacy" || res.Events[0].Verified || res.Events[0].Err == "" {
++		t.Fatalf("legacy: %+v", res.Events[0])
++	}
++	if res.Events[1].Err == "" || res.Events[2].Err == "" {
++		t.Fatal("garbage events not reported")
++	}
++}
++
++func TestGroupLifecycle(t *testing.T) {
++	alice, bob, carol, dave := newTestUser(t, "100"), newTestUser(t, "200"), newTestUser(t, "300"), newTestUser(t, "400")
++	srv := &fakeServer{t: t}
++	const group = "g1975000000000000001"
++
++	create, err := alice.PrepareGroupCreate(group, []PublicKeyRecord{alice.record, bob.record, carol.record}, []string{"100"}, "Team")
++	mustOK(t, err)
++	if got := jsonKeys(t, create.RequestBody); !reflect.DeepEqual(got, []string{"action_signatures", "conversation_id", "conversation_key_version", "conversation_participant_keys", "group_admins", "group_members", "group_name"}) {
++		t.Fatalf("group create body %v", got)
++	}
++	events := []string{
++		srv.action(create.ActionSignatures[0], "100", group),
++		srv.action(create.ActionSignatures[1], "100", group),
++	}
++	got := decryptAll(t, bob, events, alice)
++	requireVerified(t, got)
++	if got[1].Type != "GroupChange" || got[1].GroupChange.GroupCreate == nil || got[1].Title != "Team" {
++		t.Fatalf("create: %+v", got[1])
++	}
++	if !reflect.DeepEqual(got[1].GroupChange.GroupCreate.MemberIDs, []string{"100", "200", "300"}) {
++		t.Fatal("member ids")
++	}
++
++	msg, _ := alice.EncryptMessage(MessageParams{ConversationID: group, Text: "welcome"})
++	msgEvent, _ := srv.send(msg, "100")
++	if msg.RESTConversationID != group {
++		t.Fatal("group REST id")
++	}
++
++	add, err := alice.PrepareGroupMembersAdd(GroupMembersAddParams{
++		GroupID: group, NewMemberIDs: []string{"400"}, CurrentMemberIDs: []string{"100", "200", "300"}, CurrentAdminIDs: []string{"100"},
++		Members: []PublicKeyRecord{alice.record, bob.record, carol.record, dave.record}, CurrentTitle: "Team", CurrentDescription: "Rules",
++	})
++	mustOK(t, err)
++	addEvents := []string{srv.action(add.ActionSignatures[0], "100", group), srv.action(add.ActionSignatures[1], "100", group)}
++	gotDave := decryptAll(t, dave, addEvents, alice)
++	requireVerified(t, gotDave)
++	if gotDave[1].Title != "Team" || deref(gotDave[1].GroupChange.GroupMemberAdd.CurrentDescription) != add.EncryptedDescription {
++		t.Fatalf("dave sees %+v", gotDave[1])
++	}
++
++	remove, err := alice.PrepareGroupMembersRemove(group, []string{"300"}, []PublicKeyRecord{alice.record, bob.record, dave.record}, "Team", "Rules")
++	mustOK(t, err)
++	if len(remove.ActionSignatures) != 4 || !reflect.DeepEqual(jsonKeys(t, remove.RequestBody), []string{"action_signatures", "group_key_rotation_data", "user_ids"}) {
++		t.Fatalf("remove %+v", remove.RequestBody)
++	}
++	var removeEvents []string
++	for _, a := range remove.ActionSignatures {
++		removeEvents = append(removeEvents, srv.action(a, "100", group))
++	}
++	gotBob := decryptAll(t, bob, append(append([]string{msgEvent}, addEvents...), removeEvents...), alice)
++	requireVerified(t, gotBob)
++	if gotBob[0].Text != "welcome" || gotBob[4].Title != "Team" || gotBob[5].Title != "Rules" || gotBob[6].Type != "KeyChange" {
++		t.Fatalf("bob after remove: %+v", gotBob)
++	}
++	if rotation := gotBob[4].Event.Detail.GroupChange.ForKeyRotation; rotation == nil || !*rotation {
++		t.Fatal("title re-encryption not marked for_key_rotation")
++	}
++	gotCarol := decryptAll(t, carol, removeEvents, alice)
++	if gotCarol[3].Verified || gotCarol[3].ConversationKey != nil {
++		t.Fatal("removed member received the new key")
++	}
++
++	title, err := alice.PrepareGroupTitleChange(group, "New name")
++	mustOK(t, err)
++	if title.ConversationKeyVersion != remove.ConversationKeyVersion {
++		t.Fatal("title not under the newest key")
++	}
++	titleGot := decryptAll(t, bob, []string{srv.action(title.ActionSignatures[0], "100", group)}, alice)
++	requireVerified(t, titleGot)
++	if titleGot[0].Title != "New name" {
++		t.Fatalf("title %+v", titleGot[0])
++	}
++
++	if _, err := alice.PrepareGroupMembersRemove(group, []string{"200"}, []PublicKeyRecord{alice.record, bob.record}, "", ""); err == nil {
++		t.Fatal("remaining keys may not include a removed member")
++	}
++}
++
++func TestConversationActions(t *testing.T) {
++	alice, bob := newTestUser(t, "100"), newTestUser(t, "200")
++	srv := &fakeServer{t: t}
++	kc, _ := alice.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bob.record})
++	kcEvent := srv.action(kc.ActionSignatures[0], "100", "100:200")
++
++	ttl, err := alice.PrepareMessageTTLChange("200", 86400000)
++	mustOK(t, err)
++	if ttl.RequestBody["message_ttl_ms"] != "86400000" {
++		t.Fatal("message_ttl_ms")
++	}
++	ttlOff, err := alice.PrepareMessageTTLRemove("100-200")
++	mustOK(t, err)
++	del, err := alice.PrepareMessageDelete("100:200", []string{"5", "6"}, true)
++	mustOK(t, err)
++	if del.RequestBody["delete_message_action"] != "delete_for_all" {
++		t.Fatal("delete action")
++	}
++	read, err := alice.PrepareMarkRead("100:200", "1900000000000000009")
++	mustOK(t, err)
++	if !reflect.DeepEqual(jsonKeys(t, read.RequestBody), []string{"action_signatures"}) || read.RESTConversationID != "100-200" {
++		t.Fatal("read body")
++	}
++	events := []string{kcEvent}
++	for _, p := range []*PreparedAction{ttl, ttlOff, del, read} {
++		events = append(events, srv.action(p.ActionSignatures[0], "100", "100:200"))
++	}
++	got := decryptAll(t, bob, events, alice)
++	requireVerified(t, got)
++	types := []string{got[1].Type, got[2].Type, got[3].Type, got[4].Type}
++	if !reflect.DeepEqual(types, []string{"MetadataChange", "MetadataChange", "Delete", "MarkRead"}) {
++		t.Fatalf("types %v", types)
++	}
++
++	if _, err := alice.PrepareMessageDelete("300:400", []string{"1"}, false); err == nil {
++		t.Fatal("acted on a conversation the user is not in")
++	}
++	if _, err := alice.PrepareMessageDelete("100:200", nil, false); err == nil {
++		t.Fatal("empty delete accepted")
++	}
++	if _, err := alice.EncryptMessage(MessageParams{ConversationID: "100:999", Text: "x"}); err == nil {
++		t.Fatal("encrypted without a key")
++	}
++}
++
++func TestConnectedAppKeyCopies(t *testing.T) {
++	alice, bob, owner := newTestUser(t, "100"), newTestUser(t, "200"), newTestUser(t, "900")
++	srv := &fakeServer{t: t}
++	app := ConnectedApp{
++		ClientAppID: "app-1", OwnerID: "900", PublicKey: owner.record.PublicKey, PublicKeyVersion: owner.KeyVersion,
++		SigningPublicKey: owner.record.SigningPublicKey, IdentityPublicKeySignature: owner.record.IdentityPublicKeySignature,
++	}
++	broken := app
++	broken.OwnerID = "901"
++	broken.IdentityPublicKeySignature = alice.record.IdentityPublicKeySignature
++	bobWithApps := bob.record
++	bobWithApps.ConnectedApps = []ConnectedApp{app, broken}
++
++	kc, err := alice.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bobWithApps})
++	mustOK(t, err)
++	if len(kc.ConnectedAppConversationKeys) != 1 || kc.ConnectedAppConversationKeys[0].UserID != "900" {
++		t.Fatalf("app keys %+v", kc.ConnectedAppConversationKeys)
++	}
++	if _, ok := kc.RequestBody["connected_app_conversation_keys"]; !ok {
++		t.Fatal("body lacks connected_app_conversation_keys")
++	}
++	kcEvent := srv.action(kc.ActionSignatures[0], "100", "100:200")
++	got := decryptAll(t, owner, []string{kcEvent}, alice)
++	requireVerified(t, got)
++	if !bytes.Equal(got[0].ConversationKey, kc.ConversationKey) {
++		t.Fatal("app owner did not receive the key")
++	}
++
++	// The owner signs for bob; recipients verify against bob's bound app.
++	read, _ := owner.PrepareMarkRead("900:900", "1")
++	ev := storedAction(t, read.ActionSignatures[0], "200", "100:200")
++	ev.Signature = &MessageEventSignature{ThirdPartyAppSignature: &ThirdPartyAppSignature{
++		ClientApplicationID: ptr("app-1"), OwnerUserID: ptr("900"), PublicKeyVersion: ptr(owner.KeyVersion), SignatureVersion: ptr("10"),
++	}}
++	payload, err := SignaturePayload(ev, "")
++	mustOK(t, err)
++	sig, _ := Sign(owner.Keys.Signing, payload)
++	ev.Signature.ThirdPartyAppSignature.Signature = ptr(b64NoPad.EncodeToString(sig))
++	res, _ := alice.DecryptEvents([]string{b64.EncodeToString(ev.Encode())}, []PublicKeyRecord{bobWithApps})
++	requireVerified(t, res.Events)
++	res, _ = alice.DecryptEvents([]string{b64.EncodeToString(ev.Encode())}, []PublicKeyRecord{bob.record})
++	if res.Events[0].Verified {
++		t.Fatal("app signature verified without the sender listing the app")
++	}
++
++	// Groups and self conversations get no app copies.
++	group, _ := alice.PrepareGroupCreate("g1", []PublicKeyRecord{alice.record, bobWithApps}, nil, "")
++	if group.ConnectedAppConversationKeys != nil {
++		t.Fatal("group key change carries app keys")
++	}
++	if _, ok := group.RequestBody["group_admins"]; ok {
++		t.Fatal("empty admin list sent")
++	}
++}
++
++func TestSendV0SignsLegacyVersions(t *testing.T) {
++	alice, bob := newTestUser(t, "100"), newTestUser(t, "200")
++	alice.SendV0 = true
++	kc, _ := alice.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bob.record})
++	if kc.ActionSignatures[0].MessageEventSignature.SignatureVersion != "7" {
++		t.Fatal("v0 key change")
++	}
++	msg, _ := alice.EncryptMessage(MessageParams{ConversationID: "100:200", Text: "x"})
++	ev, _ := DecodeMessageEventBase64(msg.EventB64)
++	if msg.SignatureVersion != "7" || ev.Detail.MessageCreate.ContentsEncryptionVersion != nil || ev.Signature.MessageSigningKeyInfoList != nil {
++		t.Fatal("v0 message format")
++	}
++	add, _ := alice.PrepareGroupMembersAdd(GroupMembersAddParams{GroupID: "g1", NewMemberIDs: []string{"200"}, CurrentMemberIDs: []string{"100"},
++		Members: []PublicKeyRecord{alice.record, bob.record}, CurrentDescription: "d"})
++	if add.ActionSignatures[1].MessageEventSignature.SignatureVersion != "8" {
++		t.Fatal("v0 member add with a description signs at 8")
++	}
++
++	// Once a key change at 10 is seen in a conversation, the next is never
++	// signed lower.
++	bob.SendV0 = false
++	bobKC, _ := bob.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bob.record})
++	srv := &fakeServer{t: t}
++	decryptAll(t, alice, []string{srv.action(bobKC.ActionSignatures[0], "200", "100:200")}, bob)
++	again, _ := alice.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bob.record})
++	if again.ActionSignatures[0].MessageEventSignature.SignatureVersion != "10" {
++		t.Fatal("key change signed below the conversation's floor")
++	}
++}
++
++func TestRequestBodiesMarshalLikeChatxdk(t *testing.T) {
++	alice, bob := newTestUser(t, "100"), newTestUser(t, "200")
++	kc, _ := alice.PrepareKeyChange("100:200", []PublicKeyRecord{alice.record, bob.record})
++	raw, err := json.Marshal(kc.RequestBody)
++	mustOK(t, err)
++	var body struct {
++		ActionSignatures []map[string]any `json:"action_signatures"`
++		Keys             []map[string]any `json:"conversation_participant_keys"`
++	}
++	mustOK(t, json.Unmarshal(raw, &body))
++	sig := body.ActionSignatures[0]["message_event_signature"].(map[string]any)
++	for _, k := range []string{"signature", "signature_version", "public_key_version", "signing_public_key"} {
++		if sig[k] == "" || sig[k] == nil {
++			t.Fatalf("signature lacks %s", k)
++		}
++	}
++	if _, ok := sig["third_party_app_signature"]; ok {
++		t.Fatal("empty app signature serialized")
++	}
++	if len(body.Keys) != 2 || body.Keys[0]["user_id"] != "100" {
++		t.Fatalf("participant keys %v", body.Keys)
++	}
++	// The key never appears in the body.
++	if strings.Contains(string(raw), b64.EncodeToString(kc.ConversationKey)) {
++		t.Fatal("conversation key in the request body")
++	}
++}
+-- 
+2.43.0
+

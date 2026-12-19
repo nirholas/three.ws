@@ -1,9 +1,9 @@
 # grok-bot.directory: app listing
 
-Submitting is an owner action: sign in at https://grok-bot.directory (X, GitHub or Google), choose **Submit an app**,
+To submit: sign in at https://grok-bot.directory (X, GitHub or Google), choose **Submit an app**,
 pick **MCP server**, paste the URL and the fields below. The directory connects to the server first (its
 `inspectMcpServer` check) and reads the name, description, website and icon the server reports; it lists the app after
-its own security scan. Our server passes that check unmodified in local mode (see `LEDGER.md`, "Inspector checks").
+its own security scan. Our server passes that check unmodified in local mode (see [build notes](../docs/BUILD-NOTES.md#docker-stack-inspector-checks-load-test)).
 
 | Field | Value |
 |---|---|
@@ -46,7 +46,7 @@ A three.ws app, built to work with Grok Bot. Community app; not made by the Grok
 ## Screenshots
 
 `images/01-preview-side-by-side.png`, `images/02-loop.png`, `images/03-retarget.png`, `images/04-landing.png`
-(each 1600 x 1000, taken from the real local stack; see `LEDGER.md`, "Demo").
+(each 1600 x 1000, taken from the real local stack; see [build notes](../docs/BUILD-NOTES.md#demo)).
 
 ## Skills bundled next to the server
 

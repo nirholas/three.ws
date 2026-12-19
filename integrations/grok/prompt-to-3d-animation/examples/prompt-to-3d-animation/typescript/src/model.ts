@@ -22,9 +22,7 @@ export function ensurePoseModel(log: (line: string) => void = () => {}): Promise
     await mkdir(join(APP_DIR, "models"), { recursive: true });
     let bytes: Buffer;
     try {
-      const response = await fetch(URL_, { signal: AbortSignal.timeout(180_000) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      bytes = Buffer.from(await response.arrayBuffer());
+      bytes = await download(URL_, log);
     } catch (error) {
       // Some networks stall Node's download while other tools get through, so say how to fetch it by hand.
       const reason = error instanceof Error ? error.message : String(error);
@@ -37,6 +35,58 @@ export function ensurePoseModel(log: (line: string) => void = () => {}): Promise
   })();
   ready.catch(() => (ready = undefined));
   return ready;
+}
+
+// Slow or flaky links are fine. A connection that sends nothing for a minute, or that the server or Node
+// drops ("terminated"), is opened again and the download resumes where it stopped, with an HTTP Range
+// request. It gives up after 6 attempts, 15 minutes, or more than 40 MB.
+const STALL_MS = 60_000;
+const TOTAL_MS = 15 * 60_000;
+const MAX_BYTES = 40 * 1024 * 1024;
+const ATTEMPTS = 6;
+
+export async function download(url: string, log: (line: string) => void, limits = { stallMs: STALL_MS, totalMs: TOTAL_MS, maxBytes: MAX_BYTES }): Promise<Buffer> {
+  const { stallMs, totalMs, maxBytes } = limits;
+  const deadline = Date.now() + totalMs;
+  const chunks: Buffer[] = [];
+  let received = 0;
+  let nextLog = 10 * 1024 * 1024;
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= ATTEMPTS && Date.now() < deadline; attempt++) {
+    if (attempt > 1) log(`  the download broke off (${lastError instanceof Error ? lastError.message : lastError}); resuming at ${Math.round(received / 1024 / 1024)} MB...`);
+    const controller = new AbortController();
+    const total = setTimeout(() => controller.abort(new Error(`took more than ${totalMs / 60_000} minutes`)), deadline - Date.now());
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    const alive = () => {
+      clearTimeout(stall);
+      stall = setTimeout(() => controller.abort(new Error(`no data for ${stallMs / 1000} s`)), stallMs);
+    };
+    try {
+      alive();
+      const response = await fetch(url, { signal: controller.signal, headers: received ? { range: `bytes=${received}-` } : {} });
+      if (!response.body || response.status !== (received ? 206 : 200)) throw new Error(`HTTP ${response.status}`);
+      const reader = response.body.getReader();
+      for (let read = await reader.read(); !read.done; read = await reader.read()) {
+        alive();
+        received += read.value.byteLength;
+        if (received > maxBytes) throw new Error("the file is larger than expected");
+        chunks.push(Buffer.from(read.value));
+        if (received >= nextLog) {
+          log(`  ${Math.round(received / 1024 / 1024)} MB...`);
+          nextLog += 10 * 1024 * 1024;
+        }
+      }
+      return Buffer.concat(chunks);
+    } catch (error) {
+      // An abort rejects with the reason given above; report that rather than a bare "terminated".
+      lastError = controller.signal.aborted && controller.signal.reason instanceof Error ? controller.signal.reason : error;
+      if (lastError instanceof Error && /^HTTP |larger than expected/.test(lastError.message)) break;
+    } finally {
+      clearTimeout(stall);
+      clearTimeout(total);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 function sha256(bytes: Uint8Array): string {

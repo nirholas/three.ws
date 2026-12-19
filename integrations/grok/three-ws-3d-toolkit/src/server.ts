@@ -357,13 +357,20 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
       {
         title: 'Screenshot a running 3D page and explain a blank canvas',
         description:
-          `Open a running web page (your dev server, e.g. http://localhost:5173) in headless Chromium, wait for the WebGL canvas, and return a screenshot of it plus everything needed to debug it: console errors and warnings, page errors, WebGL errors and lost contexts, failed asset requests (404s, CORS, HTML served where a .glb/.wasm/texture was expected), and three.js renderer.info (draw calls, triangles, geometries, textures, programs) when the page uses three.js or React Three Fiber. With probe: true it also runs fixed checks that explain a blank or black canvas: zero-size canvas, nothing rendered, camera inside an object, objects outside the near/far planes or the view, lit materials with no lights or environment, textures that never loaded, color-space mistakes, uniform-color output. Babylon.js pages are captured, with basic scene stats. ` +
+          `Open a running web page (your dev server, e.g. http://localhost:5173) in headless Chromium, wait for the WebGL canvas and for its models and textures to finish loading, and return a screenshot of it plus everything needed to debug it: console errors and warnings, page errors, WebGL errors and lost contexts, failed asset requests (404s, CORS, HTML served where a .glb/.wasm/texture was expected), and three.js renderer.info (draw calls, triangles, geometries, textures, programs) when the page uses three.js or React Three Fiber. With probe: true it also runs fixed checks that explain a blank or black canvas: zero-size canvas, nothing rendered, camera inside an object, objects outside the near/far planes or the view, lit materials with no lights or environment, textures that never loaded, color-space mistakes, uniform-color output. Babylon.js pages are captured, with basic scene stats. ` +
           (remote ? `Only these hosts are allowed: ${config.allowHosts.join(', ')}.` : `Only localhost/127.0.0.1 URLs are opened unless the server was started with --allow-host.${config.allowHosts.length ? ` Also allowed: ${config.allowHosts.join(', ')}.` : ''}`),
         inputSchema: {
           url: z.string().url().describe('Page to open, e.g. http://localhost:5173/'),
           probe: z.boolean().optional().describe('Run the blank-canvas checks (default true).'),
           selector: z.string().max(200).optional().describe('CSS selector of the canvas to capture (default: the largest visible canvas).'),
-          wait_ms: z.number().int().min(0).max(30000).optional().describe('Extra time to wait after the first frame (default 1500).'),
+          wait_ms: z.number().int().min(0).max(30000).optional().describe('Extra time to wait after the page has settled (default 500).'),
+          max_load_ms: z
+            .number()
+            .int()
+            .min(0)
+            .max(60000)
+            .optional()
+            .describe('How long to wait for models, textures and three.js loaders to finish before capturing (default 20000). The capture happens as soon as the page settles; if it is still loading at this limit, the result says so (still_loading).'),
           viewport: z.object({ width: z.number().int().min(200).max(2560), height: z.number().int().min(200).max(1600) }).optional().describe('Browser viewport (default 1280x800).'),
         },
         annotations: { title: 'Screenshot a 3D page', ...ro, idempotentHint: false },

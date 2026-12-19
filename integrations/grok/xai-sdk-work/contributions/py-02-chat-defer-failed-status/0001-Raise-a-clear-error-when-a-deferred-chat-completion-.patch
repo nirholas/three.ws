@@ -1,0 +1,143 @@
+From a0b0f91ad7504d5ce050224baeb734b34d6e715d Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:10:58 +0000
+Subject: [PATCH] Raise a clear error when a deferred chat completion fails
+
+chat.defer() and chat.defer_batch() only matched the DONE, EXPIRED and
+PENDING statuses, so a deferred completion that reported FAILED raised
+ValueError("Unknown deferred status: 4"). Raise a RuntimeError that names
+the request ID, as the loop already raises RuntimeError for EXPIRED. Video
+generation has handled FAILED since #110.
+---
+ CHANGELOG.md             |  3 +++
+ src/xai_sdk/aio/chat.py  |  4 +++-
+ src/xai_sdk/sync/chat.py |  4 +++-
+ tests/aio/chat_test.py   | 16 +++++++++++++++-
+ tests/sync/chat_test.py  | 12 +++++++++++-
+ 5 files changed, 35 insertions(+), 4 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d9fa633..2f8eecd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,9 @@
+ ### Added
+ - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
+ 
++### Fixed
++- `chat.defer()` and `chat.defer_batch()` (sync and async) now raise `RuntimeError("Deferred request <request_id> failed.")` when the deferred completion reports the `FAILED` status. Before, they raised `ValueError("Unknown deferred status: 4")`.
++
+ ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
+ ### Added
+ - Added a `guidelines` parameter to `client.chat.create` for custom moderation controls. Each entry is a dict such as `{"type": "policy", "category": "violence", "behavior": "decline"}`, the same shape as the REST `guidelines` field. The categories are `nsfw`, `violence`, and `profanity`, and the behavior is `decline`. A category you omit keeps the model's default behavior. An unknown category or behavior raises `ValueError`. The API returns `INVALID_ARGUMENT` for a repeated category or a request that cannot use guidelines, such as a multi-agent model, `stop`, or `defer()`.
+diff --git a/src/xai_sdk/aio/chat.py b/src/xai_sdk/aio/chat.py
+index c4a7f78..7f5be54 100644
+--- a/src/xai_sdk/aio/chat.py
++++ b/src/xai_sdk/aio/chat.py
+@@ -398,7 +398,7 @@ class Chat(BaseChat):
+                 server.
+ 
+         Raises:
+-            RuntimeError: If the deferred request expires.
++            RuntimeError: If the deferred request expires or fails.
+             ValueError: If an unknown deferred status is received.
+         """
+         timer = PollTimer(timeout, interval, context="waiting for deferred chat completion")
+@@ -423,6 +423,8 @@ class Chat(BaseChat):
+                         return r.response
+                     case deferred_pb2.DeferredStatus.EXPIRED:
+                         raise RuntimeError("Deferred request expired.")
++                    case deferred_pb2.DeferredStatus.FAILED:
++                        raise RuntimeError(f"Deferred request {response.request_id} failed.")
+                     case deferred_pb2.DeferredStatus.PENDING:
+                         await asyncio.sleep(timer.sleep_interval_or_raise())
+                         continue
+diff --git a/src/xai_sdk/sync/chat.py b/src/xai_sdk/sync/chat.py
+index d758525..01c0e20 100644
+--- a/src/xai_sdk/sync/chat.py
++++ b/src/xai_sdk/sync/chat.py
+@@ -386,7 +386,7 @@ class Chat(BaseChat):
+                 server.
+ 
+         Raises:
+-            RuntimeError: If the deferred request expires.
++            RuntimeError: If the deferred request expires or fails.
+             ValueError: If an unknown deferred status is received.
+         """
+         timer = PollTimer(timeout, interval, context="waiting for deferred chat completion")
+@@ -409,6 +409,8 @@ class Chat(BaseChat):
+                         return r.response
+                     case deferred_pb2.DeferredStatus.EXPIRED:
+                         raise RuntimeError("Deferred request expired.")
++                    case deferred_pb2.DeferredStatus.FAILED:
++                        raise RuntimeError(f"Deferred request {response.request_id} failed.")
+                     case deferred_pb2.DeferredStatus.PENDING:
+                         time.sleep(timer.sleep_interval_or_raise())
+                         continue
+diff --git a/tests/aio/chat_test.py b/tests/aio/chat_test.py
+index b2994ad..e715d2c 100644
+--- a/tests/aio/chat_test.py
++++ b/tests/aio/chat_test.py
+@@ -27,7 +27,7 @@ from xai_sdk.chat import (
+     user,
+ )
+ from xai_sdk.cost import USD_PER_TICK
+-from xai_sdk.proto import chat_pb2, image_pb2, sample_pb2, usage_pb2
++from xai_sdk.proto import chat_pb2, deferred_pb2, image_pb2, sample_pb2, usage_pb2
+ from xai_sdk.search import SearchParameters, news_source, rss_source, web_source, x_source
+ from xai_sdk.tools import code_execution, image_generation, web_search, x_search
+ 
+@@ -144,6 +144,20 @@ async def test_deferred(client):
+     assert response.content == "Hello, this is a test response!"
+ 
+ 
++@pytest.mark.asyncio(loop_scope="session")
++async def test_deferred_raises_on_failed_status(client: AsyncClient):
++    chat = client.chat.create("grok-3-latest")
++    chat.append(user("What is the weather in London?"))
++    failed_response = chat_pb2.GetDeferredCompletionResponse(status=deferred_pb2.DeferredStatus.FAILED)
++
++    async def mock_get_deferred_completion(_request):
++        return failed_response
++
++    with mock.patch.object(client.chat._stub, "GetDeferredCompletion", side_effect=mock_get_deferred_completion):
++        with pytest.raises(RuntimeError, match=r"Deferred request key-\d+ failed\."):
++            await chat.defer()
++
++
+ @pytest.mark.asyncio(loop_scope="session")
+ async def test_deferred_batch(client):
+     chat = client.chat.create("grok-3-latest")
+diff --git a/tests/sync/chat_test.py b/tests/sync/chat_test.py
+index f596c5d..2ca1d4f 100644
+--- a/tests/sync/chat_test.py
++++ b/tests/sync/chat_test.py
+@@ -27,7 +27,7 @@ from xai_sdk.chat import (
+     user,
+ )
+ from xai_sdk.cost import USD_PER_TICK
+-from xai_sdk.proto import chat_pb2, image_pb2, sample_pb2, usage_pb2
++from xai_sdk.proto import chat_pb2, deferred_pb2, image_pb2, sample_pb2, usage_pb2
+ from xai_sdk.proto import documents_pb2 as _documents_pb2
+ from xai_sdk.search import SearchParameters, news_source, rss_source, web_source, x_source
+ from xai_sdk.tools import code_execution, collections_search, image_generation, mcp, web_search, x_search
+@@ -533,6 +533,16 @@ def test_deferred(client: Client):
+     assert response.content == "Hello, this is a test response!"
+ 
+ 
++def test_deferred_raises_on_failed_status(client: Client):
++    chat = client.chat.create("grok-3-latest")
++    chat.append(user("What is the weather in London?"))
++    failed_response = chat_pb2.GetDeferredCompletionResponse(status=deferred_pb2.DeferredStatus.FAILED)
++
++    with mock.patch.object(client.chat._stub, "GetDeferredCompletion", return_value=failed_response):
++        with pytest.raises(RuntimeError, match=r"Deferred request key-\d+ failed\."):
++            chat.defer()
++
++
+ def test_deferred_batch(client: Client):
+     chat = client.chat.create("grok-3-latest")
+     chat.append(user("What is the weather in London?"))
+-- 
+2.43.0
+

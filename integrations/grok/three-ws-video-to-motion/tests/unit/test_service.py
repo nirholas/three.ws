@@ -280,7 +280,7 @@ def test_ids_are_unguessable_and_paths_safe(tmp_path):
         st.upload_path("upl_../../x")
 
 
-# ---------------------------------------------------------------- review fixes (see LEDGER "Reviews")
+# ---------------------------------------------------------------- review fixes (see docs/BUILD-NOTES.md "Reviews")
 class StallingBody(httpx.AsyncBaseTransport):
     """Answers 200 with a video header, then the connection breaks mid-body."""
 

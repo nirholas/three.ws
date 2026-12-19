@@ -1,0 +1,83 @@
+From 2e7acd4324918fa4e5955817e925d1a696472444 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:05:02 +0000
+Subject: [PATCH] Show streamed content in repr() of a streamed chat Response
+
+ProtoDecorator.__repr__ formatted self._proto, which skips the lazy buffer
+sync that streamed chat responses rely on. So print(response) inside a
+chat.stream() loop, after breaking out of it, or with
+XAI_SDK_DISABLE_SENSITIVE_TELEMETRY_ATTRIBUTES set showed empty content
+until .content had been read. Format the proto through the proto property
+instead.
+---
+ CHANGELOG.md        |  3 +++
+ src/xai_sdk/meta.py |  4 +++-
+ tests/chat_test.py  | 26 ++++++++++++++++++++++++++
+ 3 files changed, 32 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d9fa633..e1d0c13 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,9 @@
+ ### Added
+ - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
+ 
++### Fixed
++- `repr()` and `print()` of a streamed chat `Response` now include the streamed content. Before, they showed empty `content`, `reasoning_content`, and `encrypted_content` until one of those properties had been read.
++
+ ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
+ ### Added
+ - Added a `guidelines` parameter to `client.chat.create` for custom moderation controls. Each entry is a dict such as `{"type": "policy", "category": "violence", "behavior": "decline"}`, the same shape as the REST `guidelines` field. The categories are `nsfw`, `violence`, and `profanity`, and the behavior is `decline`. A category you omit keeps the model's default behavior. An unknown category or behavior raises `ValueError`. The API returns `INVALID_ARGUMENT` for a repeated category or a request that cannot use guidelines, such as a multi-agent model, `stop`, or `defer()`.
+diff --git a/src/xai_sdk/meta.py b/src/xai_sdk/meta.py
+index 1443e5e..5d073a2 100644
+--- a/src/xai_sdk/meta.py
++++ b/src/xai_sdk/meta.py
+@@ -59,4 +59,6 @@ class ProtoDecorator(Generic[T]):
+         return self._proto
+ 
+     def __repr__(self):
+-        return pprint.pformat(self._proto)
++        # Go through the `proto` property so subclasses that materialize state lazily (e.g. streamed chat
++        # responses, which buffer content until it is read) print their full contents.
++        return pprint.pformat(self.proto)
+diff --git a/tests/chat_test.py b/tests/chat_test.py
+index 15ace36..1b7b4d7 100644
+--- a/tests/chat_test.py
++++ b/tests/chat_test.py
+@@ -262,6 +262,32 @@ def test_lazy_buffering_with_streaming():
+     assert response._content_buffers[0] == ["The quick brown fox jumps"]
+ 
+ 
++def test_lazy_buffering_repr_includes_buffered_content():
++    """Test that repr() of a streamed response shows content that is still in the buffers."""
++    response_pb = chat_pb2.GetChatCompletionResponse(outputs=[chat_pb2.CompletionOutput(index=0)])
++    response = Response(response_pb, 0)
++
++    for chunk_text in ["The ", "quick ", "fox"]:
++        chunk = chat_pb2.GetChatCompletionChunk(
++            outputs=[
++                chat_pb2.CompletionOutputChunk(
++                    index=0,
++                    delta=chat_pb2.Delta(
++                        role=chat_pb2.ROLE_ASSISTANT,
++                        content=chunk_text,
++                        reasoning_content=chunk_text,
++                    ),
++                )
++            ]
++        )
++        response.process_chunk(chunk)
++
++    # repr() is the first access after streaming, so nothing has synced the buffers yet.
++    assert response._proto.outputs[0].message.content == ""
++    assert "The quick fox" in repr(response)
++    assert "The quick fox" in str(response)
++
++
+ def test_get_tool_call_type():
+     """Test the get_tool_call_type function."""
+     server_side_tool_call = chat_pb2.ToolCall(type=chat_pb2.ToolCallType.TOOL_CALL_TYPE_WEB_SEARCH_TOOL)
+-- 
+2.43.0
+

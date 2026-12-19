@@ -5,8 +5,9 @@
 //
 // The plan and verdict bodies are written by hand in the shape the schemas ask for, because there was no
 // key to record real ones. Costs follow the published prices (docs.grok.com/developers/models, read
-// 2026-12-18): grok-4.7 $2 per million input tokens and $6 per million output tokens, video $0.08 a second
-// ($0.02 for -lite), images $0.04. Token counts are estimates: a token per four characters of request
+// 2026-12-18): grok-4.7 $2 per million input tokens and $6 per million output tokens, images $0.04. Video
+// at 720p is $0.14 a second, as the live API billed it on 2026-12-19 ($0.84 for 6 s); -lite is kept at a
+// quarter of that. Token counts are estimates: a token per four characters of request
 // text, and 1,800 tokens per high-detail image.
 //
 //   node --experimental-strip-types test/mock-grok.ts [--port 4010] [--scenario pass]
@@ -19,11 +20,11 @@ import { fileURLToPath } from "node:url";
 // check fails and the second video is refused. check-broken: the check errors. swapped: the check scores
 // 75 but finds swapped limbs, which a new video can't fix. refuse, moderation, failed, slow, bad-plan:
 // the video is refused, blocked, fails, never finishes, or the plan is malformed.
-export type Scenario = "pass" | "retry" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan";
+export type Scenario = "pass" | "retry" | "second-opinion" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan";
 export type MockRequest = { method: string; path: string; body: any };
 
 const FIXTURES = new URL("./fixtures/", import.meta.url);
-const PRICE = { input: 2 / 1e6, output: 6 / 1e6, video: { "grok-imagine-video-1.5": 0.08, "grok-imagine-video-1.5-lite": 0.02 } as Record<string, number>, image: 0.04 };
+const PRICE = { input: 2 / 1e6, output: 6 / 1e6, video: { "grok-imagine-video-1.5": 0.14, "grok-imagine-video-1.5-lite": 0.035 } as Record<string, number>, image: 0.04 };
 const TICKS = 1e10;
 
 export const PLAN = {
@@ -97,7 +98,10 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
     else if (format === "capture_verdict") {
       state.verdicts++;
       if (state.scenario === "check-broken") return json(res, 503, { code: "service_unavailable", error: "The model is overloaded." });
-      if ((state.scenario === "retry" || state.scenario === "retry-refused") && state.verdicts === 1) answer = FAILING;
+      // A failed check is judged twice before a new video, so "retry" fails both looks at take 1, and
+      // "second-opinion" fails only the first.
+      if ((state.scenario === "retry" || state.scenario === "retry-refused") && state.verdicts <= 2) answer = FAILING;
+      else if (state.scenario === "second-opinion" && state.verdicts === 1) answer = FAILING;
       else if (state.scenario === "swapped") answer = verdict(75, [{ kind: "swapped_limbs", part: "left_leg", moments: [2, 3], detail: "The mannequin's legs are swapped." }]);
       else answer = verdict(82);
     } else return json(res, 400, { code: "invalid_argument", error: `Unexpected format ${format}` });
@@ -141,7 +145,7 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
     job.polls++;
     const needed = state.scenario === "slow" ? 1e9 : 3;
     if (job.polls < needed) return json(res, 200, { status: "pending", progress: Math.min(99, job.polls * 33) });
-    const cost = { cost_in_usd_ticks: Math.round((PRICE.video[job.model] ?? 0.08) * job.seconds * TICKS) };
+    const cost = { cost_in_usd_ticks: Math.round((PRICE.video[job.model] ?? 0.14) * job.seconds * TICKS) };
     if (state.scenario === "failed") return json(res, 200, { status: "failed", error: { code: "internal_error", message: "The render failed." } });
     if (state.scenario === "moderation") return json(res, 200, { status: "done", progress: 100, model: job.model, usage: cost, video: { duration: job.seconds, respect_moderation: false, url: null } });
     json(res, 200, { status: "done", progress: 100, model: job.model, usage: cost, video: { duration: job.seconds, respect_moderation: true, url: `${base}/media/${id}.mp4` } });

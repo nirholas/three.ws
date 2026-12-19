@@ -28,10 +28,12 @@ licenses:
 eval:
 	$(PY) eval/run.py
 
-# The test set, live: needs XAI_API_KEY; stops at MAX_USD for this run and at $10 for the project.
+# The test set, live: needs XAI_API_KEY. MAX_USD is split evenly per part; $10 caps the project.
+# Live calls take minutes each (reasoning), so JOBS parts run at once.
 MAX_USD ?= 10
+JOBS ?= 4
 eval-live:
-	$(PY) eval/run.py --live --max-usd $(MAX_USD)
+	$(PY) eval/run.py --live --max-usd $(MAX_USD) --jobs $(JOBS)
 
 # Demo video and screenshots from the bracket run (replayed answers unless REPLAY is empty).
 REPLAY ?= tests/fixtures/bracket

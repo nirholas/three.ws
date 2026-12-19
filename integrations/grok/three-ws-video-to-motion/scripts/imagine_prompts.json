@@ -1,0 +1,18 @@
+[
+  {
+    "name": "victory-dance",
+    "prompt": "One person, whole body visible from head to feet the entire time, static camera on a tripod at chest height, plain light background, even lighting, fitted clothing, no other people, no cuts, no camera movement, starts and ends standing still. The person performs: a joyful victory dance, arms pumping overhead, stepping side to side. 6 to 8 seconds, 720p."
+  },
+  {
+    "name": "jumping-jacks",
+    "prompt": "One person, whole body visible from head to feet the entire time, static camera on a tripod at chest height, plain light background, even lighting, fitted clothing, no other people, no cuts, no camera movement, starts and ends standing still. The person performs: jumping jacks at a steady pace. 6 to 8 seconds, 720p."
+  },
+  {
+    "name": "slow-bow",
+    "prompt": "One person, whole body visible from head to feet the entire time, static camera on a tripod at chest height, plain light background, even lighting, fitted clothing, no other people, no cuts, no camera movement, starts and ends standing still. The person performs: a slow, deep theatrical bow with one arm sweeping across the body, then stands back up. 6 to 8 seconds, 720p."
+  },
+  {
+    "name": "undirected-cartwheel",
+    "prompt": "A gymnast does a fast cartwheel into a spinning jump in a busy park, handheld camera following the action."
+  }
+]

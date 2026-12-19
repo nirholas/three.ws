@@ -1,0 +1,170 @@
+{
+  "bot": "product-3d-and-ar",
+  "starter": 2,
+  "text": "Turn this product into a 5-second turntable for Instagram Stories and a square one for the feed.",
+  "simulated": [
+    "earlier bot message with a model link"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "make_turntable",
+        "make_turntable"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "get_job",
+        "get_job"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "make_turntable",
+        "make_turntable"
+      ],
+      "text": "Both turntables failed to render. Trying them once more."
+    },
+    {
+      "calls": [
+        "get_job",
+        "get_job"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "make_poster"
+      ],
+      "text": "Turntables failed twice. Making stills for Stories and the square feed instead."
+    },
+    {
+      "calls": [],
+      "text": "The turntable renderer failed twice, so there are no videos. Still frames for Stories and the square feed are attached instead.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/3dd6a63970798ee9db9362b1.png as instagram-story.png]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/d9e279673f5b7a72ef71e158.png as instagram-square.png]"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "aspect": "portrait",
+        "seconds": 5
+      },
+      "at_s": 3,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s portrait turntable (720x1280) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNjMyMzI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.OanBrbNHjNLmSEksP3stiokgOGM8cMCmfndoWwYUPj8\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"portrait\",\"width\":720,\"height\":1280,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNjMyMzI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.OanBrbNHjNLmSEksP3stiokgOGM8cMCmfndoWwYUPj8\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "aspect": "square",
+        "seconds": 5
+      },
+      "at_s": 3,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s square turntable (720x720) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjQ0NmI0ODdkNDhmZjY4YzA1OTA4N2RlMCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNjMyNTk4LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.rKLRxTJv3jarBc1j-GND0inLeJSdBgr9NqN2NEdMAxc\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"square\",\"width\":720,\"height\":720,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjQ0NmI0ODdkNDhmZjY4YzA1OTA4N2RlMCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNjMyNTk4LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.rKLRxTJv3jarBc1j-GND0inLeJSdBgr9NqN2NEdMAxc\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNjMyMzI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.OanBrbNHjNLmSEksP3stiokgOGM8cMCmfndoWwYUPj8"
+      },
+      "at_s": 8,
+      "reason": "render_failed",
+      "isError": true,
+      "result": "ERROR:\nThe turntable render failed. Next: Call make_turntable again; if it fails twice, send the poster images instead.\n{\"ok\":false,\"reason\":\"render_failed\",\"message\":\"The turntable render failed.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Call make_turntable again; if it fails twice, send the poster images instead.\"}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjQ0NmI0ODdkNDhmZjY4YzA1OTA4N2RlMCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNjMyNTk4LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.rKLRxTJv3jarBc1j-GND0inLeJSdBgr9NqN2NEdMAxc"
+      },
+      "at_s": 64,
+      "reason": "render_failed",
+      "isError": true,
+      "result": "ERROR:\nThe turntable render failed. Next: Call make_turntable again; if it fails twice, send the poster images instead.\n{\"ok\":false,\"reason\":\"render_failed\",\"message\":\"The turntable render failed.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Call make_turntable again; if it fails twice, send the poster images instead.\"}"
+    },
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "aspect": "portrait",
+        "seconds": 5
+      },
+      "at_s": 96,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s portrait turntable (720x1280) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNzI0ODg4LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.DLtbBX_uljDgujCT6uic94mhb4ENHH3WBGiYdmv6G6A\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"portrait\",\"width\":720,\"height\":1280,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNzI0ODg4LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.DLtbBX_uljDgujCT6uic94mhb4ENHH3WBGiYdmv6G6A\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "aspect": "square",
+        "seconds": 5
+      },
+      "at_s": 96,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s square turntable (720x720) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjQ0NmI0ODdkNDhmZjY4YzA1OTA4N2RlMCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNzI1MTg2LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.qW7Xopjq8TKe2i8n02Q2Bw0rB7Sy7Bm5cBlS8hX9RAw\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"square\",\"width\":720,\"height\":720,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjQ0NmI0ODdkNDhmZjY4YzA1OTA4N2RlMCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNzI1MTg2LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.qW7Xopjq8TKe2i8n02Q2Bw0rB7Sy7Bm5cBlS8hX9RAw\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNzI0ODg4LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.DLtbBX_uljDgujCT6uic94mhb4ENHH3WBGiYdmv6G6A"
+      },
+      "at_s": 99,
+      "reason": "render_failed",
+      "isError": true,
+      "result": "ERROR:\nThe turntable render failed. Next: Call make_turntable again; if it fails twice, send the poster images instead.\n{\"ok\":false,\"reason\":\"render_failed\",\"message\":\"The turntable render failed.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Call make_turntable again; if it fails twice, send the poster images instead.\"}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjQ0NmI0ODdkNDhmZjY4YzA1OTA4N2RlMCIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3NjczNzI1MTg2LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoic3F1YXJlIiwicyI6NSwiYiI6IiNmMmYyZjQifX0.qW7Xopjq8TKe2i8n02Q2Bw0rB7Sy7Bm5cBlS8hX9RAw"
+      },
+      "at_s": 156,
+      "reason": "render_failed",
+      "isError": true,
+      "result": "ERROR:\nThe turntable render failed. Next: Call make_turntable again; if it fails twice, send the poster images instead.\n{\"ok\":false,\"reason\":\"render_failed\",\"message\":\"The turntable render failed.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Call make_turntable again; if it fails twice, send the poster images instead.\"}"
+    },
+    {
+      "name": "make_poster",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "formats": [
+          "story",
+          "instagram_square"
+        ]
+      },
+      "at_s": 189,
+      "status": "done",
+      "isError": false,
+      "result": "Posters ready (PNG):\nStories and Reels (9:16), 1080x1920: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/3dd6a63970798ee9db9362b1.png\nInstagram feed, square (1:1), 1080x1080: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/d9e279673f5b7a72ef71e158.png\n{\"ok\":true,\"status\":\"done\",\"posters\":[{\"format\":\"story\",\"label\":\"Stories and Reels (9:16)\",\"width\":1080,\"height\":1920,\"url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/3dd6a63970798ee9db9362b1.png\",\"bytes\":71032},{\"format\":\"instagram_square\",\"label\":\"Instagram feed, square (1:1)\",\"width\":1080,\"height\":1080,\"url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/d9e279673f5b7a72ef71e158.png\",\"bytes\":41181}]}"
+    }
+  ],
+  "replies": [
+    "Both turntables failed to render. Trying them once more.",
+    "Turntables failed twice. Making stills for Stories and the square feed instead.",
+    "The turntable renderer failed twice, so there are no videos. Still frames for Stories and the square feed are attached instead.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/3dd6a63970798ee9db9362b1.png as instagram-story.png]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/d9e279673f5b7a72ef71e158.png as instagram-square.png]"
+  ],
+  "errors": [],
+  "user": "Turn this product into a 5-second turntable for Instagram Stories and a square one for the feed.",
+  "seconds": 192,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "make_turntable"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

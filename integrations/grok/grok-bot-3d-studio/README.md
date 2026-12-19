@@ -23,7 +23,8 @@ This is a community app by three.ws. It is not made, endorsed or reviewed by xAI
 | `demo/` | the demo video and how it was made |
 | `SECURITY-REVIEW.md` | threat model, SSRF, uploads, cost abuse, workspace isolation, account linking, prompt injection, audits |
 | `scripts/directory-check.mjs` | runs grok-bot.directory's own `inspectMcpServer` and `parseGitHubPlugin` against this app |
-| `LEDGER.md` | the build record: decisions, measurements, tests, open items |
+| `scripts/live-bot-run.mjs`, `tests/live-bots/` | runs each bot's 15 conversation starters through Grok with the live studio as its tools; transcripts and results |
+| `docs/BUILD-NOTES.md` | build notes: decisions, measurements, tests, directory checks, reviews, live results |
 
 The server itself lives in three.ws (`api/mcp-studio/teams.js`, `api/_mcp-studio/teams/`); its reference is https://three.ws/docs/grok-bot-3d-studio.
 
@@ -39,6 +40,8 @@ The server itself lives in three.ws (`api/mcp-studio/teams.js`, `api/_mcp-studio
 
 Per workspace (the signed-in account) per day: 25 new or regenerated models, 120 outputs, 60 photo uploads; a call that does no work (a refusal, an offline step, a busy generator) costs nothing. No payments. Uploaded photos are deleted once the model is made, and within about seven hours if no model is made from them; models are unlisted. The studio does not make models of real people, real weapons or weapon parts, or other companies' logos.
 
+Known issues on the server, found by the live run of 2026-12-19 and open until fixed in three.ws: photo uploads through `get_photo_upload_url` fail (pass a public https link to the photo instead), and turntable videos fail to render (the bots send posters instead). Text-to-3D and photo-to-3D generation were degraded on production that day. Details in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md).
+
 ## Checks
 
 ```bash
@@ -46,7 +49,14 @@ npx tsx scripts/directory-check.mjs                     # against the deployed s
 npx tsx scripts/directory-check.mjs --local http://127.0.0.1:<port>/api/mcp-studio/teams   # a handler served locally before a deploy
 ```
 
-It runs grok-bot.directory's own `inspectMcpServer` and `parseGitHubPlugin` (downloaded from cursor/community-plugins at a pinned commit) and writes `listings/directory-check.json`. Results so far are in LEDGER.md.
+Live test of the bot templates (Grok through the xAI API, the deployed studio as its tools, the chat simulated):
+
+```bash
+set -a; . <xai key file>; . <three.ws key file>; set +a   # XAI_API_KEY, THREEWS_API_KEY
+node scripts/live-bot-run.mjs                              # writes tests/live-bots/results/
+```
+
+The directory check runs grok-bot.directory's own `inspectMcpServer` and `parseGitHubPlugin` (downloaded from cursor/community-plugins at a pinned commit) and writes `listings/directory-check.json`. Results so far are in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md).
 
 ## License
 

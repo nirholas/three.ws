@@ -1,0 +1,137 @@
+From 2ed4f9359a293594ffada83f26a4b6d823b76782 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:32:51 +0000
+Subject: [PATCH] Raise a clear error when api_host is a URL
+
+The REST docs, the TypeScript SDK and the OpenAI SDK take the endpoint as
+a URL such as https://us.api.grok.com/v1, but api_host is a gRPC host name.
+A URL created the client without complaint and every request then failed
+with UNAVAILABLE: DNS resolution failed for https://... Raise a ValueError
+that names the expected form when api_host or management_api_host starts
+with http:// or https://. Other gRPC target forms pass through unchanged.
+---
+ CHANGELOG.md              |  3 +++
+ src/xai_sdk/client.py     | 22 ++++++++++++++++++++--
+ tests/aio/client_test.py  | 20 ++++++++++++++++++++
+ tests/sync/client_test.py | 18 ++++++++++++++++++
+ 4 files changed, 61 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d9fa633..f4d395e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,9 @@
+ ### Added
+ - Added the `cyber` guideline category and the `allow` behavior. `{"type": "policy", "category": "cyber", "behavior": "allow"}` is accepted only for API keys enabled for it; other keys get `PERMISSION_DENIED`. `nsfw`, `violence`, and `profanity` still accept only `decline`.
+ 
++### Fixed
++- `Client` and `AsyncClient` now raise a `ValueError` that names the expected form when `api_host` or `management_api_host` is an HTTP(S) URL such as `https://us.api.grok.com/v1`. Before, the client was created and every request failed with `UNAVAILABLE: DNS resolution failed for https://...`.
++
+ ## [v1.21.0](https://github.com/xai-org/xai-sdk-python/releases/tag/v1.21.0) - 2026-10-23
+ ### Added
+ - Added a `guidelines` parameter to `client.chat.create` for custom moderation controls. Each entry is a dict such as `{"type": "policy", "category": "violence", "behavior": "decline"}`, the same shape as the REST `guidelines` field. The categories are `nsfw`, `violence`, and `profanity`, and the behavior is `decline`. A category you omit keeps the model's default behavior. An unknown category or behavior raises `ValueError`. The API returns `INVALID_ARGUMENT` for a repeated category or a request that cannot use guidelines, such as a multi-agent model, `stop`, or `defer()`.
+diff --git a/src/xai_sdk/client.py b/src/xai_sdk/client.py
+index 37921da..86a125c 100644
+--- a/src/xai_sdk/client.py
++++ b/src/xai_sdk/client.py
+@@ -75,8 +75,9 @@ class BaseClient(abc.ABC):
+                 environment variable.
+             management_api_key: Management API key to use. If unspecified, the Management API key is read from the
+                 `XAI_MANAGEMENT_KEY` environment variable.
+-            api_host: Hostname of the API server.
+-            management_api_host: Hostname of the Management API server.
++            api_host: Hostname of the API server, optionally with a port, e.g. `api.x.ai` or `us.api.grok.com`.
++                Not a URL: leave out `https://` and any path such as `/v1`.
++            management_api_host: Hostname of the Management API server, in the same form as `api_host`.
+             metadata: Metadata to be sent with each gRPC request. Each tuple should contain a
+                 key/value pair.
+             channel_options: Additional channel options to be sent with each gRPC request, the options defined here
+@@ -90,7 +91,11 @@ class BaseClient(abc.ABC):
+         Raises:
+             ValueError: If the `XAI_API_KEY` environment variable is not set.
+             ValueError: If the API key is empty.
++            ValueError: If `api_host` or `management_api_host` is a URL such as `https://api.x.ai` rather than a
++                host name.
+         """
++        _check_host("api_host", api_host)
++        _check_host("management_api_host", management_api_host)
+         channel_options = channel_options or []
+         user_defined_options = {option[0] for option in channel_options}
+         default_options = [option for option in _DEFAULT_CHANNEL_OPTIONS if option[0] not in user_defined_options]
+@@ -128,6 +133,19 @@ class BaseClient(abc.ABC):
+         """Initializes the client instance."""
+ 
+ 
++def _check_host(name: str, host: str) -> None:
++    """Rejects an HTTP(S) URL where a gRPC host name is expected.
++
++    gRPC would read the scheme as part of the host and fail every request with a DNS resolution error. gRPC target
++    URIs such as `dns:///api.x.ai:443` are left alone.
++    """
++    if host.lower().startswith(("http://", "https://")):
++        raise ValueError(
++            f"`{name}` must be a host name such as 'api.x.ai' (optionally with ':port'), not a URL: got {host!r}. "
++            "Leave out the 'https://' scheme and any path such as '/v1'."
++        )
++
++
+ def create_channel_credentials(
+     api_key: str, api_host: str, metadata: Optional[tuple[tuple[str, str], ...]]
+ ) -> grpc.ChannelCredentials:
+diff --git a/tests/aio/client_test.py b/tests/aio/client_test.py
+index 9e294ad..e419780 100644
+--- a/tests/aio/client_test.py
++++ b/tests/aio/client_test.py
+@@ -192,3 +192,23 @@ async def test_insecure_client_with_metadata():
+         # This should work - the metadata is sent but we don't validate it server-side
+         api_key = await client.auth.get_api_key_info()
+         assert api_key.redacted_api_key == "1**"
++
++
++@pytest.mark.asyncio(loop_scope="session")
++@pytest.mark.parametrize(
++    "host", ["https://api.x.ai", "http://localhost:50051", "https://us.api.grok.com/v1", "HTTPS://api.x.ai"]
++)
++@pytest.mark.parametrize("host_arg", ["api_host", "management_api_host"])
++async def test_client_rejects_url_as_host(host, host_arg):
++    with pytest.raises(ValueError) as e:
++        AsyncClient(api_key=server.API_KEY, management_api_key=server.MANAGEMENT_API_KEY, **{host_arg: host})
++
++    assert f"`{host_arg}` must be a host name" in e.value.args[0]
++    assert repr(host) in e.value.args[0]
++
++
++@pytest.mark.asyncio(loop_scope="session")
++async def test_client_accepts_bare_hosts():
++    await AsyncClient(api_key=server.API_KEY, api_host="us.api.grok.com").close()
++    await AsyncClient(api_key=server.API_KEY, api_host="api.x.ai:443").close()
++    await AsyncClient(api_key=server.API_KEY, api_host="dns:///api.x.ai:443").close()
+diff --git a/tests/sync/client_test.py b/tests/sync/client_test.py
+index 03c94ec..da5093e 100644
+--- a/tests/sync/client_test.py
++++ b/tests/sync/client_test.py
+@@ -187,3 +187,21 @@ def test_insecure_client_with_metadata():
+         # This should work - the metadata is sent but we don't validate it server-side
+         api_key = client.auth.get_api_key_info()
+         assert api_key.redacted_api_key == "1**"
++
++
++@pytest.mark.parametrize(
++    "host", ["https://api.x.ai", "http://localhost:50051", "https://us.api.grok.com/v1", "HTTPS://api.x.ai"]
++)
++@pytest.mark.parametrize("host_arg", ["api_host", "management_api_host"])
++def test_client_rejects_url_as_host(host, host_arg):
++    with pytest.raises(ValueError) as e:
++        Client(api_key=server.API_KEY, management_api_key=server.MANAGEMENT_API_KEY, **{host_arg: host})
++
++    assert f"`{host_arg}` must be a host name" in e.value.args[0]
++    assert repr(host) in e.value.args[0]
++
++
++def test_client_accepts_bare_hosts():
++    Client(api_key=server.API_KEY, api_host="us.api.grok.com").close()
++    Client(api_key=server.API_KEY, api_host="api.x.ai:443").close()
++    Client(api_key=server.API_KEY, api_host="dns:///api.x.ai:443").close()
+-- 
+2.43.0
+

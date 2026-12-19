@@ -22,7 +22,7 @@ afterAll(async () => {
 });
 
 type Finding = { id: string; severity: string };
-const shot = async (page: string, extra = {}) => {
+const shot = async (page: string, extra: Partial<Parameters<typeof screenshotSceneTool>[1]> = {}) => {
   const r = await screenshotSceneTool(env, { url: `${base}/${page}.html`, wait_ms: 300, viewport: { width: 800, height: 500 }, ...extra });
   return { r, ids: ((r.data as { findings: Finding[] }).findings ?? []).map((f) => f.id), findings: (r.data as { findings: Finding[] }).findings };
 };
@@ -53,6 +53,22 @@ describe('screenshot_scene probes (one broken page per check)', () => {
     const { findings, r } = await shot('model-ok', { wait_ms: 1500 });
     expect(findings.filter((f) => f.severity === 'error')).toEqual([]);
     expect(r.text).toMatch(/576 triangles/);
+  });
+  it('waits for a slow model to load, then reports the real cause (no_lights), not an empty scene', async () => {
+    const { ids, r } = await shot('slow-model', { url: `${base}/slow-model.html?delay=4000` });
+    expect(ids).toContain('no_lights');
+    expect(ids).not.toContain('empty_scene');
+    expect(ids).not.toContain('still_loading');
+    expect(r.text).toMatch(/waited \d+\.\d s for assets and loaders to finish/);
+    expect((r.data as { load: { settled: boolean } }).load.settled).toBe(true);
+  });
+  it('says still_loading (and does not call the scene broken) when the model outlasts max_load_ms', async () => {
+    const { findings, r } = await shot('slow-model', { url: `${base}/slow-model.html?delay=15000`, max_load_ms: 1500 });
+    const byId = Object.fromEntries(findings.map((f) => [f.id, f]));
+    expect(byId.still_loading?.severity).toBe('warning');
+    expect(r.text).toMatch(/still loading after \d+\.\d s.*Fox\.glb \(request open/);
+    expect(byId.empty_scene?.severity ?? 'info').toBe('info');
+    expect(findings.filter((f) => f.severity === 'error')).toEqual([]);
   });
   const cases: Array<[string, string]> = [
     ['zero-size', 'zero_size_canvas'],

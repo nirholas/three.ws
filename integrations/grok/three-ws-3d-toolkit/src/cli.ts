@@ -5,6 +5,7 @@ import path from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { makeConfig } from './config.js';
 import { createServer } from './server.js';
+import { routeConsoleToStderr } from './stdio-guard.js';
 import { VERSION } from './version.js';
 
 const HELP = `three-ws-3d-toolkit ${VERSION}
@@ -132,6 +133,7 @@ async function main() {
     return;
   }
 
+  routeConsoleToStderr();
   const { server, close } = createServer(config);
   const transport = new StdioServerTransport();
   await server.connect(transport);

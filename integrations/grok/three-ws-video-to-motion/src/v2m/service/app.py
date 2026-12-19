@@ -44,13 +44,14 @@ from .store import Job, Store
 HERE = os.path.dirname(__file__)
 STATIC = os.path.join(HERE, "static")
 SERVER_NAME = "three-ws-video-to-motion"
-# Wall seconds per second of video on one worker CPU before any job has finished (measured: LEDGER "10 s clip").
+# Wall seconds per second of video on one worker CPU before any job has finished (measured: docs/BUILD-NOTES.md, "One CPU").
 DEFAULT_RATE = 5.0
 TYPICAL_CLIP_S = 10.0  # assumed length when a job gives no trim window (the file is not downloaded yet)
 DOWNLOAD_NAMES = {
     "character.glb": "model/gltf-binary", "animation.glb": "model/gltf-binary", "avatar.glb": "model/gltf-binary",
     "motion.bvh": "text/plain; charset=utf-8", "report.json": "application/json", "thumbnail.png": "image/png",
     "preview.webm": "video/webm", "manifest.json": "application/json",
+    "loop.glb": "model/gltf-binary", "loop_animation.glb": "model/gltf-binary", "loop.bvh": "text/plain; charset=utf-8",
 }
 INSTRUCTIONS = """three.ws Video to Motion turns a video of one person moving into 3D animation.
 
@@ -261,8 +262,10 @@ class App:
                 body[k] = rep[k]
         body["warnings"] = rep.get("warnings", [])
         if job.kind == "capture":
-            body["next"] = ("Offer make_loop for a seamless loop, or retarget_motion to put this motion on the user's own "
-                            "GLB/VRM avatar. Files expire at expires_at.")
+            looped = "loop.glb" in files
+            body["next"] = (("The seamless loop is in the loop_* files; the other files hold the whole capture. "
+                             "Offer make_loop with a different window, or " if looped else "Offer make_loop for a seamless loop, or ")
+                            + "retarget_motion to put this motion on the user's own GLB/VRM avatar. Files expire at expires_at.")
         image = None
         thumb = os.path.join(self.store.job_dir(job.id), "thumbnail.png")
         if with_image and os.path.exists(thumb):
@@ -313,7 +316,7 @@ class App:
             trim: Annotated[Trim | None, Field(description="Optional window of the video to capture, in seconds.")] = None,
             fps: Annotated[int, Field(ge=10, le=60, description="Animation frame rate. Default 30; capped at the video's own rate.")] = 30,
             rig: Annotated[Literal["mannequin", "blocky"], Field(description="Bundled character to animate (see list_rigs).")] = "mannequin",
-            loop: Annotated[bool, Field(description="Also make the result a seamless in-place loop (best window found automatically).")] = False,
+            loop: Annotated[bool, Field(description="Also make a seamless in-place loop (best window found automatically), returned as extra loop_* files; the full capture is kept.")] = False,
             idempotency_key: Annotated[str | None, Field(max_length=100, description="Optional key; repeating a call with the same key returns the same job instead of starting a new one.")] = None,
         ) -> CallToolResult:
             """Start capturing 3D motion from a video of a person. Returns a job_id immediately; capture takes about
@@ -709,7 +712,8 @@ class App:
         headers = {"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"}
         if name not in ("preview.webm", "manifest.json", "thumbnail.png"):
             stem = {"character.glb": "character", "animation.glb": "animation", "avatar.glb": "avatar",
-                    "motion.bvh": "motion", "report.json": "report"}[name]
+                    "motion.bvh": "motion", "report.json": "report", "loop.glb": "loop",
+                    "loop_animation.glb": "loop-animation", "loop.bvh": "loop"}[name]
             headers["Content-Disposition"] = f'attachment; filename="three-ws-{stem}-{job_id[4:12]}{os.path.splitext(name)[1]}"'
         return FileResponse(path, media_type=DOWNLOAD_NAMES[name], headers=headers)
 
@@ -911,7 +915,8 @@ def _sniff_avatar(head: bytes) -> bool:
 def _label(name: str) -> str:
     return {"character.glb": "character_glb", "animation.glb": "animation_only_glb", "avatar.glb": "avatar_glb",
             "motion.bvh": "bvh", "report.json": "quality_report", "thumbnail.png": "thumbnail",
-            "preview.webm": "preview_video"}.get(name, name)
+            "preview.webm": "preview_video", "loop.glb": "loop_character_glb", "loop_animation.glb": "loop_animation_glb",
+            "loop.bvh": "loop_bvh"}.get(name, name)
 
 
 def _hint(code: str | None) -> str:

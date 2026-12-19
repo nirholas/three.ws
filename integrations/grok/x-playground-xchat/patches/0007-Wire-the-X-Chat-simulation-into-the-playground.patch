@@ -1,0 +1,140 @@
+From 7be2bbee7b2ecd3aa386f8e4f4b084ebaa586ebe Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 04:53:10 +0000
+Subject: [PATCH 07/10] Wire the X Chat simulation into the playground
+
+The unified handler hands /2/chat, public-key and activity requests to
+the simulation and fills receives_your_chat/receives_your_dm on user
+lookups; without an OpenAPI spec the X Chat routes are still served.
+/xchat/ is the management API. State reset, delete and import clear the
+X Chat state, and /2/users/me answers for the token's user.
+---
+ internal/playground/handlers.go         | 24 +++++++++++++++++++++++-
+ internal/playground/handlers_unified.go | 22 +++++++++++++++++++++-
+ internal/playground/state_handlers.go   | 10 ++++++++++
+ 3 files changed, 54 insertions(+), 2 deletions(-)
+
+diff --git a/internal/playground/handlers.go b/internal/playground/handlers.go
+index 768ef60..6c0da59 100644
+--- a/internal/playground/handlers.go
++++ b/internal/playground/handlers.go
+@@ -21,11 +21,33 @@ func SetupHandlers(mux *http.ServeMux, state *State, spec *OpenAPISpec, examples
+ 	if spec == nil {
+ 		log.Printf("Warning: No OpenAPI spec available, using fallback handlers")
+ 		setupFallbackHandlers(mux, state)
++		// The X Chat simulation does not depend on the OpenAPI spec.
++		xchatOnly := func(w http.ResponseWriter, r *http.Request) {
++			if r.Method == http.MethodOptions {
++				HandleOptions(w, r)
++				return
++			}
++			AddCORSHeaders(w, r)
++			var authConfig *AuthConfig
++			if state != nil && state.config != nil {
++				authConfig = state.config.GetAuthConfig()
++			}
++			if !serveXChatAPI(w, r, state, authConfig, server) {
++				WriteError(w, http.StatusNotFound, "Not found", 404)
++			}
++		}
++		mux.HandleFunc("/2/", xchatOnly)
++		setXChatAPIHandler(state, mux)
++		mux.HandleFunc("/xchat/", HandleXChatManagement(state))
+ 		return
+ 	}
+ 
+ 	// Use unified OpenAPI handler for all endpoints
+-	mux.HandleFunc("/2/", createUnifiedOpenAPIHandler(spec, state, examples, server))
++	unified := createUnifiedOpenAPIHandler(spec, state, examples, server)
++	mux.HandleFunc("/2/", unified)
++	setXChatAPIHandler(state, unified)
++	// X Chat simulation management API (not part of the X API)
++	mux.HandleFunc("/xchat/", HandleXChatManagement(state))
+ 	
+ 	// Special case: OAuth token endpoint (needs custom handling)
+ 	mux.HandleFunc("/2/oauth2/token", handleOAuthToken(state))
+diff --git a/internal/playground/handlers_unified.go b/internal/playground/handlers_unified.go
+index 10af837..9b6eff8 100644
+--- a/internal/playground/handlers_unified.go
++++ b/internal/playground/handlers_unified.go
+@@ -96,6 +96,10 @@ func idValueToString(idVal interface{}) (string, bool) {
+ // For placeholder credentials, this is always "0" (the playground user).
+ // In a real implementation, this would extract the user ID from the OAuth token.
+ func getAuthenticatedUserID(r *http.Request, state *State) string {
++	// Tokens issued by the X Chat simulation act for their own user.
++	if id, ok := xchatTokenUserID(r, state); ok {
++		return id
++	}
+ 	// For placeholder credentials, the authenticated user is always the playground user (ID "0")
+ 	// In a real implementation, this would extract the user ID from the OAuth token
+ 	if state != nil {
+@@ -338,6 +342,19 @@ func createUnifiedOpenAPIHandler(spec *OpenAPISpec, state *State, examples *Exam
+ 			IncrementRequestsTotal()
+ 		}
+ 		
++		// X Chat (/2/chat/*, public keys, activity) is served by the stateful
++		// X Chat simulation, which does its own auth, scope and rate-limit checks.
++		var xchatAuthConfig *AuthConfig
++		if state != nil && state.config != nil {
++			xchatAuthConfig = state.config.GetAuthConfig()
++		}
++		if serveXChatAPI(w, r, state, xchatAuthConfig, server) {
++			return
++		}
++		// User lookups get the X Chat receives_your_chat/receives_your_dm fields.
++		w, finishUserFields := wrapXChatUserFields(w, r, state)
++		defer finishUserFields()
++		
+ 		path := r.URL.Path
+ 		method := r.Method
+ 		pathWithoutQuery := strings.Split(path, "?")[0]
+@@ -1624,7 +1641,10 @@ func handleStatefulOperation(op *EndpointOperation, path, method string, r *http
+ 
+ 	// GET /2/users/me
+ 	if method == "GET" && path == "/2/users/me" {
+-		user := state.GetDefaultUser()
++		user := state.GetUserByID(getAuthenticatedUserID(r, state))
++		if user == nil {
++			user = state.GetDefaultUser()
++		}
+ 		if user != nil {
+ 			return formatStateDataToOpenAPI(user, op, spec, queryParams, state), http.StatusOK
+ 		}
+diff --git a/internal/playground/state_handlers.go b/internal/playground/state_handlers.go
+index f99ea9b..97ff4ea 100644
+--- a/internal/playground/state_handlers.go
++++ b/internal/playground/state_handlers.go
+@@ -61,6 +61,9 @@ func HandleStateReset(state *State, persistence *StatePersistence) http.HandlerF
+ 			return
+ 		}
+ 
++		// Clear the X Chat simulation (it locks state itself)
++		resetXChatForState(state)
++
+ 		// Get current config
+ 		config := GetGlobalConfig()
+ 
+@@ -128,6 +131,9 @@ func HandleStateDelete(state *State, persistence *StatePersistence) http.Handler
+ 			return
+ 		}
+ 		
++		// Clear the X Chat simulation (it locks state itself)
++		resetXChatForState(state)
++
+ 		// Reset credit tracking data
+ 		if server := GetGlobalServer(); server != nil && server.creditTracker != nil {
+ 			server.creditTracker.Reset()
+@@ -1004,6 +1010,10 @@ func HandleStateImport(state *State, persistence *StatePersistence) http.Handler
+ 		tempState.nextID = newNextID
+ 		tempState.mu.Unlock()
+ 
++		// The imported users replace the X Chat simulation's users too
++		// (it locks state itself)
++		resetXChatForState(state)
++
+ 		// Atomically swap the state
+ 		state.mu.Lock()
+ 		// Swap all maps atomically
+-- 
+2.43.0
+

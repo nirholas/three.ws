@@ -1,6 +1,7 @@
 import { copyFile, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  checkTake,
   type Cost,
   type FilmMode,
   LIMITS,
@@ -8,7 +9,6 @@ import {
   type Verdict,
   type VideoModel,
   filmMove,
-  judgeMotion,
   passes,
   planShot,
   retryPlan,
@@ -16,6 +16,7 @@ import {
 } from "./animation.ts";
 import { type BrowserResult, processInBrowser } from "./capture.ts";
 import { outputDir, slugify } from "./files.ts";
+import { ensurePoseModel } from "./model.ts";
 import { sniffVideo } from "./media.ts";
 
 // The terminal version of the whole run: plan, film, capture, check, retry once if the check fails, and
@@ -54,6 +55,8 @@ export type Take = {
   capture: BrowserResult["capture"];
   motion: BrowserResult["report"];
   verdict: Verdict | null;
+  // True when the first verdict failed and the take was judged a second time (the better verdict is kept).
+  secondOpinion: boolean;
   checkError: string | null;
   passed: boolean;
   seconds: { film: number; capture: number; check: number };
@@ -70,6 +73,8 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
   };
   move = move.trim().slice(0, LIMITS.maxMoveLength);
   if (!move) throw new Error("Describe a move, like \"a backflip\".");
+  // Fetch the pose model before the first paid call, so a failed download never costs a clip.
+  await ensurePoseModel();
 
   let plan: ShotPlan | null = null;
   if (!options.video) {
@@ -144,9 +149,11 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
     on.step?.("check", take > 1 ? `take ${take}` : undefined);
     let verdict: Verdict | null = null;
     let checkError: string | null = null;
+    let secondOpinion = false;
     try {
-      const judged = await judgeMotion(new Blob([new Uint8Array(result.sheet)], { type: "image/png" }), current?.name ?? move, result.report, signal, { cost: spend });
-      verdict = judged.verdict;
+      const checked = await checkTake(new Blob([new Uint8Array(result.sheet)], { type: "image/png" }), current?.name ?? move, result.report, signal, { cost: spend });
+      verdict = checked.verdict;
+      secondOpinion = checked.secondOpinion;
       on.verdict?.(verdict, take);
     } catch (error) {
       if (signal?.aborted) throw error;
@@ -160,6 +167,7 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
       capture: result.capture,
       motion: result.report,
       verdict,
+      secondOpinion,
       checkError,
       passed: verdict ? passes(verdict) : false,
       seconds: { film: (t1 - t0) / 1000, capture: (t2 - t1) / 1000, check: (Date.now() - t2) / 1000 },

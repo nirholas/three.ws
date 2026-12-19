@@ -3,11 +3,13 @@
     python eval/run.py                  # offline: replay eval/fixtures, no key, no spend
     python eval/run.py --live           # live: call Grok, record answers, stop at the cap
     python eval/run.py --only 608-bearing --live --max-usd 2
+    python eval/run.py --live --max-usd 7 --jobs 4   # four parts at a time, $0.875 each
 
 Offline runs replay the answers in eval/fixtures/<object>/. Live runs record
 Grok's answers into eval/recordings/<timestamp>/<object>/ (replay them later
 with --fixtures) and add their cost to eval/spend.json, which carries the
-running total for the whole project against the $10 cap.
+running total for the whole project against the $10 cap. A live run's cap is split
+evenly between its parts, so parts can run in parallel (--jobs) without sharing a budget.
 """
 
 from __future__ import annotations
@@ -18,7 +20,9 @@ import os
 import statistics
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import UTC, datetime
+from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
@@ -109,6 +113,41 @@ def table(scores: list[Score], failures: dict[str, str], label: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def run_object(
+    obj: Path, live: bool, fixtures: Path, model_name: str, cap: float, stamp: str, out_root: Path
+) -> dict[str, Any]:
+    """Run and score one object. Top level so a process pool can call it."""
+    truth: dict[str, Any] = json.loads((obj / "truth.json").read_text(encoding="utf-8"))
+    budget = Budget(cap_usd=cap) if live else None
+    model: Model
+    if budget is not None:
+        model = RecordingModel(
+            XaiModel(model_name, budget=budget), HERE / "recordings" / stamp / obj.name
+        )
+    else:
+        model = ReplayModel(fixtures / obj.name, name=model_name)
+    request = Request(
+        photos=sorted((obj / "photos").glob("photo-*.jpg")),
+        known=[parse_known(k) for k in truth["known"]],
+        material=get_material(truth.get("material", "PLA")),
+        bed=DEFAULT_BED_MM,
+        purpose=truth.get("purpose", ""),
+        name=obj.name,
+        out_root=out_root,
+    )
+    outcome: dict[str, Any] = {"name": obj.name, "score": None, "error": None}
+    try:
+        result = run(request, model, say=lambda m: print(f"  [{obj.name}] {m}", flush=True))
+        outcome["score"] = score_run(truth, result.out_dir, result.report)
+    except BudgetExceededError as error:
+        outcome["error"] = f"stopped at the ${cap:.2f} cap for this part: {error}"
+    except (PipelineError, FileNotFoundError, ValueError, RuntimeError) as error:
+        # RuntimeError covers API failures, such as a call cut off by the timeout.
+        outcome["error"] = str(error)
+    outcome["spent"] = budget.spent_usd if budget else 0.0
+    return outcome
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -118,7 +157,10 @@ def main() -> None:
         "--fixtures", type=Path, default=HERE / "fixtures", help="folder of recorded answers"
     )
     parser.add_argument("--only", nargs="*", help="object ids to run")
-    parser.add_argument("--max-usd", type=float, default=None, help="cap for this live run")
+    parser.add_argument(
+        "--max-usd", type=float, default=None, help="cap for this live run, split evenly per part"
+    )
+    parser.add_argument("--jobs", type=int, default=1, help="objects to run at once (processes)")
     parser.add_argument("--out", type=Path, help="where runs go (default: a temporary folder)")
     parser.add_argument("--model", default=os.environ.get("XAI_MODEL", "grok-4.7"))
     args = parser.parse_args()
@@ -126,10 +168,12 @@ def main() -> None:
     objects = sorted(p for p in (HERE / "objects").iterdir() if (p / "truth.json").exists())
     if args.only:
         objects = [p for p in objects if p.name in args.only]
+    if not objects:
+        raise SystemExit("No objects to run.")
     out_root = args.out or Path(tempfile.mkdtemp(prefix="photo-to-part-eval-"))
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
 
-    budget = None
+    per_part = 0.0
     if args.live:
         if not os.environ.get("XAI_API_KEY"):
             raise SystemExit("--live needs XAI_API_KEY. Create a key at https://console.x.ai.")
@@ -139,45 +183,38 @@ def main() -> None:
             raise SystemExit(
                 f"The ${PROJECT_CAP_USD:.0f} project cap is used up (see eval/spend.json)."
             )
-        budget = Budget(cap_usd=cap)
-        print(f"Live run, cap ${cap:.2f}.")
+        # An even share per part keeps the run under its cap with no budget shared between
+        # processes (each part stops before a call once its share is spent).
+        per_part = cap / len(objects)
+        print(f"Live run, cap ${cap:.2f} (${per_part:.2f} per part).", flush=True)
 
-    scores: list[Score] = []
-    failures: dict[str, str] = {}
-    for obj in objects:
-        truth: dict[str, Any] = json.loads((obj / "truth.json").read_text(encoding="utf-8"))
-        model: Model
+    common = (args.live, args.fixtures, args.model, per_part, stamp, out_root)
+
+    outcomes: dict[str, dict[str, Any]] = {}
+
+    def collect(outcome: dict[str, Any]) -> None:
+        # Only this process writes eval/spend.json, so parallel parts can't race on it.
         if args.live:
-            assert budget is not None
-            model = RecordingModel(
-                XaiModel(args.model, budget=budget), HERE / "recordings" / stamp / obj.name
-            )
-        else:
-            model = ReplayModel(args.fixtures / obj.name, name=args.model)
-        request = Request(
-            photos=sorted((obj / "photos").glob("photo-*.jpg")),
-            known=[parse_known(k) for k in truth["known"]],
-            material=get_material(truth.get("material", "PLA")),
-            bed=DEFAULT_BED_MM,
-            purpose=truth.get("purpose", ""),
-            name=obj.name,
-            out_root=out_root,
-        )
-        print(f"\n== {obj.name}")
-        before = budget.spent_usd if budget else 0.0
-        try:
-            result = run(request, model, say=lambda m: print("  " + m))
-            scores.append(score_run(truth, result.out_dir, result.report))
-        except BudgetExceededError as error:
-            failures[obj.name] = str(error)
-            print(f"  stopped: {error}")
-            break
-        except (PipelineError, FileNotFoundError, ValueError) as error:
-            failures[obj.name] = str(error)
-            print(f"  failed: {error}")
-        finally:
-            if budget:
-                record_spend(budget.spent_usd - before, f"eval {stamp} {obj.name}")
+            record_spend(outcome["spent"], f"eval {stamp} {outcome['name']}")
+        status = outcome["error"] or "done"
+        print(f"== {outcome['name']}: {status}", flush=True)
+        outcomes[outcome["name"]] = outcome
+
+    if args.jobs > 1:
+        # Spawn, not fork: the sandbox starts its child with preexec_fn, which is only safe in a
+        # process with no other threads.
+        with ProcessPoolExecutor(args.jobs, mp_context=get_context("spawn")) as pool:
+            futures = [pool.submit(run_object, obj, *common) for obj in objects]
+            for future in as_completed(futures):
+                collect(future.result())
+    else:
+        for obj in objects:
+            print(f"\n== {obj.name}", flush=True)
+            collect(run_object(obj, *common))
+
+    ordered = [outcomes[obj.name] for obj in objects]
+    scores: list[Score] = [o["score"] for o in ordered if o["score"] is not None]
+    failures = {o["name"]: o["error"] for o in ordered if o["score"] is None}
 
     label = (
         f"Live run {stamp}, {args.model}"

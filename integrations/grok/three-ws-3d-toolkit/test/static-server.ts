@@ -8,6 +8,7 @@ import { REPO } from './helpers.js';
 /**
  * A tiny dev server for the broken test pages. Like Vite, unknown paths under /app/ fall back
  * to index.html with 200 OK (the "SPA fallback" that serves HTML for a missing .glb).
+ * /slow/<ms>/<path> answers <path> after a delay.
  */
 export async function startStatic(): Promise<{ url: string; close: () => Promise<void> }> {
   const roots: Array<[string, string]> = [
@@ -15,8 +16,14 @@ export async function startStatic(): Promise<{ url: string; close: () => Promise
     ['/fixtures/', path.join(REPO, 'test', 'fixtures')],
     ['/', path.join(REPO, 'test', 'pages')],
   ];
-  const server = http.createServer((req, res) => {
-    const p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+  const server = http.createServer(async (req, res) => {
+    let p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
+    // /slow/<ms>/<path>: the same file, answered after <ms> (a big asset on a slow connection).
+    const slow = /^\/slow\/(\d{1,5})(\/.*)$/.exec(p);
+    if (slow) {
+      await new Promise((r) => setTimeout(r, Number(slow[1])));
+      p = slow[2];
+    }
     if (p.startsWith('/app/')) {
       res.writeHead(200, { 'content-type': 'text/html' });
       return res.end('<!doctype html><html><head><title>App</title></head><body><div id="root"></div></body></html>');

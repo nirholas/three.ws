@@ -99,3 +99,28 @@ def test_no_person_is_a_clean_failure(bp, tmp_path):
     with pytest.raises(CaptureError) as e:
         capture(p, CaptureOptions(), str(tmp_path), bp=bp)
     assert e.value.code in ("no_person", "not_tracked")
+
+
+def test_cli_loop_adds_loop_files_and_keeps_the_capture(tmp_path):
+    """`python -m v2m.cli --loop` writes the loop as extra files; the main outputs keep the whole trimmed clip."""
+    import subprocess
+    import sys
+
+    env = {**os.environ, "V2M_MODELS": MODELS, "PYTHONPATH": os.path.join(ROOT, "src")}
+    out = tmp_path / "out"
+    subprocess.run([sys.executable, "-m", "v2m.cli", clip("demonstration-of-a-2-step.webm"), str(out), "--trim", "0", "4",
+                    "--loop", "--no-preview"], env=env, check=True, capture_output=True, timeout=600)
+
+    def seconds(name: str) -> float:
+        g = GLB.parse((out / name).read_bytes())
+        return max(g.json["accessors"][s["input"]]["max"][0] for s in g.json["animations"][0]["samplers"])
+
+    report = json.loads((out / "report.json").read_text())
+    full, looped = seconds("mannequin.glb"), seconds("loop.glb")
+    assert full > 3.5  # the whole 4 s trim, not the loop window
+    assert abs(looped - report["loop"]["duration_s"]) < 0.1 and looped < full - 0.5
+    assert seconds("loop_animation.glb") == pytest.approx(looped, abs=0.05)
+    _, rot, _, _ = bvh.read((out / "loop.bvh").read_text())
+    # n distinct frames plus a closing key equal to the first, so engines interpolate across the seam
+    assert rot.shape[0] == report["loop"]["frames"] + 1
+    assert np.allclose(np.abs(np.sum(rot[0] * rot[-1], axis=-1)), 1.0, atol=1e-3)

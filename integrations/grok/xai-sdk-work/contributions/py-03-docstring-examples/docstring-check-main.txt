@@ -1,0 +1,11 @@
+aio_batch__create__0.py:11:21 - error: Cannot access attribute "file" for class "Client"
+aio_files__batch_upload__0.py:16:14 - error: No binding for nonlocal "completed" found
+search__SearchParameters__0.py:5:44 - error: "web_source" is unknown import symbol (reportAttributeAccessIssue)
+search__SearchParameters__0.py:5:56 - error: "news_source" is unknown import symbol (reportAttributeAccessIssue)
+search__news_source__0.py:5:44 - error: "news_source" is unknown import symbol (reportAttributeAccessIssue)
+search__web_source__0.py:5:44 - error: "web_source" is unknown import symbol (reportAttributeAccessIssue)
+search__x_source__0.py:5:44 - error: "x_source" is unknown import symbol (reportAttributeAccessIssue)
+sync_batch__create__0.py:11:15 - error: Cannot access attribute "file" for class "Client"
+sync_files__batch_upload__0.py:12:48 - error: Cannot access attribute "file_id" for class "File"
+sync_files__batch_upload__0.py:16:14 - error: No binding for nonlocal "completed" found
+81 errors, 73 warnings, 0 informations 

@@ -20,6 +20,9 @@ const LABELS = {
   'motion.bvh': ['Motion data', 'BVH'],
   'report.json': ['Quality report', 'JSON'],
   'thumbnail.png': ['Key poses', 'PNG'],
+  'loop.glb': ['Seamless loop, animated character', 'GLB'],
+  'loop_animation.glb': ['Seamless loop, animation only', 'GLB'],
+  'loop.bvh': ['Seamless loop, motion data', 'BVH'],
 };
 
 // ---------------------------------------------------------------- header, downloads, report

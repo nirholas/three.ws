@@ -1,5 +1,5 @@
 # Exact pins (the full dependency closure), generated from the tested environment on 2026-12-18.
-# Direct dependencies are the newest releases at least two weeks old; see LEDGER.md D3.
+# Direct dependencies are the newest releases at least two weeks old; see docs/BUILD-NOTES.md, D3.
 PyJWT==2.15.1
 annotated-types==0.8.0
 anyio==4.16.0

@@ -1,4 +1,4 @@
-# Cursor Marketplace (owner action)
+# Cursor Marketplace
 
 Form: https://cursor.com/marketplace/publish (signed-in Cursor account), taking a public Git repository. Reviewed by the Grok Build team, and again on every update. Publisher Terms: https://cursor.com/marketplace-publisher-terms.
 
@@ -11,7 +11,7 @@ Form: https://cursor.com/marketplace/publish (signed-in Cursor account), taking 
 | README documenting usage and configuration | `README.md` |
 | Every `${VAR}` declared | none used: the server signs in with OAuth |
 | Relative paths only | yes |
-| Open source | MIT, public once the owner flips the repo |
+| Open source | MIT |
 | Tested locally | `scripts/directory-check.mjs` and the three.ws test suite |
 
 Text for the form:

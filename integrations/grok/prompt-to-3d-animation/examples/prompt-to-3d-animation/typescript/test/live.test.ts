@@ -4,6 +4,8 @@
 //
 //   LIVE_MOVES="a backflip,a zombie walk"  the moves to run (default: the five sample moves)
 //   LIVE_COMPARE=1                         also film each move in reference mode, to compare the two
+//   LIVE_MODES=reference                   film only these modes (text, reference), say for moves already
+//                                          filmed as text, so the comparison doesn't pay for them twice
 //   LIVE_SPEND_FILE=path                   where the running total is kept (default: test-results/live-spend.json)
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -13,14 +15,15 @@ import { test } from "node:test";
 const live = Boolean(process.env.XAI_API_KEY) && !process.env.XAI_BASE_URL;
 const CAP = Number(process.env.LIVE_CAP_USD ?? 15);
 const SPEND_FILE = process.env.LIVE_SPEND_FILE ?? "test-results/live-spend.json";
-// The most one run can cost: a plan, two 8 s takes with reference images at $0.08 a second, two checks.
-const WORST_RUN_USD = 0.05 + 2 * (8 * 0.08 + 0.04) + 2 * 0.05;
+// The most one run can cost: a plan, two 8 s takes with reference images at $0.14 a second (the 720p price
+// the API billed on 2026-12-19), two checks.
+const WORST_RUN_USD = 0.05 + 2 * (8 * 0.14 + 0.04) + 2 * 0.05;
 const MOVES = (process.env.LIVE_MOVES ?? "a backflip,a victory dance,a zombie walk,a jab-cross,sit down on a chair")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
 
-type Run = { at: string; move: string; mode: string; usd: number; seconds: number; score: number | null; fullBody: number | null; noise: number | null; slide: number | null };
+type Run = { at: string; move: string; mode: string; usd: number; seconds: number; score: number | null; takes?: number; secondOpinion?: boolean; fullBody: number | null; noise: number | null; slide: number | null };
 type Spend = { totalUsd: number; runs: Run[] };
 
 async function readSpend(): Promise<Spend> {
@@ -34,7 +37,13 @@ async function readSpend(): Promise<Spend> {
 test("live runs on the real API, within the spend cap", { skip: !live && "set XAI_API_KEY to run against the real API", timeout: 4 * 60 * 60_000 }, async () => {
   const { runMove } = await import("../src/pipeline.ts");
   await mkdir(dirname(SPEND_FILE), { recursive: true });
-  const modes = process.env.LIVE_COMPARE ? (["text", "reference"] as const) : (["text"] as const);
+  await mkdir("test-results", { recursive: true });
+  const modes = process.env.LIVE_MODES
+    ? process.env.LIVE_MODES.split(",").map((m) => m.trim()).filter((m): m is "text" | "reference" => m === "text" || m === "reference")
+    : process.env.LIVE_COMPARE
+      ? (["text", "reference"] as const)
+      : (["text"] as const);
+  assert.ok(modes.length > 0, "LIVE_MODES lists text and/or reference");
   const results: Run[] = [];
   outer: for (const move of MOVES) {
     for (const mode of modes) {
@@ -50,7 +59,7 @@ test("live runs on the real API, within the spend cap", { skip: !live && "set XA
         const best = run.takes.find((t) => t.take === run.best);
         assert.ok(run.files.some((f) => f.endsWith(".glb")));
         assert.ok(run.totalUsd > 0, "the API reports what each call cost");
-        entry = { at: new Date().toISOString(), move, mode, usd: run.totalUsd, seconds: run.seconds, score: best?.verdict?.score ?? null, fullBody: best?.motion.fullBody ?? null, noise: best?.motion.noiseDegPerSecond ?? null, slide: best?.motion.footSlideAfterCm ?? null };
+        entry = { at: new Date().toISOString(), move, mode, usd: run.totalUsd, seconds: run.seconds, score: best?.verdict?.score ?? null, takes: run.takes.length, secondOpinion: run.takes.some((t) => t.secondOpinion), fullBody: best?.motion.fullBody ?? null, noise: best?.motion.noiseDegPerSecond ?? null, slide: best?.motion.footSlideAfterCm ?? null };
       } catch (error) {
         // A failed run still spent something before it failed, which isn't known here, so the worst case is counted.
         console.log(`${move} (${mode}) failed: ${error instanceof Error ? error.message : error}`);
@@ -60,7 +69,7 @@ test("live runs on the real API, within the spend cap", { skip: !live && "set XA
       spend.totalUsd += entry.usd;
       await writeFile(SPEND_FILE, JSON.stringify(spend, null, 2));
       results.push(entry);
-      console.log(`${move} (${mode}): $${entry.usd.toFixed(2)}, ${entry.seconds.toFixed(0)} s, score ${entry.score ?? "–"}. Total spent: $${spend.totalUsd.toFixed(2)}`);
+      console.log(`${move} (${mode}): $${entry.usd.toFixed(2)}, ${entry.seconds.toFixed(0)} s, score ${entry.score ?? "–"}, ${entry.takes ?? "?"} take(s). Total spent: $${spend.totalUsd.toFixed(2)}`);
     }
   }
   const summary = (values: number[]) => {

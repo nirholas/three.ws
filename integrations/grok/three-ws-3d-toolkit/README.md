@@ -5,23 +5,28 @@
 Works offline, with no account, key or payment. MIT licensed.
 
 ```
-You:    the camera model on /product is a black square
-Agent:  /3d-why-blank http://localhost:5173/product
-        → screenshot + probe: "no_lights: 4 MeshStandardMaterial(s) but the scene has
-          no lights and no scene.environment: they render black" … fixes it, re-checks.
-You:    and the GLB is 17 MB
-Agent:  /3d-optimize public/models/camera.glb
-        → 16.7 MB → 3.7 MB, every view SSIM ≥ 0.985, side-by-side proof attached.
-          (AntiqueCamera from the Khronos samples; see Measured below)
+You:    /3d-why-blank http://localhost:5173/ — my product page shows the antique camera
+        as a black silhouette. Find out why and fix index.html.
+Agent:  screenshot_scene → "[error] no_lights: 2 lit material(s) (MeshStandardMaterial and
+        similar) but the scene has no lights and no scene.environment: they render black."
+        … adds an environment map, re-checks, fixes the canvas size its own edit broke
+        (the probe caught it), re-checks: "Probe: no problems found."
+You:    /3d-optimize public/models/camera.glb — it's 17 MB, too heavy for a product page.
+Agent:  optimize_model → 16.7 MB → 3.7 MB, SSIM per view 0.985–0.999, side-by-side proof;
+        adds the MeshoptDecoder the new file needs, points the page at it, re-checks.
 ```
+
+That is a real Grok Build session, not a mock-up: [demo video](listings/assets/demo.mp4) (53 s), [transcript](listings/assets/demo-transcript.json), and [Live agent run](#live-agent-run) below.
 
 ## Install
 
 The plugin bundles the MCP server, four skills and five slash commands. Rendering needs a headless Chromium once per machine:
 
 ```bash
-npx -y @three-ws/3d-toolkit install-browser     # downloads Playwright's headless Chromium (about 290 MB on disk), once
+npx -y @three-ws/3d-toolkit@0.1.0 install-browser     # downloads Playwright's headless Chromium (about 290 MB on disk), once
 ```
+
+This also installs the package into npx's cache, so the plugin's first start is quick. Without it, the first start downloads the dependencies (17 s on a test VM, longer on a slow link); Grok Build gives an MCP server 30 s to start, so on a slow first install it may need one restart.
 
 (Or point `THREE_WS_3D_CHROMIUM` at an installed Chrome/Chromium.) `inspect_model`, `validate_model`, `check_budget`, `convert_model`, `audit_models` and `generate_embed` work without a browser.
 
@@ -54,7 +59,7 @@ The server works on one folder, the workspace root: `--root <dir>` if given, oth
 
 `screenshot_scene` finds the page's three.js renderer, scene and camera through three.js's own `__THREE_DEVTOOLS__` hook, then checks:
 
-`zero_size_canvas` · `default_canvas_size` · `context_lost` · `no_render_calls` · `empty_scene` · `no_lights` · `metal_without_env` · `ambient_only` · `camera_inside_object` · `beyond_far_plane` · `nearer_than_near_plane` · `outside_view` · `too_small` · `depth_precision` · `texture_not_loaded` · `linear_output` · `color_texture_not_srgb` · `data_texture_srgb` · `html_instead_of_asset` (the dev server's SPA fallback answering a missing `.glb` with `index.html`) · `asset_http_error` · `cors` · `wasm_mime` · `webgl_errors` · `page_errors` · `no_canvas` · `uniform_output`
+`zero_size_canvas` · `default_canvas_size` · `context_lost` · `no_render_calls` · `empty_scene` · `no_lights` · `metal_without_env` · `ambient_only` · `camera_inside_object` · `beyond_far_plane` · `nearer_than_near_plane` · `outside_view` · `too_small` · `depth_precision` · `texture_not_loaded` · `linear_output` · `color_texture_not_srgb` · `data_texture_srgb` · `html_instead_of_asset` (the dev server's SPA fallback answering a missing `.glb` with `index.html`) · `asset_http_error` · `cors` · `wasm_mime` · `webgl_errors` · `page_errors` · `no_canvas` · `uniform_output` · `still_loading` (the capture waits for models, textures and three.js loaders to finish, up to `max_load_ms`; if they are still loading it says so instead of blaming the scene)
 
 Each finding says what is wrong and how to fix it. The test suite has a deliberately broken page for each one (`test/pages/`).
 
@@ -93,6 +98,22 @@ Five Khronos sample models, 2026-12-19, on a 4-core VM with no GPU ([`bench/RESU
 | Lantern | 9.1 MB | 1.5 MB | 0.9981 | 0.4 MB | 0.9397 |
 
 ⚠ marks a result the proof would refuse by default (a view below `min_ssim`: 0.97 for `web`, 0.93 for `mobile`): the 50% simplification of `mobile` on AntiqueCamera and BoomBox. The proof also caught a real bug during development: GPU instancing changed ABeautifulGame's glass pawn caps (three.js renders transmission/volume materials wrong when instanced), so instancing is now skipped for such models. Tool times on these models are 3 s or less for `inspect_model`, `validate_model`, `check_budget` and `generate_embed`, and 2–4 s for `render_model` except the 41 MB chess set (75 s on a CPU, SwiftShader). Full table in `bench/RESULTS.md`.
+
+## Live agent run
+
+Grok Build 1.0.116 (model `grok-4.20-0309-non-reasoning`, headless `grok -p`), 2026-12-19. The plugin was installed from GitHub with `grok plugin marketplace add nirholas/three-ws-3d-toolkit` and `grok plugin install`; Grok started the MCP server from the plugin's own `.mcp.json` (`npx -y @three-ws/3d-toolkit@0.1.0`, served from a local registry with the packed tarball, since the package is not on npm yet). The project: a three.js page with no lights and a 16.7 MB GLB (`demo/agent-project.mjs`). Recorder: `demo/record-agent.mjs`.
+
+| Prompt | What the agent did | Wall time |
+|---|---|---|
+| `/3d-why-blank http://localhost:5173/ …` | `screenshot_scene` → `no_lights`; added an environment map and a fill light; the re-check flagged `default_canvas_size` (its edit had dropped `renderer.setSize`); fixed that; re-check clean | 91 s |
+| `/3d-optimize public/models/camera.glb …` | `check_budget`, `optimize_model` (`web`: 16.7 MB → 3.7 MB, worst view SSIM 0.985), added `MeshoptDecoder`, switched the page to `camera.web.glb`, re-check clean | 158 s |
+| `/3d-see public/models/camera.web.glb` | `render_model` (six views), `inspect_model`, described the model correctly | 57 s |
+
+9 toolkit calls, 36 model calls, $0.23 for the session. Grok passes the toolkit's MCP image content to the model as images, so the agent sees the screenshots and the proof. Cold first start through Grok (empty npm cache): the MCP handshake finished in 17 s, within Grok's 30 s limit; warm: 2 s. In total the live runs cost $0.62, including the runs that found the two bugs below.
+
+The live runs found two bugs that the test suite had not, both fixed with regression tests:
+- `screenshot_scene` captured the page before a large GLB had loaded and reported `empty_scene` instead of the real cause, so the agent chased the wrong problem. It now waits for requests in flight, three.js loader items and a stable frame (up to `max_load_ms`, default 20 s), and reports `still_loading` if the page is still loading.
+- `optimize_model` let glTF-Transform log progress lines to stdout, which is the MCP channel in stdio mode (Grok logged `mcp_transport_decode_error` and carried on). In stdio mode all console output now goes to stderr, and glTF-Transform logs at WARN.
 
 ## Remote mode
 

@@ -122,10 +122,10 @@ async def _flow(stack) -> dict:
             tools = (await s.list_tools()).tools
             out["tools"] = {t.name: t for t in tools}
             body, _ = await call(s, "create_motion_from_video",
-                                 {"video_url": f"{stack['files']}/clip.webm", "idempotency_key": "e2e-1"})
+                                 {"video_url": f"{stack['files']}/clip.webm", "loop": True, "idempotency_key": "e2e-1"})
             out["created"] = body
             again, _ = await call(s, "create_motion_from_video",
-                                  {"video_url": f"{stack['files']}/clip.webm", "idempotency_key": "e2e-1"})
+                                  {"video_url": f"{stack['files']}/clip.webm", "loop": True, "idempotency_key": "e2e-1"})
             out["again"] = again
             done, res = await poll(s, body["job_id"], timeout=900)
             out["done"] = done
@@ -208,6 +208,28 @@ def test_downloads_are_real_files(flow):
             rep = json.loads(r.content)
             for k in ("tracked_share", "jitter_mm", "foot_slip_mm_s", "low_confidence_frames", "warnings"):
                 assert k in rep, k
+
+
+def _glb_seconds(data: bytes) -> float:
+    from v2m.io.gltf import GLB
+
+    g = GLB.parse(data)
+    acc = g.json["accessors"]
+    return max(acc[s["input"]]["max"][0] for s in g.json["animations"][0]["samplers"])
+
+
+def test_capture_with_loop_keeps_the_whole_performance(flow):
+    """loop=true (what the bot sets for dances) adds loop files; it must not replace the capture with the loop."""
+    d = flow["done"]
+    assert {"loop_character_glb", "loop_animation_glb", "loop_bvh"} <= set(d["files"])
+    full = _glb_seconds(httpx.get(d["files"]["character_glb"], timeout=60).content)
+    looped = _glb_seconds(httpx.get(d["files"]["loop_character_glb"], timeout=60).content)
+    assert abs(full - d["duration_s"]) < 0.1  # the main files hold the whole clip
+    assert abs(looped - d["loop"]["duration_s"]) < 0.1 and looped < full - 0.5
+    assert _glb_seconds(httpx.get(d["files"]["loop_animation_glb"], timeout=60).content) == pytest.approx(looped, abs=0.05)
+    bvh = httpx.get(d["files"]["loop_bvh"], timeout=60).text
+    assert bvh.startswith("HIERARCHY") and "MOTION" in bvh
+    assert "loop_*" in d["next"]
 
 
 def test_input_deleted_and_url_forgotten(flow, stack):

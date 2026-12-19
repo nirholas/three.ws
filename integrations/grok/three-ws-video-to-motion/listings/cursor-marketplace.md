@@ -1,6 +1,6 @@
 # Cursor Marketplace: publish form
 
-Publishing is an owner action at https://cursor.com/marketplace/publish and needs the repository to be **public**
+Publish at https://cursor.com/marketplace/publish. It needs the repository to be **public**
 first (the form takes a GitHub repository that contains `.cursor-plugin/plugin.json`).
 
 | Form field | Value |

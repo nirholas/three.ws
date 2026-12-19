@@ -1,0 +1,140 @@
+{
+  "bot": "game-asset-artist",
+  "starter": 3,
+  "text": "Make a friendly robot mascot character and give it walk and wave animations.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": "Making a friendly robot mascot for Unity now (mobile character budget, 8,000 triangles), about two minutes."
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": "Retrying the same generation so we keep our place in line."
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The generator is busy, so nothing was made. I can try the friendly robot mascot again later."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "friendly robot mascot character, stylized, rounded friendly proportions, full body, standing, arms slightly away from the body, simple expressive face, game character",
+        "quality": "standard",
+        "title": "Friendly Robot Mascot"
+      },
+      "at_s": 18,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 35 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 35 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "friendly robot mascot character, stylized, rounded friendly proportions, full body, standing, arms slightly away from the body, simple expressive face, game character",
+        "quality": "standard",
+        "title": "Friendly Robot Mascot"
+      },
+      "at_s": 25,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about a minute.\" Call this tool again in abo Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about a minute.\\\" Call this tool again in abo\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "friendly robot mascot character, stylized, rounded friendly proportions, full body, standing, arms slightly away from the body, simple expressive face, game character",
+        "quality": "standard",
+        "title": "Friendly Robot Mascot"
+      },
+      "at_s": 69,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about a minute.\" Call this tool again in abo Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about a minute.\\\" Call this tool again in abo\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "friendly robot mascot character, stylized, rounded friendly proportions, full body, standing, arms slightly away from the body, simple expressive face, game character",
+        "quality": "standard",
+        "title": "Friendly Robot Mascot"
+      },
+      "at_s": 88,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 45 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 45 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "friendly robot mascot character, stylized, rounded friendly proportions, full body, standing, arms slightly away from the body, simple expressive face, game character",
+        "quality": "standard",
+        "title": "Friendly Robot Mascot"
+      },
+      "at_s": 104,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 35 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 35 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "friendly robot mascot character, stylized, rounded friendly proportions, full body, standing, arms slightly away from the body, simple expressive face, game character",
+        "quality": "standard",
+        "title": "Friendly Robot Mascot"
+      },
+      "at_s": 119,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 35 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 35 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    }
+  ],
+  "replies": [
+    "Making a friendly robot mascot for Unity now (mobile character budget, 8,000 triangles), about two minutes.",
+    "Retrying the same generation so we keep our place in line.",
+    "The generator is busy, so nothing was made. I can try the friendly robot mascot again later."
+  ],
+  "errors": [],
+  "user": "Make a friendly robot mascot character and give it walk and wave animations.",
+  "seconds": 137,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

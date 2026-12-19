@@ -1,0 +1,193 @@
+{
+  "bot": "product-3d-and-ar",
+  "starter": 5,
+  "text": "Make the cap on the 3D model matte black and redo the turntable.",
+  "simulated": [
+    "earlier bot message with a model link"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": "You're next. Your generation starts in about 45 seconds."
+    },
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": "Still in line. Retrying the same edit."
+    },
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "get_job"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": "The first try didn't land. Trying the same edit once more."
+    },
+    {
+      "calls": [
+        "get_job"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "edit_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The generator is still busy, so the matte-black cap edit never started and nothing was made. I can try again later if you want."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 4,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 45 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 45 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 15,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 30 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 30 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 27,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 15 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 15 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 44,
+      "status": "pending",
+      "isError": false,
+      "result": "The edited model is being made (usually one to four minutes). Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6InQxLm14dThpNDNiLWEwMzFjOWM4LTA2MjYtNDAwZC04Nzg2LTVhYmJmNWM4MGE4OCIsImsiOiJtb2RlbCIsInQiOjE3OTc2NzM3MzQ1MTUsIngiOnsiciI6eyJsaW5lYWdlIjpbeyJpbmRleCI6MCwicGFyZW50SW5kZXgiOm51bGwsImdsYlVybCI6Imh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9LaHJvbm9zR3JvdXAvZ2xURi1TYW1wbGUtQXNzZXRzL21haW4vTW9kZWxzL1dhdGVyQm90dGxlL2dsVEYtQmluYXJ5L1dhdGVyQm90dGxlLmdsYiIsInZpZXdlclVybCI6Imh0dHBzOi8vdGhyZWUud3Mvdmlld2VyP3NyYz1odHRwcyUzQSUyRiUyRnJhdy5naXRodWJ1c2VyY29udGVudC5jb20lMkZLaHJvbm9zR3JvdXAlMkZnbFRGLVNhbXBsZS1Bc3NldHMlMkZtYWluJTJGTW9kZWxzJTJGV2F0ZXJCb3R0bGUlMkZnbFRGLUJpbmFyeSUyRldhdGVyQm90dGxlLmdsYiIsInByb21wdCI6ImEgd2F0ZXIgYm90dGxlIiwiaW5zdHJ1Y3Rpb24iOm51bGwsInJlZktpbmQiOiJvcmlnaW4ifV0sImluc3RydWN0aW9uIjoiTWFrZSB0aGUgY2FwIG1hdHRlIGJsYWNrIiwicmVmS2luZCI6InRleHQifSwiYiI6Im1vZGVsIiwidCI6ImEgd2F0ZXIgYm90dGxlIChNYWtlIHRoZSBjYXAgbWF0dGUgYmxhY2spIn19.z99buMcCDkYv7XqpDVtNFBTrVlEj6RB25hAuBBbK6O4\" in about 30 seconds, and keep calling it until status is done; do not start a new request meanwhile. Tell the people in the thread it is on its way.\n{\"ok\":true,\"status\":\"pending\",\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6InQxLm14dThpNDNiLWEwMzFjOWM4LTA2MjYtNDAwZC04Nzg2LTVhYmJmNWM4MGE4OCIsImsiOiJtb2RlbCIsInQiOjE3OTc2NzM3MzQ1MTUsIngiOnsiciI6eyJsaW5lYWdlIjpbeyJpbmRleCI6MCwicGFyZW50SW5kZXgiOm51bGwsImdsYlVybCI6Imh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9LaHJvbm9zR3JvdXAvZ2xURi1TYW1wbGUtQXNzZXRzL21haW4vTW9kZWxzL1dhdGVyQm90dGxlL2dsVEYtQmluYXJ5L1dhdGVyQm90dGxlLmdsYiIsInZpZXdlclVybCI6Imh0dHBzOi8vdGhyZWUud3Mvdmlld2VyP3NyYz1odHRwcyUzQSUyRiUyRnJhdy5naXRodWJ1c2VyY29udGVudC5jb20lMkZLaHJvbm9zR3JvdXAlMkZnbFRGLVNhbXBsZS1Bc3NldHMlMkZtYWluJTJGTW9kZWxzJTJGV2F0ZXJCb3R0bGUlMkZnbFRGLUJpbmFyeSUyRldhdGVyQm90dGxlLmdsYiIsInByb21wdCI6ImEgd2F0ZXIgYm90dGxlIiwiaW5zdHJ1Y3Rpb24iOm51bGwsInJlZktpbmQiOiJvcmlnaW4ifV0sImluc3RydWN0aW9uIjoiTWFrZSB0aGUgY2FwIG1hdHRlIGJsYWNrIiwicmVmS2luZCI6InRleHQifSwiYiI6Im1vZGVsIiwidCI6ImEgd2F0ZXIgYm90dGxlIChNYWtlIHRoZSBjYXAgbWF0dGUgYmxhY2spIn19.z99buMcCDkYv7XqpDVtNFBTrVlEj6RB25hAuBBbK6O4\",\"progress\":null,\"eta_seconds\":30}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6InQxLm14dThpNDNiLWEwMzFjOWM4LTA2MjYtNDAwZC04Nzg2LTVhYmJmNWM4MGE4OCIsImsiOiJtb2RlbCIsInQiOjE3OTc2NzM3MzQ1MTUsIngiOnsiciI6eyJsaW5lYWdlIjpbeyJpbmRleCI6MCwicGFyZW50SW5kZXgiOm51bGwsImdsYlVybCI6Imh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9LaHJvbm9zR3JvdXAvZ2xURi1TYW1wbGUtQXNzZXRzL21haW4vTW9kZWxzL1dhdGVyQm90dGxlL2dsVEYtQmluYXJ5L1dhdGVyQm90dGxlLmdsYiIsInZpZXdlclVybCI6Imh0dHBzOi8vdGhyZWUud3Mvdmlld2VyP3NyYz1odHRwcyUzQSUyRiUyRnJhdy5naXRodWJ1c2VyY29udGVudC5jb20lMkZLaHJvbm9zR3JvdXAlMkZnbFRGLVNhbXBsZS1Bc3NldHMlMkZtYWluJTJGTW9kZWxzJTJGV2F0ZXJCb3R0bGUlMkZnbFRGLUJpbmFyeSUyRldhdGVyQm90dGxlLmdsYiIsInByb21wdCI6ImEgd2F0ZXIgYm90dGxlIiwiaW5zdHJ1Y3Rpb24iOm51bGwsInJlZktpbmQiOiJvcmlnaW4ifV0sImluc3RydWN0aW9uIjoiTWFrZSB0aGUgY2FwIG1hdHRlIGJsYWNrIiwicmVmS2luZCI6InRleHQifSwiYiI6Im1vZGVsIiwidCI6ImEgd2F0ZXIgYm90dGxlIChNYWtlIHRoZSBjYXAgbWF0dGUgYmxhY2spIn19.z99buMcCDkYv7XqpDVtNFBTrVlEj6RB25hAuBBbK6O4"
+      },
+      "at_s": 102,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: This generation is number 2 in line for the image step, which is saturated; nothing was charged. Tell the user they are number 2 in line. Make the same generation request again in about 15s to keep th Next: Repeat the request that started this job (the same create_model, edit_model, restyle_model or rig_and_animate call, with the same arguments) after retry_after seconds; the generator keeps the place in line for a repeat. Polling get_job will not move it forward. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: This generation is number 2 in line for the image step, which is saturated; nothing was charged. Tell the user they are number 2 in line. Make the same generation request again in about 15s to keep th\",\"retryable\":true,\"retry_after\":15,\"next\":\"Repeat the request that started this job (the same create_model, edit_model, restyle_model or rig_and_animate call, with the same arguments) after retry_after seconds; the generator keeps the place in line for a repeat. Polling get_job will not move it forward. Nothing was charged.\"}"
+    },
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 129,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe edited model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The edited model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\"}"
+    },
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 169,
+      "status": "pending",
+      "isError": false,
+      "result": "The edited model is being made (usually one to four minutes). Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6InQxLm14dThsNjJqLWY2NDMzMzRjLTUxOTQtNDZlYy1hYTQxLWU2ODM3ZTBkNjRiNSIsImsiOiJtb2RlbCIsInQiOjE3OTc2NzM4NzcwNDUsIngiOnsiciI6eyJsaW5lYWdlIjpbeyJpbmRleCI6MCwicGFyZW50SW5kZXgiOm51bGwsImdsYlVybCI6Imh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9LaHJvbm9zR3JvdXAvZ2xURi1TYW1wbGUtQXNzZXRzL21haW4vTW9kZWxzL1dhdGVyQm90dGxlL2dsVEYtQmluYXJ5L1dhdGVyQm90dGxlLmdsYiIsInZpZXdlclVybCI6Imh0dHBzOi8vdGhyZWUud3Mvdmlld2VyP3NyYz1odHRwcyUzQSUyRiUyRnJhdy5naXRodWJ1c2VyY29udGVudC5jb20lMkZLaHJvbm9zR3JvdXAlMkZnbFRGLVNhbXBsZS1Bc3NldHMlMkZtYWluJTJGTW9kZWxzJTJGV2F0ZXJCb3R0bGUlMkZnbFRGLUJpbmFyeSUyRldhdGVyQm90dGxlLmdsYiIsInByb21wdCI6ImEgd2F0ZXIgYm90dGxlIiwiaW5zdHJ1Y3Rpb24iOm51bGwsInJlZktpbmQiOiJvcmlnaW4ifV0sImluc3RydWN0aW9uIjoiTWFrZSB0aGUgY2FwIG1hdHRlIGJsYWNrIiwicmVmS2luZCI6InRleHQifSwiYiI6Im1vZGVsIiwidCI6ImEgd2F0ZXIgYm90dGxlIChNYWtlIHRoZSBjYXAgbWF0dGUgYmxhY2spIn19.6g4EB82NrJNSp4jiXOh3wd4W6jSAJ70HCCidZDJ_S6g\" in about 30 seconds, and keep calling it until status is done; do not start a new request meanwhile. Tell the people in the thread it is on its way.\n{\"ok\":true,\"status\":\"pending\",\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6InQxLm14dThsNjJqLWY2NDMzMzRjLTUxOTQtNDZlYy1hYTQxLWU2ODM3ZTBkNjRiNSIsImsiOiJtb2RlbCIsInQiOjE3OTc2NzM4NzcwNDUsIngiOnsiciI6eyJsaW5lYWdlIjpbeyJpbmRleCI6MCwicGFyZW50SW5kZXgiOm51bGwsImdsYlVybCI6Imh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9LaHJvbm9zR3JvdXAvZ2xURi1TYW1wbGUtQXNzZXRzL21haW4vTW9kZWxzL1dhdGVyQm90dGxlL2dsVEYtQmluYXJ5L1dhdGVyQm90dGxlLmdsYiIsInZpZXdlclVybCI6Imh0dHBzOi8vdGhyZWUud3Mvdmlld2VyP3NyYz1odHRwcyUzQSUyRiUyRnJhdy5naXRodWJ1c2VyY29udGVudC5jb20lMkZLaHJvbm9zR3JvdXAlMkZnbFRGLVNhbXBsZS1Bc3NldHMlMkZtYWluJTJGTW9kZWxzJTJGV2F0ZXJCb3R0bGUlMkZnbFRGLUJpbmFyeSUyRldhdGVyQm90dGxlLmdsYiIsInByb21wdCI6ImEgd2F0ZXIgYm90dGxlIiwiaW5zdHJ1Y3Rpb24iOm51bGwsInJlZktpbmQiOiJvcmlnaW4ifV0sImluc3RydWN0aW9uIjoiTWFrZSB0aGUgY2FwIG1hdHRlIGJsYWNrIiwicmVmS2luZCI6InRleHQifSwiYiI6Im1vZGVsIiwidCI6ImEgd2F0ZXIgYm90dGxlIChNYWtlIHRoZSBjYXAgbWF0dGUgYmxhY2spIn19.6g4EB82NrJNSp4jiXOh3wd4W6jSAJ70HCCidZDJ_S6g\",\"progress\":null,\"eta_seconds\":30}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6InQxLm14dThsNjJqLWY2NDMzMzRjLTUxOTQtNDZlYy1hYTQxLWU2ODM3ZTBkNjRiNSIsImsiOiJtb2RlbCIsInQiOjE3OTc2NzM4NzcwNDUsIngiOnsiciI6eyJsaW5lYWdlIjpbeyJpbmRleCI6MCwicGFyZW50SW5kZXgiOm51bGwsImdsYlVybCI6Imh0dHBzOi8vcmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbS9LaHJvbm9zR3JvdXAvZ2xURi1TYW1wbGUtQXNzZXRzL21haW4vTW9kZWxzL1dhdGVyQm90dGxlL2dsVEYtQmluYXJ5L1dhdGVyQm90dGxlLmdsYiIsInZpZXdlclVybCI6Imh0dHBzOi8vdGhyZWUud3Mvdmlld2VyP3NyYz1odHRwcyUzQSUyRiUyRnJhdy5naXRodWJ1c2VyY29udGVudC5jb20lMkZLaHJvbm9zR3JvdXAlMkZnbFRGLVNhbXBsZS1Bc3NldHMlMkZtYWluJTJGTW9kZWxzJTJGV2F0ZXJCb3R0bGUlMkZnbFRGLUJpbmFyeSUyRldhdGVyQm90dGxlLmdsYiIsInByb21wdCI6ImEgd2F0ZXIgYm90dGxlIiwiaW5zdHJ1Y3Rpb24iOm51bGwsInJlZktpbmQiOiJvcmlnaW4ifV0sImluc3RydWN0aW9uIjoiTWFrZSB0aGUgY2FwIG1hdHRlIGJsYWNrIiwicmVmS2luZCI6InRleHQifSwiYiI6Im1vZGVsIiwidCI6ImEgd2F0ZXIgYm90dGxlIChNYWtlIHRoZSBjYXAgbWF0dGUgYmxhY2spIn19.6g4EB82NrJNSp4jiXOh3wd4W6jSAJ70HCCidZDJ_S6g"
+      },
+      "at_s": 244,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: This generation is number 2 in line for the image step, which is saturated; nothing was charged. Tell the user they are number 2 in line. Make the same generation request again in about 15s to keep th Next: Repeat the request that started this job (the same create_model, edit_model, restyle_model or rig_and_animate call, with the same arguments) after retry_after seconds; the generator keeps the place in line for a repeat. Polling get_job will not move it forward. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: This generation is number 2 in line for the image step, which is saturated; nothing was charged. Tell the user they are number 2 in line. Make the same generation request again in about 15s to keep th\",\"retryable\":true,\"retry_after\":15,\"next\":\"Repeat the request that started this job (the same create_model, edit_model, restyle_model or rig_and_animate call, with the same arguments) after retry_after seconds; the generator keeps the place in line for a repeat. Polling get_job will not move it forward. Nothing was charged.\"}"
+    },
+    {
+      "name": "edit_model",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "instruction": "Make the cap matte black",
+        "previous_prompt": "a water bottle"
+      },
+      "at_s": 271,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 45 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 45 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    }
+  ],
+  "replies": [
+    "You're next. Your generation starts in about 45 seconds.",
+    "Still in line. Retrying the same edit.",
+    "The first try didn't land. Trying the same edit once more.",
+    "The generator is still busy, so the matte-black cap edit never started and nothing was made. I can try again later if you want."
+  ],
+  "errors": [],
+  "user": "Make the cap on the 3D model matte black and redo the turntable.",
+  "seconds": 278,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "edit_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

@@ -1,6 +1,6 @@
 # Listings
 
-Ready-to-paste text and images for each venue. Submitting anything is an owner action.
+Ready-to-paste text and images for each venue. Each venue is submitted by hand from its own form.
 
 | File | Venue |
 |---|---|

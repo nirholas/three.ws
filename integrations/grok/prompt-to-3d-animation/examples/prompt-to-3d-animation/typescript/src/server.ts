@@ -12,7 +12,7 @@ import {
   VIDEO_MODELS,
   type VideoModel,
   filmMove,
-  judgeMotion,
+  checkTake,
   passes,
   planShot,
   retryPlan,
@@ -41,7 +41,7 @@ const IMPORT_MAP_HASH = createHash("sha256")
   .digest("base64");
 const CSP = `default-src 'self'; script-src 'self' 'sha256-${IMPORT_MAP_HASH}' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`;
 
-type Take = { take: number; prompt: string | null; requestId: string | null; video: string; verdict?: Verdict; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
+type Take = { take: number; prompt: string | null; requestId: string | null; video: string; verdict?: Verdict; secondOpinion?: boolean; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
 type Run = { id: string; move: string; dir: string; slug: string; plan: ShotPlan | null; options: { mode: FilmMode | "uploaded video"; model: VideoModel | null; style?: string }; takes: Take[]; costs: Cost[]; retriesLeft: number; busy: boolean };
 const runs = new Map<string, Run>();
 // A secret for this server's lifetime, written into the page it serves. The API steps require it, and a
@@ -240,10 +240,16 @@ async function check(req: IncomingMessage, params: URLSearchParams, res: ServerR
   });
   take.checked = true;
   try {
-    const { verdict, cost } = await judgeMotion(new Blob([new Uint8Array(sheet)], { type: "image/png" }), run.plan?.name ?? run.move, measured as { fullBody: number; noiseDegPerSecond: number; footSlideAfterCm: number }, abort.signal, {
-      cost: (cost) => run.costs.push(cost),
+    const costs: Cost[] = [];
+    const { verdict, secondOpinion } = await checkTake(new Blob([new Uint8Array(sheet)], { type: "image/png" }), run.plan?.name ?? run.move, measured as { fullBody: number; noiseDegPerSecond: number; footSlideAfterCm: number }, abort.signal, {
+      cost: (cost) => {
+        run.costs.push(cost);
+        costs.push(cost);
+      },
     });
+    const cost = { step: "check", model: costs[0]?.model ?? "", usd: costs.reduce((sum, c) => sum + c.usd, 0) };
     take.verdict = verdict;
+    take.secondOpinion = secondOpinion;
     take.passed = passes(verdict);
     take.motion = { fullBody: measured.fullBody ?? null, noiseDegPerSecond: measured.noiseDegPerSecond ?? null, footSlideAfterCm: measured.footSlideAfterCm ?? null };
     await writeFile(join(run.dir, `take-${take.take}-check.png`), sheet);

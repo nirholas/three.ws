@@ -1,0 +1,156 @@
+From 2378ca77b276f0d79d43842b656783ed9eda6287 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:19:46 +0000
+Subject: [PATCH] docs: fix docstring examples that fail when run
+
+- batch.create: client.file.create() does not exist; use client.files.upload().
+- files.batch_upload: File has id, not file_id; replace the module-level
+  nonlocal (a SyntaxError) with a list counter.
+- files.upload: pass the tqdm bar itself (a ProgressBarLike) rather than
+  pbar.update, whose signature doesn't match ProgressCallback for type
+  checkers; the runtime behaviour is the same.
+- search: the source helpers are imported from xai_sdk.search, not
+  xai_sdk.chat.
+---
+ src/xai_sdk/aio/batch.py  |  2 +-
+ src/xai_sdk/aio/files.py  | 11 +++++------
+ src/xai_sdk/search.py     |  8 ++++----
+ src/xai_sdk/sync/batch.py |  2 +-
+ src/xai_sdk/sync/files.py | 11 +++++------
+ 5 files changed, 16 insertions(+), 18 deletions(-)
+
+diff --git a/src/xai_sdk/aio/batch.py b/src/xai_sdk/aio/batch.py
+index 504dbce..57336cc 100644
+--- a/src/xai_sdk/aio/batch.py
++++ b/src/xai_sdk/aio/batch.py
+@@ -35,7 +35,7 @@ class Client(BaseClient):
+             batch = await client.batch.create("my_batch")
+ 
+             # Or create from a JSONL file
+-            file = await client.file.create("requests.jsonl")
++            file = await client.files.upload("requests.jsonl")
+             batch = await client.batch.create("my_batch", input_file_id=file.id)
+             ```
+ 
+diff --git a/src/xai_sdk/aio/files.py b/src/xai_sdk/aio/files.py
+index c818be4..91deda5 100644
+--- a/src/xai_sdk/aio/files.py
++++ b/src/xai_sdk/aio/files.py
+@@ -91,7 +91,7 @@ class Client(BaseClient):
+             >>> file_path = "large_file.zip"
+             >>> total = os.path.getsize(file_path)
+             >>> with tqdm(total=total, unit="B", unit_scale=True, desc="Uploading") as pbar:
+-            >>>     file_obj = await client.files.upload(file_path, on_progress=pbar.update)
++            >>>     file_obj = await client.files.upload(file_path, on_progress=pbar)
+             >>>
+             >>> # Upload with custom progress callback
+             >>> def progress(uploaded, total):
+@@ -184,15 +184,14 @@ class Client(BaseClient):
+             >>>     if isinstance(result, BaseException):
+             >>>         print(f"Failed to upload {files[idx]}: {result}")
+             >>>     else:
+-            >>>         print(f"Uploaded {files[idx]}: {result.file_id}")
++            >>>         print(f"Uploaded {files[idx]}: {result.id}")
+             >>>
+             >>> # Upload with progress tracking
+-            >>> completed = 0
++            >>> completed = []
+             >>> def on_complete(idx, file, result):
+-            >>>     nonlocal completed
+-            >>>     completed += 1
++            >>>     completed.append(idx)
+             >>>     status = "success" if not isinstance(result, BaseException) else "failure"
+-            >>>     print(f"[{completed}/{len(files)}] {status}: {file}")
++            >>>     print(f"[{len(completed)}/{len(files)}] {status}: {file}")
+             >>>
+             >>> results = await client.files.batch_upload(files, on_file_complete=on_complete)
+             >>>
+diff --git a/src/xai_sdk/search.py b/src/xai_sdk/search.py
+index 2fc44bf..f084bb3 100644
+--- a/src/xai_sdk/search.py
++++ b/src/xai_sdk/search.py
+@@ -38,7 +38,7 @@ class SearchParameters:
+ 
+     Example:
+         ```
+-        from xai_sdk.chat import SearchParameters, web_source, news_source
++        from xai_sdk.search import SearchParameters, web_source, news_source
+ 
+         # Configure search to use web and news sources with citations
+         search_config = SearchParameters(
+@@ -133,7 +133,7 @@ def web_source(
+ 
+     Example:
+         ```
+-        from xai_sdk.chat import SearchParameters, web_source
++        from xai_sdk.search import SearchParameters, web_source
+ 
+         search_config = SearchParameters(
+             sources=[web_source(country="US", excluded_websites=["example.com"])],
+@@ -179,7 +179,7 @@ def news_source(
+ 
+     Example:
+         ```
+-        from xai_sdk.chat import SearchParameters, news_source
++        from xai_sdk.search import SearchParameters, news_source
+ 
+         search_config = SearchParameters(
+             sources=[news_source(country="US")],
+@@ -220,7 +220,7 @@ def x_source(
+ 
+     Example:
+         ```
+-        from xai_sdk.chat import SearchParameters, x_source
++        from xai_sdk.search import SearchParameters, x_source
+ 
+         search_config = SearchParameters(
+             sources=[x_source(included_x_handles=["xai"])],
+diff --git a/src/xai_sdk/sync/batch.py b/src/xai_sdk/sync/batch.py
+index 621d8a4..7ac55a4 100644
+--- a/src/xai_sdk/sync/batch.py
++++ b/src/xai_sdk/sync/batch.py
+@@ -35,7 +35,7 @@ class Client(BaseClient):
+             batch = client.batch.create("my_batch")
+ 
+             # Or create from a JSONL file
+-            file = client.file.create("requests.jsonl")
++            file = client.files.upload("requests.jsonl")
+             batch = client.batch.create("my_batch", input_file_id=file.id)
+             ```
+ 
+diff --git a/src/xai_sdk/sync/files.py b/src/xai_sdk/sync/files.py
+index 3ba2bbb..5fc5df9 100644
+--- a/src/xai_sdk/sync/files.py
++++ b/src/xai_sdk/sync/files.py
+@@ -90,7 +90,7 @@ class Client(BaseClient):
+             >>> file_path = "large_file.zip"
+             >>> total = os.path.getsize(file_path)
+             >>> with tqdm(total=total, unit="B", unit_scale=True, desc="Uploading") as pbar:
+-            >>>     file_obj = client.files.upload(file_path, on_progress=pbar.update)
++            >>>     file_obj = client.files.upload(file_path, on_progress=pbar)
+             >>>
+             >>> # Upload with custom progress callback
+             >>> def progress(uploaded, total):
+@@ -183,15 +183,14 @@ class Client(BaseClient):
+             >>>     if isinstance(result, BaseException):
+             >>>         print(f"Failed to upload {files[idx]}: {result}")
+             >>>     else:
+-            >>>         print(f"Uploaded {files[idx]}: {result.file_id}")
++            >>>         print(f"Uploaded {files[idx]}: {result.id}")
+             >>>
+             >>> # Upload with progress tracking
+-            >>> completed = 0
++            >>> completed = []
+             >>> def on_complete(idx, file, result):
+-            >>>     nonlocal completed
+-            >>>     completed += 1
++            >>>     completed.append(idx)
+             >>>     status = "success" if not isinstance(result, BaseException) else "failure"
+-            >>>     print(f"[{completed}/{len(files)}] {status}: {file}")
++            >>>     print(f"[{len(completed)}/{len(files)}] {status}: {file}")
+             >>>
+             >>> results = client.files.batch_upload(files, on_file_complete=on_complete)
+             >>>
+-- 
+2.43.0
+

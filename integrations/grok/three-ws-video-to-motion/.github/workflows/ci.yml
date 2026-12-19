@@ -1,6 +1,5 @@
 # Lint, type check, unit/integration/e2e tests, dependency audit and both container builds.
-# The owner's Actions minutes may be billing-locked; every job here is also run locally and the
-# results are pasted into LEDGER.md.
+# Every job here is also run locally; the results are recorded in docs/BUILD-NOTES.md.
 name: ci
 
 on:

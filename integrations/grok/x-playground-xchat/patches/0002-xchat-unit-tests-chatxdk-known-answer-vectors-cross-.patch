@@ -1,0 +1,2215 @@
+From 53c99a07b9516565466714849e42ca56c4cef9e9 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:20:14 +0000
+Subject: [PATCH 02/10] xchat: unit tests, chatxdk known-answer vectors,
+ cross-check helper
+
+---
+ internal/xchat/crypto_test.go                | 393 ++++++++++++++
+ internal/xchat/envelope_test.go              | 362 +++++++++++++
+ internal/xchat/keys_test.go                  | 137 +++++
+ internal/xchat/testdata/chatxdk_vectors.json | 130 +++++
+ internal/xchat/thrift_test.go                | 357 +++++++++++++
+ internal/xchat/vectors_test.go               | 101 ++++
+ scripts/xchat/capture_vectors.py             | 145 ++++++
+ scripts/xchat/crosscheck/main.go             | 514 +++++++++++++++++++
+ 8 files changed, 2139 insertions(+)
+ create mode 100644 internal/xchat/crypto_test.go
+ create mode 100644 internal/xchat/envelope_test.go
+ create mode 100644 internal/xchat/keys_test.go
+ create mode 100644 internal/xchat/testdata/chatxdk_vectors.json
+ create mode 100644 internal/xchat/thrift_test.go
+ create mode 100644 internal/xchat/vectors_test.go
+ create mode 100644 scripts/xchat/capture_vectors.py
+ create mode 100644 scripts/xchat/crosscheck/main.go
+
+diff --git a/internal/xchat/crypto_test.go b/internal/xchat/crypto_test.go
+new file mode 100644
+index 0000000..74c9c62
+--- /dev/null
++++ b/internal/xchat/crypto_test.go
+@@ -0,0 +1,393 @@
++package xchat
++
++import (
++	"bytes"
++	"crypto/ecdsa"
++	"crypto/elliptic"
++	"crypto/rand"
++	"encoding/hex"
++	"errors"
++	"io"
++	"math/big"
++	"regexp"
++	"strconv"
++	"testing"
++
++	"crypto/sha256"
++	"golang.org/x/crypto/hkdf"
++)
++
++func unhex(t *testing.T, s string) []byte {
++	t.Helper()
++	b, err := hex.DecodeString(s)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return b
++}
++
++func seq(from, to int) []byte {
++	var b []byte
++	for i := from; i <= to; i++ {
++		b = append(b, byte(i))
++	}
++	return b
++}
++
++// RFC 5869 appendix A, test cases 1 to 3.
++func TestHKDFRFC5869(t *testing.T) {
++	cases := []struct {
++		ikm, salt, info []byte
++		length          int
++		okm             string
++	}{
++		{bytes.Repeat([]byte{0x0b}, 22), seq(0x00, 0x0c), seq(0xf0, 0xf9), 42,
++			"3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"},
++		{seq(0x00, 0x4f), seq(0x60, 0xaf), seq(0xb0, 0xff), 82,
++			"b11e398dc80327a1c8e7f78c596a49344f012eda2d4efad8a050cc4c19afa97c59045a99cac7827271cb41c65e590e09da3275600c2f09b8367793a9aca3db71cc30c58179ec3e87c14c01d5c1f3434f1d87"},
++		{bytes.Repeat([]byte{0x0b}, 22), nil, nil, 42,
++			"8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"},
++	}
++	for i, c := range cases {
++		got, err := HKDF(c.ikm, c.salt, c.info, c.length)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if hex.EncodeToString(got) != c.okm {
++			t.Errorf("case %d: got %x", i+1, got)
++		}
++		reference := make([]byte, c.length)
++		if _, err := io.ReadFull(hkdf.New(sha256.New, c.ikm, c.salt, c.info), reference); err != nil {
++			t.Fatal(err)
++		}
++		if !bytes.Equal(got, reference) {
++			t.Errorf("case %d differs from x/crypto/hkdf", i+1)
++		}
++	}
++	if _, err := HKDF([]byte("s"), nil, nil, 255*32+1); err == nil {
++		t.Fatal("over-long HKDF output accepted")
++	}
++}
++
++// Known answers from chat-xdk's message_keys tests.
++func TestMessageAndAttachmentKeys(t *testing.T) {
++	ckey := unhex(t, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
++	messageID := "9d8c7b6a-5f4e-4d3c-8b2a-190807060504"
++	mk, err := DeriveMessageKey(ckey, "1876543210987654321", messageID)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if hex.EncodeToString(mk) != "4d443b9a862e9584ccd0aee2753162aa7c5c1dbcb5f967610155f65ae41d8084" {
++		t.Fatalf("message key %x", mk)
++	}
++	first, _ := DeriveAttachmentKey(mk, AttachmentID(nil, messageID, 0))
++	second, _ := DeriveAttachmentKey(mk, AttachmentID(nil, messageID, 1))
++	if hex.EncodeToString(first) != "1ef86545f91f8a3078e276949f7555df2ca584e9c6509b261a558a2e618a1b4b" ||
++		hex.EncodeToString(second) != "8a7bc01f2ff35c661140da68606b2370cecc13810f245d791aeb8ba6b40d4ea8" {
++		t.Fatalf("attachment keys %x %x", first, second)
++	}
++
++	short := unhex(t, "c3a1f0e2d4b6987a5c3e1f0d2b4a6987c3a1f0e2d4b6987a5c3e1f0d2b4a6987")
++	mk2, _ := DeriveMessageKey(short, "12", "00000000-0000-4000-8000-000000000001")
++	if hex.EncodeToString(mk2) != "685bd4a20c7efb64c99147ab5854560c72eac9a826b04880b64e1951d4ef4cc7" {
++		t.Fatalf("short sender message key %x", mk2)
++	}
++	padded, _ := DeriveMessageKey(short, "+012", "00000000-0000-4000-8000-000000000001")
++	if !bytes.Equal(padded, mk2) {
++		t.Fatal("sender id is not canonicalized")
++	}
++	sevens := bytes.Repeat([]byte{7}, 32)
++	mk3, _ := DeriveMessageKey(sevens, "42", "1975816253410000000")
++	ak3, _ := DeriveAttachmentKey(mk3, "1975816253410000000")
++	if hex.EncodeToString(ak3) != "d3f7222df89d36796148c1e5a7520b7e71baacde799acf247eeea2c80d0933bf" {
++		t.Fatalf("attachment key %x", ak3)
++	}
++	if _, err := DeriveMessageKey(ckey, "sender-1", "m"); err == nil {
++		t.Fatal("non-numeric sender accepted")
++	}
++	if _, err := DeriveMessageKey(ckey[:31], "1", "m"); !errors.Is(err, ErrKeySize) {
++		t.Fatal("short key accepted")
++	}
++}
++
++func TestAttachmentIDFallback(t *testing.T) {
++	if AttachmentID(nil, "m", 0) != "m" || AttachmentID(nil, "m", 2) != "m#2" {
++		t.Fatal("fallback ids")
++	}
++	if AttachmentID(ptr(""), "m", 1) != "" || AttachmentID(ptr("a"), "m", 3) != "a" {
++		t.Fatal("a set id must win, even when empty")
++	}
++}
++
++func TestMediaMessageID(t *testing.T) {
++	ckey := unhex(t, "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
++	if got := MediaMessageID(ckey, "7", "1001", "1001:1002", []string{"hash-a", "hash-b"}); got != "906c3ace-dc0c-486c-b242-e0ae974b3c10" {
++		t.Fatalf("media message id %s", got)
++	}
++	threes := bytes.Repeat([]byte{3}, 32)
++	base := MediaMessageID(threes, "7", "1001", "1001:1002", []string{"a", "b"})
++	for i, other := range []string{
++		MediaMessageID(threes, "7", "1001", "1001:1002", []string{"ab"}),
++		MediaMessageID(threes, "7", "1001", "1001:1002", []string{"b", "a"}),
++		MediaMessageID(threes, "8", "1001", "1001:1002", []string{"a", "b"}),
++	} {
++		if other == base {
++			t.Fatalf("variant %d collides", i)
++		}
++	}
++
++	v := loadVectors(t)
++	got := MediaMessageID(mustB64(t, v.KeyChange.ConversationKeyB64), v.KeyChange.ConversationKeyVersion, "1001", "1001:1002", v.Messages.MediaHashKeys)
++	if got != v.Messages.MediaMessageID {
++		t.Fatalf("chatxdk media message id %s, got %s", v.Messages.MediaMessageID, got)
++	}
++}
++
++var uuidV4 = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
++
++func TestNewMessageID(t *testing.T) {
++	seen := map[string]bool{}
++	for i := 0; i < 100; i++ {
++		id := NewMessageID()
++		if !uuidV4.MatchString(id) || seen[id] {
++			t.Fatalf("bad or repeated id %q", id)
++		}
++		seen[id] = true
++	}
++}
++
++func TestConversationKeyVersionsIncrease(t *testing.T) {
++	last := int64(0)
++	for i := 0; i < 1000; i++ {
++		v := NewConversationKeyVersion()
++		if len(v) != 13 {
++			t.Fatalf("version %q is not 13 digits", v)
++		}
++		n, err := strconv.ParseInt(v, 10, 64)
++		if err != nil || n <= last {
++			t.Fatalf("version %q does not increase past %d", v, last)
++		}
++		last = n
++	}
++}
++
++func TestSecretbox(t *testing.T) {
++	v := loadVectors(t)
++	key := mustB64(t, v.Secretbox.KeyB64)
++	sealed := mustB64(t, v.Secretbox.SealedB64)
++	plaintext, err := OpenSecretbox(key, sealed)
++	if err != nil || string(plaintext) != v.Secretbox.Plaintext {
++		t.Fatalf("chatxdk secretbox: %q %v", plaintext, err)
++	}
++	var nonce [24]byte
++	copy(nonce[:], sealed)
++	again, err := sealSecretbox(key, nonce, plaintext)
++	if err != nil || !bytes.Equal(again, sealed) {
++		t.Fatal("sealing with chatxdk's nonce does not reproduce its bytes")
++	}
++
++	box, err := SealSecretbox(key, []byte{})
++	if err != nil || len(box) != SecretboxOverhead {
++		t.Fatalf("empty seal: %d %v", len(box), err)
++	}
++	if out, err := OpenSecretbox(key, box); err != nil || len(out) != 0 || out == nil {
++		t.Fatalf("empty open: %v %v", out, err)
++	}
++	sealed[len(sealed)-1] ^= 1
++	if _, err := OpenSecretbox(key, sealed); !errors.Is(err, ErrDecrypt) {
++		t.Fatal("tampered secretbox opened")
++	}
++	if _, err := OpenSecretbox(key, sealed[:39]); !errors.Is(err, ErrDecrypt) {
++		t.Fatal("short secretbox opened")
++	}
++}
++
++func TestSecretstreamMatchesChatxdk(t *testing.T) {
++	v := loadVectors(t)
++	key := mustB64(t, v.Secretstream.KeyB64)
++	for _, f := range v.Secretstream.Files {
++		plaintext := mustB64(t, f.PlaintextB64)
++		ciphertext := mustB64(t, f.CiphertextB64)
++		if int64(len(ciphertext)) != EncryptedFileSize(int64(len(plaintext))) {
++			t.Fatalf("size %d: ciphertext %d, EncryptedFileSize %d", len(plaintext), len(ciphertext), EncryptedFileSize(int64(len(plaintext))))
++		}
++		got, err := DecryptFileWithKey(key, ciphertext)
++		if err != nil || !bytes.Equal(got, plaintext) {
++			t.Fatalf("size %d: decrypt %v", len(plaintext), err)
++		}
++		var header [FileHeaderSize]byte
++		copy(header[:], ciphertext)
++		again, err := encryptFileWithHeader(key, header, plaintext)
++		if err != nil || !bytes.Equal(again, ciphertext) {
++			t.Fatalf("size %d: re-encryption with chatxdk's header differs", len(plaintext))
++		}
++	}
++}
++
++func TestSecretstreamRejectsTruncationAndTampering(t *testing.T) {
++	key := bytes.Repeat([]byte{9}, 32)
++	plaintext := make([]byte, 3*FileChunkSize)
++	rand.Read(plaintext)
++	ct, err := EncryptFileWithKey(key, plaintext)
++	if err != nil {
++		t.Fatal(err)
++	}
++	chunk := FileChunkSize + FileChunkOverhead
++	if _, err := DecryptFileWithKey(key, ct[:FileHeaderSize+2*chunk]); !errors.Is(err, ErrTruncated) {
++		t.Fatalf("whole chunks dropped: %v", err)
++	}
++	if _, err := DecryptFileWithKey(key, ct[:len(ct)-1]); !errors.Is(err, ErrDecrypt) {
++		t.Fatalf("byte dropped: %v", err)
++	}
++	if _, err := DecryptFileWithKey(key, append(append([]byte(nil), ct...), ct[FileHeaderSize:FileHeaderSize+chunk]...)); !errors.Is(err, ErrDecrypt) {
++		t.Fatalf("data after final: %v", err)
++	}
++	tampered := append([]byte(nil), ct...)
++	tampered[FileHeaderSize+chunk+5] ^= 1
++	if _, err := DecryptFileWithKey(key, tampered); !errors.Is(err, ErrDecrypt) {
++		t.Fatalf("tampered chunk: %v", err)
++	}
++	swapped := append([]byte(nil), ct[:FileHeaderSize]...)
++	swapped = append(swapped, ct[FileHeaderSize+chunk:FileHeaderSize+2*chunk]...)
++	swapped = append(swapped, ct[FileHeaderSize:FileHeaderSize+chunk]...)
++	swapped = append(swapped, ct[FileHeaderSize+2*chunk:]...)
++	if _, err := DecryptFileWithKey(key, swapped); !errors.Is(err, ErrDecrypt) {
++		t.Fatalf("reordered chunks: %v", err)
++	}
++	if _, err := DecryptFileWithKey(bytes.Repeat([]byte{8}, 32), ct); !errors.Is(err, ErrDecrypt) {
++		t.Fatalf("wrong key: %v", err)
++	}
++	if out, err := DecryptFileWithKey(key, ct[:FileHeaderSize]); err != nil || len(out) != 0 {
++		t.Fatalf("bare header: %v %v", out, err)
++	}
++	if _, err := DecryptFileWithKey(key, ct[:10]); !errors.Is(err, ErrDecrypt) {
++		t.Fatalf("short header: %v", err)
++	}
++	// Exactly one chunk: the final frame is a full 1041 bytes.
++	one, _ := EncryptFileWithKey(key, plaintext[:FileChunkSize])
++	if len(one) != FileHeaderSize+chunk {
++		t.Fatalf("one chunk is %d bytes", len(one))
++	}
++	if out, err := DecryptFileWithKey(key, one); err != nil || !bytes.Equal(out, plaintext[:FileChunkSize]) {
++		t.Fatalf("one chunk: %v", err)
++	}
++}
++
++func TestSecretstreamRekeyPath(t *testing.T) {
++	// A REKEY-tagged chunk changes the key for the chunks after it, as
++	// libsodium does; pull must follow.
++	key := bytes.Repeat([]byte{5}, 32)
++	var header [FileHeaderSize]byte
++	rand.Read(header[:])
++	push, _ := newSecretstream(key, header[:])
++	pull, _ := newSecretstream(key, header[:])
++	msgs := [][]byte{[]byte("one"), []byte("two"), []byte("three")}
++	tags := []byte{streamTagRekey, streamTagPush, streamTagFinal}
++	for i, m := range msgs {
++		c := push.push(m, tags[i])
++		got, tag, err := pull.pull(c)
++		if err != nil || tag != tags[i] || !bytes.Equal(got, m) {
++			t.Fatalf("chunk %d: %q %d %v", i, got, tag, err)
++		}
++	}
++}
++
++func TestECIES(t *testing.T) {
++	priv, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	spki, _ := PublicKeySPKI(&priv.PublicKey)
++	for _, recipient := range [][]byte{spki, PublicKeyBytes(&priv.PublicKey)} {
++		for _, size := range []int{0, 1, 32, 1000} {
++			msg := make([]byte, size)
++			rand.Read(msg)
++			ct, err := ECIESEncrypt(recipient, msg)
++			if err != nil || len(ct) != 65+size+16 {
++				t.Fatalf("encrypt %d: %d %v", size, len(ct), err)
++			}
++			pt, err := ECIESDecrypt(priv, ct)
++			if err != nil || !bytes.Equal(pt, msg) {
++				t.Fatalf("decrypt %d: %v", size, err)
++			}
++			ct[len(ct)-1] ^= 1
++			if _, err := ECIESDecrypt(priv, ct); !errors.Is(err, ErrDecrypt) {
++				t.Fatal("tampered ECIES opened")
++			}
++		}
++	}
++	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	ct, _ := ECIESEncrypt(spki, []byte("k"))
++	if _, err := ECIESDecrypt(other, ct); !errors.Is(err, ErrDecrypt) {
++		t.Fatal("wrong key opened ECIES")
++	}
++	if _, err := ECIESEncrypt([]byte{4, 1, 2}, []byte("k")); err == nil {
++		t.Fatal("invalid recipient accepted")
++	}
++	bad := append([]byte{4}, bytes.Repeat([]byte{1}, 64)...)
++	if _, err := ECIESEncrypt(bad, []byte("k")); err == nil {
++		t.Fatal("off-curve recipient accepted")
++	}
++}
++
++func TestECIESOpensChatxdkKeyChange(t *testing.T) {
++	v := loadVectors(t)
++	want := mustB64(t, v.KeyChange.ConversationKeyB64)
++	alice, err := ImportPrivateKeys(mustB64(t, v.Registration.ExportB64))
++	if err != nil {
++		t.Fatal(err)
++	}
++	bob, err := ImportPrivateKeys(mustB64(t, v.KeyChange.BobExportB64))
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, pk := range v.KeyChange.ParticipantKeys {
++		priv := alice.Identity
++		if pk.UserID == "1002" {
++			priv = bob.Identity
++		}
++		got, err := ECIESDecrypt(priv, mustB64(t, pk.EncryptedConversationKey))
++		if err != nil || !bytes.Equal(got, want) {
++			t.Fatalf("participant %s: %v", pk.UserID, err)
++		}
++	}
++}
++
++func TestSignAndVerify(t *testing.T) {
++	priv, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	half := new(big.Int).Rsh(elliptic.P256().Params().N, 1)
++	for i := 0; i < 50; i++ {
++		msg := []byte("payload " + strconv.Itoa(i))
++		sig, err := Sign(priv, msg)
++		if err != nil || len(sig) != 64 {
++			t.Fatal(err)
++		}
++		if new(big.Int).SetBytes(sig[32:]).Cmp(half) > 0 {
++			t.Fatal("s is not low")
++		}
++		if !Verify(&priv.PublicKey, sig, msg) {
++			t.Fatal("signature does not verify")
++		}
++		if Verify(&priv.PublicKey, sig, append(msg, '!')) {
++			t.Fatal("signature verifies another payload")
++		}
++	}
++	if Verify(&priv.PublicKey, make([]byte, 63), nil) || Verify(nil, make([]byte, 64), nil) {
++		t.Fatal("malformed input verified")
++	}
++	sig, _ := Sign(priv, []byte("x"))
++	sec1 := b64.EncodeToString(PublicKeyBytes(&priv.PublicKey))
++	spki, _ := PublicKeySPKI(&priv.PublicKey)
++	if !VerifyBase64(sec1, sig, []byte("x")) || !VerifyBase64(b64.EncodeToString(spki), sig, []byte("x")) {
++		t.Fatal("base64 keys do not verify")
++	}
++	if VerifyBase64("not base64!", sig, []byte("x")) {
++		t.Fatal("bad key verified")
++	}
++}
++
++func TestEncryptedFileSize(t *testing.T) {
++	cases := map[int64]int64{0: 24, 1: 42, 1024: 1065, 1025: 1083, 2048: 2106}
++	for n, want := range cases {
++		if got := EncryptedFileSize(n); got != want {
++			t.Errorf("EncryptedFileSize(%d) = %d, want %d", n, got, want)
++		}
++	}
++}
+diff --git a/internal/xchat/envelope_test.go b/internal/xchat/envelope_test.go
+new file mode 100644
+index 0000000..460a08d
+--- /dev/null
++++ b/internal/xchat/envelope_test.go
+@@ -0,0 +1,362 @@
++package xchat
++
++import (
++	"bytes"
++	"errors"
++	"reflect"
++	"strconv"
++	"testing"
++)
++
++func signedEvent(version string, detail *MessageEventDetail) *MessageEvent {
++	return &MessageEvent{
++		MessageID:      ptr("m"),
++		SenderID:       ptr("1"),
++		ConversationID: ptr("1:2"),
++		Signature:      &MessageEventSignature{SignatureVersion: &version},
++		Detail:         detail,
++	}
++}
++
++func payloadOf(t *testing.T, version int, detail *MessageEventDetail, ckey string) string {
++	t.Helper()
++	p, err := SignaturePayload(signedEvent(strconv.Itoa(version), detail), ckey)
++	if err != nil {
++		t.Fatalf("v%d %s: %v", version, detail.TypeName(), err)
++	}
++	return string(p)
++}
++
++func TestMessagePayloadLayouts(t *testing.T) {
++	mce := func(cev *int16, ckv *string) *MessageEventDetail {
++		return &MessageEventDetail{MessageCreate: &MessageCreateEvent{Contents: []byte{0xff, 0}, ConversationKeyVersion: ckv, ContentsEncryptionVersion: cev}}
++	}
++	cases := []struct {
++		version int
++		detail  *MessageEventDetail
++		want    string
++	}{
++		{2, mce(nil, ptr("0012")), "MessageCreateEvent,m,1,1:2,12,/wA"},
++		{7, mce(ptr(int16(1)), ptr("12")), "MessageCreateEvent,m,1,1:2,12,/wA"},
++		{9, mce(nil, ptr("12")), "MessageCreateEvent,m,1,1:2,12,/wA,signature_version=9"},
++		{10, mce(ptr(int16(1)), ptr("12")), "MessageCreateEvent,m,1,1:2,12,/wA,1,signature_version=10"},
++		{10, mce(nil, ptr("12")), "MessageCreateEvent,m,1,1:2,12,/wA,null,signature_version=10"},
++		{11, mce(ptr(int16(2)), ptr("v1")), "MessageCreateEvent,m,1,1:2,null,/wA,2,signature_version=11"},
++		{7, mce(nil, nil), "MessageCreateEvent,m,1,1:2,null,/wA"},
++	}
++	for _, c := range cases {
++		if got := payloadOf(t, c.version, c.detail, ""); got != c.want {
++			t.Errorf("v%d: got %q, want %q", c.version, got, c.want)
++		}
++	}
++	if _, err := SignaturePayload(signedEvent("1", mce(nil, ptr("1"))), ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("v1 message payload built")
++	}
++	noConversation := signedEvent("7", mce(nil, ptr("3")))
++	noConversation.ConversationID = nil
++	if p, _ := SignaturePayload(noConversation, ""); string(p) != "MessageCreateEvent,m,1,3,/wA" {
++		t.Errorf("no conversation id: %q", p)
++	}
++	noContents := &MessageEventDetail{MessageCreate: &MessageCreateEvent{ConversationKeyVersion: ptr("1")}}
++	if _, err := SignaturePayload(signedEvent("10", noContents), ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("message without contents signed")
++	}
++}
++
++func TestKeyChangePayloadLayouts(t *testing.T) {
++	kce := &MessageEventDetail{ConversationKeyChange: &ConversationKeyChangeEvent{
++		ConversationKeyVersion: ptr("05"),
++		ConversationParticipantKeys: []ConversationParticipantKey{
++			{UserID: ptr("1001"), EncryptedConversationKey: ptr("AAA="), PublicKeyVersion: ptr("1")},
++			{UserID: ptr("1002"), EncryptedConversationKey: ptr("BBB=")},
++		},
++	}}
++	if got := payloadOf(t, 5, kce, ""); got != "ConversationKeyChangeEvent,m,1,1:2,5,1001,AAA=,1,1002,BBB=" {
++		t.Errorf("v5: %q", got)
++	}
++	if got := payloadOf(t, 6, kce, "KEY"); got != "ConversationKeyChangeEvent,m,1,1:2,5,KEY" {
++		t.Errorf("v6: %q", got)
++	}
++	if got := payloadOf(t, 10, kce, "KEY"); got != "ConversationKeyChangeEvent,m,1,1:2,5,KEY,signature_version=10" {
++		t.Errorf("v10: %q", got)
++	}
++	if _, err := SignaturePayload(signedEvent("6", kce), ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("v6 key change without its key signed")
++	}
++	kce.ConversationKeyChange.ConversationKeyVersion = ptr("x")
++	if _, err := SignaturePayload(signedEvent("5", kce), ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("non-integer key version signed")
++	}
++}
++
++func groupDetail(gc *GroupChange) *MessageEventDetail {
++	return &MessageEventDetail{GroupChange: &GroupChangeEvent{GroupChange: gc}}
++}
++
++func TestGroupPayloadLayouts(t *testing.T) {
++	create := groupDetail(&GroupChange{GroupCreate: &GroupCreate{
++		MemberIDs: []string{"a", "b"}, AdminIDs: []string{"a"}, Title: ptr("T"), ConversationKeyVersion: ptr("5"), TTLMsec: ptr(int64(9)),
++	}})
++	add := groupDetail(&GroupChange{GroupMemberAdd: &GroupMemberAddChange{
++		MemberIDs: []string{"n"}, CurrentMemberIDs: []string{"c1", "c2"}, CurrentAdminIDs: []string{"c1"},
++		CurrentPendingMemberIDs: []string{"p"}, CurrentAvatarURL: ptr("u"), ConversationKeyVersion: ptr("6"),
++		ScreenCaptureBlockingEnabled: ptr(true), GroupInviteEnable: &GroupInviteEnable{InviteURL: ptr("i"), ExpiresAtMsec: ptr(int64(3))},
++		CurrentDescription: ptr("d"),
++	}})
++	remove := groupDetail(&GroupChange{GroupMemberRemove: &GroupMemberRemoveChange{MemberIDs: []string{"x"}, ConversationKeyVersion: ptr("7")}})
++	const addPrefix = "GroupChangeEvent.GroupMemberAddChange,m,1,1:2,n,c1,c2,c1,"
++	cases := []struct {
++		version int
++		detail  *MessageEventDetail
++		want    string
++	}{
++		{3, create, "GroupChangeEvent.GroupCreate,m,1,5,a,b"},
++		{4, create, "GroupChangeEvent.GroupCreate,m,1,5,a,b,null,T,null"},
++		{9, create, "GroupChangeEvent.GroupCreate,m,1,5,a,b,null,T,null,null,signature_version=9"},
++		{10, create, "GroupChangeEvent.GroupCreate,m,1,5,a,b,null,T,null,null,9,signature_version=10"},
++		{3, add, addPrefix + "p,null,u,null,6"},
++		{5, add, addPrefix + "p,null,u,null,6,true"},
++		{7, add, addPrefix + "null,u,null,6,true,i,null,3"},
++		{8, add, addPrefix + "null,u,null,6,true,i,null,3,d"},
++		{10, add, addPrefix + "null,u,null,6,true,i,null,3,d,signature_version=10"},
++		{10, remove, "GroupChangeEvent.GroupMemberRemoveChange,m,1,1:2,x,signature_version=10"},
++		{11, remove, "GroupChangeEvent.GroupMemberRemoveChange,m,1,1:2,x,7,signature_version=11"},
++		{7, groupDetail(&GroupChange{GroupTitleChange: &GroupTitleChange{ConversationKeyVersion: ptr("5")}}), "GroupChangeEvent.GroupTitleChange,m,1,1:2,5,null"},
++		{7, groupDetail(&GroupChange{GroupAvatarChange: &GroupAvatarURLChange{CustomAvatarURL: ptr("u"), ConversationKeyVersion: ptr("5")}}), "GroupChangeEvent.GroupAvatarUrlChange,m,1,1:2,5,u"},
++		{7, groupDetail(&GroupChange{GroupDescriptionChange: &GroupDescriptionChange{CustomDescription: ptr("D"), ConversationKeyVersion: ptr("5")}}), "GroupChangeEvent.GroupDescriptionChange,m,1,1:2,5,D"},
++		{7, groupDetail(&GroupChange{GroupAdminAdd: &GroupAdminAddChange{AdminIDs: []string{"3", "4"}}}), "GroupChangeEvent.GroupAdminAddChange,m,1,1:2,3,4"},
++		{7, groupDetail(&GroupChange{GroupAdminRemove: &GroupAdminRemoveChange{AdminIDs: []string{"3"}}}), "GroupChangeEvent.GroupAdminRemoveChange,m,1,1:2,3"},
++		{7, groupDetail(&GroupChange{GroupInviteEnable: &GroupInviteEnable{InviteURL: ptr("i")}}), "GroupChangeEvent.GroupInviteEnable,m,1,1:2,i,null,null"},
++		{7, groupDetail(&GroupChange{GroupInviteDisable: &GroupInviteDisable{DisabledByMemberID: ptr("1")}}), "GroupChangeEvent.GroupInviteDisable,m,1,1:2,1"},
++		{7, groupDetail(&GroupChange{GroupJoinRequest: &GroupJoinRequest{RequestingUserID: ptr("8")}}), "GroupChangeEvent.GroupJoinRequest,m,1,1:2,8"},
++		{7, groupDetail(&GroupChange{GroupJoinReject: &GroupJoinReject{RejectedUserIDs: []string{"8", "9"}}}), "GroupChangeEvent.GroupJoinReject,m,1,1:2,8,9"},
++	}
++	for _, c := range cases {
++		if got := payloadOf(t, c.version, c.detail, ""); got != c.want {
++			t.Errorf("v%d %s: got %q, want %q", c.version, c.detail.TypeName(), got, c.want)
++		}
++	}
++	settings := groupDetail(&GroupChange{GroupAdminSettingsChange: &GroupAdminSettings{}})
++	if _, err := SignaturePayload(signedEvent("10", settings), ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("admin settings change signed")
++	}
++	comma := groupDetail(&GroupChange{GroupAvatarChange: &GroupAvatarURLChange{CustomAvatarURL: ptr("a,b"), ConversationKeyVersion: ptr("5")}})
++	if _, err := SignaturePayload(signedEvent("10", comma), ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("component with a comma signed")
++	}
++}
++
++func TestOtherPayloadLayouts(t *testing.T) {
++	meta := func(c *ConversationMetadataChange) *MessageEventDetail {
++		return &MessageEventDetail{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: c}}
++	}
++	cases := []struct {
++		detail *MessageEventDetail
++		want   string
++	}{
++		{&MessageEventDetail{MessageDelete: &MessageDeleteEvent{SequenceIDs: []string{"5", "6"}, DeleteMessageAction: ptr(DeleteForAll)}}, "MessageDeleteEvent,m,1,1:2,2,5,6"},
++		{&MessageEventDetail{ConversationDelete: &ConversationDeleteEvent{ConversationID: ptr("1:2")}}, "ConversationDeleteEvent,m,1,1:2"},
++		{&MessageEventDetail{ConversationDelete: &ConversationDeleteEvent{ClearConversationOptions: &ClearConversationOptions{ClearAllMessages: ptr(true), SortOrderMsec: ptr(int64(3))}}}, "ConversationDeleteEvent,m,1,1:2,true,3"},
++		{&MessageEventDetail{MarkConversationRead: &MarkConversationReadEvent{SeenUntilSequenceID: ptr("9"), SeenAtMillis: ptr(int64(10))}}, "MarkConversationReadEvent,m,1,1:2,9,10"},
++		{&MessageEventDetail{MarkConversationRead: &MarkConversationReadEvent{SeenUntilSequenceID: ptr("9")}}, "MarkConversationReadEvent,m,1,1:2,9"},
++		{&MessageEventDetail{MarkConversationUnread: &MarkConversationUnreadEvent{}}, "MarkConversationUnreadEvent,m,1,1:2"},
++		{meta(&ConversationMetadataChange{MessageDurationChange: &MessageDurationChange{TTLMsec: ptr(int64(5))}}), "ConversationMetadataChangeEvent.MessageDurationChange,m,1,1:2,5"},
++		{meta(&ConversationMetadataChange{MessageDurationRemove: &MessageDurationRemove{}}), "ConversationMetadataChangeEvent.MessageDurationRemove,m,1,1:2"},
++		{meta(&ConversationMetadataChange{MuteConversation: &ConversationIDList{ConversationIDs: []string{"3:4"}}}), "ConversationMetadataChangeEvent.MuteConversation,m,1,1:2,3:4"},
++		{meta(&ConversationMetadataChange{UnmuteConversation: &ConversationIDList{}}), "ConversationMetadataChangeEvent.UnmuteConversation,m,1,1:2"},
++		{meta(&ConversationMetadataChange{EnableScreenCaptureBlocking: &Placeholder{}}), "ConversationMetadataChangeEvent.EnableScreenCaptureBlocking,m,1,1:2"},
++		{meta(&ConversationMetadataChange{DisableScreenCaptureDetection: &Placeholder{}}), "ConversationMetadataChangeEvent.DisableScreenCaptureDetection,m,1,1:2"},
++		{meta(&ConversationMetadataChange{ArchiveConversation: &ConversationIDList{ConversationIDs: []string{"g1"}}}), "ConversationMetadataChangeEvent.ArchiveConversation,m,1,1:2,g1"},
++		{meta(&ConversationMetadataChange{UnarchiveConversation: &ConversationIDList{}}), "ConversationMetadataChangeEvent.UnarchiveConversation,m,1,1:2"},
++	}
++	for _, c := range cases {
++		if got := payloadOf(t, 7, c.detail, ""); got != c.want {
++			t.Errorf("%s: got %q, want %q", c.detail.TypeName(), got, c.want)
++		}
++		if got := payloadOf(t, 10, c.detail, ""); got != c.want+",signature_version=10" {
++			t.Errorf("%s v10: got %q", c.detail.TypeName(), got)
++		}
++	}
++	for _, d := range []*MessageEventDetail{
++		meta(&ConversationMetadataChange{EnableGrok: &Placeholder{}}),
++		{MessageTyping: &MessageTypingEvent{}},
++		{Unknown: []RawField{{ID: 5, Type: typeStruct, Value: []byte{typeStop}}}},
++	} {
++		if _, err := SignaturePayload(signedEvent("10", d), ""); !errors.Is(err, ErrNoPayload) {
++			t.Errorf("%s signed", d.TypeName())
++		}
++	}
++}
++
++func TestPayloadNeedsVersionAndIDs(t *testing.T) {
++	read := &MessageEventDetail{MarkConversationUnread: &MarkConversationUnreadEvent{}}
++	for _, version := range []string{"", "x", "1.5"} {
++		if _, err := SignaturePayload(signedEvent(version, read), ""); !errors.Is(err, ErrNoPayload) {
++			t.Errorf("version %q accepted", version)
++		}
++	}
++	ev := signedEvent("7", read)
++	ev.Signature.SignatureVersion = nil
++	if _, err := SignaturePayload(ev, ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("missing version accepted")
++	}
++	ev = signedEvent("7", read)
++	ev.SenderID = ptr("1,2")
++	if _, err := SignaturePayload(ev, ""); !errors.Is(err, ErrNoPayload) {
++		t.Error("comma in sender accepted")
++	}
++	// The connected-app signature's version picks the layout when the event
++	// carries no direct signature.
++	ev = signedEvent("7", read)
++	ev.Signature.ThirdPartyAppSignature = &ThirdPartyAppSignature{SignatureVersion: ptr("10")}
++	if p, _ := SignaturePayload(ev, ""); string(p) != "MarkConversationUnreadEvent,m,1,1:2,signature_version=10" {
++		t.Errorf("app signature version: %q", p)
++	}
++	ev.Signature.Signature = ptr("direct")
++	if p, _ := SignaturePayload(ev, ""); string(p) != "MarkConversationUnreadEvent,m,1,1:2" {
++		t.Errorf("direct signature version: %q", p)
++	}
++}
++
++func TestConversationIDs(t *testing.T) {
++	canonical := []struct{ id, sender, want string }{
++		{"2-1", "", "1:2"},
++		{"1:2", "", "1:2"},
++		{"10:9", "", "9:10"},
++		{"200", "100", "100:200"},
++		{"100", "100", "100:100"},
++		{"g123", "100", "g123"},
++		{"g1:2", "", "g1:2"},
++		{"abc", "1", "abc"},
++		{"1:2:3", "", "1:2:3"},
++		{"", "1", ""},
++		{"200", "", "200"},
++	}
++	for _, c := range canonical {
++		if got := CanonicalConversationID(c.id, c.sender); got != c.want {
++			t.Errorf("CanonicalConversationID(%q, %q) = %q, want %q", c.id, c.sender, got, c.want)
++		}
++	}
++	rest := map[string]string{"100:200": "100-200", "100-200": "100-200", "g123456": "g123456", "g100:200": "g100:200", "100:abc": "100:abc", "100:200:300": "100:200:300", "": ""}
++	for in, want := range rest {
++		if got := RESTConversationID(in); got != want {
++			t.Errorf("RESTConversationID(%q) = %q, want %q", in, got, want)
++		}
++	}
++	if a, b, ok := OneToOneParticipants("20-3"); !ok || a != "3" || b != "20" {
++		t.Error("OneToOneParticipants")
++	}
++	if _, _, ok := OneToOneParticipants("g1"); ok {
++		t.Error("group id has participants")
++	}
++}
++
++func TestEncodeMessageEventEmbedsDetailAndSignature(t *testing.T) {
++	mce := &MessageCreateEvent{Contents: []byte("ct"), ConversationKeyVersion: ptr("5"), ShouldNotify: ptr(true), ContentsEncryptionVersion: ptr(int16(1))}
++	sig := &MessageEventSignature{Signature: ptr("s"), PublicKeyVersion: ptr("1"), SignatureVersion: ptr("10"),
++		MessageSigningKeyInfoList: []MessageSigningKeyInfo{{MemberID: ptr("1"), PublicKeyVersion: ptr("1")}}}
++	trusted := true
++	env := Envelope{SequenceID: "77", MessageID: "m", SenderID: "1", ConversationID: "1:2", CreatedAtMsec: 1797000000000,
++		PreviousSequenceID: "76", IsTrusted: &trusted, ConversationEventCounter: "3"}
++	raw := EncodeMessageEvent(env, WrapMessageCreateEvent(mce.Encode()), sig.Encode())
++	ev, err := DecodeMessageEvent(raw)
++	if err != nil {
++		t.Fatal(err)
++	}
++	want := &MessageEvent{
++		SequenceID: ptr("77"), MessageID: ptr("m"), SenderID: ptr("1"), ConversationID: ptr("1:2"),
++		CreatedAtMsec: ptr("1797000000000"), Detail: &MessageEventDetail{MessageCreate: mce}, Signature: sig,
++		PreviousSequenceID: ptr("76"), IsTrusted: &trusted, ConversationEventCounter: ptr("3"),
++	}
++	if !reflect.DeepEqual(ev, want) {
++		t.Fatalf("got %+v", ev)
++	}
++	if !bytes.Equal(raw, want.Encode()) {
++		t.Fatal("envelope bytes differ from the equivalent encoded event")
++	}
++	// Empty fields are left out.
++	minimal, _ := DecodeMessageEvent(EncodeMessageEvent(Envelope{MessageID: "m"}, nil, nil))
++	if !reflect.DeepEqual(minimal, &MessageEvent{MessageID: ptr("m")}) {
++		t.Fatalf("minimal envelope %+v", minimal)
++	}
++}
++
++func TestFillSigningKeys(t *testing.T) {
++	sig := &MessageEventSignature{MessageSigningKeyInfoList: []MessageSigningKeyInfo{
++		{MemberID: ptr("1"), PublicKeyVersion: ptr("10")},
++		{MemberID: ptr("2"), PublicKeyVersion: ptr("20"), SigningPublicKey: ptr("kept")},
++		{MemberID: ptr("3"), PublicKeyVersion: ptr("30")},
++	}}
++	sig.FillSigningKeys(func(member, version string) (string, bool) {
++		if member == "3" {
++			return "", false
++		}
++		return "key-" + member + "-" + version, true
++	})
++	got := []string{deref(sig.MessageSigningKeyInfoList[0].SigningPublicKey), deref(sig.MessageSigningKeyInfoList[1].SigningPublicKey)}
++	if got[0] != "key-1-10" || got[1] != "kept" || sig.MessageSigningKeyInfoList[2].SigningPublicKey != nil {
++		t.Fatalf("filled %v", got)
++	}
++}
++
++// storedAction builds the event the X API stores for a chatxdk action.
++func storedAction(t *testing.T, a ActionSignature, sender, conversation string) *MessageEvent {
++	t.Helper()
++	detail := mustB64(t, a.EncodedMessageEventDetail)
++	if _, err := DecodeDetail(detail); err != nil {
++		t.Fatal(err)
++	}
++	raw := EncodeMessageEvent(Envelope{SequenceID: "1", MessageID: a.MessageID, SenderID: sender, ConversationID: conversation}, detail, a.MessageEventSignature.Thrift().Encode())
++	ev, err := DecodeMessageEvent(raw)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return ev
++}
++
++func TestVerifyChatxdkEvents(t *testing.T) {
++	v := loadVectors(t)
++	alice := v.SigningKeys[0]
++	ckeyB64 := b64NoPad.EncodeToString(mustB64(t, v.KeyChange.ConversationKeyB64))
++
++	kc := storedAction(t, v.KeyChange.ActionSignature, "1001", "1001:1002")
++	if ok, err := VerifyEventSignature(kc, alice.PublicKey, ckeyB64); !ok || err != nil {
++		t.Fatalf("key change: %v %v", ok, err)
++	}
++	if ok, _ := VerifyEventSignature(kc, alice.PublicKey, b64NoPad.EncodeToString(make([]byte, 32))); ok {
++		t.Fatal("key change verified with another key")
++	}
++	if ok, _ := VerifyEventSignature(kc, v.SigningKeys[1].PublicKey, ckeyB64); ok {
++		t.Fatal("key change verified with another signer")
++	}
++	for name, a := range map[string]ActionSignature{"mark read": v.Actions.MarkRead, "delete": v.Actions.Delete} {
++		ev := storedAction(t, a, "1001", "1001:1002")
++		if ok, err := VerifyEventSignature(ev, alice.PublicKey, ""); !ok || err != nil {
++			t.Fatalf("%s: %v %v", name, ok, err)
++		}
++	}
++
++	for _, eventB64 := range []string{v.Messages.TextEventB64, v.Messages.MediaEventB64} {
++		ev, err := DecodeMessageEventBase64(eventB64)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if ok, err := VerifyEventSignature(ev, alice.PublicKey, ""); !ok || err != nil {
++			t.Fatalf("message: %v %v", ok, err)
++		}
++		if b64.EncodeToString(ev.Encode()) != eventB64 {
++			t.Fatal("chatxdk event does not re-encode byte-identically")
++		}
++		ev.Detail.MessageCreate.Contents[45] ^= 1
++		if ok, _ := VerifyEventSignature(ev, alice.PublicKey, ""); ok {
++			t.Fatal("tampered message verified")
++		}
++	}
++
++	// A signature version outside 2..11 is not accepted.
++	ev, _ := DecodeMessageEventBase64(v.Messages.TextEventB64)
++	ev.Signature.SignatureVersion = ptr("12")
++	if _, err := VerifyEventSignature(ev, alice.PublicKey, ""); err == nil {
++		t.Fatal("version 12 accepted")
++	}
++}
+diff --git a/internal/xchat/keys_test.go b/internal/xchat/keys_test.go
+new file mode 100644
+index 0000000..81021ba
+--- /dev/null
++++ b/internal/xchat/keys_test.go
+@@ -0,0 +1,137 @@
++package xchat
++
++import (
++	"bytes"
++	"crypto/sha256"
++	"encoding/base64"
++	"encoding/json"
++	"testing"
++)
++
++func TestImportChatxdkKeysAndRebuildRegistration(t *testing.T) {
++	v := loadVectors(t).Registration
++	keys, err := ImportPrivateKeys(mustB64(t, v.ExportB64))
++	if err != nil {
++		t.Fatal(err)
++	}
++	if b64.EncodeToString(PublicKeyBytes(&keys.Identity.PublicKey)) != v.IdentitySEC1 ||
++		b64.EncodeToString(PublicKeyBytes(&keys.Signing.PublicKey)) != v.SigningSEC1 {
++		t.Fatal("imported public keys differ from chatxdk get_public_keys")
++	}
++	if !bytes.Equal(keys.Export(), mustB64(t, v.ExportB64)) {
++		t.Fatal("export does not round-trip")
++	}
++	reg, err := keys.Registration()
++	if err != nil {
++		t.Fatal(err)
++	}
++	if reg.PublicKey != v.PublicKey || reg.SigningPublicKey != v.SigningPublicKey {
++		t.Fatal("SPKI encodings differ from chatxdk")
++	}
++	if reg.PublicKeyFingerprint != v.PublicKeyFingerprint || reg.RegistrationMethod != v.RegistrationMethod {
++		t.Fatalf("fingerprint %s method %s", reg.PublicKeyFingerprint, reg.RegistrationMethod)
++	}
++	if !VerifyKeyBinding(v.PublicKey, v.SigningPublicKey, v.IdentityPublicKeySignature) {
++		t.Fatal("chatxdk identity_public_key_signature does not verify")
++	}
++	if !VerifyKeyBinding(reg.PublicKey, reg.SigningPublicKey, reg.IdentityPublicKeySignature) {
++		t.Fatal("our identity_public_key_signature does not verify")
++	}
++	// signing_public_key_signature: the identity key over the signing SPKI.
++	for _, sig := range []string{v.SigningPublicKeySignature, reg.SigningPublicKeySignature} {
++		if !VerifyKeyBinding(v.SigningPublicKey, v.PublicKey, sig) {
++			t.Fatal("signing_public_key_signature does not verify")
++		}
++	}
++	// The signature is padded standard base64, as chatxdk writes it.
++	if _, err := base64.StdEncoding.DecodeString(reg.IdentityPublicKeySignature); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestRegistrationJSON(t *testing.T) {
++	keys, err := GeneratePrivateKeys()
++	if err != nil {
++		t.Fatal(err)
++	}
++	reg, err := keys.Registration()
++	if err != nil {
++		t.Fatal(err)
++	}
++	raw, _ := json.Marshal(reg)
++	var m map[string]string
++	if err := json.Unmarshal(raw, &m); err != nil {
++		t.Fatal(err)
++	}
++	for _, k := range []string{"public_key", "signing_public_key", "identity_public_key_signature", "signing_public_key_signature", "public_key_fingerprint", "registration_method"} {
++		if m[k] == "" {
++			t.Fatalf("registration JSON lacks %s: %s", k, raw)
++		}
++	}
++	spki := mustB64(t, reg.PublicKey)
++	if len(spki) != 91 {
++		t.Fatalf("SPKI is %d bytes", len(spki))
++	}
++	sum := sha256.Sum256(spki)
++	if reg.PublicKeyFingerprint != base64.RawURLEncoding.EncodeToString(sum[:]) {
++		t.Fatal("fingerprint")
++	}
++}
++
++func TestKeyBindingRejectsMismatches(t *testing.T) {
++	a, _ := GeneratePrivateKeys()
++	b, _ := GeneratePrivateKeys()
++	ra, _ := a.Registration()
++	rb, _ := b.Registration()
++	if VerifyKeyBinding(ra.PublicKey, rb.SigningPublicKey, ra.IdentityPublicKeySignature) {
++		t.Fatal("binding verified with another signing key")
++	}
++	if VerifyKeyBinding(rb.PublicKey, ra.SigningPublicKey, ra.IdentityPublicKeySignature) {
++		t.Fatal("binding verified for another identity key")
++	}
++	if VerifyKeyBinding(ra.PublicKey, ra.SigningPublicKey, "!!") || VerifyKeyBinding("!!", ra.SigningPublicKey, ra.IdentityPublicKeySignature) {
++		t.Fatal("binding verified malformed input")
++	}
++	if !userKeyBindingValid(ra.PublicKey, ra.SigningPublicKey, "") || userKeyBindingValid(ra.PublicKey, "AAAA", "") {
++		t.Fatal("empty-signature rule")
++	}
++	if !SamePublicKey(ra.PublicKey, b64.EncodeToString(PublicKeyBytes(&a.Identity.PublicKey))) || SamePublicKey(ra.PublicKey, rb.PublicKey) {
++		t.Fatal("SamePublicKey")
++	}
++}
++
++func TestImportRejectsInvalidBlobs(t *testing.T) {
++	for _, blob := range [][]byte{nil, make([]byte, 31), make([]byte, 64), bytes.Repeat([]byte{0xff}, 64), make([]byte, 65)} {
++		if _, err := ImportPrivateKeys(blob); err == nil {
++			t.Fatalf("blob %x accepted", blob)
++		}
++	}
++	keys, _ := GeneratePrivateKeys()
++	identityOnly, err := ImportPrivateKeys(keys.Export()[:32])
++	if err != nil || identityOnly.Signing != nil || len(identityOnly.Export()) != 32 {
++		t.Fatalf("identity-only blob: %v", err)
++	}
++	if _, err := identityOnly.Registration(); err == nil {
++		t.Fatal("registration without a signing key")
++	}
++}
++
++func TestParsePublicKey(t *testing.T) {
++	keys, _ := GeneratePrivateKeys()
++	sec1 := PublicKeyBytes(&keys.Identity.PublicKey)
++	spki, _ := PublicKeySPKI(&keys.Identity.PublicKey)
++	for _, form := range [][]byte{sec1, spki} {
++		pub, err := ParsePublicKey(form)
++		if err != nil || !pub.Equal(&keys.Identity.PublicKey) {
++			t.Fatalf("parse %d bytes: %v", len(form), err)
++		}
++	}
++	bad := append([]byte(nil), sec1...)
++	bad[64] ^= 1
++	if _, err := ParsePublicKey(bad); err == nil {
++		t.Fatal("off-curve point accepted")
++	}
++	if _, err := ParsePublicKey(sec1[:33]); err == nil {
++		t.Fatal("compressed point accepted")
++	}
++}
+diff --git a/internal/xchat/testdata/chatxdk_vectors.json b/internal/xchat/testdata/chatxdk_vectors.json
+new file mode 100644
+index 0000000..9e86e8a
+--- /dev/null
++++ b/internal/xchat/testdata/chatxdk_vectors.json
+@@ -0,0 +1,130 @@
++{
++ "actions": {
++  "delete": {
++   "encoded_message_event_detail": "DAAHDwABCwAAAAIAAAABNQAAAAE2CAACAAAAAgAA",
++   "message_event_signature": {
++    "public_key_version": "1700000000001",
++    "signature": "WAZv7k7vxMySDQ7+0RkfJ4LBPyTxp7LvCpHFnZiQ0wxG0TDRRpuUWg9JNLsSPpnx+UoBRrzo8VvJTy44k0pIEQ",
++    "signature_version": "10",
++    "signing_public_key": "BFoePeaH0B1vahkVcwYCTBKNOXi/4Yg0kKrlBjkXv1G970TaXQVZ28sjvJHi5yo3nevNtET4fN04KQH9cmG+upo="
++   },
++   "message_id": "d73dd9a3-2cf7-4540-8709-71e7039c4b30"
++  },
++  "mark_read": {
++   "encoded_message_event_detail": "DAAMCwABAAAAEzE5MDAwMDAwMDAwMDAwMDAwMDEKAAIAAAGiZYvyAAAA",
++   "message_event_signature": {
++    "public_key_version": "1700000000001",
++    "signature": "+hlG+Nmo4ItxFPO1EhF9kcjdfnO4q1EJtoU7SBO4LN41MZ08UBoGObOPzA7V2Q2FkmltqoUZ2AV1P5r1uLSxvw",
++    "signature_version": "10",
++    "signing_public_key": "BFoePeaH0B1vahkVcwYCTBKNOXi/4Yg0kKrlBjkXv1G970TaXQVZ28sjvJHi5yo3nevNtET4fN04KQH9cmG+upo="
++   },
++   "message_id": "f4837be2-432e-4fed-927e-cc36f7872d52"
++  }
++ },
++ "chatxdk_version": "0.8.4",
++ "key_change": {
++  "action_signature": {
++   "encoded_message_event_detail": "DAADCwABAAAADTE3OTc2MzE3ODM4MzIPAAIMAAAAAgsAAQAAAAQxMDAyCwACAAAAmEJCemc4eW51bEkzVk1FYzR3b1gyb3NLa1ZwV1BVeG1kcXcrZlcwam9JTTRZRVNDeHVnVXZwUHRmcm8walFNeFFpQzlmOU5QOFpjSXdQc25QOTU4MzErUTFkT2U4N1JTSG9OT2hHdHBJRzB4Z2lzeGxZV0JFZXdmbGt6ZzdTdE9LckkzQk1YeVpLRFdnRHVHVmo0RXhleTQ9CwADAAAADTE3MDAwMDAwMDAwMDIACwABAAAABDEwMDELAAIAAACYQk55RXg2NjVERTRrQzZ2QlNBV1ZaTzJTQjdyQ3hVRHQyS2VnbzlqNVdGUTFMdzRnbkFiVkdIcXU2OGVYUTdaWUFScDRhNW4xbGtuUkZRSFBhVzE4UHQxYU1tZlBrd1hDems5RXZ0K2FZL3VSdlNoUW0rb0t3eGp4Ynh3bHlObXBmWXppMldxZkxrRW9ISGlJMFkxVHZlQT0LAAMAAAANMTcwMDAwMDAwMDAwMQACAAUAAAA=",
++   "message_event_signature": {
++    "public_key_version": "1700000000001",
++    "signature": "OUuWJdI6LPkpDHq/FTAscfWYjzaeZ78wusMSM8Y2ce+R28LuBtYvnU+aoSnWHsOpTkryj8efxCZ/VTuKyQisFw",
++    "signature_version": "10",
++    "signing_public_key": "BFoePeaH0B1vahkVcwYCTBKNOXi/4Yg0kKrlBjkXv1G970TaXQVZ28sjvJHi5yo3nevNtET4fN04KQH9cmG+upo="
++   },
++   "message_id": "2ac2b828-6527-43e1-9e08-b2ff7c3dd245"
++  },
++  "bob_export_b64": "mfHUI52InxV33o7fLWz70D0+agBx8ikXNbhutZXFddHTzgMHQBt5RtkWu5cro6uSHdJZUZzdz2QPnrmkHJSGDA==",
++  "conversation_id": "1001:1002",
++  "conversation_key_b64": "xaPPDAX2lwwW4W0P61snWfn3+nL58OblKyhB8Q4a5+4=",
++  "conversation_key_version": "1797631783832",
++  "participant_keys": [
++   {
++    "encrypted_conversation_key": "BBzg8ynulI3VMEc4woX2osKkVpWPUxmdqw+fW0joIM4YESCxugUvpPtfro0jQMxQiC9f9NP8ZcIwPsnP95831+Q1dOe87RSHoNOhGtpIG0xgisxlYWBEewflkzg7StOKrI3BMXyZKDWgDuGVj4Exey4=",
++    "public_key_version": "1700000000002",
++    "user_id": "1002"
++   },
++   {
++    "encrypted_conversation_key": "BNyEx665DE4kC6vBSAWVZO2SB7rCxUDt2Kego9j5WFQ1Lw4gnAbVGHqu68eXQ7ZYARp4a5n1lknRFQHPaW18Pt1aMmfPkwXCzk9Evt+aY/uRvShQm+oKwxjxbxwlyNmpfYzi2WqfLkEoHHiI0Y1TveA=",
++    "public_key_version": "1700000000001",
++    "user_id": "1001"
++   }
++  ]
++ },
++ "messages": {
++  "media_event_b64": "CwACAAAAJDhlZTJjMTRlLTExOTUtNDdmZC05YmY1LTgxZWJlNWY0ODFiNAsAAwAAAAQxMDAxCwAEAAAACTEwMDE6MTAwMgwABwwAAQsAZAAAAUgj9oLO5A4IgA+vzEaFBsWAvLkp/UOxwRaa/sxcL1CRd/3IH/2HXuB7KbMUCES+M3hawiQ3h77mxIO69u9V/5b0n4B5UeNTCXkdFQ66c/DHt/PefM03g8eWV+aG8+8lIPkMqjrKx2OfLp1WRJnQnLD2guGHxB5LpQxF+MV7ZlX1KlFFDtplxBudW56QO0WY+hI5DfTBdHiJyh1j0WZCF4C1XA/e+7VB0lII2bHLmNSn4MjdXXSkAqiq1J/wTHcFw2/9Kvl4HG6msWC3jwJiA/D4dB2w+XYsxRKFg3NqyzLxiClsJ/FhTmUHWYM+9hBOLwjlzcyHD0mnhZF65EP+a0iOqz8qJnhZimgOOD92W00yYTi5cbITPaoHYJboXRtwqQheMRJAJpmuYQxboL43wPuqRAd+zwcz0ghXGdugo7Jfya60bvEW/k8oCwBlAAAADTE3OTc2MzE3ODM4MzICAGYBBgBwAAEAAAwACQsAAQAAAFY0aHB2eWlBcU9rc3ArRTBKSTYwdlVFVzlZc0J4TTJqRVNWQzlPUGZlQ2RISWVhcEszQk1XVFIySTI3OWFRVU81cTc2eGdUVkhUZHNhYWpGaDZrY3JPQQsAAgAAAA0xNzAwMDAwMDAwMDAxCwADAAAAAjEwDwAFDAAAAAELAAEAAAAEMTAwMQsAAgAAAA0xNzAwMDAwMDAwMDAxAAAA",
++  "media_hash_keys": [
++   "hash-one",
++   "hash-two"
++  ],
++  "media_message_id": "8ee2c14e-1195-47fd-9bf5-81ebe5f481b4",
++  "photo_b64": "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",
++  "second_file_b64": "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",
++  "text": "known answer",
++  "text_event_b64": "CwACAAAAJDhlZjM3MjhhLWEwZjUtNDhlZi1hZDQ2LTI0MTQ0MGZiMjE1YwsAAwAAAAQxMDAxCwAEAAAACTEwMDE6MTAwMgwABwwAAQsAZAAAAEQVe/oiiTlqQaKzJSHjRweXYi3g7Bc1vs7XSaNdfF8QiTwxwwhv753Rj+8EUvuYwPQUYvbp/HbSiyAHH2zykrrLXLrfTQsAZQAAAA0xNzk3NjMxNzgzODMyAgBmAQYAcAABAAAMAAkLAAEAAABWZ1QzRysxN1JCNTh3MWJIUTJnNkJ0OG9LWG02WWprem9kTVlUK1p6YXU1TzA2bEZnUHprLzc2VHRSQ2RUazUrbGNwMWs2UWlVV1F5aThBeUhEYVBQbVELAAIAAAANMTcwMDAwMDAwMDAwMQsAAwAAAAIxMA8ABQwAAAABCwABAAAABDEwMDELAAIAAAANMTcwMDAwMDAwMDAwMQAAAA=="
++ },
++ "registration": {
++  "export_b64": "x5aBuYpV9xYXjS/vcTVw+UECCI3oea+l2d+vxeFD2qeWkDe2WuRD3AIcoh47v+F85QYQa9/2nKKF6F0zHsmlRw==",
++  "identity_public_key_signature": "8Sa84NSrj24fr1pEWJFuTlMCKXYwvpHIMGNv+YniWbtSm/387HgLKQCxa3t80+kkTl65x3RO48ztAb2U3WkLtQ==",
++  "identity_sec1": "BJm/xnNEH5O4a5sE5nfKB2xjlFlnbt597X9FsTHdmYqSa3V6Fp6iLvaxa8AoJtjdFrtlxzeU1GiEawkqJFyNN0Y=",
++  "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmb/Gc0Qfk7hrmwTmd8oHbGOUWWdu3n3tf0WxMd2ZipJrdXoWnqIu9rFrwCgm2N0Wu2XHN5TUaIRrCSokXI03Rg==",
++  "public_key_fingerprint": "ZPDYAVCtvnzwI39Qa0LIvmWngYoxm-yw--1U3fDCNq8",
++  "registration_method": "CustomPin",
++  "signing_public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWh495ofQHW9qGRVzBgJMEo05eL/hiDSQquUGORe/Ub3vRNpdBVnbyyO8keLnKjed6820RPh83TgpAf1yYb66mg==",
++  "signing_public_key_signature": "Autagf6WUbEbCRqZ7yl0c+oR4Lm4qurmGg5zxQh27n2x9gi4qRmcDE9xAOsdx7t8xORthldVlKn1oYR1Tl5I8g==",
++  "signing_sec1": "BFoePeaH0B1vahkVcwYCTBKNOXi/4Yg0kKrlBjkXv1G970TaXQVZ28sjvJHi5yo3nevNtET4fN04KQH9cmG+upo="
++ },
++ "secretbox": {
++  "key_b64": "xaPPDAX2lwwW4W0P61snWfn3+nL58OblKyhB8Q4a5+4=",
++  "plaintext": "Known title",
++  "sealed_b64": "jepf1pg/21RGDtcIyBp1xFbIIIdeNo/TlQ81o2Gc/srwAB1svay+FRd/geVU0F3AKsLb"
++ },
++ "secretstream": {
++  "files": [
++   {
++    "ciphertext_b64": "+McZmrf8qnAKcKe4F4OPotIpaRQPFh8b",
++    "plaintext_b64": ""
++   },
++   {
++    "ciphertext_b64": "IgUKzkoFlKfYSYo4HtZ2FEFat7gWc+lWkVIsJFD4H5jIJ69K9XdXrSP6",
++    "plaintext_b64": "AQ=="
++   },
++   {
++    "ciphertext_b64": "iASQsGNWjO0LgqwlPrUsFukziXXysxnFwba5tn1UGl9xk4sfzjs/yMIOcwx7JCHlGghDeH63UEf0LD1gjL6dNmEXeZ07hpkyN+zqO4j2IF+9agN2n1Ac9JQ7gtXE8lugk04upKaBKYtkN0yk/sqifc2KFyCSrsMTycfMAN/oWiZLtXESIBoOlrXGo3dXokhp+AjREJdJ3uhT100wfVgbx/C2XTnRavCqKJ8SOM5i3YGcMlEyhh3QIlLbhWB1Il9pQphyoEYk0Red4Ji93pLkjjjjQxmgyd2FdYFZFNx/gyOKiMMILNzW9a1Gt3K1LjsgIeZdy40bSol5CQNI1x0Buesn+Hqls8Z09q9RbF3gRWftRD1tunBNKzbIS9wC4N3sBNhxeiXi7W05A6dYKC98uASoxwRtXsfM1hV1D63ImQoTBp3oznvNSjCj3XUHgX3L/nqhTtDUUJh0UygdjoziRzZozzFSUj055w/TI7vRBfM1j5wB9AnyOulOn8COxhoNUS317gAu1hSvC5kYa4lEfWx4FmiQsgxJjF7vIH5ASvoOmqbXm+hwZd06QIN3wKfZD9tHtfonXmPDJ/LkxVndk0i+w2mzyVd//uTMzx1jOwCSkePpaeD1e6BTWOEibYHYPAK01texRcT8EleqwP0d90c0CLVbsvtEwHOJSOC91vH+u+b4BwCtRRSurLnug3/WsC/PW5ZZ9guT4tTvbBQGTNZNirq+pPrud0Fk8el9zmku8603aX0UB14AGcsaIP8uzS3B3MSwQRZT/DYB1qnkxcjDE/ygkPDNGop5xhmfdXhxNi2UpmzWAlwXoZ5x2swcafetVe4zmisuKjs7THNfsBeLCpCoQCVcjpfb86AtdNUyyAl37c6PqMoRiDrVcc9KR8ivwVwL1L44PZndqRE2gbakIRvhyssMcu1gri1/Z23C3/fBcFfeXVzi4d/+Z9aAK11vdH+WJwrrlNQZXpYVE+b48UFWmoM72lFYwu7KVgr+RD8ctC7lkK6ULsuDbPcjJOIhq6hpd0HivysyzgEetcTa1aOX94vWNYVM+DgB1ro3DvfHFAk0+1SyN027N1reE3HxNzHj5IaKho+pjZUNr9KywQLxU768Gl7U6kxgEs58nZuhGuF39elPJlO9UVvM6ZXvNtzOz3OVZkXqF/zSr0cxS6R62FjLf6psXt3o7tzjJYL5cAcEDMEoFCY4614n45FpGq+v22Hc9efLNjMbbMAAgX4vUCzwoWouTSB9fXuH6ahwEhHZC3cnZTGBo6ik0ArOeMUjMezfGDwaq8YVTHgzkx5OUuWmpKzS8BFksG+O7USxpGqrueguw0vCWMt+yuir9/2YtKvj2ROLkLQW/Y/MHv0SFfNisxSmQ+hhokodNj6SnICuYDq+epBg8u4h4wtwqprPrHQ=",
++    "plaintext_b64": "/wYNFBsiKTA3PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30+wIJEBceJSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4FDBMaISgvNj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8/oBCA8WHSQrMjlAR05VXGNqcXh/ho2Um6KpsLe+xczT2uHo7/b9BAsSGSAnLjU8Q0pRWF9mbXR7gomQl56lrLO6wcjP1t3k6/L5AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGIj5adpKuyucDHztXc4+rx+P8GDRQbIikwNz5FTFNaYWhvdn2Ei5KZoKeutbzDytHY3+bt9PsCCRAXHiUsMzpBSE9WXWRrcnmAh46VnKOqsbi/xs3U2+Lp8Pf+BQwTGiEoLzY9REtSWWBnbnV8g4qRmJ+mrbS7wsnQ197l7PP6AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09rh6O/2/QQLEhkgJy41PENKUVhfZm10e4KJkJeepayzusHIz9bd5Ovy+QAHDhUcIyoxOD9GTVRbYmlwd36FjJOaoaivtr3Ey9LZ4Ofu9fwDChEYHyYtNDtCSVBXXmVsc3qBiI+WnaSrsrnAx87V3OPq8fj/Bg0UGyIpMDc+RUxTWmFob3Z9hIuSmaCnrrW8w8rR2N/m7fT7AgkQFx4lLDM6QUhPVl1ka3J5gIeOlZyjqrG4v8bN1Nvi6fD3/gUMExohKC82PURLUllgZ251fIOKkZifpq20u8LJ0Nfe5ezz+gEIDxYdJCsyOUBHTlVcY2pxeH+GjZSboqmwt77FzNPa4ejv9v0ECxIZICcuNTxDSlFYX2ZtdHuCiZCXnqWss7rByM/W3eTr8vkABw4VHCMqMTg/Rk1UW2JpcHd+hYyTmqGor7a9xMvS2eDn7vX8AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dzj6vH4/wYNFBsiKTA3PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30+wIJEBceJSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4FDBMaISgvNj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8/oBCA8WHSQrMjlAR05VXGNqcXh/ho2Um6KpsLe+xczT2uHo7/b9BAsSGSAnLjU8Q0pRWF9mbXR7gomQl56lrLO6wcjP1t3k6/L5AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGIj5adpKuyucDHztXc4+rx"
++   },
++   {
++    "ciphertext_b64": "6UGV71dvfcatLSMrA5Tqt0zxAFLOF0Zh1wc8WYV+qwHDjtRna8vFHJZmIPMLz6rNTT7fjzv/mnbPXDLdK1i/2k2bmtGrb4aR+ODFETM3AZUfGycnPEAVzPYtNla5f1BqX0Ac81Ux9Fn/ofbllgWMtr8oiycH5FqSxluHQtRN1Aa7ikcWQvZeIpBZ+S/UgHWj0qBGG+mhDNbQA7jwTO4lFRNERkq23GlFcVSrBevtsijTFxU8zmRkJOY0dxTJ4YXFnvlUkD41a3qH4STv5hOzlPK4TsFtycdcV9IbV+tASoDK30k6zCQxXxaym+9bvQy3NujADdEYoES3wsWR13WOjn5Jr7tutUi5T55GNSxrvlwUZXZdJ1a5C6XYk7l9Y+jxaqzTYYISEvR8QhPTLZaTca/xrAuZaCGLNPIGpz9OoCNLsaXQvIxShli7fCDg74NsXIqfeCGVVrEin+Fs8TCdPG7ztz2YqCTaJOIVqFfMJt9ma7MUrHlq/aAlhCx2WDxVrUjGKdCEUJ/iSXRp22wk9RDOW2m7cTYpDH3pjJm8q9PJR6WAREbml4X5dtonM2nQXQlXWqvyCTEt8zcqRnvAzlT9cgDjWuPDQ/d+UKD2dLC5t7xxEz0ubWeZNMKkOGiBbdQ71uh8jAFMyf4kz80do3H3IpkF5a0BBxZr/qBpbWZzVMmLkC8jezVdckaY+cN28iDVR3K62USnMWdCS26PB8KRCxrIyZTjiQE94LMIGIm/7YLNzRWd/N6sIjJJMoJgTTjudXi/8ISu1I/R/XYUSI+hPcz43937nlHtjjx5x+0GsNd7Zv4CPsI0wqPqjwOjrqLymosbGnBEJfEhuzWZ0kjjwZv78dKtVUMTHOwkrUcJ9DjKhgh6AXZqmBhaA4xjy4W7KTyhYyFU7JcnT6Tjdw3fWTGEg764U0UXq6Y/pBI7TW4/84/Sk2yHh40axHoeDUEDqdPsJh186G1pZy4ElWmOujyBZGdxQF/IcGi25hD3zCZOL1Xty1yORGs6wzQW3RJTKY/ksy44rTIiTISE7vFh49ZmtWH7Fgj2lxIKN/J3mQKA3gcytK15h5i/ghBZqLg+72iSaSj3a5nXstElrvtLXrVwNJwAniZrW6CREp6JO7tGVsk+hOVCYAxjITOH4YZBFJ3yffu4qTxE4aSYtW/KLzzdf/iTEXMJYsXikxR3eKFvnQ78fCnLZI90SqVv+eUEv/toA+UcEoHZVext3Y4AxWUxwYyOH1gdhXFvvHyltWZ9SHY3KNYzeZSYKxS4XZ9FDyUGVz7MARxuUzKYsbd/kONTUukR+oFJF/eciH5sbj3dLorn1S8nhgSWYOeVyQenuTM2CfeClQslRlcnecBPc603fb+NZ+vhhQ0F8EwOFJlekuzcpqBoBL9srh45fjuVJ3HstuMw",
++    "plaintext_b64": "AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGIj5adpKuyucDHztXc4+rx+P8GDRQbIikwNz5FTFNaYWhvdn2Ei5KZoKeutbzDytHY3+bt9PsCCRAXHiUsMzpBSE9WXWRrcnmAh46VnKOqsbi/xs3U2+Lp8Pf+BQwTGiEoLzY9REtSWWBnbnV8g4qRmJ+mrbS7wsnQ197l7PP6AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09rh6O/2/QQLEhkgJy41PENKUVhfZm10e4KJkJeepayzusHIz9bd5Ovy+QAHDhUcIyoxOD9GTVRbYmlwd36FjJOaoaivtr3Ey9LZ4Ofu9fwDChEYHyYtNDtCSVBXXmVsc3qBiI+WnaSrsrnAx87V3OPq8fj/Bg0UGyIpMDc+RUxTWmFob3Z9hIuSmaCnrrW8w8rR2N/m7fT7AgkQFx4lLDM6QUhPVl1ka3J5gIeOlZyjqrG4v8bN1Nvi6fD3/gUMExohKC82PURLUllgZ251fIOKkZifpq20u8LJ0Nfe5ezz+gEIDxYdJCsyOUBHTlVcY2pxeH+GjZSboqmwt77FzNPa4ejv9v0ECxIZICcuNTxDSlFYX2ZtdHuCiZCXnqWss7rByM/W3eTr8vkABw4VHCMqMTg/Rk1UW2JpcHd+hYyTmqGor7a9xMvS2eDn7vX8AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dzj6vH4/wYNFBsiKTA3PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30+wIJEBceJSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4FDBMaISgvNj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8/oBCA8WHSQrMjlAR05VXGNqcXh/ho2Um6KpsLe+xczT2uHo7/b9BAsSGSAnLjU8Q0pRWF9mbXR7gomQl56lrLO6wcjP1t3k6/L5AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGIj5adpKuyucDHztXc4+rx+P8GDRQbIikwNz5FTFNaYWhvdn2Ei5KZoKeutbzDytHY3+bt9PsCCRAXHiUsMzpBSE9WXWRrcnmAh46VnKOqsbi/xs3U2+Lp8Pf+BQwTGiEoLzY9REtSWWBnbnV8g4qRmJ+mrbS7wsnQ197l7PP6AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09rh6O/2/QQLEhkgJy41PENKUVhfZm10e4KJkJeepayzusHIz9bd5Ovy+Q=="
++   },
++   {
++    "ciphertext_b64": "ykKHoGXnYoIIdjX/bmGNhM4m8ASFrleaB5F6vSybeS7LDsbrR8SbvNOwuiPZgyu3fiX3co0GnapwzCK5u3evTgRepTmbt3iT7yzN4P+0F2vUpsKyvQdKrs5vil52rKN6qZAmyoBLfcaVDXeUkWUbr0RCTmEPZdtPeSkXiYxJwQplm/9A2EzTSnqLK5BJJv6TICu2gyFJ15r7TQHq6JWpUkD8K5kQNi4lYkErZEigrD4txQjIwZSMzxXfevJcw+tkoYFSaEAtG8Wt1p3Ok5GGtAFPi4fMu8k3fypHeaYc5Sm70/ESLeUHDsP92BMphQsui/RZUjAx9vBsVEjZdNzO7Zfx4IeH0m+OUD67+fdwbp1N80fQ30a7P4SikUeqyRutQMGGJhmvTpQj0sphEnN5EQbu+aqdRjMa+JjGgCy/feBSb3dJD3M2/g0+WmSfSZa9+NYcCPEAhzQK7Pi6cfqG5ymtplHI9F9vnwhOhpx25GbsFWhjFI3C98Gcs7Ol7w77yGHwTEXWbbS3CuWAfASXgoknQ+ioaZvDOW6aWJLpjAyBuN3IB8j4l/AIuKIjx/oe0uQgFxvK/mA0REQL6FzGwGUCAG8qnMK4GJMy/o1bFv7opxJyha+CCEitIWRQrKp8+TFhlV7bsie8Msk5t57EnpCmwN1trTLuUc8oCBuPOdxFuV5TCtqxNKu2OgvoeL/e8eVfeYlOOUGppwuWqAQYEpd+GfoYxzQ2KYCr82riQGyZsFf3ZvtvUT3FbtexfXE8Hc/4S6VziVhiM1WLtUwkKVmDsGtJKpt28LfdYYUXg5I5R1tpGvAZftFf/LD4AmWNYpZ1fUvh956HJeJKTvF/xy1qPYPwnaH6iCKazk7vXpv6Y4pmMgHiqQVNjo5OkP3214E1ndlGa3hYebIgZmN0UkbCZqN2sVxNx0qky/Vp2d9gvlc9RAx6H8KkVlYmpP1HK4cilp3zFWDDFWFl/fY4S3h5jDrI0MtvxFkcoC9GIAZ/6wtt1ks2isPRa2f2JTq1TvbRMz91dXhQN51r33WvB75hUko88vmPo3+GxPIoxVRyfnZToLy4qw+Dsi6EUOj3ME5K9IJSUBs4sDskdI1rPPkj/Y2rwQiw32WqYu4Pu7Dz3fOexeQYl8gPqtkUxFjyZJIciy2/b6quqMuy3r+UJgYnDb5WWPxcI8aHPIpZAzaa7i03QLjsunn1nMhtf9QJz44Bg8qioOeEz+vl78HdRKRm+q1XYnrUgPmwQUL24Rsf53pdwUkaNcDsWttnB2pxo42ZwAEwgrzVOD3+I8kis6EsKwFOEHu3S0wgcM4aCK8dI0RjPJTnOngEo32Fkx3zzAcQnnHCLaq+vPCZxULS9yvtQGKBhWZKTmTLMW/Dn2fxutmoswTp9l3GS+/ociyuVGQTIyHuMrJ6foJMUslnOiDFPX7lFqxuMiNH",
++    "plaintext_b64": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09rh6O/2/QQLEhkgJy41PENKUVhfZm10e4KJkJeepayzusHIz9bd5Ovy+QAHDhUcIyoxOD9GTVRbYmlwd36FjJOaoaivtr3Ey9LZ4Ofu9fwDChEYHyYtNDtCSVBXXmVsc3qBiI+WnaSrsrnAx87V3OPq8fj/Bg0UGyIpMDc+RUxTWmFob3Z9hIuSmaCnrrW8w8rR2N/m7fT7AgkQFx4lLDM6QUhPVl1ka3J5gIeOlZyjqrG4v8bN1Nvi6fD3/gUMExohKC82PURLUllgZ251fIOKkZifpq20u8LJ0Nfe5ezz+gEIDxYdJCsyOUBHTlVcY2pxeH+GjZSboqmwt77FzNPa4ejv9v0ECxIZICcuNTxDSlFYX2ZtdHuCiZCXnqWss7rByM/W3eTr8vkABw4VHCMqMTg/Rk1UW2JpcHd+hYyTmqGor7a9xMvS2eDn7vX8AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dzj6vH4/wYNFBsiKTA3PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30+wIJEBceJSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4FDBMaISgvNj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8/oBCA8WHSQrMjlAR05VXGNqcXh/ho2Um6KpsLe+xczT2uHo7/b9BAsSGSAnLjU8Q0pRWF9mbXR7gomQl56lrLO6wcjP1t3k6/L5AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGIj5adpKuyucDHztXc4+rx+P8GDRQbIikwNz5FTFNaYWhvdn2Ei5KZoKeutbzDytHY3+bt9PsCCRAXHiUsMzpBSE9WXWRrcnmAh46VnKOqsbi/xs3U2+Lp8Pf+BQwTGiEoLzY9REtSWWBnbnV8g4qRmJ+mrbS7wsnQ197l7PP6AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09rh6O/2/QQLEhkgJy41PENKUVhfZm10e4KJkJeepayzusHIz9bd5Ovy+QAHDhUcIyoxOD9GTVRbYmlwd36FjJOaoaivtr3Ey9LZ4Ofu9fwDChEYHyYtNDtCSVBXXmVsc3qBiI+WnaSrsrnAx87V3OPq8fj/Bg0UGyIpMDc+RUxTWmFob3Z9hIuSmaCnrrW8w8rR2N/m7fT7AgkQFx4lLDM6QUhPVl1ka3J5gIeOlZyjqrG4v8bN1Nvi6fD3/gUMExohKC82PURLUllgZ251fIOKkZifpq20u8LJ0Nfe5ezz+gE="
++   },
++   {
++    "ciphertext_b64": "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",
++    "plaintext_b64": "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"
++   },
++   {
++    "ciphertext_b64": "TVhWI5+pJP7qFrqM+INh1uePo6AEZisjciQC9FuK2EeCAzNkF/iZjwlZRchg+AaH9THwdgX9Lo24/FD9ogfgDvtL4LcVDczBQGQ+XHnIGpBqw985tHoLO/oJximW+7zGZ0CWTvQc4vKkhSf0TMR5uP6UymS4mM6tsSRC8YzNVEMdVPb9EquuCSLixFzU8nMzNl3/XQj1becJl2bla+N9BAnOAhY03ZqUNVBnoEYwaTNCyhiR8MLDPWhXappVWqvNeAApNDD6LUgeHrnJDLEssaQys1tXstN+H5lCjYOUc9p1ujdExrLKCXAJe49O14HtSa7jOQaqv2sivRajgX+YCg6/7ivQrb2YgwPhBm9CQONhR3SIkulkfVeLZ14gxLumRBJFBvnPwo9+h+vfhl3Pv3L1hyfr9WNJtTzp1luFw4ZdOTL38d/ZjgEXvnHTyzeQTK4i5QVW+4Vqfae8vWU1qMXLmQOXd5TNj1YgpdSzPerbJOsT1bvdyCm/KYYeVTbsowl64WnB2bGIaOn4+Nwua6/9+h8up5QtORbEuIZtSulxRLWcfn9oSx4KC0vTYWR3rYZMCUCoUJcP6NEQmBgL27pL+6SqVJoQwIbdlM4hUd05slr3kfNQFy9SY9QV6tIDJ1uV/6UiI4Pd/VO+PsUOH4DwSwjLtvvk1w/cRMJJ9flR1h/gMifve44qYiNa8Rz0+cXg9wwQ4kdUh4gKmsOmDC6dAHaCLlEbZZG7sPF2zIjKADru5GI5NyeFegGYImxwNhUQiw94/2UlhrK/XTDwqox2z1LQpVdZsIU+SJoy28HQCFwAawm57oVv92scjIhklO4TxarH2q42jPXhqEVd7P0qUL+M1m2OWD8XrOIpsRApTnIROsnwrTNm1c8QMGDdCF5W7XH3K2gHGx6rsyi1mazPf/qqtePUg3Uu9uG3DCSR6O7JHWD9R6ljt70Rl8ZcV4Wf9QeyJwx+g1WJvk0nwgMHX++qInEnjL1yX+RjaeyfELFslMH65CNWP27SO/r7cuef1Ds5+Zqlga38Qx70kSxIjSirupPxQMR8WlfrbFdX6FPqqUJ6qNqjxKZ3qn8JcZH80PmXgBgqYuGQrhJcXIvZiTWEdSv+bAikev6auurs9ChFwNE5lyN/3fUnZeCW9lvEJLEEo8aEjhsnwVxoYj/azH5IS+1k4nud3QkjUWj3MsHMLfQtr+8uMAVaASpuggxsuUzrS8HquGuffxZCD+4tTY4Bd5dtNAmS/S22qPnWnWYhSJjY3wjI4b2ZIw0Q0pp1NOXx42y+7HRXXKkkii/c/wX1Fr8G1c7M/mjXhmaMnYmd3UZlud+1E0vKNk7J/scIVYqdprF3VO4u83h8vgBQyJvAHOs6qQfrqjYo0SjsthD1TOXC5o0JVzUznwDUjtR1YXiomBTpgSgbJUulegwihowCvdrIS6DZ27uRbLVNSpYGxBFGB4wRTVJ6iRmKIaR6+rSUeMO9kgRTaEj2+0lfEzcyb9jIp4cRwKHAKNb2RrC2U6R+RNE+55v9q86U4tUDrj85yF1+kG9/v9cDVjEKhInKNm2x4c6CLKY5Y/E8zHtG7x4dFnM3UAXdR7SFJV6fyWa56yXH1Awvgw9qFPyQYGS+LyafujyKW6FLaBrCYxHpPq+psrcBgXcZd5J+9n4cr+rDQAwT+5Ky9AlXuMEkd8wPFPbQv/THJ69d/TVX7eJsgDZPdQJPyFeCCbt/5gj2FPQmjy5sZEcS49TNhIS4zd/UOeP5pg1RVyi4bE5jA18MYWtzmh10JuUnDKz3APDgd3Q6a9IH3n0RPkOcp6dvQwGRFX+6eo4v5e8ciwiyck3F1VNYC5WcLJWBkWBAoCp3dbEAiC9YJ2YuDOSAMC+GzVmCf6FoW4Oc1rPuRBbp8rj8G2DSidqVa1TM0hIaZvzakUkJUbZKYPl+P0hDjKGG5w9igsdbi9PddvOgfivH4FEs7//epladRqNjB5k1/hIu+DdCZl9nhpXirBB+n0o/lVORmRC+GjgWARKvi3eb1dPX2HVSunRa60A+b4q5wPER8ElG3NCHm6/Ceoa98XfXsKCPAHeaynmFSyvGpLiTGtx1d1Zn3kJqaCv2w/JWhdYpBoJyoLeJT+zhnrqjYesxImVqWOaUlaY25OcUjLxIOMPq9RjdZbh2XX60c3V3OOC/MhhbajUWi/8IEfQ34g8nymUShgLFP7bp1pbUAR9dtdHyG4lmhc5eVtQgZ+RgnyIcEy2GufNbdmAUxK/Ap8zzGn60X+8YSzyFQd6SFWlLKmvls/rbDyogStQLUWm5usoVxwWTxLbomVOMAFjtB1/S8saUGcYYWC98UqicUcjfBqdeZwiDJFVkrhpzIU5ftx1Rj5gISXGQeqSRxaleDbrs7SRJUycnBdZhVlz7VG54rk1wocC1dY2PF0kNQvOhLmSsI/+63SOvRjNgDUqkKhV8vbx3lt9+WZCfGthJqmuPzfTrtS/Dti+aC/zWuKMgn5ExWeBTHPrRg8Ilfie5XoQivrJbErhA6C31aLzGx0LeaEpCmFwnAQ2julfsKeYVbBi7dsWVZzWYDvJC3f1qXLoUd+TNv553OH9wcOx92ZimT+/CJoebI18G99RVRIJi1dLQfmTYLo8J/ARK775HEnioljBixCIP8RRcOhKj/kKRv5bnfRBWXXZ/rI8KTg7UETD+HxF2NYZAyGdQa0N5g1hIYSnAFBcLmOtYpenYIYzB4S5dFYL2K0RYJ3VV2Ts0aeVjX6RbDyPI8i0ce6J/0zWW74yHlmeiHAoat2ais/L4qgK/rHAIoRBe7a74tLFIg1uWOSJ8/CGB1ShH7IopiSCWHG6+bg8POyW8z7Hue/iqTE8kT7SebdzImGLn+mDfeYEW3g7qDQ0ZGNggsCXVTQbsBlGH8NLZ0KQg8NF46oJ0ds/g/tTBjZ3BRBCLILcshSvlyvwwC6hirw68q+VIu2JD+xkDpFXJL0wV2aN7D0T2rsWedv76w+XmQhxrgnuMJCcntc9zSRTIHqHFERtN1tci9e6VcGcvb9UQ1vJJfuYpHZlw1+8pvoLP3LPTUqSqTE5CHWJYKK0Hs2Js/EZH4Vnaj9LawqIKd6dxI7/4+grv2KRl1+VnpfLUKrFrfwGb0jHYPUrOGaplUyc5RCZQzd2oSaHEIAqDbg6QBJrc36xM25wWhNOEDC9nh7n5YkCmBmo3yaPEYd+39rlgyrPqEGr1xzNrZam6WWbedLKUlb6QOwS338EiREYAnCIG4RkYL4lNhrhJBTxjw0MLfVvM6x2ESqHeGC6gBtTxU6O0v3/nM7iQkkroMMwngZZ776tCNeV7V+qdGvKJynoLDI8loXlDUWVQoQwF5GMWZ2nywUUuN02pOhVX6q9elwmwFYXuGpMMago+Kp7C/V3YLfFjlwgj+X5s7TWYc2dqfhcVynbCXSq1LssYu7s1csf9JoK7fPEaQOo/wUu6o+xowZgiyE+JbvRhtTGkNqeFwxvx4RR8h78GbKVSLi+Ztram2X8WfHOnwoxXKE9b9YZ7KM1ol6NN7mx0cwcyVZU3kuY8dYQT5gb4XDHudH+MU9VM2OMMJ1wyI4l7UGl15gCIWCudtKv2KC6R3Wr53/VNhO9qLQpt6xhaz9xfXfporynWPyVFD0NTY001I0W6UqyxWufuQg+TL00+lc2mo21213YL2tuA2G+sGTiPpSIIhFP30Jteai6v4H8fVfNicKuijpiAJEn7y1wfzcqYE2mlFhjOQBBTcWqGKf1lhqD4m5eMYMK0pQuAsTrveI/FjqdLs1rj3cWnh4luDvQU6LsZk7REOrv/3Z36dVckiveMq1mOqytp/MK2W4T59/+0E9PKXi7aGG3JRdMbmEJ8aaKzDu2V0URz2jlxSdZY1CWQfRKGcP9aq/z2e7cSiblBGv9ma96Z+IC9rgva2ere+rL6chvX443JfWdybJAD0xigmyL9V0iIpgKWQ9+rXfVCwT31FbF13ZN02nD556jQRHlL0FPEy+lUL5XoQBRnhK9B+IIx+mtRcf47EqWJg+O/aBVLCbOjkTdx46NpJ+Mf9xdCFS44sNGHnaKkblFjvAMJeA+s59eyG1BO",
++    "plaintext_b64": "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"
++   }
++  ],
++  "key_b64": "xaPPDAX2lwwW4W0P61snWfn3+nL58OblKyhB8Q4a5+4="
++ },
++ "signing_keys": [
++  {
++   "identity_public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmb/Gc0Qfk7hrmwTmd8oHbGOUWWdu3n3tf0WxMd2ZipJrdXoWnqIu9rFrwCgm2N0Wu2XHN5TUaIRrCSokXI03Rg==",
++   "identity_public_key_signature": "8Sa84NSrj24fr1pEWJFuTlMCKXYwvpHIMGNv+YniWbtSm/387HgLKQCxa3t80+kkTl65x3RO48ztAb2U3WkLtQ==",
++   "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWh495ofQHW9qGRVzBgJMEo05eL/hiDSQquUGORe/Ub3vRNpdBVnbyyO8keLnKjed6820RPh83TgpAf1yYb66mg==",
++   "public_key_version": "1700000000001",
++   "user_id": "1001"
++  },
++  {
++   "identity_public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE51QN3SD1k1cXZI0eALUJunxzNF4r/AMHUV4A3H6xApA6iagGf68xJF4vWTnzBNxjIh4lW8vT60rUF5E8xsp/8Q==",
++   "identity_public_key_signature": "HmTk1uE0n8vrFfQz+/oBzUr0jTBzyukEwcToYLW3x1MyjBTNLT3+Cjc4Q1iP9fJlC1s5sKwCVrPk4r+orUV1xw==",
++   "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIvrNKHNEum0ka4d0S3ltB45lmFeI+oBbfJkl+eId7zAJDmIa3F+2z9b47FKqb7oyrmQ+56V8PGiueJRxYODuOw==",
++   "public_key_version": "1700000000002",
++   "user_id": "1002"
++  }
++ ]
++}
+diff --git a/internal/xchat/thrift_test.go b/internal/xchat/thrift_test.go
+new file mode 100644
+index 0000000..97e1253
+--- /dev/null
++++ b/internal/xchat/thrift_test.go
+@@ -0,0 +1,357 @@
++package xchat
++
++import (
++	"bytes"
++	"errors"
++	"reflect"
++	"testing"
++)
++
++// fullMessageEvent sets every modeled field of MessageEvent and of a
++// MessageCreateEvent detail.
++func fullMessageEvent() *MessageEvent {
++	return &MessageEvent{
++		SequenceID:        ptr("1900000000000000001"),
++		MessageID:         ptr("9d8c7b6a-5f4e-4d3c-8b2a-190807060504"),
++		SenderID:          ptr("1001"),
++		ConversationID:    ptr("1001:1002"),
++		ConversationToken: ptr("token"),
++		CreatedAtMsec:     ptr("1797000000000"),
++		Detail: &MessageEventDetail{MessageCreate: &MessageCreateEvent{
++			Contents:                  []byte{1, 2, 3},
++			ConversationKeyVersion:    ptr("1797000000000"),
++			ShouldNotify:              ptr(true),
++			TTLMsec:                   ptr(int64(86400000)),
++			DeliveredAtMsec:           ptr(int64(1797000000001)),
++			IsPendingPublicKey:        ptr(false),
++			Priority:                  ptr(int32(2)),
++			AdditionalActionList:      &RawValue{Type: typeList, Value: []byte{typeI32, 0, 0, 0, 1, 0, 0, 0, 0}},
++			FrankingData:              &RawValue{Type: typeStruct, Value: []byte{typeStop}},
++			IsMessageRequest:          ptr(true),
++			SideEffects:               &RawValue{Type: typeList, Value: []byte{typeStruct, 0, 0, 0, 0}},
++			ContentsEncryptionVersion: ptr(int16(1)),
++		}},
++		RelaySource: ptr(int32(1)),
++		Signature: &MessageEventSignature{
++			Signature:        ptr("c2ln"),
++			PublicKeyVersion: ptr("1700000000001"),
++			SignatureVersion: ptr("10"),
++			SigningPublicKey: ptr("BKEY"),
++			MessageSigningKeyInfoList: []MessageSigningKeyInfo{
++				{MemberID: ptr("1001"), PublicKeyVersion: ptr("1700000000001"), SigningPublicKey: ptr("K")},
++			},
++			ThirdPartyAppSignature: &ThirdPartyAppSignature{
++				ClientApplicationID: ptr("app"), OwnerUserID: ptr("9"), Signature: ptr("s"),
++				PublicKeyVersion: ptr("1"), SignatureVersion: ptr("10"), SigningPublicKey: ptr("k"),
++			},
++		},
++		PreviousSequenceID:       ptr("1900000000000000000"),
++		IsTrusted:                ptr(true),
++		ConversationEventCounter: ptr("7"),
++	}
++}
++
++// detailsOfEveryKind returns one detail of each modeled variant with its
++// fields set.
++func detailsOfEveryKind() []*MessageEventDetail {
++	return []*MessageEventDetail{
++		{ConversationKeyChange: &ConversationKeyChangeEvent{
++			ConversationKeyVersion: ptr("1797000000000"),
++			ConversationParticipantKeys: []ConversationParticipantKey{
++				{UserID: ptr("1001"), EncryptedConversationKey: ptr("AAA="), PublicKeyVersion: ptr("1")},
++				{UserID: ptr("1002"), EncryptedConversationKey: ptr("BBB="), PublicKeyVersion: ptr("2")},
++			},
++			RatchetTreeChange: &RawValue{Type: typeStruct, Value: []byte{typeStop}},
++			ForKeyRotation:    ptr(false),
++			ThirdPartyAppKeys: []ConversationParticipantKey{{UserID: ptr("9"), EncryptedConversationKey: ptr("CCC="), PublicKeyVersion: ptr("3")}},
++		}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupCreate: &GroupCreate{
++			MemberIDs: []string{"1", "2"}, AdminIDs: []string{"1"}, Title: ptr("t"), AvatarURL: ptr("u"),
++			ConversationKeyVersion: ptr("5"), IsLegacyGroupUpgrade: ptr(false), TTLMsec: ptr(int64(9)), GroupType: ptr(int32(1)),
++		}}, ForKeyRotation: ptr(true)}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupTitleChange: &GroupTitleChange{CustomTitle: ptr("t"), ConversationKeyVersion: ptr("5")}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupAvatarChange: &GroupAvatarURLChange{CustomAvatarURL: ptr("u"), ConversationKeyVersion: ptr("5")}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupAdminAdd: &GroupAdminAddChange{AdminIDs: []string{"3"}}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupMemberAdd: &GroupMemberAddChange{
++			MemberIDs: []string{"4"}, CurrentMemberIDs: []string{"1", "2"}, CurrentAdminIDs: []string{"1"},
++			CurrentTitle: ptr("t"), CurrentAvatarURL: ptr("u"), ConversationKeyVersion: ptr("6"), CurrentTTLMsec: ptr(int64(1)),
++			CurrentPendingMemberIDs: []string{}, ScreenCaptureBlockingEnabled: ptr(true),
++			GroupInviteEnable:    &GroupInviteEnable{ExpiresAtMsec: ptr(int64(2)), InviteURL: ptr("https://x"), AffiliateID: ptr("a")},
++			AdminSettings:        &GroupAdminSettings{EditGroupInfo: ptr(true), StartCall: ptr(false)},
++			CurrentPMKBundle:     &RawValue{Type: typeMap, Value: []byte{typeString, typeString, 0, 0, 0, 0}},
++			GroupCreatedByUserID: ptr("1"),
++			RotatedPMKBundle:     &RawValue{Type: typeMap, Value: []byte{typeString, typeStruct, 0, 0, 0, 0}},
++			CurrentDescription:   ptr("d"),
++		}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupAdminRemove: &GroupAdminRemoveChange{AdminIDs: []string{"3"}}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupMemberRemove: &GroupMemberRemoveChange{MemberIDs: []string{"4"}, ConversationKeyVersion: ptr("7")}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupInviteEnable: &GroupInviteEnable{InviteURL: ptr("https://x")}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupInviteDisable: &GroupInviteDisable{DisabledByMemberID: ptr("1")}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupJoinRequest: &GroupJoinRequest{RequestingUserID: ptr("8")}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupJoinReject: &GroupJoinReject{RejectedUserIDs: []string{"8"}}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupAdminSettingsChange: &GroupAdminSettings{SendMessage: ptr(true)}}}},
++		{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{GroupDescriptionChange: &GroupDescriptionChange{CustomDescription: ptr("d"), ConversationKeyVersion: ptr("5")}}}},
++		{MessageTyping: &MessageTypingEvent{ConversationID: ptr("1:2"), ActivityType: ptr(ActivityTyping), IsGrok: ptr(false), CreatedAtMsec: ptr("1"), GrokBot: &RawValue{Type: typeStruct, Value: []byte{typeStop}}}},
++		{MessageDelete: &MessageDeleteEvent{SequenceIDs: []string{"5", "6"}, DeleteMessageAction: ptr(DeleteForAll), PMESequenceIDs: &RawValue{Type: typeMap, Value: []byte{typeString, typeString, 0, 0, 0, 0}}}},
++		{ConversationDelete: &ConversationDeleteEvent{ConversationID: ptr("1:2"), ClearConversationOptions: &ClearConversationOptions{ClearAllMessages: ptr(true), SortOrderMsec: ptr(int64(3))}}},
++		{MarkConversationRead: &MarkConversationReadEvent{SeenUntilSequenceID: ptr("9"), SeenAtMillis: ptr(int64(10)), IsGrok: ptr(false)}},
++		{MarkConversationUnread: &MarkConversationUnreadEvent{SeenUntilSequenceID: ptr("9")}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{MessageDurationChange: &MessageDurationChange{TTLMsec: ptr(int64(5)), ApplyToAllMessages: ptr(true)}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{MessageDurationRemove: &MessageDurationRemove{CurrentTTLMsec: ptr(int64(5))}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{MuteConversation: &ConversationIDList{ConversationIDs: []string{"1:2"}}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{UnmuteConversation: &ConversationIDList{ConversationIDs: []string{}}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{EnableScreenCaptureDetection: &Placeholder{}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{DisableScreenCaptureDetection: &Placeholder{Placeholder: ptr("p")}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{EnableScreenCaptureBlocking: &Placeholder{}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{DisableScreenCaptureBlocking: &Placeholder{}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{EnableGrok: &Placeholder{}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{DisableGrok: &Placeholder{}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{ArchiveConversation: &ConversationIDList{ConversationIDs: []string{"g1"}}}}},
++		{ConversationMetadataChange: &ConversationMetadataChangeEvent{Change: &ConversationMetadataChange{UnarchiveConversation: &ConversationIDList{ConversationIDs: []string{"g1"}}}}},
++	}
++}
++
++func TestMessageEventRoundTrip(t *testing.T) {
++	ev := fullMessageEvent()
++	encoded := ev.Encode()
++	decoded, err := DecodeMessageEvent(encoded)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if !reflect.DeepEqual(ev, decoded) {
++		t.Fatalf("round trip changed the event:\n got %+v\nwant %+v", decoded, ev)
++	}
++	if !bytes.Equal(decoded.Encode(), encoded) {
++		t.Fatal("re-encoding is not byte-identical")
++	}
++}
++
++func TestEveryDetailRoundTrips(t *testing.T) {
++	for i, detail := range detailsOfEveryKind() {
++		encoded := detail.Encode()
++		decoded, err := DecodeDetail(encoded)
++		if err != nil {
++			t.Fatalf("detail %d (%s): %v", i, detail.TypeName(), err)
++		}
++		if !reflect.DeepEqual(detail, decoded) {
++			t.Fatalf("detail %d (%s) changed:\n got %#v\nwant %#v", i, detail.TypeName(), decoded, detail)
++		}
++		if !bytes.Equal(decoded.Encode(), encoded) {
++			t.Fatalf("detail %d re-encodes differently", i)
++		}
++	}
++}
++
++func TestContentsRoundTrip(t *testing.T) {
++	holders := []*MessageEntryHolder{
++		{Contents: &MessageEntryContents{Message: &MessageContents{
++			MessageText:       ptr("hello"),
++			Entities:          &RawValue{Type: typeList, Value: []byte{typeStruct, 0, 0, 0, 1, typeI32, 0, 1, 0, 0, 0, 0, typeStop}},
++			Attachments:       []MessageAttachment{{Media: &MediaAttachment{MediaHashKey: ptr("h"), Dimensions: &MediaDimensions{Width: ptr(int64(3)), Height: ptr(int64(2))}, Type: ptr(MediaTypeImage), DurationMillis: ptr(int64(1)), FilesizeBytes: ptr(int64(65)), Filename: ptr("a.png"), AttachmentID: ptr("m"), LegacyMediaURLHTTPS: ptr("l"), LegacyMediaPreviewURL: ptr("p"), GrokTag: ptr("g"), PlaintextSHA256: bytes.Repeat([]byte{7}, 32)}}, {Unknown: []RawField{{ID: AttachmentPost, Type: typeStruct, Value: []byte{typeStop}}}}},
++			ReplyingToPreview: &RawValue{Type: typeStruct, Value: []byte{typeStop}},
++			ForwardedMessage:  &RawValue{Type: typeStruct, Value: []byte{typeStop}},
++			SentFrom:          ptr(SentFromShareSheet),
++			QuickReply:        &RawValue{Type: typeStruct, Value: []byte{typeStop}},
++			CTAs:              &RawValue{Type: typeList, Value: []byte{typeStruct, 0, 0, 0, 0}},
++			AdditionalFields:  &RawValue{Type: typeMap, Value: []byte{typeString, typeString, 0, 0, 0, 0}},
++		}}},
++		{Contents: &MessageEntryContents{ReactionAdd: &MessageReaction{MessageSequenceID: ptr("1"), Emoji: ptr("👍"), MessageAttachmentID: ptr("a")}}},
++		{Contents: &MessageEntryContents{ReactionRemove: &MessageReaction{MessageSequenceID: ptr("1"), Emoji: ptr("👍")}}},
++		{Contents: &MessageEntryContents{MessageEdit: &MessageEdit{MessageSequenceID: ptr("1"), UpdatedText: ptr("new"), Entities: &RawValue{Type: typeList, Value: []byte{typeStruct, 0, 0, 0, 0}}, MessageID: ptr("m")}}},
++		{Contents: &MessageEntryContents{MarkConversationRead: &MarkConversationRead{SeenUntilSequenceID: ptr("1"), SeenAtMillis: ptr(int64(2))}}},
++		{Contents: &MessageEntryContents{AcceptMessageRequest: &AcceptMessageRequest{}}},
++		{Contents: &MessageEntryContents{Unknown: []RawField{{ID: 12, Type: typeStruct, Value: []byte{typeString, 0, 2, 0, 0, 0, 1, 'x', typeStop}}}}},
++	}
++	for i, h := range holders {
++		encoded := h.Encode()
++		var decoded MessageEntryHolder
++		if err := decoded.Decode(encoded); err != nil {
++			t.Fatalf("holder %d: %v", i, err)
++		}
++		if !reflect.DeepEqual(h, &decoded) {
++			t.Fatalf("holder %d changed:\n got %#v\nwant %#v", i, &decoded, h)
++		}
++		if !bytes.Equal(decoded.Encode(), encoded) {
++			t.Fatalf("holder %d re-encodes differently", i)
++		}
++	}
++}
++
++// withField inserts an encoded field before a struct's stop byte.
++func withField(structBytes []byte, t byte, id int16, value []byte) []byte {
++	e := &encoder{}
++	e.fieldHeader(t, id)
++	e.b = append(e.b, value...)
++	out := append([]byte(nil), structBytes[:len(structBytes)-1]...)
++	out = append(out, e.b...)
++	return append(out, typeStop)
++}
++
++func TestUnknownFieldsArePreserved(t *testing.T) {
++	ev := &MessageEvent{SequenceID: ptr("1"), MessageID: ptr("m")}
++	// A future field 20 (a nested struct with a map), a field 12 the schema
++	// reserves, and a modeled id with an unexpected type.
++	nested := []byte{typeMap, 0, 1, typeString, typeI64, 0, 0, 0, 1, 0, 0, 0, 1, 'k', 0, 0, 0, 0, 0, 0, 0, 9, typeStop}
++	raw := withField(ev.Encode(), typeStruct, 20, nested)
++	raw = withField(raw, typeI64, 12, []byte{0, 0, 0, 0, 0, 0, 0, 42})
++	raw = withField(raw, typeI32, 3, []byte{0, 0, 0, 5})
++	decoded, err := DecodeMessageEvent(raw)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(decoded.Unknown) != 3 || decoded.SenderID != nil {
++		t.Fatalf("unknown fields = %+v, sender = %v", decoded.Unknown, decoded.SenderID)
++	}
++	again, err := DecodeMessageEvent(decoded.Encode())
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(again.Unknown) != 3 || !bytes.Equal(again.Encode(), decoded.Encode()) {
++		t.Fatalf("unknown fields lost on re-encode: %+v", again.Unknown)
++	}
++	for i, id := range []int16{3, 12, 20} {
++		if again.Unknown[i].ID != id {
++			t.Fatalf("unknown field %d has id %d, want %d (ascending)", i, again.Unknown[i].ID, id)
++		}
++	}
++	for _, f := range again.Unknown {
++		if f.ID == 20 && !bytes.Equal(f.Value, nested) {
++			t.Fatalf("field 20 = %x, want %x", f.Value, nested)
++		}
++	}
++}
++
++func TestUnknownUnionVariantsArePreserved(t *testing.T) {
++	// MessageEventDetail variant 17 (PinMessageEvent) is not modeled.
++	pin := []byte{typeString, 0, 1, 0, 0, 0, 2, 0xde, 0xad, typeI64, 0, 4, 0, 0, 0, 0, 0, 0, 0, 7, typeStop}
++	e := &encoder{}
++	e.fieldHeader(typeStruct, 17)
++	e.b = append(e.b, pin...)
++	e.writeByte(typeStop)
++	detail, err := DecodeDetail(e.b)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if detail.TypeName() != "Unknown" || len(detail.Unknown) != 1 || detail.Unknown[0].ID != 17 {
++		t.Fatalf("decoded %+v", detail)
++	}
++	if !bytes.Equal(detail.Encode(), e.b) {
++		t.Fatal("unknown variant not re-encoded verbatim")
++	}
++	ev := &MessageEvent{MessageID: ptr("m"), Detail: detail}
++	back, err := DecodeMessageEvent(ev.Encode())
++	if err != nil || !reflect.DeepEqual(back.Detail, detail) {
++		t.Fatalf("event with unknown detail: %v %+v", err, back)
++	}
++}
++
++func TestUnionMustHaveExactlyOneField(t *testing.T) {
++	if _, err := DecodeDetail([]byte{typeStop}); !errors.Is(err, ErrMalformed) {
++		t.Fatalf("empty union: %v", err)
++	}
++	two := (&MessageEventDetail{
++		MarkConversationUnread: &MarkConversationUnreadEvent{},
++		MessageDelete:          &MessageDeleteEvent{},
++	}).Encode()
++	if _, err := DecodeDetail(two); !errors.Is(err, ErrMalformed) {
++		t.Fatalf("two variants: %v", err)
++	}
++}
++
++func TestTruncatedInputIsRejected(t *testing.T) {
++	encoded := fullMessageEvent().Encode()
++	for n := 0; n < len(encoded); n++ {
++		if _, err := DecodeMessageEvent(encoded[:n]); err == nil {
++			t.Fatalf("prefix of %d/%d bytes decoded", n, len(encoded))
++		}
++	}
++	if _, err := DecodeMessageEvent(append(encoded, 0)); !errors.Is(err, ErrMalformed) {
++		t.Fatalf("trailing byte: %v", err)
++	}
++}
++
++func TestHostileInputIsBounded(t *testing.T) {
++	cases := map[string][]byte{
++		"huge string":      {typeString, 0, 1, 0x7f, 0xff, 0xff, 0xff, 'a'},
++		"negative string":  {typeString, 0, 1, 0xff, 0xff, 0xff, 0xff},
++		"huge list":        {typeList, 0, 30, typeI64, 0x7f, 0xff, 0xff, 0xff},
++		"negative list":    {typeList, 0, 30, typeI64, 0xff, 0xff, 0xff, 0xff},
++		"huge map":         {typeMap, 0, 30, typeString, typeString, 0x10, 0, 0, 0},
++		"bad list type":    {typeList, 0, 30, 99, 0, 0, 0, 1, 0},
++		"bad field type":   {77, 0, 1, 0},
++		"huge struct list": {typeList, 0, 5, typeStruct, 0x7f, 0xff, 0xff, 0xff, typeStop},
++		"missing stop":     {typeBool, 0, 11, 1},
++	}
++	for name, input := range cases {
++		if _, err := DecodeMessageEvent(input); !errors.Is(err, ErrMalformed) {
++			t.Errorf("%s: err = %v", name, err)
++		}
++	}
++	// A huge typed list of participant keys in a key change.
++	kce := []byte{typeStruct, 0, 3, typeList, 0, 2, typeStruct, 0x7f, 0xff, 0xff, 0xff, typeStop, typeStop}
++	if _, err := DecodeDetail(kce); !errors.Is(err, ErrMalformed) {
++		t.Errorf("huge participant list: %v", err)
++	}
++}
++
++func TestNestingIsBounded(t *testing.T) {
++	// 100 nested unknown structs: field 20 of field 20 of ...
++	var b []byte
++	for i := 0; i < 100; i++ {
++		b = append(b, typeStruct, 0, 20)
++	}
++	for i := 0; i <= 100; i++ {
++		b = append(b, typeStop)
++	}
++	if _, err := DecodeMessageEvent(b); !errors.Is(err, ErrMalformed) {
++		t.Fatalf("deep nesting: %v", err)
++	}
++	// 100 nested lists.
++	var l []byte
++	l = append(l, typeList, 0, 20)
++	for i := 0; i < 100; i++ {
++		l = append(l, typeList, 0, 0, 0, 1)
++	}
++	l = append(l, typeI32, 0, 0, 0, 0, typeStop)
++	if _, err := DecodeMessageEvent(l); !errors.Is(err, ErrMalformed) {
++		t.Fatalf("deep lists: %v", err)
++	}
++	// Shallow nesting is fine.
++	ok := []byte{typeStruct, 0, 20, typeStruct, 0, 1, typeStop, typeStop, typeStop}
++	if _, err := DecodeMessageEvent(ok); err != nil {
++		t.Fatalf("shallow nesting: %v", err)
++	}
++}
++
++func TestEmptyContainersOfAnyTypeAreAccepted(t *testing.T) {
++	// Some writers emit element type 0 for empty containers.
++	input := []byte{typeList, 0, 20, 0, 0, 0, 0, 0, typeMap, 0, 21, 0, 0, 0, 0, 0, 0, typeStop}
++	ev, err := DecodeMessageEvent(input)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if !bytes.Equal(ev.Encode(), input) {
++		t.Fatal("empty containers not preserved")
++	}
++}
++
++func FuzzDecodeMessageEvent(f *testing.F) {
++	f.Add(fullMessageEvent().Encode())
++	for _, d := range detailsOfEveryKind() {
++		f.Add((&MessageEvent{Detail: d}).Encode())
++	}
++	f.Fuzz(func(t *testing.T, b []byte) {
++		ev, err := DecodeMessageEvent(b)
++		if err != nil {
++			return
++		}
++		first := ev.Encode()
++		again, err := DecodeMessageEvent(first)
++		if err != nil {
++			t.Fatalf("re-encoded event does not decode: %v", err)
++		}
++		if !bytes.Equal(again.Encode(), first) {
++			t.Fatal("encoding is not a fixed point")
++		}
++	})
++}
+diff --git a/internal/xchat/vectors_test.go b/internal/xchat/vectors_test.go
+new file mode 100644
+index 0000000..6e461f2
+--- /dev/null
++++ b/internal/xchat/vectors_test.go
+@@ -0,0 +1,101 @@
++package xchat
++
++import (
++	"encoding/json"
++	"os"
++	"testing"
++)
++
++// chatxdkVectors are known answers captured from chatxdk 0.8.4 with
++// scripts/xchat/capture_vectors.py. Every key in them is a throwaway
++// playground test key.
++type chatxdkVectors struct {
++	Registration struct {
++		ExportB64                  string `json:"export_b64"`
++		PublicKey                  string `json:"public_key"`
++		SigningPublicKey           string `json:"signing_public_key"`
++		IdentityPublicKeySignature string `json:"identity_public_key_signature"`
++		SigningPublicKeySignature  string `json:"signing_public_key_signature"`
++		PublicKeyFingerprint       string `json:"public_key_fingerprint"`
++		RegistrationMethod         string `json:"registration_method"`
++		IdentitySEC1               string `json:"identity_sec1"`
++		SigningSEC1                string `json:"signing_sec1"`
++	} `json:"registration"`
++	KeyChange struct {
++		ConversationID         string           `json:"conversation_id"`
++		ConversationKeyB64     string           `json:"conversation_key_b64"`
++		ConversationKeyVersion string           `json:"conversation_key_version"`
++		ParticipantKeys        []ParticipantKey `json:"participant_keys"`
++		ActionSignature        ActionSignature  `json:"action_signature"`
++		BobExportB64           string           `json:"bob_export_b64"`
++	} `json:"key_change"`
++	SigningKeys []struct {
++		UserID                     string `json:"user_id"`
++		PublicKeyVersion           string `json:"public_key_version"`
++		PublicKey                  string `json:"public_key"`
++		IdentityPublicKey          string `json:"identity_public_key"`
++		IdentityPublicKeySignature string `json:"identity_public_key_signature"`
++	} `json:"signing_keys"`
++	Messages struct {
++		TextEventB64   string   `json:"text_event_b64"`
++		Text           string   `json:"text"`
++		MediaEventB64  string   `json:"media_event_b64"`
++		MediaMessageID string   `json:"media_message_id"`
++		MediaHashKeys  []string `json:"media_hash_keys"`
++		PhotoB64       string   `json:"photo_b64"`
++		SecondFileB64  string   `json:"second_file_b64"`
++	} `json:"messages"`
++	Secretbox struct {
++		KeyB64    string `json:"key_b64"`
++		Plaintext string `json:"plaintext"`
++		SealedB64 string `json:"sealed_b64"`
++	} `json:"secretbox"`
++	Secretstream struct {
++		KeyB64 string `json:"key_b64"`
++		Files  []struct {
++			PlaintextB64  string `json:"plaintext_b64"`
++			CiphertextB64 string `json:"ciphertext_b64"`
++		} `json:"files"`
++	} `json:"secretstream"`
++	Actions struct {
++		MarkRead ActionSignature `json:"mark_read"`
++		Delete   ActionSignature `json:"delete"`
++	} `json:"actions"`
++}
++
++func loadVectors(t *testing.T) *chatxdkVectors {
++	t.Helper()
++	raw, err := os.ReadFile("testdata/chatxdk_vectors.json")
++	if err != nil {
++		t.Fatal(err)
++	}
++	var v chatxdkVectors
++	if err := json.Unmarshal(raw, &v); err != nil {
++		t.Fatal(err)
++	}
++	return &v
++}
++
++// signingRecords returns the vectors' signing keys as public key records.
++func (v *chatxdkVectors) signingRecords() []PublicKeyRecord {
++	var out []PublicKeyRecord
++	for _, k := range v.SigningKeys {
++		out = append(out, PublicKeyRecord{
++			UserID:                     k.UserID,
++			PublicKeyVersion:           k.PublicKeyVersion,
++			PublicKey:                  k.IdentityPublicKey,
++			SigningPublicKey:           k.PublicKey,
++			IdentityPublicKeySignature: k.IdentityPublicKeySignature,
++		})
++	}
++	return out
++}
++
++func mustB64(t *testing.T, s string) []byte {
++	t.Helper()
++	b, err := DecodeBase64(s)
++	if err != nil {
++		t.Fatalf("base64 %q: %v", s, err)
++	}
++	return b
++}
+diff --git a/scripts/xchat/capture_vectors.py b/scripts/xchat/capture_vectors.py
+new file mode 100644
+index 0000000..dc80ada
+--- /dev/null
++++ b/scripts/xchat/capture_vectors.py
+@@ -0,0 +1,145 @@
++"""Capture known-answer vectors from chatxdk for internal/xchat's Go tests.
++
++Run with the chatxdk 0.8.4 venv, isolated:
++
++    CHAT_XDK_API_BASE_URL=http://127.0.0.1:9 \
++      /path/to/venv/bin/python -I scripts/xchat/capture_vectors.py \
++      internal/xchat/testdata/chatxdk_vectors.json
++
++Every key in the output is a throwaway playground test key.
++"""
++
++import base64
++import json
++import os
++import sys
++
++os.environ.setdefault("CHAT_XDK_API_BASE_URL", "http://127.0.0.1:9")
++
++import chat_xdk as cx  # noqa: E402
++
++
++def b64(data):
++    return base64.b64encode(bytes(data)).decode()
++
++
++def user(user_id, version):
++    chat = cx.Chat()
++    reg = chat.generate_keypairs().public_key
++    chat.set_identity(cx.SetIdentityParams(user_id, version))
++    return chat, reg
++
++
++def signing_entry(user_id, version, reg):
++    return {
++        "user_id": user_id,
++        "public_key_version": version,
++        "public_key": reg.signing_public_key,
++        "identity_public_key": reg.public_key,
++        "identity_public_key_signature": reg.identity_public_key_signature,
++    }
++
++
++def main(out_path):
++    alice, ra = user("1001", "1700000000001")
++    bob, rb = user("1002", "1700000000002")
++    vectors = {"chatxdk_version": "0.8.4"}
++
++    vectors["registration"] = {
++        "export_b64": b64(alice.export_keys()),
++        "public_key": ra.public_key,
++        "signing_public_key": ra.signing_public_key,
++        "identity_public_key_signature": ra.identity_public_key_signature,
++        "signing_public_key_signature": ra.signing_public_key_signature,
++        "public_key_fingerprint": ra.public_key_fingerprint,
++        "registration_method": ra.registration_method,
++        "identity_sec1": alice.get_public_keys().identity,
++        "signing_sec1": alice.get_public_keys().signing,
++    }
++
++    prep = alice.prepare_conversation_key_change(
++        cx.ConversationKeyChangeParams(
++            [
++                {"user_id": "1001", "identity_public_key": ra.public_key, "public_key_version": "1700000000001"},
++                {"user_id": "1002", "identity_public_key": rb.public_key, "public_key_version": "1700000000002"},
++            ]
++        )
++    )
++    ckey = prep["conversation_key"]
++    version = prep["conversation_key_version"]
++    vectors["key_change"] = {
++        "conversation_id": prep["conversation_id"],
++        "conversation_key_b64": b64(ckey),
++        "conversation_key_version": version,
++        "participant_keys": prep["conversation_participant_keys"],
++        "action_signature": prep["action_signatures"][0],
++        "bob_export_b64": b64(bob.export_keys()),
++    }
++    vectors["signing_keys"] = [
++        signing_entry("1001", "1700000000001", ra),
++        signing_entry("1002", "1700000000002", rb),
++    ]
++
++    text = alice.encrypt_message(
++        cx.EncryptMessageParams("1001-1002", "known answer", conversation_key=ckey, conversation_key_version=version)
++    )
++    media_hash_keys = ["hash-one", "hash-two"]
++    photo = bytes(range(256)) * 9
++    attachments = [
++        {
++            "attachment_type": "media",
++            "media_hash_key": key,
++            "width": 3,
++            "height": 2,
++            "filesize_bytes": cx.encrypted_file_size(len(photo)),
++            "filename": key + ".png",
++            "media_type": 1,
++        }
++        for key in media_hash_keys
++    ]
++    with_media = alice.encrypt_message(
++        cx.EncryptMessageParams(
++            "1001-1002", "two photos", conversation_key=ckey, conversation_key_version=version, attachments=attachments
++        )
++    )
++    second_file = alice.encrypt_file(
++        cx.EncryptFileParams(photo, with_media.event_b64, "hash-two", conversation_key=ckey, conversation_key_version=version)
++    )
++    vectors["messages"] = {
++        "text_event_b64": text.event_b64,
++        "text": "known answer",
++        "media_event_b64": with_media.event_b64,
++        "media_message_id": with_media.message_id,
++        "media_hash_keys": media_hash_keys,
++        "photo_b64": b64(photo),
++        "second_file_b64": b64(second_file),
++    }
++
++    title = alice.prepare_group_title_change(
++        cx.GroupTitleChangeParams("g1975", "Known title", conversation_key=ckey, conversation_key_version=version)
++    )
++    vectors["secretbox"] = {"key_b64": b64(ckey), "plaintext": "Known title", "sealed_b64": title["encrypted_value"]}
++
++    streams = []
++    for size in (0, 1, 1023, 1024, 1025, 2048, 3000):
++        data = bytes((i * 7 + size) % 256 for i in range(size))
++        sealed = alice.encrypt_file_with_key(cx.EncryptFileWithKeyParams(data, ckey))
++        streams.append({"plaintext_b64": b64(data), "ciphertext_b64": b64(sealed)})
++    vectors["secretstream"] = {"key_b64": b64(ckey), "files": streams}
++
++    read = alice.prepare_mark_conversation_read(
++        cx.MarkConversationReadParams("1001-1002", "1900000000000000001", seen_at_msec=1797000000000)
++    )
++    delete = alice.prepare_message_delete(cx.MessageDeleteParams("1001-1002", ["5", "6"], True))
++    vectors["actions"] = {
++        "mark_read": read["action_signatures"][0],
++        "delete": delete["action_signatures"][0],
++    }
++
++    with open(out_path, "w") as f:
++        json.dump(vectors, f, indent=1, sort_keys=True)
++        f.write("\n")
++
++
++if __name__ == "__main__":
++    main(sys.argv[1])
+diff --git a/scripts/xchat/crosscheck/main.go b/scripts/xchat/crosscheck/main.go
+new file mode 100644
+index 0000000..5f24c13
+--- /dev/null
++++ b/scripts/xchat/crosscheck/main.go
+@@ -0,0 +1,514 @@
++// Command crosscheck drives internal/xchat for the chatxdk cross-check
++// tests in scripts/xchat/test_crosscheck.py. It reads one JSON request per
++// line on stdin ({"op": ..., ...}) and writes one JSON response per line on
++// stdout ({"ok": true, ...} or {"ok": false, "error": ...}). Simulated users
++// live for the life of the process. The keys it makes are playground test
++// keys only.
++package main
++
++import (
++	"bufio"
++	"encoding/base64"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"os"
++
++	"github.com/xdevplatform/playground/internal/xchat"
++)
++
++type request struct {
++	Op string `json:"op"`
++
++	UserID         string `json:"user_id"`
++	KeyVersion     string `json:"key_version"`
++	ExportB64      string `json:"export_b64"`
++	ConversationID string `json:"conversation_id"`
++	GroupID        string `json:"group_id"`
++	SendV0         bool   `json:"send_v0"`
++
++	Members     []xchat.PublicKeyRecord `json:"members"`
++	Signing     []xchat.PublicKeyRecord `json:"signing"`
++	AdminIDs    []string                `json:"admin_ids"`
++	Title       string                  `json:"title"`
++	Description string                  `json:"description"`
++
++	NewMemberIDs     []string `json:"new_member_ids"`
++	CurrentMemberIDs []string `json:"current_member_ids"`
++	CurrentAdminIDs  []string `json:"current_admin_ids"`
++	RemovedIDs       []string `json:"removed_ids"`
++
++	Text             string            `json:"text"`
++	Attachments      []attachmentInput `json:"attachments"`
++	V0               bool              `json:"v0"`
++	TTLMsec          int64             `json:"ttl_msec"`
++	TargetSequenceID string            `json:"target_sequence_id"`
++	TargetMessageID  string            `json:"target_message_id"`
++	Emoji            string            `json:"emoji"`
++	Remove           bool              `json:"remove"`
++	SequenceIDs      []string          `json:"sequence_ids"`
++	ForAll           bool              `json:"for_all"`
++	SeenUntil        string            `json:"seen_until"`
++
++	EventB64     string   `json:"event_b64"`
++	Events       []string `json:"events"`
++	MediaHashKey string   `json:"media_hash_key"`
++	DataB64      string   `json:"data_b64"`
++	KeyB64       string   `json:"key_b64"`
++	Version      string   `json:"version"`
++
++	// Server-side envelope fields.
++	SequenceID                   string                 `json:"sequence_id"`
++	SenderID                     string                 `json:"sender_id"`
++	MessageID                    string                 `json:"message_id"`
++	CreatedAtMsec                int64                  `json:"created_at_msec"`
++	EncodedMessageCreateEvent    string                 `json:"encoded_message_create_event"`
++	EncodedMessageEventSignature string                 `json:"encoded_message_event_signature"`
++	ActionSignature              *xchat.ActionSignature `json:"action_signature"`
++
++	Identity  string `json:"identity"`
++	SigningPK string `json:"signing_pk"`
++	Signature string `json:"signature"`
++}
++
++type attachmentInput struct {
++	MediaHashKey    string `json:"media_hash_key"`
++	Width           int64  `json:"width"`
++	Height          int64  `json:"height"`
++	FilesizeBytes   int64  `json:"filesize_bytes"`
++	Filename        string `json:"filename"`
++	MediaType       int32  `json:"media_type"`
++	PlaintextSHA256 string `json:"plaintext_sha256"`
++}
++
++type attachmentOutput struct {
++	MediaHashKey    string `json:"media_hash_key"`
++	AttachmentID    string `json:"attachment_id,omitempty"`
++	Filename        string `json:"filename"`
++	FilesizeBytes   int64  `json:"filesize_bytes"`
++	Width           int64  `json:"width"`
++	Height          int64  `json:"height"`
++	MediaType       int32  `json:"media_type"`
++	PlaintextSHA256 string `json:"plaintext_sha256,omitempty"`
++}
++
++type eventOutput struct {
++	Index                  int                `json:"index"`
++	Type                   string             `json:"type"`
++	SequenceID             string             `json:"sequence_id"`
++	MessageID              string             `json:"message_id"`
++	SenderID               string             `json:"sender_id"`
++	ConversationID         string             `json:"conversation_id"`
++	ConversationKeyVersion string             `json:"conversation_key_version"`
++	Text                   string             `json:"text"`
++	Title                  string             `json:"title"`
++	Attachments            []attachmentOutput `json:"attachments"`
++	TargetSequenceID       string             `json:"target_sequence_id"`
++	TargetMessageID        string             `json:"target_message_id"`
++	Emoji                  string             `json:"emoji"`
++	Verified               bool               `json:"verified"`
++	Err                    string             `json:"err"`
++	ConversationKeyB64     string             `json:"conversation_key_b64,omitempty"`
++}
++
++var b64 = base64.StdEncoding
++
++type server struct {
++	clients map[string]*xchat.Client
++}
++
++func (s *server) client(id string) (*xchat.Client, error) {
++	c, ok := s.clients[id]
++	if !ok {
++		return nil, fmt.Errorf("unknown user %q", id)
++	}
++	return c, nil
++}
++
++func sendOutput(p *xchat.SendPayload) map[string]any {
++	return map[string]any{
++		"message_id":                      p.MessageID,
++		"event_b64":                       p.EventB64,
++		"encoded_message_create_event":    p.EncodedMessageCreateEvent,
++		"encoded_message_event_signature": p.EncodedMessageEventSignature,
++		"conversation_key_version":        p.ConversationKeyVersion,
++		"conversation_id":                 p.ConversationID,
++		"rest_conversation_id":            p.RESTConversationID,
++		"signature_version":               p.SignatureVersion,
++		"should_notify":                   p.ShouldNotify,
++		"request_body":                    p.RequestBody,
++	}
++}
++
++func changeOutput(p *xchat.PreparedChange) map[string]any {
++	return map[string]any{
++		"conversation_id":          p.ConversationID,
++		"rest_conversation_id":     p.RESTConversationID,
++		"conversation_key_b64":     b64.EncodeToString(p.ConversationKey),
++		"conversation_key_version": p.ConversationKeyVersion,
++		"encrypted_title":          p.EncryptedTitle,
++		"encrypted_description":    p.EncryptedDescription,
++		"action_signatures":        p.ActionSignatures,
++		"request_body":             p.RequestBody,
++	}
++}
++
++func actionOutput(p *xchat.PreparedAction) map[string]any {
++	return map[string]any{
++		"rest_conversation_id":     p.RESTConversationID,
++		"encrypted_value":          p.EncryptedValue,
++		"conversation_key_version": p.ConversationKeyVersion,
++		"action_signatures":        p.ActionSignatures,
++		"request_body":             p.RequestBody,
++	}
++}
++
++func (s *server) handle(r *request) (map[string]any, error) {
++	switch r.Op {
++	case "gen_user", "import_user":
++		var keys *xchat.PrivateKeys
++		var err error
++		if r.Op == "gen_user" {
++			keys, err = xchat.GeneratePrivateKeys()
++		} else {
++			var blob []byte
++			if blob, err = b64.DecodeString(r.ExportB64); err == nil {
++				keys, err = xchat.ImportPrivateKeys(blob)
++			}
++		}
++		if err != nil {
++			return nil, err
++		}
++		c := xchat.NewClient(r.UserID, r.KeyVersion, keys)
++		s.clients[r.UserID] = c
++		reg, err := keys.Registration()
++		if err != nil {
++			return nil, err
++		}
++		record, err := c.PublicKeyRecord()
++		if err != nil {
++			return nil, err
++		}
++		return map[string]any{
++			"registration":     reg,
++			"record":           record,
++			"export_b64":       b64.EncodeToString(keys.Export()),
++			"identity_sec1":    b64.EncodeToString(xchat.PublicKeyBytes(&keys.Identity.PublicKey)),
++			"signing_sec1":     b64.EncodeToString(xchat.PublicKeyBytes(&keys.Signing.PublicKey)),
++			"binding_verifies": xchat.VerifyKeyBinding(reg.PublicKey, reg.SigningPublicKey, reg.IdentityPublicKeySignature),
++		}, nil
++
++	case "verify_key_binding":
++		return map[string]any{"valid": xchat.VerifyKeyBinding(r.Identity, r.SigningPK, r.Signature)}, nil
++
++	case "set_send_v0":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		c.SendV0 = r.SendV0
++		return map[string]any{}, nil
++
++	case "add_key":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		key, err := b64.DecodeString(r.KeyB64)
++		if err != nil {
++			return nil, err
++		}
++		c.AddConversationKey(r.ConversationID, r.Version, key)
++		return map[string]any{}, nil
++
++	case "prepare_key_change":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.PrepareKeyChange(r.ConversationID, r.Members)
++		if err != nil {
++			return nil, err
++		}
++		return changeOutput(p), nil
++
++	case "group_create":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.PrepareGroupCreate(r.GroupID, r.Members, r.AdminIDs, r.Title)
++		if err != nil {
++			return nil, err
++		}
++		return changeOutput(p), nil
++
++	case "group_members_add":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.PrepareGroupMembersAdd(xchat.GroupMembersAddParams{
++			GroupID:          r.GroupID,
++			NewMemberIDs:     r.NewMemberIDs,
++			CurrentMemberIDs: r.CurrentMemberIDs,
++			CurrentAdminIDs:  r.CurrentAdminIDs,
++			Members:          r.Members,
++			CurrentTitle:     r.Title,
++		})
++		if err != nil {
++			return nil, err
++		}
++		return changeOutput(p), nil
++
++	case "group_members_remove":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.PrepareGroupMembersRemove(r.GroupID, r.RemovedIDs, r.Members, r.Title, r.Description)
++		if err != nil {
++			return nil, err
++		}
++		return changeOutput(p), nil
++
++	case "group_title":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.PrepareGroupTitleChange(r.GroupID, r.Title)
++		if err != nil {
++			return nil, err
++		}
++		return actionOutput(p), nil
++
++	case "ttl_change", "ttl_remove", "message_delete", "mark_read":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		var p *xchat.PreparedAction
++		switch r.Op {
++		case "ttl_change":
++			p, err = c.PrepareMessageTTLChange(r.ConversationID, r.TTLMsec)
++		case "ttl_remove":
++			p, err = c.PrepareMessageTTLRemove(r.ConversationID)
++		case "message_delete":
++			p, err = c.PrepareMessageDelete(r.ConversationID, r.SequenceIDs, r.ForAll)
++		default:
++			p, err = c.PrepareMarkRead(r.ConversationID, r.SeenUntil)
++		}
++		if err != nil {
++			return nil, err
++		}
++		return actionOutput(p), nil
++
++	case "encrypt_message":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		params := xchat.MessageParams{ConversationID: r.ConversationID, Text: r.Text, TTLMsec: r.TTLMsec, V0: r.V0}
++		for _, a := range r.Attachments {
++			in := xchat.MediaAttachmentInput{
++				MediaHashKey: a.MediaHashKey, Width: a.Width, Height: a.Height,
++				FilesizeBytes: a.FilesizeBytes, Filename: a.Filename, MediaType: a.MediaType,
++			}
++			if a.PlaintextSHA256 != "" {
++				if in.PlaintextSHA256, err = b64.DecodeString(a.PlaintextSHA256); err != nil {
++					return nil, err
++				}
++			}
++			params.Attachments = append(params.Attachments, in)
++		}
++		p, err := c.EncryptMessage(params)
++		if err != nil {
++			return nil, err
++		}
++		return sendOutput(p), nil
++
++	case "encrypt_reaction":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.EncryptReaction(r.ConversationID, r.TargetSequenceID, r.Emoji, r.Remove)
++		if err != nil {
++			return nil, err
++		}
++		return sendOutput(p), nil
++
++	case "encrypt_edit":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		p, err := c.EncryptEdit(r.ConversationID, r.TargetSequenceID, r.TargetMessageID, r.Text)
++		if err != nil {
++			return nil, err
++		}
++		return sendOutput(p), nil
++
++	case "encrypt_file", "decrypt_file":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		data, err := b64.DecodeString(r.DataB64)
++		if err != nil {
++			return nil, err
++		}
++		var out []byte
++		if r.Op == "encrypt_file" {
++			out, err = c.EncryptFile(r.EventB64, r.MediaHashKey, data)
++		} else {
++			out, err = c.DecryptFile(r.EventB64, r.MediaHashKey, data)
++		}
++		if err != nil {
++			return nil, err
++		}
++		return map[string]any{"data_b64": b64.EncodeToString(out)}, nil
++
++	case "decrypt_events":
++		c, err := s.client(r.UserID)
++		if err != nil {
++			return nil, err
++		}
++		res, err := c.DecryptEvents(r.Events, r.Signing)
++		if err != nil {
++			return nil, err
++		}
++		events := make([]eventOutput, 0, len(res.Events))
++		for _, e := range res.Events {
++			o := eventOutput{
++				Index: e.Index, Type: e.Type, SequenceID: e.SequenceID, MessageID: e.MessageID,
++				SenderID: e.SenderID, ConversationID: e.ConversationID,
++				ConversationKeyVersion: e.ConversationKeyVersion, Text: e.Text, Title: e.Title,
++				TargetSequenceID: e.TargetSequenceID, TargetMessageID: e.TargetMessageID,
++				Emoji: e.Emoji, Verified: e.Verified, Err: e.Err,
++				Attachments: []attachmentOutput{},
++			}
++			if e.ConversationKey != nil {
++				o.ConversationKeyB64 = b64.EncodeToString(e.ConversationKey)
++			}
++			for _, a := range e.Attachments {
++				out := attachmentOutput{
++					MediaHashKey: deref(a.MediaHashKey), AttachmentID: deref(a.AttachmentID),
++					Filename: deref(a.Filename),
++				}
++				if a.FilesizeBytes != nil {
++					out.FilesizeBytes = *a.FilesizeBytes
++				}
++				if a.Type != nil {
++					out.MediaType = *a.Type
++				}
++				if a.Dimensions != nil && a.Dimensions.Width != nil && a.Dimensions.Height != nil {
++					out.Width, out.Height = *a.Dimensions.Width, *a.Dimensions.Height
++				}
++				if a.PlaintextSHA256 != nil {
++					out.PlaintextSHA256 = b64.EncodeToString(a.PlaintextSHA256)
++				}
++				o.Attachments = append(o.Attachments, out)
++			}
++			events = append(events, o)
++		}
++		return map[string]any{"events": events}, nil
++
++	case "envelope_send":
++		mce, err := xchat.DecodeBase64(r.EncodedMessageCreateEvent)
++		if err != nil {
++			return nil, err
++		}
++		if _, err := xchat.DecodeMessageCreateEvent(mce); err != nil {
++			return nil, err
++		}
++		sig, err := xchat.DecodeBase64(r.EncodedMessageEventSignature)
++		if err != nil {
++			return nil, err
++		}
++		if _, err := xchat.DecodeMessageEventSignature(sig); err != nil {
++			return nil, err
++		}
++		return s.envelope(r, xchat.WrapMessageCreateEvent(mce), sig, r.MessageID)
++
++	case "envelope_action":
++		if r.ActionSignature == nil {
++			return nil, errors.New("action_signature is required")
++		}
++		detail, err := xchat.DecodeBase64(r.ActionSignature.EncodedMessageEventDetail)
++		if err != nil {
++			return nil, err
++		}
++		if _, err := xchat.DecodeDetail(detail); err != nil {
++			return nil, err
++		}
++		sig := r.ActionSignature.MessageEventSignature.Thrift().Encode()
++		return s.envelope(r, detail, sig, r.ActionSignature.MessageID)
++
++	case "inspect_event":
++		ev, err := xchat.DecodeMessageEventBase64(r.EventB64)
++		if err != nil {
++			return nil, err
++		}
++		out := map[string]any{"reencodes_identically": b64.EncodeToString(ev.Encode()) == r.EventB64}
++		if ev.Detail != nil {
++			out["detail_type"] = ev.Detail.TypeName()
++		}
++		if v, ok := xchat.SignatureVersionOf(ev); ok {
++			out["signature_version"] = v
++		}
++		return out, nil
++	}
++	return nil, fmt.Errorf("unknown op %q", r.Op)
++}
++
++// envelope plays the X API: it wraps a client's detail and signature in the
++// stored MessageEvent with server-assigned fields.
++func (s *server) envelope(r *request, detail, sig []byte, messageID string) (map[string]any, error) {
++	ev := xchat.EncodeMessageEvent(xchat.Envelope{
++		SequenceID:     r.SequenceID,
++		MessageID:      messageID,
++		SenderID:       r.SenderID,
++		ConversationID: xchat.CanonicalConversationID(r.ConversationID, r.SenderID),
++		CreatedAtMsec:  r.CreatedAtMsec,
++	}, detail, sig)
++	if _, err := xchat.DecodeMessageEvent(ev); err != nil {
++		return nil, err
++	}
++	return map[string]any{"event_b64": b64.EncodeToString(ev)}, nil
++}
++
++func deref(p *string) string {
++	if p == nil {
++		return ""
++	}
++	return *p
++}
++
++func main() {
++	s := &server{clients: map[string]*xchat.Client{}}
++	in := bufio.NewScanner(os.Stdin)
++	in.Buffer(make([]byte, 1<<20), 64<<20)
++	out := json.NewEncoder(os.Stdout)
++	for in.Scan() {
++		var r request
++		var resp map[string]any
++		if err := json.Unmarshal(in.Bytes(), &r); err != nil {
++			resp = map[string]any{"ok": false, "error": "bad request: " + err.Error()}
++		} else if result, err := s.handle(&r); err != nil {
++			resp = map[string]any{"ok": false, "error": err.Error()}
++		} else {
++			result["ok"] = true
++			resp = result
++		}
++		if err := out.Encode(resp); err != nil {
++			fmt.Fprintln(os.Stderr, err)
++			os.Exit(1)
++		}
++	}
++	if err := in.Err(); err != nil {
++		fmt.Fprintln(os.Stderr, err)
++		os.Exit(1)
++	}
++}
+-- 
+2.43.0
+

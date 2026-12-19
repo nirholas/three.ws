@@ -47,8 +47,8 @@ test("a run plans, films, captures, checks, and saves a GLB, BVH, video, check i
   assert.ok(report.takes[0].motion.fullBody > 0.6);
   assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "check"]);
   assert.ok(Math.abs(report.totalUsd - report.costs.reduce((s: number, c: { usd: number }) => s + c.usd, 0)) < 1e-9);
-  // 6 s at $0.08 a second.
-  assert.ok(Math.abs(report.costs[1].usd - 0.48) < 1e-9);
+  // 6 s at $0.14 a second.
+  assert.ok(Math.abs(report.costs[1].usd - 0.84) < 1e-9);
 
   const [film] = requests("/v1/videos/generations");
   assert.equal(film.body.model, "grok-imagine-video-1.5");
@@ -70,7 +70,20 @@ test("a failed check films one more take with the judge's prompt, and keeps the 
   const films = requests("/v1/videos/generations");
   assert.equal(films.length, 2, "never more than one retry");
   assert.match(films[1].body.prompt, /clear space below his feet/);
-  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "video", "check"]);
+  // Take 1 failed both looks, so it was judged twice before paying for take 2.
+  assert.equal(result.takes[0].secondOpinion, true);
+  assert.equal(result.takes[1].secondOpinion, false);
+  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "check", "video", "check"]);
+});
+
+test("a failed check gets a second opinion, and a passing second opinion saves the cost of a new video", { timeout: 15 * 60_000 }, async () => {
+  const result = await run("second-opinion");
+  assert.equal(result.takes.length, 1);
+  assert.equal(result.takes[0].secondOpinion, true);
+  assert.equal(result.takes[0].passed, true);
+  assert.equal(result.takes[0].verdict?.score, 82);
+  assert.equal(requests("/v1/videos/generations").length, 1);
+  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "check"]);
 });
 
 test("a failed retry still saves the first take", { timeout: 20 * 60_000 }, async () => {
@@ -95,6 +108,7 @@ test("swapped limbs fail the check but don't pay for a new video that couldn't f
   const result = await run("swapped");
   assert.equal(result.takes.length, 1);
   assert.equal(result.takes[0].passed, false);
+  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 2, "one second opinion");
   assert.equal(requests("/v1/videos/generations").length, 1);
 });
 
@@ -104,8 +118,8 @@ test("reference mode draws the performer first and animates the picture", { time
   const [film] = requests("/v1/videos/generations");
   assert.match(film.body.image.url ?? film.body.image, /^data:image\/jpeg;base64,/);
   assert.equal(film.body.model, "grok-imagine-video-1.5-lite");
-  // 6 s at $0.02 a second, plus a $0.04 image.
-  assert.deepEqual(result.costs.map((c) => [c.step, Math.round(c.usd * 1000) / 1000]).slice(1, 3), [["reference image", 0.04], ["video", 0.12]]);
+  // 6 s at $0.035 a second, plus a $0.04 image.
+  assert.deepEqual(result.costs.map((c) => [c.step, Math.round(c.usd * 1000) / 1000]).slice(1, 3), [["reference image", 0.04], ["video", 0.21]]);
 });
 
 test("your own video skips planning and filming", { timeout: 15 * 60_000 }, async () => {

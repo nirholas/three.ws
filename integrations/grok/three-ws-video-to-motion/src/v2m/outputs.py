@@ -47,6 +47,21 @@ def standard_posed(motion: Motion, root_motion: bool = True) -> Posed:
     return retarget(motion, rig, root_motion=root_motion)
 
 
+LOOP_FILES = ("loop.glb", "loop_animation.glb", "loop.bvh")
+
+
+def loop_files(loop: Motion, rig_key: str) -> dict[str, bytes]:
+    """The in-place loop as extra downloads next to a full capture: the character, the bare skeleton and BVH.
+
+    Written by a capture asked for ``loop``; the capture's own files keep the whole performance."""
+    g, rig = bundled_rig(rig_key)
+    char_bytes, _ = animated_glb(loop, g, rig, "loop", root_motion=False)
+    std = standard_posed(loop, root_motion=False)
+    sg, _ = bundled_rig("skeleton")
+    return {"loop.glb": char_bytes, "loop_animation.glb": write_animation(std, sg, "loop").to_bytes(),
+            "loop.bvh": bvh_text(std).encode()}
+
+
 def bvh_text(posed: Posed) -> str:
     """BVH of the standard skeleton (hips as root) from a motion posed on the standard rig."""
     rig = posed.rig

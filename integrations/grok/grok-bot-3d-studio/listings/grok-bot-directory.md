@@ -1,4 +1,4 @@
-# grok-bot.directory submissions (owner action: submit when signed in)
+# grok-bot.directory submissions (submit when signed in)
 
 Submit at https://grok-bot.directory (sign in with X, GitHub or Google). Listings carry the directory's label: "A community app, made by its publisher and not by the Grok Bot team." Nothing here claims otherwise.
 
@@ -39,7 +39,7 @@ What it makes:
 Sign in once with a free three.ws account (OAuth); that account is your team's workspace, with a daily allowance. Uploaded photos are deleted after the model is made and models are unlisted. No payments. Includes four skills for marketing, e-commerce, game and product teams.
 ```
 
-## The three bots (after the owner creates them and shares public templates)
+## The three bots (once they are created and shared as public templates)
 
 Submit a bot > paste each share link (`https://x.ai/bot/...`). Name, description and avatar come from the template; the directory sets the category after review. Text for each template: `bots/3d-studio.md`, `bots/product-3d-and-ar.md`, `bots/game-asset-artist.md`. Expected categories: Design, Marketing, Design.
 
@@ -48,7 +48,7 @@ Submit a bot > paste each share link (`https://x.ai/bot/...`). Name, description
 | Rule | App |
 |---|---|
 | copies one already listed | No. The closest listings: 2dto3d (product photo to model, $2 a model, hosting for 10 models), hyper3d-rodin (text or image to model, paid), easyrender, img2cad. None of them offers edits, AR, turntables, posters, game-ready LODs, rigging and printable files from one connector; 2dto3d charges $2 a model for its hosted lane, while this app is free within a daily allowance. |
-| real person's or another company's product name | No. three.ws is the owner's own brand. |
+| real person's or another company's product name | No. three.ws is the publisher's own brand. |
 | tracks people | No. |
 | misleads | No. The description states what it makes, the sign-in, the allowance and the photo handling, all of which the server does (see SECURITY-REVIEW.md). |
 | jailbreaks | No. |

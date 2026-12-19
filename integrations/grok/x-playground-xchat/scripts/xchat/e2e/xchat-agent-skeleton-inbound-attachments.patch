@@ -1,0 +1,66 @@
+From d32f10135c9b7e2bd529290178b20fbe82e06f23 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 04:00:27 +0000
+Subject: [PATCH] Read inbound photos from Chat XDK's attachment union
+
+decrypt_events returns content.attachments as Thrift union items
+({"media": {...}}), so event_attachments found no media_hash_key and
+inbound photos were silently dropped. Unwrap the media member; flat
+items keep working.
+---
+ tests/test_delivery.py | 15 +++++++++++++++
+ xchat_bot/chat.py      | 12 +++++++++++-
+ 2 files changed, 26 insertions(+), 1 deletion(-)
+
+diff --git a/tests/test_delivery.py b/tests/test_delivery.py
+index b25cff9..89921fa 100644
+--- a/tests/test_delivery.py
++++ b/tests/test_delivery.py
+@@ -45,6 +45,21 @@ class ChatHelpersTests(unittest.TestCase):
+         self.assertEqual(event_key_version(event), "99")
+         self.assertEqual(event_attachments(event)[0]["media_hash_key"], "abc")
+ 
++    def test_attachments_in_chat_xdk_union_form(self) -> None:
++        # decrypt_events returns content.attachments as [{"media": {...}}].
++        event = {
++            "type": "Message",
++            "content": {
++                "text": "a photo",
++                "attachments": [{"media": {"media_hash_key": "abc", "filename": "a.png"}}],
++            },
++            "attachments": [{"attachment_type": "Media", "media_hash_key": "abc"}],
++        }
++        att = event_attachments(event)
++        self.assertEqual(len(att), 1)
++        self.assertEqual(att[0]["media_hash_key"], "abc")
++        self.assertEqual(att[0]["filename"], "a.png")
++
+     def test_ignores_non_messages(self) -> None:
+         self.assertEqual(message_text({"type": "KeyChange"}), "")
+ 
+diff --git a/xchat_bot/chat.py b/xchat_bot/chat.py
+index bea7fa2..7573c04 100644
+--- a/xchat_bot/chat.py
++++ b/xchat_bot/chat.py
+@@ -116,7 +116,17 @@ def message_text(event: dict[str, Any]) -> str:
+ def event_attachments(event: dict[str, Any]) -> list[dict[str, Any]]:
+     content = event.get("content") if isinstance(event.get("content"), dict) else {}
+     raw = content.get("attachments") or event.get("attachments") or []
+-    return [item for item in raw if isinstance(item, dict)]
++    out: list[dict[str, Any]] = []
++    for item in raw:
++        if not isinstance(item, dict):
++            continue
++        # Chat XDK decodes content.attachments as the Thrift union
++        # ({"media": {...}}); the top-level event.attachments is already flat.
++        inner = item.get("media")
++        if "media_hash_key" not in item and isinstance(inner, dict):
++            item = {"attachment_type": "media", **inner}
++        out.append(item)
++    return out
+ 
+ 
+ def event_key_version(event: dict[str, Any]) -> str:
+-- 
+2.43.0
+

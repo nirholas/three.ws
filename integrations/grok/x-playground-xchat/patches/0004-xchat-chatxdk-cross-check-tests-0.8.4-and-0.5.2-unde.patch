@@ -1,0 +1,974 @@
+From bafcffd355ea2cf8ea1016ef3a36eed013a8d5f1 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:28:30 +0000
+Subject: [PATCH 04/10] xchat: chatxdk cross-check tests (0.8.4 and 0.5.2),
+ undecrypted group titles
+
+---
+ internal/xchat/client.go         |   9 +-
+ internal/xchat/client_test.go    |   2 +-
+ scripts/xchat/crosscheck/main.go |   3 +-
+ scripts/xchat/test_crosscheck.py | 882 +++++++++++++++++++++++++++++++
+ 4 files changed, 892 insertions(+), 4 deletions(-)
+ create mode 100644 scripts/xchat/test_crosscheck.py
+
+diff --git a/internal/xchat/client.go b/internal/xchat/client.go
+index d89188f..03c4e0c 100644
+--- a/internal/xchat/client.go
++++ b/internal/xchat/client.go
+@@ -1381,6 +1381,10 @@ type DecryptedEvent struct {
+ 	// title or description, decrypted when the key is known.
+ 	GroupChange *GroupChange
+ 	Title       string
++	// TitleUndecrypted reports that Title is the value as the event carries
++	// it because it did not decrypt: a plaintext title from a 0.5.x
++	// client, or one under a key this client does not hold.
++	TitleUndecrypted bool
+ 	// ConversationKey is the key a key change carried to this client.
+ 	ConversationKey []byte
+ 	// Verified reports that the event's signature verified against the
+@@ -1613,8 +1617,9 @@ func (c *Client) decryptGroupText(out *DecryptedEvent, gc *GroupChange) {
+ 	if encrypted == nil {
+ 		return
+ 	}
++	out.Title, out.TitleUndecrypted = *encrypted, true
+ 	if version == nil {
+-		out.Title = *encrypted
++		out.TitleUndecrypted = false
+ 		return
+ 	}
+ 	out.ConversationKeyVersion = *version
+@@ -1627,7 +1632,7 @@ func (c *Client) decryptGroupText(out *DecryptedEvent, gc *GroupChange) {
+ 		return
+ 	}
+ 	if plaintext, err := OpenSecretbox(ckey, sealed); err == nil {
+-		out.Title = string(plaintext)
++		out.Title, out.TitleUndecrypted = string(plaintext), false
+ 	}
+ }
+ 
+diff --git a/internal/xchat/client_test.go b/internal/xchat/client_test.go
+index 0d82827..d8fc216 100644
+--- a/internal/xchat/client_test.go
++++ b/internal/xchat/client_test.go
+@@ -357,7 +357,7 @@ func TestGroupLifecycle(t *testing.T) {
+ 	}
+ 	got := decryptAll(t, bob, events, alice)
+ 	requireVerified(t, got)
+-	if got[1].Type != "GroupChange" || got[1].GroupChange.GroupCreate == nil || got[1].Title != "Team" {
++	if got[1].Type != "GroupChange" || got[1].GroupChange.GroupCreate == nil || got[1].Title != "Team" || got[1].TitleUndecrypted {
+ 		t.Fatalf("create: %+v", got[1])
+ 	}
+ 	if !reflect.DeepEqual(got[1].GroupChange.GroupCreate.MemberIDs, []string{"100", "200", "300"}) {
+diff --git a/scripts/xchat/crosscheck/main.go b/scripts/xchat/crosscheck/main.go
+index 5f24c13..7e8e8cc 100644
+--- a/scripts/xchat/crosscheck/main.go
++++ b/scripts/xchat/crosscheck/main.go
+@@ -102,6 +102,7 @@ type eventOutput struct {
+ 	ConversationKeyVersion string             `json:"conversation_key_version"`
+ 	Text                   string             `json:"text"`
+ 	Title                  string             `json:"title"`
++	TitleUndecrypted       bool               `json:"title_undecrypted"`
+ 	Attachments            []attachmentOutput `json:"attachments"`
+ 	TargetSequenceID       string             `json:"target_sequence_id"`
+ 	TargetMessageID        string             `json:"target_message_id"`
+@@ -384,7 +385,7 @@ func (s *server) handle(r *request) (map[string]any, error) {
+ 			o := eventOutput{
+ 				Index: e.Index, Type: e.Type, SequenceID: e.SequenceID, MessageID: e.MessageID,
+ 				SenderID: e.SenderID, ConversationID: e.ConversationID,
+-				ConversationKeyVersion: e.ConversationKeyVersion, Text: e.Text, Title: e.Title,
++				ConversationKeyVersion: e.ConversationKeyVersion, Text: e.Text, Title: e.Title, TitleUndecrypted: e.TitleUndecrypted,
+ 				TargetSequenceID: e.TargetSequenceID, TargetMessageID: e.TargetMessageID,
+ 				Emoji: e.Emoji, Verified: e.Verified, Err: e.Err,
+ 				Attachments: []attachmentOutput{},
+diff --git a/scripts/xchat/test_crosscheck.py b/scripts/xchat/test_crosscheck.py
+new file mode 100644
+index 0000000..3057f70
+--- /dev/null
++++ b/scripts/xchat/test_crosscheck.py
+@@ -0,0 +1,882 @@
++"""Cross-check internal/xchat against the real chatxdk, in both directions.
++
++Each test pairs a Go simulated user (driven through the crosscheck helper,
++scripts/xchat/crosscheck) with chatxdk users, and plays the X API by
++wrapping what clients post in stored MessageEvents with the same Go
++envelope code the simulator uses. Run it with the interpreter of a venv
++that has chatxdk installed, isolated:
++
++    /path/to/venv/bin/python -I scripts/xchat/test_crosscheck.py -v
++
++It runs against chatxdk 0.8.x (the parameter-object API) and 0.5.x (the
++positional API). 0.5.x cannot read v1 messages, so with it the Go users send
++the v0 format, as chatxdk does when the X API's v1_send switch is off.
++
++Environment:
++    XCHAT_CROSSCHECK_BIN  a prebuilt helper; otherwise it is built with
++                          `go build` (GO names the go binary, default `go`)
++                          into a fresh temporary directory (TMPDIR).
++
++Every key these tests make is a throwaway playground test key.
++"""
++
++import base64
++import hashlib
++import json
++import os
++import shutil
++import struct
++import subprocess
++import sys
++import tempfile
++import unittest
++import zlib
++
++# chatxdk 0.7+ fetches GET /2/chat/features in the background; point it at
++# a closed local port so no request leaves the machine. Sends then default
++# to v1, as they do whenever the switch cannot be read.
++os.environ.setdefault("CHAT_XDK_API_BASE_URL", "http://127.0.0.1:9")
++
++import chat_xdk as cx  # noqa: E402
++
++V8 = hasattr(cx, "EncryptMessageParams")
++API = "0.8 (params API)" if V8 else "0.5 (positional API)"
++REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++
++_helper = None
++_build_dir = None
++
++
++def setUpModule():
++    global _helper, _build_dir
++    binary = os.environ.get("XCHAT_CROSSCHECK_BIN")
++    if not binary:
++        _build_dir = tempfile.mkdtemp(prefix="xchat-crosscheck-")
++        binary = os.path.join(_build_dir, "crosscheck")
++        subprocess.run(
++            [os.environ.get("GO", "go"), "build", "-o", binary, "./scripts/xchat/crosscheck"],
++            cwd=REPO,
++            check=True,
++        )
++    _helper = subprocess.Popen(
++        [binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1
++    )
++
++
++def tearDownModule():
++    if _helper is not None:
++        _helper.stdin.close()
++        _helper.wait(timeout=10)
++    if _build_dir is not None:
++        shutil.rmtree(_build_dir, ignore_errors=True)
++
++
++def go(op, **fields):
++    """Run one crosscheck helper op and return its response."""
++    fields["op"] = op
++    _helper.stdin.write(json.dumps(fields) + "\n")
++    _helper.stdin.flush()
++    line = _helper.stdout.readline()
++    if not line:
++        raise RuntimeError("crosscheck helper exited")
++    response = json.loads(line)
++    if not response.pop("ok"):
++        raise RuntimeError(f"{op}: {response['error']}")
++    return response
++
++
++def b64(data):
++    return base64.b64encode(bytes(data)).decode()
++
++
++def unb64(text):
++    return base64.b64decode(text + "=" * (-len(text) % 4))
++
++
++def tiny_png(width=3, height=2):
++    """A valid PNG image, built with the standard library."""
++
++    def chunk(kind, data):
++        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
++
++    rows = b"".join(b"\x00" + b"".join(bytes((x * 80, y * 120, 200)) for x in range(width)) for y in range(height))
++    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
++    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
++
++
++PHOTO = tiny_png() + bytes(range(256)) * 12  # over 1024 bytes, so several chunks
++
++
++def encrypted_size(n):
++    if V8:
++        return cx.encrypted_file_size(n)
++    return cx.encrypted_stream_size(n)
++
++
++def key_version(user_id):
++    return "17000000" + user_id
++
++
++class GoUser:
++    """A simulated user living in the Go helper."""
++
++    def __init__(self, user_id, send_v0=not V8, export_b64=None):
++        self.id = user_id
++        self.version = key_version(user_id)
++        if export_b64:
++            out = go("import_user", user_id=user_id, key_version=self.version, export_b64=export_b64)
++        else:
++            out = go("gen_user", user_id=user_id, key_version=self.version)
++        self.registration = out["registration"]
++        self.record = out["record"]
++        self.export_b64 = out["export_b64"]
++        self.identity_sec1 = out["identity_sec1"]
++        self.signing_sec1 = out["signing_sec1"]
++        if send_v0:
++            go("set_send_v0", user_id=user_id, send_v0=True)
++
++    def decrypt(self, events, signers):
++        return go("decrypt_events", user_id=self.id, events=events, signing=[s.record for s in signers])["events"]
++
++
++class PyUser:
++    """A chatxdk user."""
++
++    def __init__(self, user_id):
++        self.id = user_id
++        self.version = key_version(user_id)
++        self.chat = cx.Chat()
++        self.registration = self.chat.generate_keypairs().public_key
++        if V8:
++            self.chat.set_identity(cx.SetIdentityParams(user_id, self.version))
++        else:
++            self.chat.set_identity(user_id, self.version)
++        reg = self.registration
++        self.record = {
++            "user_id": user_id,
++            "public_key_version": self.version,
++            "public_key": reg.public_key,
++            "signing_public_key": reg.signing_public_key,
++            "identity_public_key_signature": reg.identity_public_key_signature,
++        }
++
++    # Keys -----------------------------------------------------------------
++
++    @staticmethod
++    def public_key_inputs(records):
++        if V8:
++            inputs = []
++            for r in records:
++                item = {"user_id": r["user_id"], "identity_public_key": r["public_key"], "public_key_version": r["public_key_version"]}
++                if r.get("connected_apps"):
++                    item["connected_apps"] = r["connected_apps"]
++                inputs.append(item)
++            return inputs
++        return [{"user_id": r["user_id"], "public_key": r["public_key"], "key_version": r["public_key_version"]} for r in records]
++
++    @staticmethod
++    def signing_keys(users):
++        return [
++            {
++                "user_id": u.record["user_id"],
++                "public_key_version": u.record["public_key_version"],
++                "public_key": u.record["signing_public_key"],
++                "identity_public_key": u.record["public_key"],
++                "identity_public_key_signature": u.record["identity_public_key_signature"],
++            }
++            for u in users
++        ]
++
++    @staticmethod
++    def action(signature):
++        """An action signature in the request-body shape of chatxdk 0.8
++        (0.5 returns it flat, without the nested message_event_signature)."""
++        if "message_event_signature" in signature:
++            return signature
++        return {
++            "message_id": signature["message_id"],
++            "encoded_message_event_detail": signature["encoded_message_event_detail"],
++            "message_event_signature": {
++                "signature": signature["signature"],
++                "signature_version": signature["signature_version"],
++                "public_key_version": signature["public_key_version"],
++            },
++        }
++
++    def prepare_key_change(self, records, conversation_id=None):
++        inputs = self.public_key_inputs(records)
++        if V8:
++            prep = self.chat.prepare_conversation_key_change(
++                cx.ConversationKeyChangeParams(inputs, conversation_id=conversation_id)
++            )
++        else:
++            prep = self.chat.prepare_conversation_key_change(inputs, conversation_id=conversation_id)
++        return prep, [self.action(a) for a in prep["action_signatures"]]
++
++    def group_create(self, records, group_id, member_ids, admin_ids, title):
++        inputs = self.public_key_inputs(records)
++        if V8:
++            prep = self.chat.prepare_group_create(
++                cx.GroupCreateParams(inputs, group_id, member_ids, admin_ids, title=title)
++            )
++        else:
++            prep = self.chat.prepare_group_create(inputs, group_id, member_ids, admin_ids, title=title)
++        return prep, [self.action(a) for a in prep["action_signatures"]]
++
++    # Messages -------------------------------------------------------------
++
++    @staticmethod
++    def send_fields(payload):
++        if V8:
++            return {
++                "message_id": payload.message_id,
++                "encoded_message_create_event": payload.encoded_message_create_event,
++                "encoded_message_event_signature": payload.encoded_message_event_signature,
++            }
++        return {
++            "message_id": payload.message_id,
++            "encoded_message_create_event": payload.encrypted_content,
++            "encoded_message_event_signature": payload.encoded_event_signature,
++        }
++
++    def encrypt_message(self, conversation_id, text, key, version, attachments=None):
++        if V8:
++            return self.chat.encrypt_message(
++                cx.EncryptMessageParams(
++                    conversation_id, text, conversation_key=key, conversation_key_version=version, attachments=attachments
++                )
++            )
++        return self.chat.encrypt_message(
++            conversation_id, text, conversation_key=key, conversation_key_version=version, attachments=attachments
++        )
++
++    def reaction(self, conversation_id, sequence_id, emoji, key, version, remove=False):
++        kwargs = dict(
++            conversation_id=conversation_id,
++            target_message_sequence_id=sequence_id,
++            conversation_key=key,
++            conversation_key_version=version,
++        )
++        if V8:
++            params = cx.EncryptReactionParams(None, emoji, **kwargs)
++            return (self.chat.encrypt_remove_reaction if remove else self.chat.encrypt_add_reaction)(params)
++        return (self.chat.encrypt_remove_reaction if remove else self.chat.encrypt_add_reaction)(None, emoji, **kwargs)
++
++    def edit(self, conversation_id, sequence_id, message_id, text, key, version):
++        if V8:
++            return self.chat.encrypt_edit(
++                cx.EncryptEditParams(
++                    None,
++                    text,
++                    conversation_id=conversation_id,
++                    target_message_sequence_id=sequence_id,
++                    target_message_id=message_id,
++                    conversation_key=key,
++                    conversation_key_version=version,
++                )
++            )
++        return self.chat.encrypt_edit(
++            updated_text=text,
++            conversation_id=conversation_id,
++            target_message_sequence_id=sequence_id,
++            conversation_key=key,
++            conversation_key_version=version,
++        )
++
++    def decrypt(self, events, signers):
++        keys = self.signing_keys(signers)
++        if V8:
++            result = self.chat.decrypt_events(cx.DecryptEventsParams(events, signing_keys=keys))
++            decrypted = result["events"]
++        else:
++            result = self.chat.decrypt_events(events, keys)
++            decrypted = result["messages"]
++        return [d["event"] for d in decrypted], result
++
++    def decrypt_file(self, encrypted, event_b64, key, version, media_hash_key):
++        if V8:
++            return self.chat.decrypt_file(cx.DecryptFileParams(encrypted, event_b64, {version: key}, media_hash_key))
++        return self.chat.decrypt_stream(encrypted, key)
++
++    def encrypt_file(self, data, event_b64, key, version, media_hash_key):
++        if V8:
++            return self.chat.encrypt_file(
++                cx.EncryptFileParams(data, event_b64, media_hash_key, conversation_key=key, conversation_key_version=version)
++            )
++        return self.chat.encrypt_stream(data, key)
++
++
++class Server:
++    """Plays the X API with the simulator's Go envelope code."""
++
++    def __init__(self):
++        self.sequence = 1900000000000000000
++        self.created_at = 1797000000000
++
++    def _next(self):
++        self.sequence += 1
++        self.created_at += 1
++        return str(self.sequence), self.created_at
++
++    def action(self, signature, sender, conversation_id):
++        seq, created = self._next()
++        return go(
++            "envelope_action",
++            action_signature=signature,
++            sequence_id=seq,
++            sender_id=sender,
++            conversation_id=conversation_id,
++            created_at_msec=created,
++        )["event_b64"]
++
++    def send(self, fields, sender, conversation_id):
++        seq, created = self._next()
++        event = go(
++            "envelope_send",
++            sequence_id=seq,
++            sender_id=sender,
++            conversation_id=conversation_id,
++            created_at_msec=created,
++            **fields,
++        )["event_b64"]
++        return event, seq
++
++    def send_go(self, payload, sender):
++        return self.send(
++            {
++                "message_id": payload["message_id"],
++                "encoded_message_create_event": payload["encoded_message_create_event"],
++                "encoded_message_event_signature": payload["encoded_message_event_signature"],
++            },
++            sender,
++            payload["conversation_id"],
++        )
++
++
++def media_descriptor(media_hash_key, size):
++    return {
++        "attachment_type": "media",
++        "media_hash_key": media_hash_key,
++        "width": 3,
++        "height": 2,
++        "filesize_bytes": encrypted_size(size),
++        "filename": media_hash_key + ".png",
++        "media_type": 1,
++    }
++
++
++def walk_bytes(value):
++    """Every bytes value inside a nested dict or list."""
++    if isinstance(value, (bytes, bytearray)):
++        yield bytes(value)
++    elif isinstance(value, dict):
++        for v in value.values():
++            yield from walk_bytes(v)
++    elif isinstance(value, list):
++        for v in value:
++            yield from walk_bytes(v)
++
++
++def shape(value):
++    """The structure of a JSON value: keys and element shapes, not values."""
++    if isinstance(value, dict):
++        return {k: shape(v) for k, v in value.items()}
++    if isinstance(value, list):
++        return [shape(value[0])] if value else []
++    return type(value).__name__
++
++
++class CrossCheck(unittest.TestCase):
++    def assertAllVerified(self, events, result=None):
++        for i, event in enumerate(events):
++            self.assertTrue(event.get("verified"), f"event {i} not verified: {event}")
++        if result is not None:
++            self.assertEqual(result["errors"], {})
++
++    def assertGoVerified(self, events):
++        for e in events:
++            self.assertTrue(e["verified"], f"Go did not verify event {e['index']} ({e['type']}): {e['err']}")
++            self.assertEqual(e["err"], "")
++
++    # Identity ---------------------------------------------------------------
++
++    def test_go_identity_binds_and_imports_into_chatxdk(self):
++        alice = GoUser("101")
++        reg = alice.registration
++        checker = cx.Chat()
++        self.assertTrue(
++            checker.verify_key_binding(reg["public_key"], reg["signing_public_key"], reg["identity_public_key_signature"])
++        )
++        # signing_public_key_signature: the identity key over the signing SPKI.
++        self.assertTrue(
++            checker.verify(reg["public_key"], unb64(reg["signing_public_key_signature"]), unb64(reg["signing_public_key"]))
++        )
++        imported = cx.Chat()
++        if V8:
++            imported.import_keys(cx.ImportKeysParams(unb64(alice.export_b64), signing_key_version=alice.version))
++        else:
++            imported.import_keys(unb64(alice.export_b64), alice.version)
++        keys = imported.get_public_keys()
++        self.assertEqual(keys.identity, alice.identity_sec1)
++        self.assertEqual(keys.signing, alice.signing_sec1)
++        self.assertEqual(imported.get_public_key_fingerprint(), reg["public_key_fingerprint"])
++        self.assertEqual(bytes(imported.export_keys()), unb64(alice.export_b64))
++        self.assertTrue(imported.matches_registered_key(reg["public_key"]))
++
++    def test_chatxdk_identity_imports_into_go(self):
++        bob = PyUser("102")
++        reg = bob.registration
++        self.assertTrue(
++            go(
++                "verify_key_binding",
++                identity=reg.public_key,
++                signing_pk=reg.signing_public_key,
++                signature=reg.identity_public_key_signature,
++            )["valid"]
++        )
++        self.assertFalse(
++            go(
++                "verify_key_binding",
++                identity=reg.public_key,
++                signing_pk=reg.public_key,
++                signature=reg.identity_public_key_signature,
++            )["valid"]
++        )
++        clone = GoUser("102", export_b64=b64(bob.chat.export_keys()))
++        self.assertEqual(clone.registration["public_key"], reg.public_key)
++        self.assertEqual(clone.registration["signing_public_key"], reg.signing_public_key)
++        self.assertEqual(clone.registration["public_key_fingerprint"], reg.public_key_fingerprint)
++        self.assertEqual(clone.identity_sec1, bob.chat.get_public_keys().identity)
++
++    # Go -> chatxdk -----------------------------------------------------------
++
++    def test_go_messages_decrypt_and_verify_in_chatxdk(self):
++        alice, bob, server = GoUser("111"), PyUser("112"), Server()
++        kc = go("prepare_key_change", user_id=alice.id, conversation_id=bob.id, members=[alice.record, bob.record])
++        self.assertEqual(kc["conversation_id"], "111:112")
++        events = [server.action(kc["action_signatures"][0], alice.id, kc["conversation_id"])]
++        expected = [("KeyChange", None)]
++        formats = [False, True] if V8 else [True]
++        for v0 in formats:
++            msg = go("encrypt_message", user_id=alice.id, conversation_id="111-112", text=f"hello v0={v0}", v0=v0)
++            self.assertEqual(msg["signature_version"], "7" if v0 else "10")
++            event, seq = server.send_go(msg, alice.id)
++            events.append(event)
++            expected.append(("Text", f"hello v0={v0}"))
++        add = go("encrypt_reaction", user_id=alice.id, conversation_id="111:112", target_sequence_id=seq, emoji="🔥")
++        remove = go(
++            "encrypt_reaction", user_id=alice.id, conversation_id="111:112", target_sequence_id=seq, emoji="🔥", remove=True
++        )
++        edit = go(
++            "encrypt_edit",
++            user_id=alice.id,
++            conversation_id="111:112",
++            target_sequence_id=seq,
++            target_message_id=msg["message_id"],
++            text="hello, edited",
++        )
++        for payload, want in ((add, ("Reaction", "🔥")), (remove, ("Reaction", "🔥")), (edit, ("Edit", "hello, edited"))):
++            events.append(server.send_go(payload, alice.id)[0])
++            expected.append(want)
++
++        decrypted, result = bob.decrypt(events, [alice])
++        self.assertAllVerified(decrypted, result)
++        self.assertEqual(len(decrypted), len(expected))
++        for event, (kind, value) in zip(decrypted, expected):
++            if kind == "KeyChange":
++                self.assertEqual(event["type"], "KeyChange")
++                continue
++            content = event["content"]
++            self.assertEqual(event["conversation_id"], "111:112")
++            self.assertEqual(event["sender_id"], alice.id)
++            if kind == "Text":
++                self.assertEqual(content["text"], value)
++            elif kind == "Reaction":
++                self.assertEqual(content["emoji"], value)
++            else:
++                self.assertEqual(content.get("updated_text", content.get("new_text")), value)
++        self.assertIn(unb64(kc["conversation_key_b64"]), list(walk_bytes(result["conversation_keys"])))
++
++    def test_go_photo_attachment_decrypts_in_chatxdk(self):
++        alice, bob, server = GoUser("121"), PyUser("122"), Server()
++        kc = go("prepare_key_change", user_id=alice.id, conversation_id="121:122", members=[alice.record, bob.record])
++        kc_event = server.action(kc["action_signatures"][0], alice.id, kc["conversation_id"])
++        key, version = unb64(kc["conversation_key_b64"]), kc["conversation_key_version"]
++        sha = b64(hashlib.sha256(PHOTO).digest())
++        for v0 in ([False, True] if V8 else [True]):
++            hash_key = f"photo-{v0}"
++            att = dict(media_descriptor(hash_key, len(PHOTO)), plaintext_sha256=sha)
++            msg = go("encrypt_message", user_id=alice.id, conversation_id="121:122", text="look", attachments=[att], v0=v0)
++            upload = go("encrypt_file", user_id=alice.id, event_b64=msg["event_b64"], media_hash_key=hash_key, data_b64=b64(PHOTO))
++            stored, _ = server.send_go(msg, alice.id)
++            decrypted, result = bob.decrypt([kc_event, stored], [alice])
++            self.assertAllVerified(decrypted, result)
++            attachments = decrypted[1]["content"]["attachments"]
++            self.assertEqual(len(attachments), 1)
++            media = attachments[0]["media"]
++            self.assertEqual(media["media_hash_key"], hash_key)
++            self.assertEqual(media["filename"], hash_key + ".png")
++            self.assertEqual(media["filesize_bytes"], encrypted_size(len(PHOTO)))
++            self.assertEqual(len(unb64(upload["data_b64"])), encrypted_size(len(PHOTO)))
++            self.assertEqual(media["dimensions"], {"width": 3, "height": 2})
++            self.assertEqual(media["attachment_id"], None if v0 else msg["message_id"])
++            image = self.decrypt_photo(bob, unb64(upload["data_b64"]), stored, key, version, hash_key)
++            self.assertEqual(image, PHOTO)
++            self.assertTrue(image.startswith(b"\x89PNG"))
++
++    @staticmethod
++    def decrypt_photo(user, encrypted, event, key, version, hash_key):
++        return bytes(user.decrypt_file(encrypted, event, key, version, hash_key))
++
++    def test_go_group_create_decrypts_in_chatxdk(self):
++        alice, bob, carol, server = GoUser("131"), PyUser("132"), PyUser("133"), Server()
++        group = "g1975000000000000131"
++        prep = go(
++            "group_create",
++            user_id=alice.id,
++            group_id=group,
++            members=[alice.record, bob.record, carol.record],
++            admin_ids=[alice.id],
++            title="Team",
++        )
++        events = [server.action(a, alice.id, group) for a in prep["action_signatures"]]
++        for member in (bob, carol):
++            decrypted, result = member.decrypt(events, [alice])
++            self.assertAllVerified(decrypted, result)
++            self.assertEqual([e["type"] for e in decrypted], ["KeyChange", "GroupChange"])
++            change = decrypted[1]["change"]
++            self.assertEqual(change["member_ids"], [alice.id, bob.id, carol.id])
++            self.assertEqual(change["admin_ids"], [alice.id])
++            title = change["title"]
++            if isinstance(title, dict):
++                self.assertEqual(title, {"kind": "Text", "text": "Team"})
++            else:
++                self.assertEqual(member.chat.decrypt(title, unb64(prep["conversation_key_b64"])), "Team")
++
++    def test_go_group_and_conversation_actions_verify_in_chatxdk(self):
++        alice, bob, carol, server = GoUser("141"), PyUser("142"), PyUser("143"), Server()
++        group = "g1975000000000000141"
++        create = go(
++            "group_create", user_id=alice.id, group_id=group, members=[alice.record, bob.record], admin_ids=[alice.id], title="Team"
++        )
++        events = [server.action(a, alice.id, group) for a in create["action_signatures"]]
++        add = go(
++            "group_members_add",
++            user_id=alice.id,
++            group_id=group,
++            new_member_ids=[carol.id],
++            current_member_ids=[alice.id, bob.id],
++            current_admin_ids=[alice.id],
++            members=[alice.record, bob.record, carol.record],
++            title="Team",
++        )
++        events += [server.action(a, alice.id, group) for a in add["action_signatures"]]
++        kinds = ["KeyChange", "GroupChange", "KeyChange", "GroupChange"]
++        if V8:
++            remove = go(
++                "group_members_remove",
++                user_id=alice.id,
++                group_id=group,
++                removed_ids=[carol.id],
++                members=[alice.record, bob.record],
++                title="Team",
++            )
++            events += [server.action(a, alice.id, group) for a in remove["action_signatures"]]
++            title = go("group_title", user_id=alice.id, group_id=group, title="Renamed")
++            events.append(server.action(title["action_signatures"][0], alice.id, group))
++            # The removal's title re-encryption is dropped by decrypt.
++            kinds += ["GroupChange", "KeyChange", "GroupChange"]
++
++        kc = go("prepare_key_change", user_id=alice.id, conversation_id="141:142", members=[alice.record, bob.record])
++        events.append(server.action(kc["action_signatures"][0], alice.id, "141:142"))
++        kinds.append("KeyChange")
++        for op, extra in (
++            ("ttl_change", {"ttl_msec": 86400000}),
++            ("ttl_remove", {}),
++            ("message_delete", {"sequence_ids": ["5", "6"], "for_all": True}),
++            ("mark_read", {"seen_until": "1900000000000000001"}),
++        ):
++            prep = go(op, user_id=alice.id, conversation_id="141-142", **extra)
++            self.assertEqual(prep["rest_conversation_id"], "141-142")
++            events.append(server.action(prep["action_signatures"][0], alice.id, "141:142"))
++        kinds += ["SettingsChange", "SettingsChange", "MessageDeleted", "ReadReceipt"]
++
++        decrypted, result = bob.decrypt(events, [alice])
++        self.assertAllVerified(decrypted)
++        self.assertEqual([e["type"] for e in decrypted], kinds)
++        if V8:
++            # Only the removal's title re-encryption is left out.
++            self.assertEqual(list(result["errors"]), ["5"])
++            self.assertEqual(decrypted[6]["change"]["new_title"], {"kind": "Text", "text": "Renamed"})
++        else:
++            self.assertEqual(result["errors"], {})
++
++    def test_go_connected_app_key_copy_opens_in_chatxdk(self):
++        if not V8:
++            self.skipTest("connected apps arrived after chatxdk 0.5")
++        alice, bob, owner, server = GoUser("151"), GoUser("152"), PyUser("159"), Server()
++        app = {
++            "client_app_id": "playground-test-app",
++            "owner_id": owner.id,
++            "public_key": owner.record["public_key"],
++            "public_key_version": owner.version,
++            "signing_public_key": owner.record["signing_public_key"],
++            "identity_public_key_signature": owner.record["identity_public_key_signature"],
++        }
++        bob_record = dict(bob.record, connected_apps=[app])
++        kc = go("prepare_key_change", user_id=alice.id, conversation_id="151:152", members=[alice.record, bob_record])
++        copies = kc["request_body"]["connected_app_conversation_keys"]
++        self.assertEqual([c["user_id"] for c in copies], [owner.id])
++        event = server.action(kc["action_signatures"][0], alice.id, "151:152")
++        decrypted, result = owner.decrypt([event], [alice])
++        self.assertAllVerified(decrypted, result)
++        self.assertEqual(result["conversation_keys"]["keys_by_conversation"]["151:152"][kc["conversation_key_version"]], unb64(kc["conversation_key_b64"]))
++
++    # chatxdk -> Go -----------------------------------------------------------
++
++    def test_chatxdk_messages_decrypt_and_verify_in_go(self):
++        alice, bob, server = PyUser("211"), GoUser("212"), Server()
++        prep, actions = alice.prepare_key_change([alice.record, bob.record])
++        conversation = prep["conversation_id"]
++        key, version = prep["conversation_key"], prep["conversation_key_version"]
++        events = [server.action(actions[0], alice.id, conversation)]
++        msg = alice.encrypt_message("211-212", "hi from chatxdk", key, version)
++        event, seq = server.send(alice.send_fields(msg), alice.id, conversation)
++        events.append(event)
++        for payload in (
++            alice.reaction(conversation, seq, "👍", key, version),
++            alice.reaction(conversation, seq, "👍", key, version, remove=True),
++            alice.edit(conversation, seq, msg.message_id, "edited by chatxdk", key, version),
++        ):
++            events.append(server.send(alice.send_fields(payload), alice.id, conversation)[0])
++        decrypted = bob.decrypt(events, [alice, bob])
++        self.assertGoVerified(decrypted)
++        self.assertEqual([e["type"] for e in decrypted], ["KeyChange", "Message", "ReactionAdd", "ReactionRemove", "Edit"])
++        self.assertEqual(decrypted[0]["conversation_key_b64"], b64(key))
++        self.assertEqual(decrypted[1]["text"], "hi from chatxdk")
++        self.assertEqual(decrypted[1]["message_id"], msg.message_id)
++        self.assertEqual([decrypted[2]["emoji"], decrypted[3]["emoji"]], ["👍", "👍"])
++        self.assertEqual(decrypted[4]["text"], "edited by chatxdk")
++        for e in decrypted[2:]:
++            self.assertEqual(e["target_sequence_id"], seq)
++        if V8:
++            self.assertEqual(decrypted[4]["target_message_id"], msg.message_id)
++
++        # Bob answers with the key he received, and alice reads it.
++        reply = go("encrypt_message", user_id=bob.id, conversation_id="211", text="hi back")
++        stored, _ = server.send_go(reply, bob.id)
++        back, result = alice.decrypt(events[:1] + [stored], [alice, bob])
++        self.assertAllVerified(back, result)
++        self.assertEqual(back[1]["content"]["text"], "hi back")
++
++    def test_chatxdk_photo_decrypts_in_go(self):
++        alice, bob, server = PyUser("221"), GoUser("222"), Server()
++        prep, actions = alice.prepare_key_change([alice.record, bob.record])
++        conversation = prep["conversation_id"]
++        key, version = prep["conversation_key"], prep["conversation_key_version"]
++        kc_event = server.action(actions[0], alice.id, conversation)
++        hash_key = "chatxdk-photo"
++        msg = alice.encrypt_message(conversation, "a photo", key, version, attachments=[media_descriptor(hash_key, len(PHOTO))])
++        stored, _ = server.send(alice.send_fields(msg), alice.id, conversation)
++        source_event = msg.event_b64 if V8 else stored
++        upload = alice.encrypt_file(PHOTO, source_event, key, version, hash_key)
++        decrypted = bob.decrypt([kc_event, stored], [alice])
++        self.assertGoVerified(decrypted)
++        self.assertEqual(decrypted[1]["attachments"][0]["media_hash_key"], hash_key)
++        out = go("decrypt_file", user_id=bob.id, event_b64=stored, media_hash_key=hash_key, data_b64=b64(upload))
++        self.assertEqual(unb64(out["data_b64"]), PHOTO)
++
++    def test_chatxdk_group_create_decrypts_in_go(self):
++        alice, bob, server = PyUser("231"), GoUser("232"), Server()
++        group = "g1975000000000000231"
++        prep, actions = alice.group_create([alice.record, bob.record], group, [alice.id, bob.id], [alice.id], "Team")
++        events = [server.action(a, alice.id, group) for a in actions]
++        decrypted = bob.decrypt(events, [alice])
++        self.assertGoVerified(decrypted)
++        self.assertEqual([e["type"] for e in decrypted], ["KeyChange", "GroupChange"])
++        self.assertEqual(decrypted[1]["title"], "Team")
++        # chatxdk 0.8 encrypts the title under the group's key; 0.5 sent it
++        # in the clear.
++        self.assertEqual(decrypted[1]["title_undecrypted"], not V8)
++        self.assertEqual(decrypted[0]["conversation_key_b64"], b64(prep["conversation_key"]))
++
++    def test_chatxdk_actions_verify_in_go(self):
++        alice, bob, server = PyUser("241"), GoUser("242"), Server()
++        prep, actions = alice.prepare_key_change([alice.record, bob.record])
++        events = [server.action(actions[0], alice.id, "241:242")]
++        if V8:
++            preps = [
++                alice.chat.prepare_message_delete(cx.MessageDeleteParams("241-242", ["7"], False)),
++                alice.chat.prepare_mark_conversation_read(cx.MarkConversationReadParams("241-242", "7")),
++                alice.chat.prepare_message_ttl_change(cx.MessageTtlChangeParams("241-242", 3600000)),
++                alice.chat.prepare_message_ttl_remove(cx.MessageTtlRemoveParams("241-242")),
++            ]
++            kinds = ["KeyChange", "Delete", "MarkRead", "MetadataChange", "MetadataChange"]
++        else:
++            # 0.5 returns the delete's one action signature itself.
++            preps = [{"action_signatures": [alice.chat.prepare_message_delete("241-242", ["7"], False)]}]
++            kinds = ["KeyChange", "Delete"]
++        for p in preps:
++            events.append(server.action(alice.action(p["action_signatures"][0]), alice.id, "241:242"))
++        decrypted = bob.decrypt(events, [alice])
++        self.assertGoVerified(decrypted)
++        self.assertEqual([e["type"] for e in decrypted], kinds)
++
++    def test_chatxdk_group_member_changes_verify_in_go(self):
++        if not V8:
++            self.skipTest("member removal and title change prepares arrived after chatxdk 0.5")
++        alice, bob, carol, server = PyUser("251"), GoUser("252"), GoUser("253"), Server()
++        group = "g1975000000000000251"
++        records = [alice.record, bob.record]
++        _, actions = alice.group_create(records, group, [alice.id, bob.id], [alice.id], "Team")
++        events = [server.action(a, alice.id, group) for a in actions]
++        add = alice.chat.prepare_group_members_change(
++            cx.GroupMembersChangeParams(
++                alice.public_key_inputs(records + [carol.record]),
++                group,
++                [carol.id],
++                [alice.id, bob.id],
++                [alice.id],
++                [],
++                current_title="Team",
++                current_description="Rules",
++            )
++        )
++        events += [server.action(a, alice.id, group) for a in add["action_signatures"]]
++        remove = alice.chat.prepare_group_members_remove(
++            cx.GroupMembersRemoveParams(alice.public_key_inputs(records), group, [carol.id], title="Team")
++        )
++        events += [server.action(a, alice.id, group) for a in remove["action_signatures"]]
++        title = alice.chat.prepare_group_title_change(
++            cx.GroupTitleChangeParams(
++                group, "Renamed", conversation_key=remove["conversation_key"], conversation_key_version=remove["conversation_key_version"]
++            )
++        )
++        events.append(server.action(title["action_signatures"][0], alice.id, group))
++        decrypted = bob.decrypt(events, [alice])
++        self.assertGoVerified(decrypted)
++        self.assertEqual(
++            [e["type"] for e in decrypted],
++            ["KeyChange", "GroupChange", "KeyChange", "GroupChange", "GroupChange", "GroupChange", "KeyChange", "GroupChange"],
++        )
++        self.assertEqual(decrypted[3]["title"], "Team")
++        self.assertEqual(decrypted[7]["title"], "Renamed")
++        # The removed member cannot open the rotated key.
++        carol_view = carol.decrypt(events, [alice])
++        self.assertFalse(carol_view[6]["verified"])
++        self.assertIn("no key for this user", carol_view[6]["err"])
++
++    def test_chatxdk_connected_app_key_copy_opens_in_go(self):
++        if not V8:
++            self.skipTest("connected apps arrived after chatxdk 0.5")
++        alice, bob, owner, server = PyUser("261"), PyUser("262"), GoUser("269"), Server()
++        app = {
++            "client_app_id": "playground-test-app",
++            "owner_id": owner.id,
++            "public_key": owner.record["public_key"],
++            "public_key_version": owner.version,
++            "signing_public_key": owner.record["signing_public_key"],
++            "identity_public_key_signature": owner.record["identity_public_key_signature"],
++        }
++        bob_record = dict(bob.record, connected_apps=[app])
++        prep, actions = alice.prepare_key_change([alice.record, bob_record])
++        self.assertEqual([c["user_id"] for c in prep["request_body"]["connected_app_conversation_keys"]], [owner.id])
++        event = server.action(actions[0], alice.id, prep["conversation_id"])
++        decrypted = owner.decrypt([event], [alice])
++        self.assertGoVerified(decrypted)
++        self.assertEqual(decrypted[0]["conversation_key_b64"], b64(prep["conversation_key"]))
++
++    # The server path between chatxdk clients ---------------------------------
++
++    def test_server_envelopes_carry_chatxdk_traffic(self):
++        alice, bob, server = PyUser("311"), PyUser("312"), Server()
++        prep, actions = alice.prepare_key_change([alice.record, bob.record])
++        conversation = prep["conversation_id"]
++        events = [server.action(actions[0], alice.id, conversation)]
++        msg = alice.encrypt_message(bob.id, "through the simulator", prep["conversation_key"], prep["conversation_key_version"])
++        events.append(server.send(alice.send_fields(msg), alice.id, conversation)[0])
++        decrypted, result = bob.decrypt(events, [alice])
++        self.assertAllVerified(decrypted, result)
++        self.assertEqual(decrypted[1]["content"]["text"], "through the simulator")
++        self.assertEqual(decrypted[1]["sequence_id"], str(server.sequence))
++        if V8:
++            self.assertEqual(decrypted[1]["created_at_msec"], server.created_at)
++            # chatxdk's own event re-encodes byte-identically through Go.
++            self.assertTrue(go("inspect_event", event_b64=msg.event_b64)["reencodes_identically"])
++
++    # Request bodies ---------------------------------------------------------
++
++    def test_request_bodies_match_chatxdk(self):
++        if not V8:
++            self.skipTest("request_body arrived in chatxdk 0.8")
++        goer, pyer, peer = GoUser("401"), PyUser("402"), PyUser("403")
++        records = [goer.record, pyer.record, peer.record]
++        group = "g1975000000000000401"
++
++        def compare(name, go_body, py_body):
++            self.assertEqual(shape(go_body), shape(py_body), name)
++
++        go_kc = go("prepare_key_change", user_id=goer.id, conversation_id="401:403", members=[goer.record, peer.record])
++        py_kc, _ = pyer.prepare_key_change([pyer.record, peer.record])
++        compare("key change", go_kc["request_body"], py_kc["request_body"])
++
++        go_group = go("group_create", user_id=goer.id, group_id=group, members=records, admin_ids=[goer.id], title="T")
++        py_group, _ = pyer.group_create(records, group + "2", [r["user_id"] for r in records], [pyer.id], "T")
++        compare("group create", go_group["request_body"], py_group["request_body"])
++
++        go_add = go(
++            "group_members_add",
++            user_id=goer.id,
++            group_id=group,
++            new_member_ids=[peer.id],
++            current_member_ids=[goer.id, pyer.id],
++            current_admin_ids=[goer.id],
++            members=records,
++            title="T",
++        )
++        py_add = pyer.chat.prepare_group_members_change(
++            cx.GroupMembersChangeParams(
++                pyer.public_key_inputs(records), group, [peer.id], [goer.id, pyer.id], [goer.id], [], current_title="T"
++            )
++        )
++        compare("members add", go_add["request_body"], py_add["request_body"])
++
++        go_remove = go(
++            "group_members_remove", user_id=goer.id, group_id=group, removed_ids=[peer.id], members=records[:2], title="T", description="D"
++        )
++        py_remove = pyer.chat.prepare_group_members_remove(
++            cx.GroupMembersRemoveParams(pyer.public_key_inputs(records[:2]), group, [peer.id], title="T", description="D")
++        )
++        compare("members remove", go_remove["request_body"], py_remove["request_body"])
++
++        go_title = go("group_title", user_id=goer.id, group_id=group, title="New")
++        py_title = pyer.chat.prepare_group_title_change(
++            cx.GroupTitleChangeParams(group, "New", conversation_key=py_group["conversation_key"], conversation_key_version=py_group["conversation_key_version"])
++        )
++        compare("title", go_title["request_body"], py_title["request_body"])
++
++        pairs = [
++            ("ttl change", go("ttl_change", user_id=goer.id, conversation_id="401:402", ttl_msec=5000),
++             pyer.chat.prepare_message_ttl_change(cx.MessageTtlChangeParams("401:402", 5000))),
++            ("ttl remove", go("ttl_remove", user_id=goer.id, conversation_id="401:402"),
++             pyer.chat.prepare_message_ttl_remove(cx.MessageTtlRemoveParams("401:402"))),
++            ("delete", go("message_delete", user_id=goer.id, conversation_id="401:402", sequence_ids=["1"], for_all=False),
++             pyer.chat.prepare_message_delete(cx.MessageDeleteParams("401:402", ["1"], False))),
++            ("read", go("mark_read", user_id=goer.id, conversation_id="401:402", seen_until="1"),
++             pyer.chat.prepare_mark_conversation_read(cx.MarkConversationReadParams("401:402", "1"))),
++        ]
++        for name, go_prep, py_prep in pairs:
++            compare(name, go_prep["request_body"], py_prep["request_body"])
++            self.assertEqual(go_prep["rest_conversation_id"], py_prep["rest_conversation_id"])
++        self.assertEqual(pairs[2][1]["request_body"]["delete_message_action"], pairs[2][2]["request_body"]["delete_message_action"])
++        self.assertEqual(pairs[0][1]["request_body"]["message_ttl_ms"], pairs[0][2]["request_body"]["message_ttl_ms"])
++
++        go_msg = go("encrypt_message", user_id=goer.id, conversation_id="401:403", text="x")
++        py_msg = pyer.encrypt_message("402:403", "x", py_kc["conversation_key"], py_kc["conversation_key_version"])
++        compare("message", go_msg["request_body"], dict(py_msg.request_body))
++        self.assertEqual(go_msg["rest_conversation_id"], "401-403")
++
++
++if __name__ == "__main__":
++    print(f"chatxdk {API} via {sys.executable}", file=sys.stderr)
++    unittest.main()
+-- 
+2.43.0
+

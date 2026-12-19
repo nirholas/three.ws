@@ -1,0 +1,120 @@
+{
+  "bot": "3d-studio",
+  "starter": 4,
+  "text": "Make a stylized treasure chest for our game, game-ready for Unity with three levels of detail.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The generator failed twice and nothing was made. I can try a simpler chest description, or we can try again later."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "A stylized wooden treasure chest with gold metal bands, a rounded lid, and a lock, hand-painted look, game prop, closed, sitting on a flat base",
+        "title": "Stylized treasure chest",
+        "quality": "standard"
+      },
+      "at_s": 7,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 40 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 40 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "A stylized wooden treasure chest with gold metal bands, a rounded lid, and a lock, hand-painted look, game prop, closed, sitting on a flat base",
+        "title": "Stylized treasure chest",
+        "quality": "standard"
+      },
+      "at_s": 51,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 25 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 25 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "A stylized wooden treasure chest with gold metal bands, a rounded lid, and a lock, hand-painted look, game prop, closed, sitting on a flat base",
+        "title": "Stylized treasure chest",
+        "quality": "standard"
+      },
+      "at_s": 59,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The 3D model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\",\"receipt_url\":\"https://three.ws/runs/rr_Bd36wGxRsihRRh2MvwtprB\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "A stylized wooden treasure chest with gold metal bands, a rounded lid, and a lock, hand-painted look, game prop, closed, sitting on a flat base",
+        "title": "Stylized treasure chest",
+        "quality": "standard"
+      },
+      "at_s": 110,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 15 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 15 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "A stylized wooden treasure chest with gold metal bands, a rounded lid, and a lock, hand-painted look, game prop, closed, sitting on a flat base",
+        "title": "Stylized treasure chest",
+        "quality": "standard"
+      },
+      "at_s": 149,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The 3D model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\",\"receipt_url\":\"https://three.ws/runs/rr_8hCZNEQyMieJ1Tr9KFzEoE\"}"
+    }
+  ],
+  "replies": [
+    "The generator failed twice and nothing was made. I can try a simpler chest description, or we can try again later."
+  ],
+  "errors": [],
+  "user": "Make a stylized treasure chest for our game, game-ready for Unity with three levels of detail.",
+  "seconds": 195,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

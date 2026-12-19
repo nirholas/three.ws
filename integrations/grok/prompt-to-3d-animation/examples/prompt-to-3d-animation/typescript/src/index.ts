@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { ensurePoseModel } from "./model.ts";
 import { DEFAULT_MOVE, runMove } from "./pipeline.ts";
 
 const USAGE = `Usage: npm start -- "<move>" [options]
@@ -48,6 +49,7 @@ process.once("SIGINT", () => {
 });
 
 try {
+  await ensurePoseModel((line) => console.log(line));
   const run = await runMove(
     move,
     {

@@ -1,0 +1,54 @@
+{
+  "bot": "product-3d-and-ar",
+  "starter": 3,
+  "text": "Make posters of the 3D bottle for X, Slack and a white product-page hero.",
+  "simulated": [
+    "earlier bot message with a model link"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "make_poster"
+      ],
+      "text": "Making the X, Slack, and white product-page posters now."
+    },
+    {
+      "calls": [],
+      "text": "Posters are ready for the three channels.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/63f0a9b95debf398aea283c7.png as x.png]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/eb20fdd5a97fa8b5aedbc01f.png as slack.png]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/a283ea240c01c3b38275fe8b.png as product-page.png]"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "make_poster",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "formats": [
+          "x",
+          "slack",
+          "product_page"
+        ]
+      },
+      "at_s": 3,
+      "status": "done",
+      "isError": false,
+      "result": "Posters ready (PNG):\nX post (16:9), 1600x900: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/63f0a9b95debf398aea283c7.png\nSlack and Teams post (16:9), 1200x675: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/eb20fdd5a97fa8b5aedbc01f.png\nProduct page hero on white (1:1), 2000x2000: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/a283ea240c01c3b38275fe8b.png\n{\"ok\":true,\"status\":\"done\",\"posters\":[{\"format\":\"x\",\"label\":\"X post (16:9)\",\"width\":1600,\"height\":900,\"url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/63f0a9b95debf398aea283c7.png\",\"bytes\":38851},{\"format\":\"slack\",\"label\":\"Slack and Teams post (16:9)\",\"width\":1200,\"height\":675,\"url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/eb20fdd5a97fa8b5aedbc01f.png\",\"bytes\":26065},{\"format\":\"product_page\",\"label\":\"Product page hero on white (1:1)\",\"width\":2000,\"height\":2000,\"url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/a283ea240c01c3b38275fe8b.png\",\"bytes\":82210}]}"
+    }
+  ],
+  "replies": [
+    "Making the X, Slack, and white product-page posters now.",
+    "Posters are ready for the three channels.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/63f0a9b95debf398aea283c7.png as x.png]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/eb20fdd5a97fa8b5aedbc01f.png as slack.png]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/posters/a283ea240c01c3b38275fe8b.png as product-page.png]"
+  ],
+  "errors": [],
+  "user": "Make posters of the 3D bottle for X, Slack and a white product-page hero.",
+  "seconds": 11,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "make_poster"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

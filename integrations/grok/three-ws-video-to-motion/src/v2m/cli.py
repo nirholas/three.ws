@@ -40,10 +40,12 @@ def main() -> None:
         if res.preview_path:
             os.replace(res.preview_path, os.path.join(a.out, "preview.webm"))
     motion = res.motion
-    if a.loop:
+    if a.loop:  # extra loop files; the other outputs keep the whole capture
         from .motion.loop import make_loop
-        motion, info = make_loop(motion)
+        looped, info = make_loop(motion)
         res.report["loop"] = info
+        for name, data in outputs.loop_files(looped, a.rig).items():
+            write_bytes(os.path.join(a.out, name), data)
     g, rig = outputs.bundled_rig(a.rig)
     data, posed = outputs.animated_glb(motion, g, rig)
     write_bytes(os.path.join(a.out, f"{a.rig}.glb"), data)

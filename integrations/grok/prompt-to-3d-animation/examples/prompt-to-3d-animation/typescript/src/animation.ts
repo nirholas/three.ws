@@ -66,6 +66,10 @@ const JUDGE_PROMPT = `You check motion capture. The image shows moments from a v
 
 The mannequin's left arm and leg are blue and its right arm and leg are orange. The dark band on its head is its face.
 
+Over each mannequin the label says which of its sides is nearer the camera, measured in the 3D scene ("right side nearer", "left side nearer", "facing the camera", or "back to the camera"). Use it to tell the person's left from right too, because in a side view you can't tell them apart by color: the limbs on the near side are drawn in front of the body, and the far-side limbs are partly hidden behind it. Compare near with near and far with far. Call limbs swapped only when the mannequin's near-side limb does what the person's far-side limb does.
+
+You're judging the capture, not the performance: score how faithfully the mannequin copies what the person in the video does. Don't mark anything down because of how the person performed the move, for example which hand threw a punch or whether the move was done right; the mannequin should copy the video either way. If the video doesn't show the move asked for, say so in the summary, but it doesn't lower the score.
+
 For each body part (head, torso, left_arm, right_arm, left_leg, right_leg), score from 0 to 10 how closely the mannequin matches the person across the moments, and say what's off in a few words.
 
 Then list every problem you see. Use one of these kinds:
@@ -185,7 +189,7 @@ export async function judgeMotion(
   on: { cost?: (cost: Cost) => void } = {},
 ): Promise<{ verdict: Verdict; cost: Cost }> {
   const numbers = [
-    `The move is: ${move}.`,
+    `The move asked for: ${move}.`,
     `Measured on the whole clip: the full body was in view in ${Math.round(measured.fullBody * 100)}% of frames,`,
     `frame-to-frame noise in the joint rotations is ${measured.noiseDegPerSecond.toFixed(0)} degrees a second (under 15 is smooth, over 30 is shaky),`,
     `and planted feet slide ${measured.footSlideAfterCm.toFixed(2)} cm a frame (under 0.5 is clean).`,
@@ -204,7 +208,8 @@ export async function judgeMotion(
         },
       ],
       text: { format: { type: "json_schema", name: "capture_verdict", schema: VERDICT_SCHEMA } },
-      // The image and numbers say what to look at, so low effort is enough, and it takes seconds.
+      // The image and numbers say what to look at, so low effort is enough, and it takes seconds. Medium
+      // effort was measured on the same sheets and was no more consistent, and up to ten times the price.
       reasoning: { effort: "low" },
     },
     { signal },
@@ -218,6 +223,34 @@ export async function judgeMotion(
 
 export function passes(verdict: Verdict): boolean {
   return verdict.score >= PASS_SCORE && !verdict.problems.some((p) => p.kind === "swapped_limbs" || p.kind === "wrong_facing");
+}
+
+// Judges a take, with a second opinion when the first verdict fails. Judging the same sheet twice can
+// disagree (measured live: 52 with "swapped limbs", then 74, on one take seen from the side), and a failed
+// check pays for a new video, so a failed check is judged again, about a cent, and the better verdict
+// counts. If the second look errors, the first verdict stands.
+export async function checkTake(
+  sheet: Blob,
+  move: string,
+  measured: { fullBody: number; noiseDegPerSecond: number; footSlideAfterCm: number },
+  signal?: AbortSignal,
+  on: { cost?: (cost: Cost) => void } = {},
+): Promise<{ verdict: Verdict; secondOpinion: boolean }> {
+  const first = await judgeMotion(sheet, move, measured, signal, on);
+  if (passes(first.verdict)) return { verdict: first.verdict, secondOpinion: false };
+  try {
+    const again = await judgeMotion(sheet, move, measured, signal, on);
+    return { verdict: betterVerdict(first.verdict, again.verdict), secondOpinion: true };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return { verdict: first.verdict, secondOpinion: true };
+  }
+}
+
+// The better of two verdicts on the same take: one that passes over one that doesn't, then the higher score.
+export function betterVerdict(a: Verdict, b: Verdict): Verdict {
+  if (passes(a) !== passes(b)) return passes(a) ? a : b;
+  return b.score > a.score ? b : a;
 }
 
 // A new video only helps when the video was the problem: a low score, which is when the judge writes a

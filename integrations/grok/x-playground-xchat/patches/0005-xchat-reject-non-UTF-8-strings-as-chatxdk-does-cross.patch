@@ -1,0 +1,130 @@
+From 9b6425fc0149ddf662a7430a91f0d280ce2b570b Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:32:05 +0000
+Subject: [PATCH 05/10] xchat: reject non-UTF-8 strings as chatxdk does;
+ cross-check README
+
+---
+ internal/xchat/client.go      |  4 +--
+ internal/xchat/thrift.go      |  6 +++++
+ internal/xchat/thrift_test.go |  1 +
+ scripts/xchat/README.md       | 49 +++++++++++++++++++++++++++++++++++
+ 4 files changed, 58 insertions(+), 2 deletions(-)
+ create mode 100644 scripts/xchat/README.md
+
+diff --git a/internal/xchat/client.go b/internal/xchat/client.go
+index 03c4e0c..dd84130 100644
+--- a/internal/xchat/client.go
++++ b/internal/xchat/client.go
+@@ -195,8 +195,8 @@ type GroupMembersAddParams struct {
+ 
+ // Client is a simulated X Chat user: it holds the user's private keys and
+ // the conversation keys it has made or received, and produces and reads
+-// the same requests and events chatxdk does. A Client is safe for
+-// concurrent use.
++// the same requests and events chatxdk does. Its methods are safe for
++// concurrent use; set the exported fields before sharing it.
+ type Client struct {
+ 	// UserID is the user's numeric id.
+ 	UserID string
+diff --git a/internal/xchat/thrift.go b/internal/xchat/thrift.go
+index 3721375..7c255ad 100644
+--- a/internal/xchat/thrift.go
++++ b/internal/xchat/thrift.go
+@@ -5,6 +5,7 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"sort"
++	"unicode/utf8"
+ )
+ 
+ // Thrift TBinaryProtocol type ids.
+@@ -161,6 +162,8 @@ func (d *decoder) readBinary() ([]byte, error) {
+ 	return out, nil
+ }
+ 
++// readString reads a Thrift string, which must be UTF-8 as chatxdk's
++// reader requires; binary fields use readBinary.
+ func (d *decoder) readString() (string, error) {
+ 	n, err := d.readI32()
+ 	if err != nil {
+@@ -173,6 +176,9 @@ func (d *decoder) readString() (string, error) {
+ 	if err != nil {
+ 		return "", err
+ 	}
++	if !utf8.Valid(b) {
++		return "", malformed("string field is not valid UTF-8")
++	}
+ 	return string(b), nil
+ }
+ 
+diff --git a/internal/xchat/thrift_test.go b/internal/xchat/thrift_test.go
+index 97e1253..819cd0c 100644
+--- a/internal/xchat/thrift_test.go
++++ b/internal/xchat/thrift_test.go
+@@ -281,6 +281,7 @@ func TestHostileInputIsBounded(t *testing.T) {
+ 		"bad field type":   {77, 0, 1, 0},
+ 		"huge struct list": {typeList, 0, 5, typeStruct, 0x7f, 0xff, 0xff, 0xff, typeStop},
+ 		"missing stop":     {typeBool, 0, 11, 1},
++		"invalid UTF-8":    {typeString, 0, 1, 0, 0, 0, 2, 0xc3, 0x28, typeStop},
+ 	}
+ 	for name, input := range cases {
+ 		if _, err := DecodeMessageEvent(input); !errors.Is(err, ErrMalformed) {
+diff --git a/scripts/xchat/README.md b/scripts/xchat/README.md
+new file mode 100644
+index 0000000..74432d6
+--- /dev/null
++++ b/scripts/xchat/README.md
+@@ -0,0 +1,49 @@
++# X Chat cross-checks
++
++`internal/xchat` is the playground's pure-Go port of the X Chat wire format
++and crypto. These scripts check it against the real `chatxdk` Python
++package, in both directions: Go-made keys, key changes, messages, reactions,
++edits, media and group actions must decrypt and verify in chatxdk, and
++chatxdk-made ones must decrypt and verify in Go. Every key they create is a
++throwaway playground test key.
++
++- `crosscheck/` is a small Go helper that drives `internal/xchat` over JSON
++  lines on stdin/stdout (one request per line, `{"op": ...}`). It also plays
++  the X API, wrapping posted requests in stored `MessageEvent`s with the same
++  envelope code the simulator uses.
++- `test_crosscheck.py` is the `unittest` suite (standard library plus
++  `chat_xdk`). It runs against chatxdk 0.8.x (parameter-object API) and 0.5.x
++  (positional API); 0.5.x cannot read v1 messages, so there the Go users
++  send the v0 format, and the tests for features 0.5.x lacks are skipped.
++- `capture_vectors.py` regenerates `internal/xchat/testdata/chatxdk_vectors.json`,
++  the chatxdk known-answer vectors the Go unit tests read.
++
++## Running
++
++Install chatxdk into a virtualenv (`pip install chatxdk==0.8.4`, and
++separately `chatxdk==0.5.2`), then from the repository root:
++
++```sh
++go test ./internal/xchat/...
++
++# Builds the helper with `go build` into a temporary directory (TMPDIR).
++/path/to/venv-0.8.4/bin/python -I scripts/xchat/test_crosscheck.py -v
++/path/to/venv-0.5.2/bin/python -I scripts/xchat/test_crosscheck.py -v
++```
++
++To reuse a prebuilt helper, build it once and point the tests at it:
++
++```sh
++go build -o /some/dir/crosscheck ./scripts/xchat/crosscheck
++XCHAT_CROSSCHECK_BIN=/some/dir/crosscheck /path/to/venv/bin/python -I scripts/xchat/test_crosscheck.py
++```
++
++`GO` names the `go` binary when it is not on `PATH`. The tests set
++`CHAT_XDK_API_BASE_URL` to a closed local port, so chatxdk's background
++feature-switch fetch never leaves the machine (sends then default to v1).
++
++To refresh the Go test vectors (with the 0.8.4 venv):
++
++```sh
++/path/to/venv-0.8.4/bin/python -I scripts/xchat/capture_vectors.py internal/xchat/testdata/chatxdk_vectors.json
++```
+-- 
+2.43.0
+

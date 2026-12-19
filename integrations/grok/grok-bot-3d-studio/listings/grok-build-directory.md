@@ -1,4 +1,4 @@
-# grok-build.directory and the Grok Build plugin marketplace (owner actions)
+# grok-build.directory and the Grok Build plugin marketplace
 
 ## grok-build.directory
 

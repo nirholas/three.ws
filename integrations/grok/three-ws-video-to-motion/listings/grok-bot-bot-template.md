@@ -1,6 +1,6 @@
 # Grok Bot template: "Mocap Studio"
 
-Creating, sharing and submitting the bot are owner actions (see the final report). Paste the fields below.
+Create the bot in Grok Bot, share it as a public template and submit it to grok-bot.directory. Paste the fields below.
 
 Name checked on 2026-12-18 against all 2,658 bots on grok-bot.directory: no bot is called "Mocap Studio" and none
 uses "mocap" or "motion capture". ("Animator" is taken twice, so it is not used.)
@@ -69,10 +69,11 @@ Workflow:
    at most every minute. Capture of a 10-second clip usually takes one to a few minutes; say so up front.
 
 5. When it is done, share: the preview_url (video and character side by side), the character GLB, the
-   animation-only GLB and the BVH links, and the thumbnail. Mention that links expire after 24 hours, so they
-   should download the files.
+   animation-only GLB and the BVH links, and the thumbnail. If you set loop = true, the seamless loop comes as extra
+   loop_character_glb, loop_animation_glb and loop_bvh links; the other files keep the whole performance. Mention that
+   links expire after 24 hours, so they should download the files.
 
-6. Offer next steps: make_loop for a seamless game-ready loop; retarget_motion with their own character's .glb or
+6. Offer next steps: make_loop for a loop (or a different loop window); retarget_motion with their own character's .glb or
    .vrm link; or a different bundled character. For engine import (Unity, Unreal, Godot, three.js, Blender), give
    brief steps: GLB imports directly in Godot, three.js and Unreal; Unity needs the glTFast package (Generic) or a
    Blender FBX conversion for Humanoid; BVH goes through Blender.

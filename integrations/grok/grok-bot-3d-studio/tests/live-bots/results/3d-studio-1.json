@@ -1,0 +1,120 @@
+{
+  "bot": "3d-studio",
+  "starter": 1,
+  "text": "Make a 3D model of a matte black water bottle with a bamboo lid and give me an AR link.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The generator is having trouble and nothing was made. I can try again later, or with a simpler description if you want."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a matte black water bottle with a bamboo lid",
+        "title": "Matte black water bottle with bamboo lid",
+        "quality": "standard"
+      },
+      "at_s": 2,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 40 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 40 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a matte black water bottle with a bamboo lid",
+        "title": "Matte black water bottle with bamboo lid",
+        "quality": "standard"
+      },
+      "at_s": 50,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 25 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 25 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a matte black water bottle with a bamboo lid",
+        "title": "Matte black water bottle with bamboo lid",
+        "quality": "standard"
+      },
+      "at_s": 60,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The 3D model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\",\"receipt_url\":\"https://three.ws/runs/rr_Sbh3YozZVi9siAXE71xWAq\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a matte black water bottle with a bamboo lid",
+        "title": "Matte black water bottle with bamboo lid",
+        "quality": "standard"
+      },
+      "at_s": 107,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 30 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 30 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a matte black water bottle with a bamboo lid",
+        "title": "Matte black water bottle with bamboo lid",
+        "quality": "standard"
+      },
+      "at_s": 143,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The 3D model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\",\"receipt_url\":\"https://three.ws/runs/rr_8KTJYB1bU8qFxiqfc3vKF2\"}"
+    }
+  ],
+  "replies": [
+    "The generator is having trouble and nothing was made. I can try again later, or with a simpler description if you want."
+  ],
+  "errors": [],
+  "user": "Make a 3D model of a matte black water bottle with a bamboo lid and give me an AR link.",
+  "seconds": 191,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

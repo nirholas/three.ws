@@ -1,0 +1,160 @@
+{
+  "bot": "game-asset-artist",
+  "starter": 1,
+  "text": "Make a stylized wooden treasure chest, game-ready for Unity, 5,000 triangles.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": "Making a stylized wooden treasure chest for Unity at 5,000 triangles now, about two minutes."
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": "You're next. Your generation starts in about 45 seconds."
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": "Still in line. Retrying the same request."
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": "The first attempt failed. Trying the same chest once more."
+    },
+    {
+      "calls": [],
+      "text": "The generator is busy and nothing was made. The chest never started, so there are no files to hand back. I can try the same stylized wooden treasure chest for Unity at 5,000 triangles again later."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 4,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 45 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 45 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 16,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 30 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 30 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 23,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 15 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 15 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 39,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about a minute.\" Call this tool again in abo Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about a minute.\\\" Call this tool again in abo\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 90,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 30 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 30 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 107,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The 3D model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\",\"receipt_url\":\"https://three.ws/runs/rr_F4L9foowdi5r5KVFJzBDP3\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "stylized wooden treasure chest, closed lid with iron bands and a latch, hand-painted look, game prop, full object, centered",
+        "quality": "standard",
+        "title": "Stylized wooden treasure chest"
+      },
+      "at_s": 161,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 25 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 25 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    }
+  ],
+  "replies": [
+    "Making a stylized wooden treasure chest for Unity at 5,000 triangles now, about two minutes.",
+    "You're next. Your generation starts in about 45 seconds.",
+    "Still in line. Retrying the same request.",
+    "The first attempt failed. Trying the same chest once more.",
+    "The generator is busy and nothing was made. The chest never started, so there are no files to hand back. I can try the same stylized wooden treasure chest for Unity at 5,000 triangles again later."
+  ],
+  "errors": [],
+  "user": "Make a stylized wooden treasure chest, game-ready for Unity, 5,000 triangles.",
+  "seconds": 197,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

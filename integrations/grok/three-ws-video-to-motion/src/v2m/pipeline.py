@@ -184,7 +184,7 @@ def capture(path: str, opts: CaptureOptions, work_dir: str, progress: ProgressFn
     world, long_gap = fill_gaps(world, tr.tracked, max_gap)
     image, _ = fill_gaps(image, tr.tracked, max_gap)
     vis_f, _ = fill_gaps(vis, tr.tracked, max_gap)
-    # Tuned on synthetic limb motion with 1 cm noise: RMS error -42% at 0.5 Hz, -34% at 1 Hz, -17% at 2 Hz, even at 3 Hz (LEDGER D6).
+    # Tuned on synthetic limb motion with 1 cm noise: RMS error -42% at 0.5 Hz, -34% at 1 Hz, -17% at 2 Hz, even at 3 Hz (docs/BUILD-NOTES.md D6).
     world = one_euro_points(world, fps, min_cutoff=1.5, beta=5.0)
     image[..., :2] = one_euro_points(image[..., :2] / max(size), fps, min_cutoff=1.5, beta=15.0) * max(size)
     stage = build_stage(image, world, vis_f, size, tr.tracked, fps)

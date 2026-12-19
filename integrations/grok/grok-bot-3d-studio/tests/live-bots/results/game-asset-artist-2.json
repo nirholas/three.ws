@@ -1,0 +1,154 @@
+{
+  "bot": "game-asset-artist",
+  "starter": 2,
+  "text": "Make a low-poly sci-fi crate set: three variations, same style, for Godot.",
+  "simulated": [],
+  "turns": [
+    {
+      "calls": [
+        "create_model",
+        "create_model",
+        "create_model"
+      ],
+      "text": "Making three matching low-poly sci-fi crates for Godot now, about two minutes each. Using the gameplay-prop budget: 5,000 triangles, 1024 textures."
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "Nothing was made. The workspace is at its daily limit of 25 new models, so the crate set could not start. The allowance resets at 2026-12-20T00:00:00.000Z, in about 15 hours. I can make the three Godot crates then."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, closed, panel lines and corner clamps, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate A",
+        "quality": "standard",
+        "idempotency_key": "crate-set-a-v1"
+      },
+      "at_s": 23,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about 35 seconds.\" Call this tool again in a Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about 35 seconds.\\\" Call this tool again in a\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, taller with a hazard stripe and side handles, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate B",
+        "quality": "standard",
+        "idempotency_key": "crate-set-b-v1"
+      },
+      "at_s": 23,
+      "reason": "idempotency_key_reused",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: This idempotency_key was already used with different arguments (by forge_free). Keys name one generation: use a new key for a new request. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"idempotency_key_reused\",\"message\":\"The 3D model could not be made: This idempotency_key was already used with different arguments (by forge_free). Keys name one generation: use a new key for a new request.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, shorter and wider with a vented lid, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate C",
+        "quality": "standard",
+        "idempotency_key": "crate-set-c-v1"
+      },
+      "at_s": 38,
+      "reason": "daily_limit",
+      "isError": true,
+      "result": "ERROR:\nDaily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 15 h). Nothing was started and nothing was charged. Tell the user when it resets.\n{\"ok\":false,\"reason\":\"daily_limit\",\"limit\":\"model\",\"max\":25,\"scope\":\"workspace\",\"reset_at\":\"2026-12-20T00:00:00.000Z\",\"retry_after\":50930,\"retryable\":true,\"message\":\"Daily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 15 h). Nothing was started and nothing was charged. Tell the user when it resets.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, closed, panel lines and corner clamps, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate A",
+        "quality": "standard",
+        "idempotency_key": "crate-set-a-v1"
+      },
+      "at_s": 97,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're number 2 in line. Your generation starts in about a minute.\" Call this tool again in abo Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're number 2 in line. Your generation starts in about a minute.\\\" Call this tool again in abo\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, closed, panel lines and corner clamps, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate A",
+        "quality": "standard",
+        "idempotency_key": "crate-set-a-v1"
+      },
+      "at_s": 162,
+      "reason": "busy",
+      "isError": true,
+      "result": "ERROR:\nThe 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \"You're next. Your generation starts in about 25 seconds.\" Call this tool again in about 15s wit Next: Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\n{\"ok\":false,\"reason\":\"busy\",\"message\":\"The 3D generator is busy: The image step is saturated, so this request is waiting in line and nothing was charged. Tell the user: \\\"You're next. Your generation starts in about 25 seconds.\\\" Call this tool again in about 15s wit\",\"retryable\":true,\"retry_after\":15,\"next\":\"Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, closed, panel lines and corner clamps, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate A",
+        "quality": "standard",
+        "idempotency_key": "crate-set-a-v1"
+      },
+      "at_s": 177,
+      "reason": "generation_failed",
+      "isError": true,
+      "result": "ERROR:\nThe 3D model could not be made: Could not generate the model right now. Please try again. Next: Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\n{\"ok\":false,\"reason\":\"generation_failed\",\"message\":\"The 3D model could not be made: Could not generate the model right now. Please try again.\",\"retryable\":true,\"retry_after\":30,\"next\":\"Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.\",\"receipt_url\":\"https://three.ws/runs/rr_AxNFnC8AXrHtSML15koMoX\"}"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "a sci-fi cargo crate, closed, panel lines and corner clamps, stylized, hand-painted look, game prop",
+        "title": "Sci-fi crate A",
+        "quality": "standard",
+        "idempotency_key": "crate-set-a-v1"
+      },
+      "at_s": 234,
+      "reason": "daily_limit",
+      "isError": true,
+      "result": "ERROR:\nDaily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 15 h). Nothing was started and nothing was charged. Tell the user when it resets.\n{\"ok\":false,\"reason\":\"daily_limit\",\"limit\":\"model\",\"max\":25,\"scope\":\"workspace\",\"reset_at\":\"2026-12-20T00:00:00.000Z\",\"retry_after\":50738,\"retryable\":true,\"message\":\"Daily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 15 h). Nothing was started and nothing was charged. Tell the user when it resets.\"}"
+    }
+  ],
+  "replies": [
+    "Making three matching low-poly sci-fi crates for Godot now, about two minutes each. Using the gameplay-prop budget: 5,000 triangles, 1024 textures.",
+    "Nothing was made. The workspace is at its daily limit of 25 new models, so the crate set could not start. The allowance resets at 2026-12-20T00:00:00.000Z, in about 15 hours. I can make the three Godot crates then."
+  ],
+  "errors": [],
+  "user": "Make a low-poly sci-fi crate set: three variations, same style, for Godot.",
+  "seconds": 267,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

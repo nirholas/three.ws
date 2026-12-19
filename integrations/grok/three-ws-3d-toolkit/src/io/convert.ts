@@ -1,4 +1,4 @@
-import { Document, type Material, type Primitive, type Texture } from '@gltf-transform/core';
+import { Document, Logger, type Material, type Primitive, type Texture } from '@gltf-transform/core';
 import { weld } from '@gltf-transform/functions';
 import * as THREE from 'three';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
@@ -50,7 +50,7 @@ function bakeTransform(arr: Float32Array, scale: number, zUp: boolean, isNormal:
 }
 
 class Builder {
-  readonly doc = new Document();
+  readonly doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   readonly buffer = this.doc.createBuffer();
   readonly scene = this.doc.createScene('Scene');
   private textures = new Map<string, Texture>();

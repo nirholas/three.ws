@@ -1,6 +1,6 @@
 # Grok and X builds
 
-Copies of the three.ws builds made with the Grok API and the X API. Each one lives in its own
+Copies of the three.ws builds made with the Grok API and the X API, and of our contributions to X's and xAI's own repositories. Each one lives in its own
 repository, which stays the source of truth. These folders are refreshed with
 `bash scripts/sync-grok-mirrors.sh` (see `MIRROR.md` in each folder for the exact source commit).
 
@@ -12,5 +12,7 @@ repository, which stays the source of truth. These folders are refreshed with
 | [three-ws-video-to-motion](three-ws-video-to-motion/) | Hosted motion capture: video in, glTF/three.js animation out, as an MCP app plus a Grok Bot template. |
 | [xchat-forge](xchat-forge/) | Forge 3D for X Chat: send a photo or a description, get a real 3D model, turntable, AR link and STL. |
 | [grok-bot-3d-studio](grok-bot-3d-studio/) | Grok Bot plugin, skills and bot templates for the three.ws 3D studio. |
+| [x-playground-xchat](x-playground-xchat/) | X Chat (`/2/chat/*`) simulation for X's API playground: our commits as patches, docs, the upstream PR text and an end-to-end recording. X's own code is not copied. |
+| [xai-sdk-work](xai-sdk-work/) | Fixes and issue reports for xAI's Python and TypeScript SDKs: each PR's text and patch, plus the findings and coverage matrix. |
 
 Community project. Not made by, affiliated with or endorsed by xAI, X, SpaceXSI or Cursor.

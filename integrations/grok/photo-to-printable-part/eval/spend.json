@@ -1,0 +1,25 @@
+{
+  "total_usd": 0.76998,
+  "runs": [
+    {
+      "at": "2026-12-19T08:40:00+00:00",
+      "usd": 0.00098,
+      "note": "transport check: one tiny grok-4.7 call"
+    },
+    {
+      "at": "2026-12-19T08:45:00+00:00",
+      "usd": 0.17,
+      "note": "pytest -m live cut off by a shell timeout during its read call; billing unknown, counted at one read as an upper bound"
+    },
+    {
+      "at": "2026-12-19T09:22:00+00:00",
+      "usd": 0.432812,
+      "note": "live demo: make demo REPLAY= (bracket, 3 calls, API-reported)"
+    },
+    {
+      "at": "2026-12-19T09:24:53+00:00",
+      "usd": 0.166188,
+      "note": "eval 20261219-084420 2020-extrusion: read only; write hit the 900 s deadline, run stopped (recordings removed)"
+    }
+  ]
+}

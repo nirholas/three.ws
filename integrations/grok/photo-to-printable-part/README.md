@@ -223,16 +223,18 @@ are face-on, so the width can't be seen and was taken from the ISO 15 size
 
 ## Demo
 
-[`docs/demo.mp4`](docs/demo.mp4) (44 s) goes from the photo to what was read,
+[`docs/demo.mp4`](docs/demo.mp4) (34 s) goes from the photo to what was read,
 each round next to the photo, the final part turning, the part on a print bed
 in the suggested pose with the printability numbers, and the output files.
 [`docs/rounds.png`](docs/rounds.png), [`docs/model.png`](docs/model.png) and
 [`docs/print-bed.png`](docs/print-bed.png) are stills from the same run, and
-[`docs/report.png`](docs/report.png) is the top of its `report.html`. **It is a
-replay of the hand-written bracket answers in `tests/fixtures/bracket`, not a
-live run**; `make demo REPLAY=` records a live one. Everything in it is real
-pipeline output for those answers: the sandboxed builds, the renders, the
-printability checks and the report.
+[`docs/report.png`](docs/report.png) is the top of its `report.html`.
+
+It is a live run with `grok-4.7` (`make demo REPLAY=`, 2026-12-19). The photo
+is synthetic, rendered from a known bracket model (see `NOTICE`). Grok read it,
+wrote the part, and its first review found no mismatches, so round 1 was kept.
+Three calls cost $0.433 as reported by the API and took 24 minutes, almost all
+of it reasoning: `read` 622 s, `write` 638 s, `review-1` 191 s.
 
 ## Limits
 

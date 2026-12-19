@@ -2,7 +2,7 @@ import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeIO, type Document, type JSONDocument } from '@gltf-transform/core';
+import { Logger, NodeIO, type Document, type JSONDocument } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { ToolError, type Limits } from '../config.js';
@@ -256,7 +256,8 @@ export function getIO(): Promise<NodeIO> {
       // NodeIO's own file reading is never used: resources come from the sandboxed resolver.
       // No Draco *decoder* in this process on purpose: Draco is decoded in a child process
       // (decodeDracoIsolated) so a decompression bomb cannot take the server down.
-      return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
+      // WARN, not the default INFO: transforms would otherwise log every step (to stdout, via console.info).
+      return new NodeIO().setLogger(new Logger(Logger.Verbosity.WARN)).registerExtensions(ALL_EXTENSIONS).registerDependencies({
         'draco3d.encoder': await draco3d.createEncoderModule(),
         'meshopt.decoder': MeshoptDecoder,
         'meshopt.encoder': MeshoptEncoder,

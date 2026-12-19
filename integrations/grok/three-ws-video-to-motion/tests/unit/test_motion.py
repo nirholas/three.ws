@@ -43,7 +43,7 @@ def _causal(x, fps, min_cutoff, beta):
     return out
 
 
-# Measured tradeoff (LEDGER D6): clear gains for normal limb motion, break-even for a fast small shake.
+# Measured tradeoff (docs/BUILD-NOTES.md D6): clear gains for normal limb motion, break-even for a fast small shake.
 @pytest.mark.parametrize("freq,amp,bound", [(0.5, 0.4, 0.8), (1.0, 0.3, 0.8), (2.0, 0.15, 0.95), (3.0, 0.08, 1.12)])
 def test_one_euro_removes_jitter_without_lag(freq, amp, bound):
     fps = 30

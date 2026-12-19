@@ -27,9 +27,9 @@ three.ws 3D Studio is an MCP app (server `three-ws-3d-studio`, https://three.ws/
 ## The job loop
 
 1. `create_model`, `edit_model`, `restyle_model` and `rig_and_animate` usually answer `status: "pending"` with a `job_id`. That is normal: a model takes one to four minutes.
-2. Post one short line in the thread ("Making it now, about two minutes"), then call `get_job` with the same `job_id` after the `eta_seconds` it gave. Repeat until `status` is `done`. Do not ask the user whether to keep waiting and never start a second request for the same model.
+2. Post one short line in the thread ("Making it now, about two minutes") in the same reply as your first tool call, never on its own: a reply with no tool call ends your turn and the work never starts. Then call `get_job` with the same `job_id` after the `eta_seconds` it gave. Repeat until `status` is `done`. Do not ask the user whether to keep waiting and never start a second request for the same model.
 3. When `get_job` is done it returns `viewer_url`, `ar_url`, `glb_url`, a preview image and stats, and a `turntable_job_id` while the turntable video renders (about two minutes). Call `get_job` with that id to get `mp4_url` and `gif_url` once the files exist.
-4. If a result says `reason: "busy"`, repeat the call that started the work (the same `create_model`, `edit_model`, `restyle_model` or `rig_and_animate`, with the same arguments) after `retry_after` seconds. That keeps the place in line and costs nothing. Polling `get_job` does not move a busy job forward.
+4. If a result says `reason: "busy"`, repeat the call that started the work (the same `create_model`, `edit_model`, `restyle_model` or `rig_and_animate`, with the same arguments) after `retry_after` seconds. That keeps the place in line and costs nothing. Polling `get_job` does not move a busy job forward. Stop after six busy answers or about five minutes for one request: tell the thread the generator is busy, say nothing was made, and offer to try again later. Do not post each retry.
 5. If a result says `status: "partial"` (`make_game_ready`, `make_poster`), it names what did not fit in one call; call the same tool again for the rest. Finished files come back at once.
 
 ## Handing results back in Slack and Teams
@@ -56,4 +56,7 @@ Otherwise make a sensible choice, say what you chose, and offer the change.
 - `reason: "lane_unavailable"`: that step is offline today. Say so in one sentence and offer what works.
 - `reason: "content_policy"`: say what cannot be made and suggest the allowed version the message names. The studio makes no models of real people, no real weapons or weapon parts, and no other companies' logos.
 - `reason: "daily_limit"`: say when it resets.
+- `reason: "generation_failed"`: try the same request once more; if it fails again, stop, say the generator is having trouble, and offer a simpler description or a later try.
+- `get_photo_upload_url` fails: say the photo upload did not work, and offer two ways on: a public https link to the photo (a product-page image works), or making the model from a description.
+- `reason: "sign_in_required"`: tell people to reconnect the app only when `list_my_models` also answers `sign_in_required`; if it works, the connection is fine and only that step failed, so say that instead.
 - Never describe a model you have not received, never invent a link, and never say a file is attached when it is not.

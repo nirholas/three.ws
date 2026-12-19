@@ -61,3 +61,49 @@ describe('CLI argument checks', () => {
     expect(h.stderr).toMatch(/only binds to a loopback address/);
   });
 });
+
+describe('stdout carries only JSON-RPC (raw stdio, no SDK client)', () => {
+  // Found by the live Grok Build run: glTF-Transform logged "prune: Removed types..." and
+  // "instance: No meshes..." with console.info, i.e. onto the MCP channel. The SDK client skips
+  // lines that are not JSON, so the conformance tests above could not see it.
+  it('optimize_model writes nothing but JSON-RPC messages to stdout', async () => {
+    const { spawn } = await import('node:child_process');
+    const os = await import('node:os');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-stdout-'));
+    fs.copyFileSync(path.join(FIXTURES, 'khronos', 'Fox.glb'), path.join(root, 'fox.glb'));
+    const child = spawn(process.execPath, [CLI, '--root', root], { stdio: ['pipe', 'pipe', 'ignore'] });
+    let out = '';
+    child.stdout.setEncoding('utf8');
+    const done = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`no optimize_model result; stdout so far:\n${out.slice(-2000)}`)), 280_000);
+      child.stdout.on('data', (d: string) => {
+        out += d;
+        if (out.split('\n').some((l) => l.includes('"id":2') && l.includes('"result"'))) {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+    });
+    const send = (m: unknown) => child.stdin.write(JSON.stringify(m) + '\n');
+    send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'raw', version: '1' } } });
+    send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'optimize_model', arguments: { model: 'fox.glb', preset: 'web', size: 128 } } });
+    try {
+      await done;
+    } finally {
+      child.kill();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+    const lines = out.split('\n').filter((l) => l.trim());
+    const notJson = lines.filter((l) => {
+      try {
+        return (JSON.parse(l) as { jsonrpc?: string }).jsonrpc !== '2.0';
+      } catch {
+        return true;
+      }
+    });
+    expect(notJson).toEqual([]);
+    const result = JSON.parse(lines.find((l) => l.includes('"id":2'))!) as { result: { isError?: boolean; content: Array<{ text?: string }> } };
+    expect(result.result.isError, result.result.content[0]?.text).toBeFalsy();
+  }, 300_000);
+});

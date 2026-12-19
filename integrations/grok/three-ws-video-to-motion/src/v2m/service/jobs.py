@@ -38,8 +38,10 @@ def _write(path: str, data: bytes | str) -> None:
 
 def write_motion_outputs(motion: Motion, rig_key: str, out_dir: str, report: dict, *, preview_video: str | None,
                          video_offset: float = 0.0, kind: str = "capture", source_job: str | None = None,
-                         root_motion: bool = True) -> dict:
-    """All downloadable files for a motion + the preview manifest. Returns the file list."""
+                         root_motion: bool = True, extra: dict[str, bytes] | None = None) -> dict:
+    """All downloadable files for a motion + the preview manifest. Returns the file list.
+
+    ``extra`` holds additional named downloads (the loop files of a capture made with loop=true)."""
     os.makedirs(out_dir, exist_ok=True)
     g, rig = outputs.bundled_rig(rig_key)
     char_bytes, posed = outputs.animated_glb(motion, g, rig, root_motion=root_motion)
@@ -55,6 +57,9 @@ def write_motion_outputs(motion: Motion, rig_key: str, out_dir: str, report: dic
     report["foot_slip_mm_s"] = std.report.get("foot_slip_mm_s")
     _write(os.path.join(out_dir, "report.json"), json.dumps(report, indent=2))
     files = ["character.glb", "animation.glb", "motion.bvh", "report.json", "thumbnail.png"]
+    for name, data in (extra or {}).items():
+        _write(os.path.join(out_dir, name), data)
+        files.append(name)
     if preview_video and os.path.exists(preview_video):
         dst = os.path.join(out_dir, "preview.webm")
         if os.path.abspath(preview_video) != os.path.abspath(dst):
@@ -94,15 +99,19 @@ def run_capture(store: Store, job_id: str, params: dict, model: str, progress: P
     report["timings"] = res.timings
     motion = res.motion
     progress(0.95, "writing files")
-    loop_info = None
+    rig_key = params.get("rig", "mannequin")
+    # loop=true adds a seamless in-place loop as extra files; the capture's own files, motion_id and preview keep the
+    # whole performance, so retarget_motion and make_loop still work on all of it.
+    extra: dict[str, bytes] = {}
     if params.get("loop"):
         try:
-            motion, loop_info = make_loop(motion, in_place=True)
+            looped, loop_info = make_loop(motion, in_place=True)
             report["loop"] = loop_info
+            extra = outputs.loop_files(looped, rig_key)
         except ValueError as e:
             report["warnings"].append(f"No loop was made: {e}.")
-    files = write_motion_outputs(motion, params.get("rig", "mannequin"), out, report, preview_video=res.preview_path,
-                                 video_offset=(loop_info or {}).get("start_s", 0.0), kind="capture")
+    files = write_motion_outputs(motion, rig_key, out, report, preview_video=res.preview_path, kind="capture",
+                                 extra=extra)
     if res.preview_path and os.path.exists(res.preview_path) and os.path.basename(res.preview_path) != "preview.webm":
         os.remove(res.preview_path)
     store.delete_inputs(job_id)

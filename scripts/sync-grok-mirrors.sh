@@ -13,7 +13,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST_BASE="$ROOT/integrations/grok"
 OWNER="nirholas"
-ALL=(prompt-to-3d-animation photo-to-printable-part three-ws-3d-toolkit three-ws-video-to-motion xchat-forge grok-bot-3d-studio)
+ALL=(prompt-to-3d-animation photo-to-printable-part three-ws-3d-toolkit three-ws-video-to-motion xchat-forge grok-bot-3d-studio x-playground-xchat xai-sdk-work)
+# Partial copies: only our own work from repos built on someone else's code.
+PARTIAL=(x-playground-xchat xai-sdk-work)
 EXCLUDES=(
   LEDGER.md AGENT_LEDGER.md PENDING.md HANDOFF.md
   drafts docs/drafts
@@ -34,9 +36,25 @@ for repo in "${repos[@]}"; do
   dest="$DEST_BASE/$repo"
   rm -rf "$dest"
   mkdir -p "$dest"
-  ex=()
-  for e in "${EXCLUDES[@]}"; do ex+=(--exclude="$e"); done
-  git -C "$src" archive --format=tar HEAD | tar -x -C "$dest" "${ex[@]}"
+  case "$repo" in
+    x-playground-xchat)
+      # X's playground has no license, so copy only our commits (as patches) and our docs.
+      git -C "$src" fetch -q --unshallow origin 2>/dev/null || true
+      git -C "$src" fetch -q origin +refs/heads/xchat-pr:refs/remotes/origin/xchat-pr
+      # Upstream base = newest commit on the branch that is not ours.
+      base="$(git -C "$src" log --format='%H %ae' origin/xchat-pr | awk '$2 !~ /nirholas/ {print $1; exit}')"
+      mkdir -p "$dest/patches"
+      git -C "$src" format-patch -q -o "$dest/patches" "$base..origin/xchat-pr"
+      sha="$(git -C "$src" rev-parse origin/xchat-pr)"
+      git -C "$src" archive --format=tar origin/xchat-pr docs/xchat.md docs/xchat-ci.md scripts/xchat/e2e | tar -x -C "$dest"
+      git -C "$src" archive --format=tar HEAD pr/PR_BODY.md pr/skeleton-e2e.cast | tar -x -C "$dest" ;;
+    xai-sdk-work)
+      git -C "$src" archive --format=tar HEAD contributions FINDINGS.md MATRIX.md | tar -x -C "$dest" ;;
+    *)
+      ex=()
+      for e in "${EXCLUDES[@]}"; do ex+=(--exclude="$e"); done
+      git -C "$src" archive --format=tar HEAD | tar -x -C "$dest" "${ex[@]}" ;;
+  esac
   cat > "$dest/MIRROR.md" <<EOF
 # Copy of $OWNER/$repo
 

@@ -20,7 +20,7 @@ The thumbnail returned to your agent shows a stick figure of the solved skeleton
 - No accounts, no tracking, no analytics, no advertising, no cookies.
 - No third-party processing: the pose models run on our own server, inside a worker container that has **no
   network access at all** (`deploy/compose.yaml` `network_mode: none`, `deploy/oracle/motion.sh --network none`).
-  We specifically avoided the MediaPipe runtime because it sends usage statistics to Google (see `LEDGER.md` D2).
+  We specifically avoided the MediaPipe runtime because it sends usage statistics to Google (see `docs/BUILD-NOTES.md`, D2).
 - The preview page loads nothing from other sites (three.js is served by us) and sets `Referrer-Policy: no-referrer`.
 - Videos and motions are not used to train models.
 

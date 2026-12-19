@@ -1,0 +1,5850 @@
+From e91d5f3a5c44618f85348c82f694b92ad8216ba2 Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 22:06:42 +0000
+Subject: [PATCH 01/10] Add internal/xchat: X Chat wire format and crypto port
+
+---
+ go.mod                     |    3 +-
+ go.sum                     |    6 +-
+ internal/xchat/client.go   | 1689 ++++++++++++++++++++++++++++++++++++
+ internal/xchat/contents.go |  439 ++++++++++
+ internal/xchat/crypto.go   |  566 ++++++++++++
+ internal/xchat/doc.go      |   15 +
+ internal/xchat/envelope.go |  615 +++++++++++++
+ internal/xchat/events.go   | 1459 +++++++++++++++++++++++++++++++
+ internal/xchat/keys.go     |  235 +++++
+ internal/xchat/thrift.go   |  716 +++++++++++++++
+ 10 files changed, 5740 insertions(+), 3 deletions(-)
+ create mode 100644 internal/xchat/client.go
+ create mode 100644 internal/xchat/contents.go
+ create mode 100644 internal/xchat/crypto.go
+ create mode 100644 internal/xchat/doc.go
+ create mode 100644 internal/xchat/envelope.go
+ create mode 100644 internal/xchat/events.go
+ create mode 100644 internal/xchat/keys.go
+ create mode 100644 internal/xchat/thrift.go
+
+diff --git a/go.mod b/go.mod
+index 81ceacc..0ffdfd2 100644
+--- a/go.mod
++++ b/go.mod
+@@ -6,6 +6,7 @@ require (
+ 	github.com/fatih/color v1.16.0
+ 	github.com/spf13/cobra v1.8.0
+ 	github.com/stretchr/testify v1.11.1
++	golang.org/x/crypto v0.33.0
+ )
+ 
+ require (
+@@ -15,6 +16,6 @@ require (
+ 	github.com/mattn/go-isatty v0.0.20 // indirect
+ 	github.com/pmezard/go-difflib v1.0.0 // indirect
+ 	github.com/spf13/pflag v1.0.5 // indirect
+-	golang.org/x/sys v0.14.0 // indirect
++	golang.org/x/sys v0.30.0 // indirect
+ 	gopkg.in/yaml.v3 v3.0.1 // indirect
+ )
+diff --git a/go.sum b/go.sum
+index b596cb0..0ceb113 100644
+--- a/go.sum
++++ b/go.sum
+@@ -19,10 +19,12 @@ github.com/spf13/pflag v1.0.5 h1:iy+VFUOCP1a+8yFto/drg2CJ5u0yRoB7fZw3DKv/JXA=
+ github.com/spf13/pflag v1.0.5/go.mod h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An2Bg=
+ github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=
+ github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
++golang.org/x/crypto v0.33.0 h1:IOBPskki6Lysi0lo9qQvbxiQ+FvsCC/YWOecCHAixus=
++golang.org/x/crypto v0.33.0/go.mod h1:bVdXmD7IV/4GdElGPozy6U7lWdRXA4qyRVGJV57uQ5M=
+ golang.org/x/sys v0.0.0-20220811171246-fbc7d0a398ab/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+ golang.org/x/sys v0.6.0/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
+-golang.org/x/sys v0.14.0 h1:Vz7Qs629MkJkGyHxUlRHizWJRG2j8fbQKjELVSNhy7Q=
+-golang.org/x/sys v0.14.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
++golang.org/x/sys v0.30.0 h1:QjkSwP/36a20jFYWkSue1YwXzLmsV5Gfq7Eiy72C1uc=
++golang.org/x/sys v0.30.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
+ gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405 h1:yhCVgyC4o1eVCa2tZl7eS0r+SDo693bJlVdllGtEeKM=
+ gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
+ gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
+diff --git a/internal/xchat/client.go b/internal/xchat/client.go
+new file mode 100644
+index 0000000..d89188f
+--- /dev/null
++++ b/internal/xchat/client.go
+@@ -0,0 +1,1689 @@
++package xchat
++
++import (
++	"errors"
++	"fmt"
++	"sort"
++	"strconv"
++	"sync"
++	"time"
++)
++
++// SimulatorXDKVersion is the xdk_version a simulated client's send requests
++// carry.
++const SimulatorXDKVersion = "playground-sim"
++
++// maxAttachmentsPerMessage is the most attachments one message may carry.
++const maxAttachmentsPerMessage = 10
++
++// ConnectedApp is one entry of a user's connected_apps, as
++// GET /2/users/{id}/public_keys returns it: a third-party app the user
++// authorized, with the public keys of the app's owner.
++type ConnectedApp struct {
++	ClientAppID                string `json:"client_app_id"`
++	OwnerID                    string `json:"owner_id"`
++	PublicKey                  string `json:"public_key"`
++	PublicKeyVersion           string `json:"public_key_version"`
++	SigningPublicKey           string `json:"signing_public_key"`
++	IdentityPublicKeySignature string `json:"identity_public_key_signature"`
++}
++
++// PublicKeyRecord is one of a user's registered public keys, as
++// GET /2/users/{id}/public_keys returns it, with the user it belongs to.
++// PublicKey is the identity key and SigningPublicKey the signing key, both
++// base64 (SPKI as registered, or SEC1).
++type PublicKeyRecord struct {
++	UserID                     string         `json:"user_id,omitempty"`
++	PublicKeyVersion           string         `json:"public_key_version"`
++	PublicKey                  string         `json:"public_key"`
++	SigningPublicKey           string         `json:"signing_public_key"`
++	IdentityPublicKeySignature string         `json:"identity_public_key_signature"`
++	ConnectedApps              []ConnectedApp `json:"connected_apps,omitempty"`
++}
++
++// ParticipantKey is a conversation key encrypted to one user, as request
++// bodies carry it.
++type ParticipantKey struct {
++	EncryptedConversationKey string `json:"encrypted_conversation_key"`
++	PublicKeyVersion         string `json:"public_key_version"`
++	UserID                   string `json:"user_id"`
++}
++
++// AppSignatureJSON is a connected-app signature as request bodies carry it.
++type AppSignatureJSON struct {
++	ClientApplicationID string `json:"client_application_id,omitempty"`
++	OwnerUserID         string `json:"owner_user_id,omitempty"`
++	PublicKeyVersion    string `json:"public_key_version"`
++	Signature           string `json:"signature"`
++	SignatureVersion    string `json:"signature_version"`
++}
++
++// SignatureJSON is the message_event_signature of an action, as request
++// bodies carry it.
++type SignatureJSON struct {
++	PublicKeyVersion       string            `json:"public_key_version,omitempty"`
++	Signature              string            `json:"signature,omitempty"`
++	SignatureVersion       string            `json:"signature_version,omitempty"`
++	SigningPublicKey       string            `json:"signing_public_key,omitempty"`
++	ThirdPartyAppSignature *AppSignatureJSON `json:"third_party_app_signature,omitempty"`
++}
++
++// Thrift converts the JSON signature to the MessageEventSignature a stored
++// event carries; empty strings are left out.
++func (s SignatureJSON) Thrift() *MessageEventSignature {
++	opt := func(v string) *string {
++		if v == "" {
++			return nil
++		}
++		return &v
++	}
++	sig := &MessageEventSignature{
++		Signature:        opt(s.Signature),
++		PublicKeyVersion: opt(s.PublicKeyVersion),
++		SignatureVersion: opt(s.SignatureVersion),
++		SigningPublicKey: opt(s.SigningPublicKey),
++	}
++	if app := s.ThirdPartyAppSignature; app != nil {
++		sig.ThirdPartyAppSignature = &ThirdPartyAppSignature{
++			ClientApplicationID: opt(app.ClientApplicationID),
++			OwnerUserID:         opt(app.OwnerUserID),
++			Signature:           opt(app.Signature),
++			PublicKeyVersion:    opt(app.PublicKeyVersion),
++			SignatureVersion:    opt(app.SignatureVersion),
++		}
++	}
++	return sig
++}
++
++// ActionSignature is one signed action of a request's action_signatures:
++// the action's message id, its base64 serialized MessageEventDetail and its
++// signature.
++type ActionSignature struct {
++	EncodedMessageEventDetail string        `json:"encoded_message_event_detail"`
++	MessageEventSignature     SignatureJSON `json:"message_event_signature"`
++	MessageID                 string        `json:"message_id"`
++}
++
++// PreparedChange is a new conversation key, encrypted to every member, with
++// the signed actions that carry it: what chatxdk returns as a
++// PreparedConversationChange. RequestBody is the JSON body of the matching
++// endpoint; its values marshal to exactly what chatxdk's request_body
++// holds, and ConversationKey is never part of it.
++type PreparedChange struct {
++	ConversationID               string
++	RESTConversationID           string
++	ConversationKey              []byte
++	ConversationKeyVersion       string
++	ParticipantKeys              []ParticipantKey
++	ConnectedAppConversationKeys []ParticipantKey
++	ActionSignatures             []ActionSignature
++	EncryptedTitle               string
++	EncryptedDescription         string
++	RequestBody                  map[string]any
++}
++
++// PreparedAction is a signed action that changes no key: what chatxdk
++// returns as a PreparedAction (or, with EncryptedValue set, a
++// PreparedGroupMetadataChange).
++type PreparedAction struct {
++	ActionSignatures       []ActionSignature
++	RESTConversationID     string
++	EncryptedValue         string
++	ConversationKeyVersion string
++	RequestBody            map[string]any
++}
++
++// SendPayload is an encrypted, signed message ready to send, as chatxdk's
++// SendPayload: RequestBody is the JSON body of
++// POST /2/chat/conversations/{RESTConversationID}/messages, and EventB64
++// the event as recipients will see it, without server fields.
++type SendPayload struct {
++	MessageID                    string
++	EventB64                     string
++	EncodedMessageCreateEvent    string
++	EncodedMessageEventSignature string
++	Signature                    string
++	SignatureVersion             string
++	ConversationKeyVersion       string
++	ConversationID               string
++	RESTConversationID           string
++	ShouldNotify                 bool
++	RequestBody                  map[string]any
++}
++
++// MediaAttachmentInput describes one uploaded file a message carries.
++// FilesizeBytes is the encrypted file's size (EncryptedFileSize of the
++// plaintext size). MediaType defaults to MediaTypeImage.
++type MediaAttachmentInput struct {
++	MediaHashKey    string
++	Width           int64
++	Height          int64
++	FilesizeBytes   int64
++	Filename        string
++	MediaType       int32
++	DurationMillis  *int64
++	PlaintextSHA256 []byte
++}
++
++// MessageParams is a text message to encrypt. TTLMsec > 0 makes it
++// disappear after that many milliseconds. V0 sends the 0.5.x format
++// (contents under the conversation key, signature version 7) instead of v1.
++type MessageParams struct {
++	ConversationID string
++	Text           string
++	Attachments    []MediaAttachmentInput
++	TTLMsec        int64
++	V0             bool
++}
++
++// GroupMembersAddParams describes a member add: the members added, the
++// group's current state, and the public keys of every member after the add
++// (new members included), which the rotated key is encrypted to.
++type GroupMembersAddParams struct {
++	GroupID                      string
++	NewMemberIDs                 []string
++	CurrentMemberIDs             []string
++	CurrentAdminIDs              []string
++	CurrentPendingMemberIDs      []string
++	Members                      []PublicKeyRecord
++	CurrentTitle                 string
++	CurrentDescription           string
++	CurrentAvatarURL             string
++	CurrentTTLMsec               *int64
++	ScreenCaptureBlockingEnabled *bool
++}
++
++// Client is a simulated X Chat user: it holds the user's private keys and
++// the conversation keys it has made or received, and produces and reads
++// the same requests and events chatxdk does. A Client is safe for
++// concurrent use.
++type Client struct {
++	// UserID is the user's numeric id.
++	UserID string
++	// KeyVersion is the public_key_version the user's keys are registered
++	// under.
++	KeyVersion string
++	// Keys are the user's private keys.
++	Keys *PrivateKeys
++	// SendV0 makes the client send as chatxdk does when the X API's v1_send
++	// feature switch is off: messages in the v0 format and actions signed
++	// at version 7.
++	SendV0 bool
++
++	mu     sync.Mutex
++	keys   map[string]map[string][]byte
++	floors map[string]int
++}
++
++// NewClient returns a client for userID whose keys are registered at
++// keyVersion.
++func NewClient(userID, keyVersion string, keys *PrivateKeys) *Client {
++	return &Client{
++		UserID:     userID,
++		KeyVersion: keyVersion,
++		Keys:       keys,
++		keys:       map[string]map[string][]byte{},
++		floors:     map[string]int{},
++	}
++}
++
++// PublicKeyRecord returns the user's own public key record, as
++// GET /2/users/{id}/public_keys would return it after registration.
++func (c *Client) PublicKeyRecord() (PublicKeyRecord, error) {
++	reg, err := c.Keys.Registration()
++	if err != nil {
++		return PublicKeyRecord{}, err
++	}
++	return PublicKeyRecord{
++		UserID:                     c.UserID,
++		PublicKeyVersion:           c.KeyVersion,
++		PublicKey:                  reg.PublicKey,
++		SigningPublicKey:           reg.SigningPublicKey,
++		IdentityPublicKeySignature: reg.IdentityPublicKeySignature,
++	}, nil
++}
++
++// AddConversationKey stores a conversation key the client received out of
++// band (for example from GET /2/chat/conversations/{id}/keys).
++func (c *Client) AddConversationKey(conversationID, version string, key []byte) {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	c.storeKeyLocked(CanonicalConversationID(conversationID, c.UserID), version, key)
++}
++
++func (c *Client) storeKeyLocked(conversation, version string, key []byte) {
++	versions := c.keys[conversation]
++	if versions == nil {
++		versions = map[string][]byte{}
++		c.keys[conversation] = versions
++	}
++	versions[version] = append([]byte(nil), key...)
++}
++
++// ConversationKey returns a stored conversation key.
++func (c *Client) ConversationKey(conversationID, version string) ([]byte, bool) {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	key, ok := c.keys[CanonicalConversationID(conversationID, c.UserID)][version]
++	return key, ok
++}
++
++// LatestConversationKey returns the newest stored key of a conversation.
++func (c *Client) LatestConversationKey(conversationID string) (string, []byte, bool) {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	var latest string
++	var key []byte
++	for version, k := range c.keys[CanonicalConversationID(conversationID, c.UserID)] {
++		if key == nil || compareKeyVersions(version, latest) > 0 {
++			latest, key = version, k
++		}
++	}
++	return latest, key, key != nil
++}
++
++// compareKeyVersions orders key versions numerically when both are
++// integers, otherwise lexically.
++func compareKeyVersions(a, b string) int {
++	av, aerr := strconv.ParseUint(a, 10, 64)
++	bv, berr := strconv.ParseUint(b, 10, 64)
++	switch {
++	case aerr == nil && berr == nil && av < bv:
++		return -1
++	case aerr == nil && berr == nil && av > bv:
++		return 1
++	case aerr == nil && berr == nil:
++		return 0
++	case a < b:
++		return -1
++	case a > b:
++		return 1
++	}
++	return 0
++}
++
++// compareUserIDs orders numeric user ids numerically.
++func compareUserIDs(a, b string) bool {
++	return len(a) < len(b) || (len(a) == len(b) && a < b)
++}
++
++func (c *Client) actionVersion() int {
++	if c.SendV0 {
++		return LegacySignatureVersion
++	}
++	return MessageSignatureVersion
++}
++
++// keyChangeVersion never signs a key change below one the client signed or
++// verified before in the conversation: clients reject that as a downgrade.
++func (c *Client) keyChangeVersion(conversation string) int {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	return max(c.actionVersion(), c.floors[conversation])
++}
++
++func (c *Client) raiseFloor(conversation string, version int) {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	c.floors[conversation] = max(c.floors[conversation], version)
++}
++
++func validateUserID(field, id string) error {
++	n, err := strconv.ParseInt(id, 10, 64)
++	if err != nil || n <= 0 || strconv.FormatInt(n, 10) != id {
++		return fmt.Errorf("xchat: invalid %s %q: pass a numeric user id", field, id)
++	}
++	return nil
++}
++
++func validateKeyVersion(field, version string) error {
++	n, err := strconv.ParseInt(version, 10, 64)
++	if err != nil || n < 0 || strconv.FormatInt(n, 10) != version {
++		return fmt.Errorf("xchat: invalid %s %q: pass an integer key version", field, version)
++	}
++	return nil
++}
++
++func (c *Client) checkReady() error {
++	if c.Keys == nil || c.Keys.Identity == nil || c.Keys.Signing == nil {
++		return errors.New("xchat: client has no identity and signing keys")
++	}
++	if err := validateUserID("user id", c.UserID); err != nil {
++		return err
++	}
++	return validateKeyVersion("key version", c.KeyVersion)
++}
++
++// canonicalFor canonicalizes a conversation id and checks that the client
++// is a participant of a one-to-one conversation.
++func (c *Client) canonicalFor(conversationID string) (string, error) {
++	if conversationID == "" {
++		return "", errors.New("xchat: conversation id is empty")
++	}
++	conversation := CanonicalConversationID(conversationID, c.UserID)
++	if a, b, ok := OneToOneParticipants(conversation); ok && c.UserID != a && c.UserID != b {
++		return "", fmt.Errorf("xchat: user %s is not a participant of %s", c.UserID, conversation)
++	}
++	return conversation, nil
++}
++
++func (c *Client) signingPublicKeyB64() string {
++	return b64.EncodeToString(PublicKeyBytes(&c.Keys.Signing.PublicKey))
++}
++
++// signAction signs one action detail as chatxdk's sign_event does.
++func (c *Client) signAction(conversation string, detail *MessageEventDetail, version int, ckey []byte) (ActionSignature, error) {
++	messageID := NewMessageID()
++	versionStr := strconv.Itoa(version)
++	ev := &MessageEvent{
++		MessageID:      &messageID,
++		SenderID:       &c.UserID,
++		ConversationID: &conversation,
++		Signature:      &MessageEventSignature{SignatureVersion: &versionStr},
++		Detail:         detail,
++	}
++	ckeyB64 := ""
++	if ckey != nil {
++		ckeyB64 = b64NoPad.EncodeToString(ckey)
++	}
++	payload, err := SignaturePayload(ev, ckeyB64)
++	if err != nil {
++		return ActionSignature{}, err
++	}
++	sig, err := Sign(c.Keys.Signing, payload)
++	if err != nil {
++		return ActionSignature{}, err
++	}
++	return ActionSignature{
++		EncodedMessageEventDetail: b64.EncodeToString(detail.Encode()),
++		MessageEventSignature: SignatureJSON{
++			PublicKeyVersion: c.KeyVersion,
++			Signature:        b64NoPad.EncodeToString(sig),
++			SignatureVersion: versionStr,
++			SigningPublicKey: c.signingPublicKeyB64(),
++		},
++		MessageID: messageID,
++	}, nil
++}
++
++// buildParticipantKeys encrypts a fresh conversation key to each member's
++// newest identity key and, for a non-self one-to-one conversation, to the
++// owner of every connected app whose key binding verifies (newest key per
++// owner).
++func (c *Client) buildParticipantKeys(members []PublicKeyRecord, includeApps bool) ([]byte, []ParticipantKey, []ParticipantKey, error) {
++	if len(members) == 0 {
++		return nil, nil, nil, errors.New("xchat: no member public keys to encrypt the conversation key to")
++	}
++	best := map[string]PublicKeyRecord{}
++	for _, m := range members {
++		if err := validateUserID("member user id", m.UserID); err != nil {
++			return nil, nil, nil, err
++		}
++		if err := validateKeyVersion("member public_key_version", m.PublicKeyVersion); err != nil {
++			return nil, nil, nil, err
++		}
++		if current, ok := best[m.UserID]; !ok || compareKeyVersions(m.PublicKeyVersion, current.PublicKeyVersion) > 0 {
++			best[m.UserID] = m
++		}
++	}
++	users := make([]string, 0, len(best))
++	for id := range best {
++		users = append(users, id)
++	}
++	sort.Slice(users, func(i, j int) bool { return compareUserIDs(users[i], users[j]) })
++
++	apps := map[string]ConnectedApp{}
++	if includeApps && len(best) == 2 {
++		for _, id := range users {
++			for _, app := range best[id].ConnectedApps {
++				if !connectedAppUsable(app) {
++					continue
++				}
++				if current, ok := apps[app.OwnerID]; !ok || compareKeyVersions(app.PublicKeyVersion, current.PublicKeyVersion) > 0 {
++					apps[app.OwnerID] = app
++				}
++			}
++		}
++	}
++
++	ckey, err := GenerateConversationKey()
++	if err != nil {
++		return nil, nil, nil, err
++	}
++	encrypt := func(userID, publicKey, version string) (ParticipantKey, error) {
++		raw, err := DecodeBase64(publicKey)
++		if err != nil {
++			return ParticipantKey{}, fmt.Errorf("xchat: public key of %s is not base64", userID)
++		}
++		sealed, err := ECIESEncrypt(raw, ckey)
++		if err != nil {
++			return ParticipantKey{}, fmt.Errorf("xchat: public key of %s: %w", userID, err)
++		}
++		return ParticipantKey{EncryptedConversationKey: b64.EncodeToString(sealed), PublicKeyVersion: version, UserID: userID}, nil
++	}
++	participantKeys := make([]ParticipantKey, 0, len(users))
++	for _, id := range users {
++		pk, err := encrypt(id, best[id].PublicKey, best[id].PublicKeyVersion)
++		if err != nil {
++			return nil, nil, nil, err
++		}
++		participantKeys = append(participantKeys, pk)
++	}
++	owners := make([]string, 0, len(apps))
++	for owner := range apps {
++		owners = append(owners, owner)
++	}
++	sort.Strings(owners)
++	var appKeys []ParticipantKey
++	for _, owner := range owners {
++		pk, err := encrypt(owner, apps[owner].PublicKey, apps[owner].PublicKeyVersion)
++		if err != nil {
++			return nil, nil, nil, err
++		}
++		appKeys = append(appKeys, pk)
++	}
++	return ckey, participantKeys, appKeys, nil
++}
++
++// connectedAppUsable applies chatxdk's checks before a key copy is
++// encrypted to an app owner.
++func connectedAppUsable(app ConnectedApp) bool {
++	if validateUserID("owner id", app.OwnerID) != nil || validateKeyVersion("app key version", app.PublicKeyVersion) != nil {
++		return false
++	}
++	if _, err := ParsePublicKeyBase64(app.PublicKey); err != nil {
++		return false
++	}
++	return app.SigningPublicKey != "" && app.IdentityPublicKeySignature != "" &&
++		VerifyKeyBinding(app.PublicKey, app.SigningPublicKey, app.IdentityPublicKeySignature)
++}
++
++func thriftParticipantKeys(keys []ParticipantKey) []ConversationParticipantKey {
++	if len(keys) == 0 {
++		return nil
++	}
++	out := make([]ConversationParticipantKey, len(keys))
++	for i, k := range keys {
++		out[i] = ConversationParticipantKey{
++			UserID:                   ptr(k.UserID),
++			EncryptedConversationKey: ptr(k.EncryptedConversationKey),
++			PublicKeyVersion:         ptr(k.PublicKeyVersion),
++		}
++	}
++	return out
++}
++
++// signKeyChange signs the ConversationKeyChangeEvent of a new key.
++func (c *Client) signKeyChange(conversation, version string, ckey []byte, participantKeys, appKeys []ParticipantKey) (ActionSignature, error) {
++	keys := thriftParticipantKeys(participantKeys)
++	if keys == nil {
++		keys = []ConversationParticipantKey{}
++	}
++	detail := &MessageEventDetail{ConversationKeyChange: &ConversationKeyChangeEvent{
++		ConversationKeyVersion:      &version,
++		ConversationParticipantKeys: keys,
++		ForKeyRotation:              ptr(false),
++		ThirdPartyAppKeys:           thriftParticipantKeys(appKeys),
++	}}
++	sigVersion := c.keyChangeVersion(conversation)
++	sig, err := c.signAction(conversation, detail, sigVersion, ckey)
++	if err != nil {
++		return ActionSignature{}, err
++	}
++	c.raiseFloor(conversation, sigVersion)
++	return sig, nil
++}
++
++func isNonSelfOneToOne(conversation string) bool {
++	a, b, ok := OneToOneParticipants(conversation)
++	return ok && a != b && conversation == a+":"+b
++}
++
++// PrepareKeyChange makes a new conversation key for a one-to-one or group
++// conversation and encrypts it to members' public keys (every participant,
++// the client included), as chatxdk prepare_conversation_key_change does.
++// An empty conversationID derives the one-to-one id from the two members.
++// The key is stored in the client. RequestBody is the body of
++// POST /2/chat/conversations/{id}/keys.
++func (c *Client) PrepareKeyChange(conversationID string, members []PublicKeyRecord) (*PreparedChange, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	var conversation string
++	if conversationID == "" {
++		ids := distinctUserIDs(members)
++		if len(ids) != 2 {
++			return nil, fmt.Errorf("xchat: cannot derive a one-to-one conversation id from %d users", len(ids))
++		}
++		conversation = joinSortedPair(ids[0], ids[1])
++	} else {
++		conversation = CanonicalConversationID(conversationID, c.UserID)
++	}
++	ckey, participantKeys, appKeys, err := c.buildParticipantKeys(members, isNonSelfOneToOne(conversation))
++	if err != nil {
++		return nil, err
++	}
++	version := NewConversationKeyVersion()
++	sig, err := c.signKeyChange(conversation, version, ckey, participantKeys, appKeys)
++	if err != nil {
++		return nil, err
++	}
++	c.mu.Lock()
++	c.storeKeyLocked(conversation, version, ckey)
++	c.mu.Unlock()
++	body := map[string]any{
++		"conversation_key_version":      version,
++		"conversation_participant_keys": participantKeys,
++		"action_signatures":             []ActionSignature{sig},
++	}
++	if len(appKeys) > 0 {
++		body["connected_app_conversation_keys"] = appKeys
++	}
++	return &PreparedChange{
++		ConversationID:               conversation,
++		RESTConversationID:           RESTConversationID(conversation),
++		ConversationKey:              ckey,
++		ConversationKeyVersion:       version,
++		ParticipantKeys:              participantKeys,
++		ConnectedAppConversationKeys: appKeys,
++		ActionSignatures:             []ActionSignature{sig},
++		RequestBody:                  body,
++	}, nil
++}
++
++func distinctUserIDs(members []PublicKeyRecord) []string {
++	var ids []string
++	seen := map[string]bool{}
++	for _, m := range members {
++		if !seen[m.UserID] {
++			seen[m.UserID] = true
++			ids = append(ids, m.UserID)
++		}
++	}
++	return ids
++}
++
++func encryptGroupText(ckey []byte, text string) (string, error) {
++	sealed, err := SealSecretbox(ckey, []byte(text))
++	if err != nil {
++		return "", err
++	}
++	return b64.EncodeToString(sealed), nil
++}
++
++// PrepareGroupCreate creates group groupID ("g…") with members (every
++// member's public key, the creator's included) and adminIDs, as chatxdk
++// prepare_group_create does: a key change seeding the group's key and the
++// group create, with title encrypted under that key. RequestBody is the
++// body of POST /2/chat/conversations/group.
++func (c *Client) PrepareGroupCreate(groupID string, members []PublicKeyRecord, adminIDs []string, title string) (*PreparedChange, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	if groupID == "" {
++		return nil, errors.New("xchat: group id is empty")
++	}
++	memberIDs := distinctUserIDs(members)
++	for _, id := range adminIDs {
++		if err := validateUserID("admin id", id); err != nil {
++			return nil, err
++		}
++	}
++	ckey, participantKeys, appKeys, err := c.buildParticipantKeys(members, false)
++	if err != nil {
++		return nil, err
++	}
++	version := NewConversationKeyVersion()
++	var encryptedTitle *string
++	if title != "" {
++		t, err := encryptGroupText(ckey, title)
++		if err != nil {
++			return nil, err
++		}
++		encryptedTitle = &t
++	}
++	ckce, err := c.signKeyChange(groupID, version, ckey, participantKeys, appKeys)
++	if err != nil {
++		return nil, err
++	}
++	admins := adminIDs
++	if admins == nil {
++		admins = []string{}
++	}
++	create, err := c.signAction(groupID, &MessageEventDetail{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{
++		GroupCreate: &GroupCreate{
++			MemberIDs:              memberIDs,
++			AdminIDs:               admins,
++			Title:                  encryptedTitle,
++			ConversationKeyVersion: &version,
++		},
++	}}}, c.actionVersion(), nil)
++	if err != nil {
++		return nil, err
++	}
++	c.mu.Lock()
++	c.storeKeyLocked(groupID, version, ckey)
++	c.mu.Unlock()
++	sigs := []ActionSignature{ckce, create}
++	body := map[string]any{
++		"conversation_id":               groupID,
++		"conversation_key_version":      version,
++		"conversation_participant_keys": participantKeys,
++		"group_members":                 memberIDs,
++		"action_signatures":             sigs,
++	}
++	if len(adminIDs) > 0 {
++		body["group_admins"] = adminIDs
++	}
++	prepared := &PreparedChange{
++		ConversationID:         groupID,
++		RESTConversationID:     RESTConversationID(groupID),
++		ConversationKey:        ckey,
++		ConversationKeyVersion: version,
++		ParticipantKeys:        participantKeys,
++		ActionSignatures:       sigs,
++		RequestBody:            body,
++	}
++	if encryptedTitle != nil {
++		body["group_name"] = *encryptedTitle
++		prepared.EncryptedTitle = *encryptedTitle
++	}
++	return prepared, nil
++}
++
++// PrepareGroupMembersAdd adds members to a group, as chatxdk
++// prepare_group_members_change does: a key change rotating the group's key
++// to every member after the add, and the member add carrying the group's
++// current state (title and description re-encrypted under the new key).
++// RequestBody is the body of POST /2/chat/conversations/{id}/members.
++func (c *Client) PrepareGroupMembersAdd(p GroupMembersAddParams) (*PreparedChange, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	if p.GroupID == "" {
++		return nil, errors.New("xchat: group id is empty")
++	}
++	for _, list := range [][]string{p.NewMemberIDs, p.CurrentMemberIDs, p.CurrentAdminIDs, p.CurrentPendingMemberIDs} {
++		for _, id := range list {
++			if err := validateUserID("member id", id); err != nil {
++				return nil, err
++			}
++		}
++	}
++	ckey, participantKeys, appKeys, err := c.buildParticipantKeys(p.Members, false)
++	if err != nil {
++		return nil, err
++	}
++	version := NewConversationKeyVersion()
++	var title, description, avatar *string
++	if p.CurrentTitle != "" {
++		t, err := encryptGroupText(ckey, p.CurrentTitle)
++		if err != nil {
++			return nil, err
++		}
++		title = &t
++	}
++	if p.CurrentDescription != "" {
++		d, err := encryptGroupText(ckey, p.CurrentDescription)
++		if err != nil {
++			return nil, err
++		}
++		description = &d
++	}
++	if p.CurrentAvatarURL != "" {
++		avatar = &p.CurrentAvatarURL
++	}
++	var ttl *int64
++	if p.CurrentTTLMsec != nil && *p.CurrentTTLMsec >= 0 {
++		ttl = p.CurrentTTLMsec
++	}
++	ckce, err := c.signKeyChange(p.GroupID, version, ckey, participantKeys, appKeys)
++	if err != nil {
++		return nil, err
++	}
++	addVersion := c.actionVersion()
++	if c.SendV0 && description != nil {
++		addVersion = MemberAddDescriptionSignatureVersion
++	}
++	nonNil := func(v []string) []string {
++		if v == nil {
++			return []string{}
++		}
++		return v
++	}
++	add, err := c.signAction(p.GroupID, &MessageEventDetail{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{
++		GroupMemberAdd: &GroupMemberAddChange{
++			MemberIDs:                    nonNil(p.NewMemberIDs),
++			CurrentMemberIDs:             nonNil(p.CurrentMemberIDs),
++			CurrentAdminIDs:              nonNil(p.CurrentAdminIDs),
++			CurrentTitle:                 title,
++			CurrentAvatarURL:             avatar,
++			ConversationKeyVersion:       &version,
++			CurrentTTLMsec:               ttl,
++			CurrentPendingMemberIDs:      nonNil(p.CurrentPendingMemberIDs),
++			ScreenCaptureBlockingEnabled: p.ScreenCaptureBlockingEnabled,
++			CurrentDescription:           description,
++		},
++	}}}, addVersion, nil)
++	if err != nil {
++		return nil, err
++	}
++	c.mu.Lock()
++	c.storeKeyLocked(p.GroupID, version, ckey)
++	c.mu.Unlock()
++	sigs := []ActionSignature{ckce, add}
++	body := map[string]any{
++		"user_ids":                      nonNil(p.NewMemberIDs),
++		"conversation_key_version":      version,
++		"conversation_participant_keys": participantKeys,
++		"action_signatures":             sigs,
++	}
++	prepared := &PreparedChange{
++		ConversationID:         p.GroupID,
++		RESTConversationID:     RESTConversationID(p.GroupID),
++		ConversationKey:        ckey,
++		ConversationKeyVersion: version,
++		ParticipantKeys:        participantKeys,
++		ActionSignatures:       sigs,
++		RequestBody:            body,
++	}
++	if title != nil {
++		body["encrypted_title"] = *title
++		prepared.EncryptedTitle = *title
++	}
++	if description != nil {
++		body["encrypted_description"] = *description
++		prepared.EncryptedDescription = *description
++	}
++	if avatar != nil {
++		body["encrypted_avatar_url"] = *avatar
++	}
++	return prepared, nil
++}
++
++// PrepareGroupMembersRemove removes members from a group, as chatxdk
++// prepare_group_members_remove does: the removal, a re-encryption of the
++// title and description (when given) under the new key marked
++// for_key_rotation, and a key change rotating the key to remaining (the
++// public keys of every member who stays, the client included). RequestBody
++// is the body of POST /2/chat/conversations/{id}/members/remove.
++func (c *Client) PrepareGroupMembersRemove(groupID string, removedIDs []string, remaining []PublicKeyRecord, title, description string) (*PreparedChange, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	if groupID == "" {
++		return nil, errors.New("xchat: group id is empty")
++	}
++	if len(removedIDs) == 0 {
++		return nil, errors.New("xchat: no members to remove")
++	}
++	for _, id := range removedIDs {
++		if err := validateUserID("removed member id", id); err != nil {
++			return nil, err
++		}
++		for _, r := range remaining {
++			if r.UserID == id {
++				return nil, fmt.Errorf("xchat: remaining public keys include removed member %s", id)
++			}
++		}
++	}
++	ckey, participantKeys, appKeys, err := c.buildParticipantKeys(remaining, false)
++	if err != nil {
++		return nil, err
++	}
++	version := NewConversationKeyVersion()
++	removal, err := c.signAction(groupID, &MessageEventDetail{GroupChange: &GroupChangeEvent{GroupChange: &GroupChange{
++		GroupMemberRemove: &GroupMemberRemoveChange{MemberIDs: removedIDs, ConversationKeyVersion: &version},
++	}}}, c.actionVersion(), nil)
++	if err != nil {
++		return nil, err
++	}
++	sigs := []ActionSignature{removal}
++	prepared := &PreparedChange{
++		ConversationID:         groupID,
++		RESTConversationID:     RESTConversationID(groupID),
++		ConversationKey:        ckey,
++		ConversationKeyVersion: version,
++		ParticipantKeys:        participantKeys,
++	}
++	rotation := map[string]any{
++		"conversation_key_version":      version,
++		"conversation_participant_keys": participantKeys,
++	}
++	if title != "" {
++		encrypted, sig, err := c.signGroupText(groupID, ckey, version, title, false, true)
++		if err != nil {
++			return nil, err
++		}
++		sigs = append(sigs, sig)
++		prepared.EncryptedTitle = encrypted
++		rotation["encrypted_title"] = encrypted
++	}
++	if description != "" {
++		encrypted, sig, err := c.signGroupText(groupID, ckey, version, description, true, true)
++		if err != nil {
++			return nil, err
++		}
++		sigs = append(sigs, sig)
++		prepared.EncryptedDescription = encrypted
++		rotation["encrypted_description"] = encrypted
++	}
++	ckce, err := c.signKeyChange(groupID, version, ckey, participantKeys, appKeys)
++	if err != nil {
++		return nil, err
++	}
++	sigs = append(sigs, ckce)
++	c.mu.Lock()
++	c.storeKeyLocked(groupID, version, ckey)
++	c.mu.Unlock()
++	prepared.ActionSignatures = sigs
++	prepared.RequestBody = map[string]any{
++		"user_ids":                removedIDs,
++		"action_signatures":       sigs,
++		"group_key_rotation_data": rotation,
++	}
++	return prepared, nil
++}
++
++// signGroupText encrypts a group title or description under ckey and signs
++// its change.
++func (c *Client) signGroupText(groupID string, ckey []byte, version, text string, isDescription, forKeyRotation bool) (string, ActionSignature, error) {
++	encrypted, err := encryptGroupText(ckey, text)
++	if err != nil {
++		return "", ActionSignature{}, err
++	}
++	change := &GroupChange{}
++	if isDescription {
++		change.GroupDescriptionChange = &GroupDescriptionChange{CustomDescription: &encrypted, ConversationKeyVersion: &version}
++	} else {
++		change.GroupTitleChange = &GroupTitleChange{CustomTitle: &encrypted, ConversationKeyVersion: &version}
++	}
++	sig, err := c.signAction(groupID, &MessageEventDetail{GroupChange: &GroupChangeEvent{
++		GroupChange:    change,
++		ForKeyRotation: &forKeyRotation,
++	}}, c.actionVersion(), nil)
++	return encrypted, sig, err
++}
++
++// PrepareGroupTitleChange sets a group's title, encrypted under the newest
++// stored key of the group, as chatxdk prepare_group_title_change does.
++// RequestBody is the body of PUT /2/chat/conversations/{id}.
++func (c *Client) PrepareGroupTitleChange(groupID, title string) (*PreparedAction, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	if title == "" {
++		return nil, errors.New("xchat: title is empty")
++	}
++	version, ckey, ok := c.LatestConversationKey(groupID)
++	if !ok {
++		return nil, fmt.Errorf("xchat: no conversation key stored for %s", groupID)
++	}
++	encrypted, sig, err := c.signGroupText(groupID, ckey, version, title, false, false)
++	if err != nil {
++		return nil, err
++	}
++	sigs := []ActionSignature{sig}
++	return &PreparedAction{
++		ActionSignatures:       sigs,
++		RESTConversationID:     RESTConversationID(groupID),
++		EncryptedValue:         encrypted,
++		ConversationKeyVersion: version,
++		RequestBody: map[string]any{
++			"modified_fields":          []string{"group_name"},
++			"conversation_key_version": version,
++			"group_name":               encrypted,
++			"action_signatures":        sigs,
++		},
++	}, nil
++}
++
++func (c *Client) prepareSimple(conversationID string, detail *MessageEventDetail, body func(sigs []ActionSignature) map[string]any) (*PreparedAction, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	conversation, err := c.canonicalFor(conversationID)
++	if err != nil {
++		return nil, err
++	}
++	sig, err := c.signAction(conversation, detail, c.actionVersion(), nil)
++	if err != nil {
++		return nil, err
++	}
++	sigs := []ActionSignature{sig}
++	return &PreparedAction{
++		ActionSignatures:   sigs,
++		RESTConversationID: RESTConversationID(conversation),
++		RequestBody:        body(sigs),
++	}, nil
++}
++
++func signaturesOnly(sigs []ActionSignature) map[string]any {
++	return map[string]any{"action_signatures": sigs}
++}
++
++// PrepareMessageTTLChange sets a conversation's disappearing-message TTL,
++// as chatxdk prepare_message_ttl_change does. RequestBody is the body of
++// PUT /2/chat/conversations/{id}/message_ttl.
++func (c *Client) PrepareMessageTTLChange(conversationID string, ttlMsec int64) (*PreparedAction, error) {
++	if ttlMsec < 0 {
++		return nil, errors.New("xchat: TTL is negative")
++	}
++	return c.prepareSimple(conversationID, &MessageEventDetail{ConversationMetadataChange: &ConversationMetadataChangeEvent{
++		Change: &ConversationMetadataChange{MessageDurationChange: &MessageDurationChange{TTLMsec: &ttlMsec}},
++	}}, func(sigs []ActionSignature) map[string]any {
++		return map[string]any{"message_ttl_ms": strconv.FormatInt(ttlMsec, 10), "action_signatures": sigs}
++	})
++}
++
++// PrepareMessageTTLRemove removes a conversation's disappearing-message
++// TTL, as chatxdk prepare_message_ttl_remove does. RequestBody is the body
++// of POST /2/chat/conversations/{id}/message_ttl/remove.
++func (c *Client) PrepareMessageTTLRemove(conversationID string) (*PreparedAction, error) {
++	return c.prepareSimple(conversationID, &MessageEventDetail{ConversationMetadataChange: &ConversationMetadataChangeEvent{
++		Change: &ConversationMetadataChange{MessageDurationRemove: &MessageDurationRemove{}},
++	}}, signaturesOnly)
++}
++
++// PrepareMessageDelete deletes messages by sequence id, for the client or
++// for everyone, as chatxdk prepare_message_delete does. RequestBody is the
++// body of POST /2/chat/conversations/{id}/messages/delete.
++func (c *Client) PrepareMessageDelete(conversationID string, sequenceIDs []string, forAll bool) (*PreparedAction, error) {
++	if len(sequenceIDs) == 0 {
++		return nil, errors.New("xchat: no sequence ids to delete")
++	}
++	for _, id := range sequenceIDs {
++		if id == "" {
++			return nil, errors.New("xchat: empty sequence id")
++		}
++	}
++	action, name := DeleteForSelf, "delete_for_self"
++	if forAll {
++		action, name = DeleteForAll, "delete_for_all"
++	}
++	return c.prepareSimple(conversationID, &MessageEventDetail{MessageDelete: &MessageDeleteEvent{
++		SequenceIDs:         sequenceIDs,
++		DeleteMessageAction: &action,
++	}}, func(sigs []ActionSignature) map[string]any {
++		return map[string]any{"sequence_ids": sequenceIDs, "delete_message_action": name, "action_signatures": sigs}
++	})
++}
++
++// PrepareMarkRead marks a conversation read up to seenUntil (a sequence
++// id), as chatxdk prepare_mark_conversation_read does. RequestBody is the
++// body of POST /2/chat/conversations/{id}/read.
++func (c *Client) PrepareMarkRead(conversationID, seenUntil string) (*PreparedAction, error) {
++	if seenUntil == "" {
++		return nil, errors.New("xchat: seen-until sequence id is empty")
++	}
++	seenAt := time.Now().UnixMilli()
++	return c.prepareSimple(conversationID, &MessageEventDetail{MarkConversationRead: &MarkConversationReadEvent{
++		SeenUntilSequenceID: &seenUntil,
++		SeenAtMillis:        &seenAt,
++	}}, signaturesOnly)
++}
++
++func validateAttachments(attachments []MediaAttachmentInput) error {
++	if len(attachments) > maxAttachmentsPerMessage {
++		return fmt.Errorf("xchat: at most %d attachments per message", maxAttachmentsPerMessage)
++	}
++	seen := map[string]bool{}
++	for _, a := range attachments {
++		mediaType := a.MediaType
++		if mediaType == 0 {
++			mediaType = MediaTypeImage
++		}
++		if len(attachments) > 1 && mediaType != MediaTypeImage && mediaType != MediaTypeGIF && mediaType != MediaTypeVideo {
++			return errors.New("xchat: multiple attachments must all be image, gif or video media")
++		}
++		switch {
++		case a.MediaHashKey == "":
++			return errors.New("xchat: an attachment's media hash key is empty")
++		case seen[a.MediaHashKey]:
++			return fmt.Errorf("xchat: media hash key %q is in more than one attachment", a.MediaHashKey)
++		case a.Filename == "":
++			return fmt.Errorf("xchat: media hash key %q has an empty filename", a.MediaHashKey)
++		case a.FilesizeBytes <= 0:
++			return fmt.Errorf("xchat: media hash key %q has filesize_bytes %d", a.MediaHashKey, a.FilesizeBytes)
++		case a.Width < 0 || a.Height < 0:
++			return fmt.Errorf("xchat: media hash key %q has negative dimensions", a.MediaHashKey)
++		case a.PlaintextSHA256 != nil && len(a.PlaintextSHA256) != 32:
++			return fmt.Errorf("xchat: media hash key %q has a plaintext SHA-256 that is not 32 bytes", a.MediaHashKey)
++		}
++		seen[a.MediaHashKey] = true
++	}
++	return nil
++}
++
++func (c *Client) latestKeyFor(conversation string) (string, []byte, error) {
++	version, ckey, ok := c.LatestConversationKey(conversation)
++	if !ok {
++		return "", nil, fmt.Errorf("xchat: no conversation key stored for %s: prepare or decrypt a key change first", conversation)
++	}
++	return version, ckey, nil
++}
++
++// EncryptMessage encrypts and signs a text message with optional media, as
++// chatxdk encrypt_message does, under the newest stored key of the
++// conversation.
++func (c *Client) EncryptMessage(p MessageParams) (*SendPayload, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	conversation, err := c.canonicalFor(p.ConversationID)
++	if err != nil {
++		return nil, err
++	}
++	if err := validateAttachments(p.Attachments); err != nil {
++		return nil, err
++	}
++	version, ckey, err := c.latestKeyFor(conversation)
++	if err != nil {
++		return nil, err
++	}
++	v0 := p.V0 || c.SendV0
++	messageID := NewMessageID()
++	if !v0 && len(p.Attachments) > 0 {
++		hashKeys := make([]string, len(p.Attachments))
++		for i, a := range p.Attachments {
++			hashKeys[i] = a.MediaHashKey
++		}
++		messageID = MediaMessageID(ckey, version, c.UserID, conversation, hashKeys)
++	}
++	var attachments []MessageAttachment
++	for i, a := range p.Attachments {
++		mediaType := a.MediaType
++		if mediaType == 0 {
++			mediaType = MediaTypeImage
++		}
++		media := &MediaAttachment{
++			MediaHashKey:   ptr(a.MediaHashKey),
++			Dimensions:     &MediaDimensions{Width: ptr(a.Width), Height: ptr(a.Height)},
++			Type:           &mediaType,
++			DurationMillis: a.DurationMillis,
++			FilesizeBytes:  ptr(a.FilesizeBytes),
++			Filename:       ptr(a.Filename),
++		}
++		if a.PlaintextSHA256 != nil {
++			media.PlaintextSHA256 = append([]byte(nil), a.PlaintextSHA256...)
++		}
++		if !v0 {
++			media.AttachmentID = ptr(AttachmentID(nil, messageID, i))
++		}
++		attachments = append(attachments, MessageAttachment{Media: media})
++	}
++	holder := &MessageEntryHolder{Contents: &MessageEntryContents{Message: &MessageContents{
++		MessageText: ptr(p.Text),
++		Attachments: attachments,
++	}}}
++	var ttl *int64
++	if p.TTLMsec > 0 {
++		ttl = ptr(p.TTLMsec)
++	}
++	return c.encryptAndSign(conversation, version, ckey, messageID, holder.Encode(), v0, true, ttl)
++}
++
++// EncryptReaction adds (or, with remove, removes) an emoji reaction to the
++// message at targetSequenceID, as chatxdk encrypt_add_reaction and
++// encrypt_remove_reaction do.
++func (c *Client) EncryptReaction(conversationID, targetSequenceID, emoji string, remove bool) (*SendPayload, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	if targetSequenceID == "" || emoji == "" {
++		return nil, errors.New("xchat: a reaction needs a target sequence id and an emoji")
++	}
++	conversation, err := c.canonicalFor(conversationID)
++	if err != nil {
++		return nil, err
++	}
++	version, ckey, err := c.latestKeyFor(conversation)
++	if err != nil {
++		return nil, err
++	}
++	reaction := &MessageReaction{MessageSequenceID: &targetSequenceID, Emoji: &emoji}
++	contents := &MessageEntryContents{ReactionAdd: reaction}
++	shouldNotify := true
++	if !c.SendV0 {
++		_, _, oneToOne := OneToOneParticipants(conversation)
++		shouldNotify = oneToOne && !remove
++	}
++	if remove {
++		contents = &MessageEntryContents{ReactionRemove: reaction}
++	}
++	holder := &MessageEntryHolder{Contents: contents}
++	return c.encryptAndSign(conversation, version, ckey, NewMessageID(), holder.Encode(), c.SendV0, shouldNotify, nil)
++}
++
++// EncryptEdit replaces the text of the message at targetSequenceID, as
++// chatxdk encrypt_edit does; a v1 edit also names the edited message by
++// targetMessageID.
++func (c *Client) EncryptEdit(conversationID, targetSequenceID, targetMessageID, newText string) (*SendPayload, error) {
++	if err := c.checkReady(); err != nil {
++		return nil, err
++	}
++	if targetSequenceID == "" {
++		return nil, errors.New("xchat: an edit needs a target sequence id")
++	}
++	conversation, err := c.canonicalFor(conversationID)
++	if err != nil {
++		return nil, err
++	}
++	version, ckey, err := c.latestKeyFor(conversation)
++	if err != nil {
++		return nil, err
++	}
++	edit := &MessageEdit{MessageSequenceID: &targetSequenceID, UpdatedText: &newText}
++	if !c.SendV0 && targetMessageID != "" {
++		edit.MessageID = &targetMessageID
++	}
++	holder := &MessageEntryHolder{Contents: &MessageEntryContents{MessageEdit: edit}}
++	return c.encryptAndSign(conversation, version, ckey, NewMessageID(), holder.Encode(), c.SendV0, c.SendV0, nil)
++}
++
++// encryptAndSign is chatxdk's encrypt_and_sign: encrypt the contents (v1
++// under the message key, v0 under the conversation key), wrap them in a
++// MessageCreateEvent, sign the version 10 (v1) or 7 (v0) payload, and build
++// the request body and the event recipients will decrypt.
++func (c *Client) encryptAndSign(conversation, version string, ckey []byte, messageID string, contents []byte, v0, shouldNotify bool, ttl *int64) (*SendPayload, error) {
++	if err := validateKeyVersion("conversation_key_version", version); err != nil {
++		return nil, err
++	}
++	mce := &MessageCreateEvent{ConversationKeyVersion: ptr(version), ShouldNotify: ptr(shouldNotify), TTLMsec: ttl}
++	sigVersion := LegacySignatureVersion
++	if v0 {
++		sealed, err := SealSecretbox(ckey, contents)
++		if err != nil {
++			return nil, err
++		}
++		mce.Contents = sealed
++	} else {
++		messageKey, err := DeriveMessageKey(ckey, c.UserID, messageID)
++		if err != nil {
++			return nil, err
++		}
++		sealed, err := SealSecretbox(messageKey, contents)
++		if err != nil {
++			return nil, err
++		}
++		mce.Contents = sealed
++		mce.ContentsEncryptionVersion = ptr(int16(1))
++		sigVersion = MessageSignatureVersion
++	}
++	versionStr := strconv.Itoa(sigVersion)
++	detail := &MessageEventDetail{MessageCreate: mce}
++	event := &MessageEvent{
++		MessageID:      ptr(messageID),
++		SenderID:       ptr(c.UserID),
++		ConversationID: ptr(conversation),
++		Signature:      &MessageEventSignature{SignatureVersion: &versionStr},
++		Detail:         detail,
++	}
++	payload, err := SignaturePayload(event, "")
++	if err != nil {
++		return nil, err
++	}
++	sig, err := Sign(c.Keys.Signing, payload)
++	if err != nil {
++		return nil, err
++	}
++	signature := &MessageEventSignature{
++		Signature:        ptr(b64NoPad.EncodeToString(sig)),
++		PublicKeyVersion: ptr(c.KeyVersion),
++		SignatureVersion: &versionStr,
++	}
++	if !v0 {
++		signature.MessageSigningKeyInfoList = []MessageSigningKeyInfo{{MemberID: ptr(c.UserID), PublicKeyVersion: ptr(c.KeyVersion)}}
++	}
++	event.Signature = signature
++	encodedMCE := b64.EncodeToString(mce.Encode())
++	encodedSig := b64.EncodeToString(signature.Encode())
++	return &SendPayload{
++		MessageID:                    messageID,
++		EventB64:                     b64.EncodeToString(event.Encode()),
++		EncodedMessageCreateEvent:    encodedMCE,
++		EncodedMessageEventSignature: encodedSig,
++		Signature:                    *signature.Signature,
++		SignatureVersion:             versionStr,
++		ConversationKeyVersion:       version,
++		ConversationID:               conversation,
++		RESTConversationID:           RESTConversationID(conversation),
++		ShouldNotify:                 shouldNotify,
++		RequestBody: map[string]any{
++			"message_id":                      messageID,
++			"encoded_message_create_event":    encodedMCE,
++			"encoded_message_event_signature": encodedSig,
++			"xdk_version":                     SimulatorXDKVersion,
++		},
++	}, nil
++}
++
++// openMessage decrypts a message event's contents with the client's stored
++// keys and returns them with the key its media is under for each
++// attachment.
++func (c *Client) openMessage(ev *MessageEvent) (*MessageEntryHolder, func(index int, own *string) ([]byte, error), error) {
++	if ev.Detail == nil || ev.Detail.MessageCreate == nil {
++		return nil, nil, errors.New("xchat: the event is not a message")
++	}
++	mce := ev.Detail.MessageCreate
++	if mce.ConversationKeyVersion == nil {
++		return nil, nil, errors.New("xchat: the message is not encrypted, so neither is its media")
++	}
++	ckey, ok := c.ConversationKey(deref(ev.ConversationID), *mce.ConversationKeyVersion)
++	if !ok {
++		return nil, nil, fmt.Errorf("xchat: no conversation key for version %s of %s", *mce.ConversationKeyVersion, deref(ev.ConversationID))
++	}
++	contentsKey := ckey
++	if mce.UsesMessageKey() {
++		var err error
++		if contentsKey, err = DeriveMessageKey(ckey, deref(ev.SenderID), deref(ev.MessageID)); err != nil {
++			return nil, nil, err
++		}
++	}
++	plaintext, err := OpenSecretbox(contentsKey, mce.Contents)
++	if err != nil {
++		return nil, nil, err
++	}
++	holder := &MessageEntryHolder{}
++	if err := holder.Decode(plaintext); err != nil {
++		return nil, nil, err
++	}
++	keyFor := func(index int, own *string) ([]byte, error) {
++		if !mce.UsesMessageKey() {
++			return ckey, nil
++		}
++		return DeriveAttachmentKey(contentsKey, AttachmentID(own, deref(ev.MessageID), index))
++	}
++	return holder, keyFor, nil
++}
++
++// mediaKey finds the attachment carrying mediaHashKey in the message
++// eventB64 and returns the key its file is encrypted under.
++func (c *Client) mediaKey(eventB64, mediaHashKey string) ([]byte, error) {
++	if mediaHashKey == "" {
++		return nil, errors.New("xchat: media hash key is empty")
++	}
++	ev, err := DecodeMessageEventBase64(eventB64)
++	if err != nil {
++		return nil, err
++	}
++	holder, keyFor, err := c.openMessage(ev)
++	if err != nil {
++		return nil, err
++	}
++	if holder.Contents == nil || holder.Contents.Message == nil {
++		return nil, errors.New("xchat: the event is not a message with attachments")
++	}
++	position := 0
++	for _, a := range holder.Contents.Message.Attachments {
++		if a.Kind() == AttachmentPaymentReceipt {
++			continue
++		}
++		if a.Media != nil && deref(a.Media.MediaHashKey) == mediaHashKey {
++			return keyFor(position, a.Media.AttachmentID)
++		}
++		position++
++	}
++	return nil, fmt.Errorf("xchat: media hash key %q is not in the message", mediaHashKey)
++}
++
++// EncryptFile encrypts one file of the message eventB64 (a SendPayload's
++// EventB64) under the key that message gives it: the conversation key for
++// a v0 message, the attachment's derived key for a v1 one.
++func (c *Client) EncryptFile(eventB64, mediaHashKey string, plaintext []byte) ([]byte, error) {
++	key, err := c.mediaKey(eventB64, mediaHashKey)
++	if err != nil {
++		return nil, err
++	}
++	return EncryptFileWithKey(key, plaintext)
++}
++
++// DecryptFile decrypts a downloaded file of the message eventB64. A
++// message's media is never empty, so an empty result is an error.
++func (c *Client) DecryptFile(eventB64, mediaHashKey string, ciphertext []byte) ([]byte, error) {
++	key, err := c.mediaKey(eventB64, mediaHashKey)
++	if err != nil {
++		return nil, err
++	}
++	plaintext, err := DecryptFileWithKey(key, ciphertext)
++	if err != nil {
++		return nil, err
++	}
++	if len(plaintext) == 0 {
++		return nil, fmt.Errorf("%w: the file is empty", ErrDecrypt)
++	}
++	return plaintext, nil
++}
++
++// DecryptedEvent is one event of a DecryptEvents batch.
++type DecryptedEvent struct {
++	// Index is the event's position in the batch.
++	Index int
++	// Type is "Message", "ReactionAdd", "ReactionRemove", "Edit",
++	// "MarkConversationRead", "AcceptMessageRequest", "KeyChange",
++	// "GroupChange", "Delete", "ConversationDelete", "MetadataChange",
++	// "MarkRead", "MarkUnread", "Typing" or "Unknown".
++	Type                   string
++	SequenceID             string
++	MessageID              string
++	SenderID               string
++	ConversationID         string
++	ConversationKeyVersion string
++	// Text is a message's text or an edit's new text.
++	Text        string
++	Attachments []MediaAttachment
++	// TargetSequenceID is the message a reaction or edit applies to.
++	TargetSequenceID string
++	// TargetMessageID is the message id a v1 edit names.
++	TargetMessageID string
++	Emoji           string
++	// GroupChange is a group change event's change; Title is its group
++	// title or description, decrypted when the key is known.
++	GroupChange *GroupChange
++	Title       string
++	// ConversationKey is the key a key change carried to this client.
++	ConversationKey []byte
++	// Verified reports that the event's signature verified against the
++	// sender's bound signing key.
++	Verified bool
++	// Err says why the event did not decrypt or verify.
++	Err string
++	// Event is the parsed event.
++	Event *MessageEvent
++}
++
++// DecryptResult is what DecryptEvents returns: the events in batch order
++// and the conversation keys the batch's verified key changes carried, by
++// canonical conversation id and key version.
++type DecryptResult struct {
++	Events []DecryptedEvent
++	Keys   map[string]map[string][]byte
++}
++
++// signingKeys holds the bound signing keys of a batch's signers.
++type signingKeys struct {
++	byUser map[string][]PublicKeyRecord
++}
++
++func newSigningKeys(records []PublicKeyRecord) *signingKeys {
++	s := &signingKeys{byUser: map[string][]PublicKeyRecord{}}
++	for _, r := range records {
++		if r.UserID == "" || r.PublicKeyVersion == "" || r.PublicKey == "" || r.SigningPublicKey == "" {
++			continue
++		}
++		if !userKeyBindingValid(r.PublicKey, r.SigningPublicKey, r.IdentityPublicKeySignature) {
++			continue
++		}
++		s.byUser[r.UserID] = append(s.byUser[r.UserID], r)
++	}
++	return s
++}
++
++// verify checks an event's active signature against its sender's bound
++// key at the version the signature names (or, for a connected-app
++// signature, the bound app listed on the sender's keys).
++func (s *signingKeys) verify(ev *MessageEvent, ckeyB64 string) error {
++	if ev.Signature == nil {
++		return errors.New("event is not signed")
++	}
++	sender := deref(ev.SenderID)
++	if app := ev.Signature.ActiveAppSignature(); app != nil {
++		owner, keyVersion, clientID := deref(app.OwnerUserID), deref(app.PublicKeyVersion), deref(app.ClientApplicationID)
++		if owner == "" || keyVersion == "" {
++			return errors.New("connected-app signature is missing owner_user_id or public_key_version")
++		}
++		for _, r := range s.byUser[sender] {
++			for _, a := range r.ConnectedApps {
++				if a.OwnerID == owner && a.PublicKeyVersion == keyVersion && (clientID == "" || a.ClientAppID == clientID) && connectedAppUsable(a) {
++					return verifyResult(VerifyAppSignature(ev, a.SigningPublicKey, ckeyB64))
++				}
++			}
++		}
++		return fmt.Errorf("no bound connected app of %s for owner %s at key version %s", sender, owner, keyVersion)
++	}
++	keyVersion := deref(ev.Signature.PublicKeyVersion)
++	for _, r := range s.byUser[sender] {
++		if r.PublicKeyVersion == keyVersion {
++			return verifyResult(VerifyEventSignature(ev, r.SigningPublicKey, ckeyB64))
++		}
++	}
++	return fmt.Errorf("no signing key for sender %s at public_key_version %s", sender, keyVersion)
++}
++
++func verifyResult(ok bool, err error) error {
++	if err != nil {
++		return err
++	}
++	if !ok {
++		return errors.New("signature does not verify")
++	}
++	return nil
++}
++
++// extractKey decrypts the conversation key a key change carries to this
++// client: a participant entry for its user at its key version, or a
++// connected-app entry addressed to it.
++func (c *Client) extractKey(kce *ConversationKeyChangeEvent) ([]byte, error) {
++	entries := append(append([]ConversationParticipantKey(nil), kce.ConversationParticipantKeys...), kce.ThirdPartyAppKeys...)
++	addressed := false
++	for _, pk := range entries {
++		if deref(pk.UserID) != c.UserID {
++			continue
++		}
++		addressed = true
++		if pk.PublicKeyVersion != nil && *pk.PublicKeyVersion != c.KeyVersion {
++			continue
++		}
++		raw, err := DecodeBase64(deref(pk.EncryptedConversationKey))
++		if err != nil {
++			continue
++		}
++		if key, err := ECIESDecrypt(c.Keys.Identity, raw); err == nil && len(key) == ConversationKeySize {
++			return key, nil
++		}
++	}
++	if !addressed {
++		return nil, errors.New("key change holds no key for this user")
++	}
++	return nil, errors.New("no key in the key change decrypts with this user's identity key at its key version")
++}
++
++// DecryptEvents decrypts a batch of base64 events as chatxdk decrypt_events
++// does: key changes addressed to the client are decrypted first and, once
++// their signatures verify against signing (the public key records of the
++// batch's senders, whose key bindings must verify), their keys decrypt the
++// batch's messages and are stored in the client. Every signed event's
++// signature is checked; a failure is reported in the event's Err and
++// leaves Verified false. The error return is only for unusable arguments.
++func (c *Client) DecryptEvents(events []string, signing []PublicKeyRecord) (*DecryptResult, error) {
++	if c.Keys == nil || c.Keys.Identity == nil {
++		return nil, errors.New("xchat: client has no identity key")
++	}
++	keys := newSigningKeys(signing)
++	result := &DecryptResult{Events: make([]DecryptedEvent, len(events)), Keys: map[string]map[string][]byte{}}
++	parsed := make([]*MessageEvent, len(events))
++	for i, raw := range events {
++		result.Events[i] = DecryptedEvent{Index: i, Type: "Unknown"}
++		ev, err := DecodeMessageEventBase64(raw)
++		if err != nil {
++			result.Events[i].Err = err.Error()
++			continue
++		}
++		parsed[i] = ev
++		out := &result.Events[i]
++		out.Event = ev
++		out.SequenceID, out.MessageID, out.SenderID = deref(ev.SequenceID), deref(ev.MessageID), deref(ev.SenderID)
++		out.ConversationID = CanonicalConversationID(deref(ev.ConversationID), "")
++		if ev.Detail == nil {
++			out.Err = "event has no detail"
++			parsed[i] = nil
++		}
++	}
++
++	// Key changes first, so messages anywhere in the batch can use them.
++	for i, ev := range parsed {
++		if ev == nil || ev.Detail.ConversationKeyChange == nil {
++			continue
++		}
++		out := &result.Events[i]
++		out.Type = "KeyChange"
++		kce := ev.Detail.ConversationKeyChange
++		out.ConversationKeyVersion = deref(kce.ConversationKeyVersion)
++		ckey, err := c.extractKey(kce)
++		if err != nil {
++			out.Err = err.Error()
++			continue
++		}
++		if err := keys.verify(ev, b64NoPad.EncodeToString(ckey)); err != nil {
++			out.Err = "key change not verified: " + err.Error()
++			continue
++		}
++		out.Verified = true
++		out.ConversationKey = ckey
++		if v, ok := SignatureVersionOf(ev); ok {
++			c.raiseFloor(out.ConversationID, v)
++		}
++		c.mu.Lock()
++		c.storeKeyLocked(out.ConversationID, out.ConversationKeyVersion, ckey)
++		c.mu.Unlock()
++		if result.Keys[out.ConversationID] == nil {
++			result.Keys[out.ConversationID] = map[string][]byte{}
++		}
++		result.Keys[out.ConversationID][out.ConversationKeyVersion] = ckey
++	}
++
++	for i, ev := range parsed {
++		if ev == nil || ev.Detail.ConversationKeyChange != nil {
++			continue
++		}
++		c.decryptOne(&result.Events[i], ev, keys)
++	}
++	return result, nil
++}
++
++func (c *Client) decryptOne(out *DecryptedEvent, ev *MessageEvent, keys *signingKeys) {
++	d := ev.Detail
++	switch {
++	case d.MessageCreate != nil:
++		c.decryptMessage(out, ev, keys)
++		return
++	case d.MessageTyping != nil:
++		out.Type = "Typing"
++		return
++	case d.GroupChange != nil:
++		out.Type = "GroupChange"
++		out.GroupChange = d.GroupChange.GroupChange
++		c.decryptGroupText(out, d.GroupChange.GroupChange)
++	case d.MessageDelete != nil:
++		out.Type = "Delete"
++	case d.ConversationDelete != nil:
++		out.Type = "ConversationDelete"
++	case d.ConversationMetadataChange != nil:
++		out.Type = "MetadataChange"
++	case d.MarkConversationRead != nil:
++		out.Type = "MarkRead"
++	case d.MarkConversationUnread != nil:
++		out.Type = "MarkUnread"
++	default:
++		out.Type = "Unknown"
++		return
++	}
++	if err := keys.verify(ev, ""); err != nil {
++		out.Err = "signature not verified: " + err.Error()
++		return
++	}
++	out.Verified = true
++}
++
++func (c *Client) decryptGroupText(out *DecryptedEvent, gc *GroupChange) {
++	if gc == nil {
++		return
++	}
++	var encrypted, version *string
++	switch {
++	case gc.GroupCreate != nil:
++		encrypted, version = gc.GroupCreate.Title, gc.GroupCreate.ConversationKeyVersion
++	case gc.GroupTitleChange != nil:
++		encrypted, version = gc.GroupTitleChange.CustomTitle, gc.GroupTitleChange.ConversationKeyVersion
++	case gc.GroupDescriptionChange != nil:
++		encrypted, version = gc.GroupDescriptionChange.CustomDescription, gc.GroupDescriptionChange.ConversationKeyVersion
++	case gc.GroupMemberAdd != nil:
++		encrypted, version = gc.GroupMemberAdd.CurrentTitle, gc.GroupMemberAdd.ConversationKeyVersion
++	}
++	if encrypted == nil {
++		return
++	}
++	if version == nil {
++		out.Title = *encrypted
++		return
++	}
++	out.ConversationKeyVersion = *version
++	ckey, ok := c.ConversationKey(out.ConversationID, *version)
++	if !ok {
++		return
++	}
++	sealed, err := DecodeBase64(*encrypted)
++	if err != nil {
++		return
++	}
++	if plaintext, err := OpenSecretbox(ckey, sealed); err == nil {
++		out.Title = string(plaintext)
++	}
++}
++
++func (c *Client) decryptMessage(out *DecryptedEvent, ev *MessageEvent, keys *signingKeys) {
++	out.Type = "Message"
++	mce := ev.Detail.MessageCreate
++	var holder *MessageEntryHolder
++	if mce.ConversationKeyVersion == nil {
++		// An unencrypted message carries its contents in the clear and no
++		// signature.
++		holder = &MessageEntryHolder{}
++		if err := holder.Decode(mce.Contents); err != nil {
++			out.Err = "unencrypted contents do not parse: " + err.Error()
++			return
++		}
++		out.Err = "message is not encrypted"
++	} else {
++		out.ConversationKeyVersion = *mce.ConversationKeyVersion
++		if err := keys.verify(ev, ""); err != nil {
++			out.Err = "signature not verified: " + err.Error()
++			return
++		}
++		var err error
++		if holder, _, err = c.openMessage(ev); err != nil {
++			out.Err = err.Error()
++			return
++		}
++		out.Verified = true
++	}
++	contents := holder.Contents
++	switch {
++	case contents == nil:
++		out.Type = "Unknown"
++	case contents.Message != nil:
++		out.Text = deref(contents.Message.MessageText)
++		for _, a := range contents.Message.Attachments {
++			if a.Media != nil {
++				out.Attachments = append(out.Attachments, *a.Media)
++			}
++		}
++	case contents.ReactionAdd != nil:
++		out.Type = "ReactionAdd"
++		out.TargetSequenceID, out.Emoji = deref(contents.ReactionAdd.MessageSequenceID), deref(contents.ReactionAdd.Emoji)
++	case contents.ReactionRemove != nil:
++		out.Type = "ReactionRemove"
++		out.TargetSequenceID, out.Emoji = deref(contents.ReactionRemove.MessageSequenceID), deref(contents.ReactionRemove.Emoji)
++	case contents.MessageEdit != nil:
++		out.Type = "Edit"
++		out.TargetSequenceID, out.Text = deref(contents.MessageEdit.MessageSequenceID), deref(contents.MessageEdit.UpdatedText)
++		out.TargetMessageID = deref(contents.MessageEdit.MessageID)
++	case contents.MarkConversationRead != nil:
++		out.Type = "MarkConversationRead"
++		out.TargetSequenceID = deref(contents.MarkConversationRead.SeenUntilSequenceID)
++	case contents.AcceptMessageRequest != nil:
++		out.Type = "AcceptMessageRequest"
++	default:
++		out.Type = "Unknown"
++	}
++}
+diff --git a/internal/xchat/contents.go b/internal/xchat/contents.go
+new file mode 100644
+index 0000000..9fd5161
+--- /dev/null
++++ b/internal/xchat/contents.go
+@@ -0,0 +1,439 @@
++package xchat
++
++// This file models product.thrift: the MessageEntryHolder that a
++// MessageCreateEvent's contents decrypt to.
++
++// MessageEntryHolder is the plaintext of a MessageCreateEvent's contents.
++type MessageEntryHolder struct {
++	Contents *MessageEntryContents
++	Unknown  []RawField
++}
++
++func (m *MessageEntryHolder) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id == 1 {
++			return d.optStruct(t, func() error { m.Contents = &MessageEntryContents{}; return m.Contents.read(d) })
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageEntryHolder) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.Contents != nil {
++		s.structField(1, m.Contents)
++	}
++	s.end()
++}
++
++// Encode serializes the holder with TBinaryProtocol.
++func (m *MessageEntryHolder) Encode() []byte { return encodeStruct(m) }
++
++// Decode replaces m with the holder encoded in b.
++func (m *MessageEntryHolder) Decode(b []byte) error {
++	*m = MessageEntryHolder{}
++	return decodeStruct(b, m)
++}
++
++// MessageEntryContents is the MessageEntryContents union: exactly one
++// variant is set. Variants this package does not model (pins, calls,
++// drafts, nicknames, …) are kept in Unknown.
++type MessageEntryContents struct {
++	Message              *MessageContents
++	ReactionAdd          *MessageReaction
++	ReactionRemove       *MessageReaction
++	MessageEdit          *MessageEdit
++	MarkConversationRead *MarkConversationRead
++	AcceptMessageRequest *AcceptMessageRequest
++	Unknown              []RawField
++}
++
++func (m *MessageEntryContents) read(d *decoder) error {
++	unknown, err := d.readUnion("MessageEntryContents", func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStruct(t, func() error { m.Message = &MessageContents{}; return m.Message.read(d) })
++		case 2:
++			return d.optStruct(t, func() error { m.ReactionAdd = &MessageReaction{}; return m.ReactionAdd.read(d) })
++		case 3:
++			return d.optStruct(t, func() error { m.ReactionRemove = &MessageReaction{}; return m.ReactionRemove.read(d) })
++		case 4:
++			return d.optStruct(t, func() error { m.MessageEdit = &MessageEdit{}; return m.MessageEdit.read(d) })
++		case 5:
++			return d.optStruct(t, func() error {
++				m.MarkConversationRead = &MarkConversationRead{}
++				return m.MarkConversationRead.read(d)
++			})
++		case 13:
++			return d.optStruct(t, func() error {
++				m.AcceptMessageRequest = &AcceptMessageRequest{}
++				return m.AcceptMessageRequest.read(d)
++			})
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageEntryContents) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.Message != nil {
++		s.structField(1, m.Message)
++	}
++	if m.ReactionAdd != nil {
++		s.structField(2, m.ReactionAdd)
++	}
++	if m.ReactionRemove != nil {
++		s.structField(3, m.ReactionRemove)
++	}
++	if m.MessageEdit != nil {
++		s.structField(4, m.MessageEdit)
++	}
++	if m.MarkConversationRead != nil {
++		s.structField(5, m.MarkConversationRead)
++	}
++	if m.AcceptMessageRequest != nil {
++		s.structField(13, m.AcceptMessageRequest)
++	}
++	s.end()
++}
++
++// Sent-from surfaces of MessageContents.
++const (
++	SentFromConversationScreenComposer int32 = 1
++	SentFromNotificationReply          int32 = 2
++	SentFromShareSheet                 int32 = 3
++	SentFromPaymentsSupportComposer    int32 = 4
++	SentFromMessageForwardSheet        int32 = 5
++)
++
++// MessageContents is a text message with its attachments. Rich-text
++// entities, reply previews, forwards, quick replies, call-to-action buttons
++// and additional fields are carried through as raw values.
++type MessageContents struct {
++	MessageText       *string
++	Entities          *RawValue
++	Attachments       []MessageAttachment
++	ReplyingToPreview *RawValue
++	ForwardedMessage  *RawValue
++	SentFrom          *int32
++	QuickReply        *RawValue
++	CTAs              *RawValue
++	AdditionalFields  *RawValue
++	Unknown           []RawField
++}
++
++func (m *MessageContents) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.MessageText)
++		case 2:
++			return d.optRaw(t, typeList, &m.Entities)
++		case 3:
++			return readStructList(d, t, &m.Attachments)
++		case 4:
++			return d.optRaw(t, typeStruct, &m.ReplyingToPreview)
++		case 6:
++			return d.optRaw(t, typeStruct, &m.ForwardedMessage)
++		case 7:
++			return d.optI32(t, &m.SentFrom)
++		case 8:
++			return d.optRaw(t, typeStruct, &m.QuickReply)
++		case 9:
++			return d.optRaw(t, typeList, &m.CTAs)
++		case 10:
++			return d.optRaw(t, typeMap, &m.AdditionalFields)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageContents) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.MessageText)
++	s.raw(2, m.Entities)
++	writeStructList(s, 3, m.Attachments)
++	s.raw(4, m.ReplyingToPreview)
++	s.raw(6, m.ForwardedMessage)
++	s.i32(7, m.SentFrom)
++	s.raw(8, m.QuickReply)
++	s.raw(9, m.CTAs)
++	s.raw(10, m.AdditionalFields)
++	s.end()
++}
++
++// Attachment kinds of the MessageAttachment union, by field id.
++const (
++	AttachmentMedia          int16 = 1
++	AttachmentPost           int16 = 2
++	AttachmentURL            int16 = 3
++	AttachmentUnifiedCard    int16 = 4
++	AttachmentMoney          int16 = 5
++	AttachmentJetfuel        int16 = 6
++	AttachmentPaymentReceipt int16 = 7
++	AttachmentBotMessage     int16 = 8
++)
++
++// MessageAttachment is the MessageAttachment union: exactly one variant is
++// set. Media is modeled; every other kind is kept in Unknown.
++type MessageAttachment struct {
++	Media   *MediaAttachment
++	Unknown []RawField
++}
++
++func (m *MessageAttachment) read(d *decoder) error {
++	unknown, err := d.readUnion("MessageAttachment", func(t byte, id int16) (bool, error) {
++		if id == AttachmentMedia {
++			return d.optStruct(t, func() error { m.Media = &MediaAttachment{}; return m.Media.read(d) })
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageAttachment) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.Media != nil {
++		s.structField(AttachmentMedia, m.Media)
++	}
++	s.end()
++}
++
++// Kind is the union field id of the attachment that is set (AttachmentMedia,
++// AttachmentURL, …), or 0 when none is.
++func (m *MessageAttachment) Kind() int16 {
++	if m.Media != nil {
++		return AttachmentMedia
++	}
++	if len(m.Unknown) > 0 {
++		return m.Unknown[0].ID
++	}
++	return 0
++}
++
++// Media types of MediaAttachment.
++const (
++	MediaTypeImage int32 = 1
++	MediaTypeGIF   int32 = 2
++	MediaTypeVideo int32 = 3
++	MediaTypeAudio int32 = 4
++	MediaTypeFile  int32 = 5
++	MediaTypeSVG   int32 = 6
++)
++
++// MediaDimensions is a media item's size in pixels.
++type MediaDimensions struct {
++	Width   *int64
++	Height  *int64
++	Unknown []RawField
++}
++
++func (m *MediaDimensions) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optI64(t, &m.Width)
++		case 2:
++			return d.optI64(t, &m.Height)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MediaDimensions) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.i64(1, m.Width)
++	s.i64(2, m.Height)
++	s.end()
++}
++
++// MediaAttachment is an uploaded media file: MediaHashKey names the upload,
++// FilesizeBytes is the encrypted file's size and PlaintextSHA256 the
++// SHA-256 of the decrypted bytes.
++type MediaAttachment struct {
++	MediaHashKey          *string
++	Dimensions            *MediaDimensions
++	Type                  *int32
++	DurationMillis        *int64
++	FilesizeBytes         *int64
++	Filename              *string
++	AttachmentID          *string
++	LegacyMediaURLHTTPS   *string
++	LegacyMediaPreviewURL *string
++	GrokTag               *string
++	PlaintextSHA256       []byte
++	Unknown               []RawField
++}
++
++func (m *MediaAttachment) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.MediaHashKey)
++		case 2:
++			return d.optStruct(t, func() error { m.Dimensions = &MediaDimensions{}; return m.Dimensions.read(d) })
++		case 3:
++			return d.optI32(t, &m.Type)
++		case 4:
++			return d.optI64(t, &m.DurationMillis)
++		case 5:
++			return d.optI64(t, &m.FilesizeBytes)
++		case 6:
++			return d.optString(t, &m.Filename)
++		case 7:
++			return d.optString(t, &m.AttachmentID)
++		case 8:
++			return d.optString(t, &m.LegacyMediaURLHTTPS)
++		case 9:
++			return d.optString(t, &m.LegacyMediaPreviewURL)
++		case 10:
++			return d.optString(t, &m.GrokTag)
++		case 11:
++			return d.optBinary(t, &m.PlaintextSHA256)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MediaAttachment) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.MediaHashKey)
++	if m.Dimensions != nil {
++		s.structField(2, m.Dimensions)
++	}
++	s.i32(3, m.Type)
++	s.i64(4, m.DurationMillis)
++	s.i64(5, m.FilesizeBytes)
++	s.str(6, m.Filename)
++	s.str(7, m.AttachmentID)
++	s.str(8, m.LegacyMediaURLHTTPS)
++	s.str(9, m.LegacyMediaPreviewURL)
++	s.str(10, m.GrokTag)
++	s.bin(11, m.PlaintextSHA256)
++	s.end()
++}
++
++// MessageReaction is MessageReactionAdd and MessageReactionRemove, which
++// share one shape: the reacted-to message's sequence id and the emoji.
++type MessageReaction struct {
++	MessageSequenceID   *string
++	Emoji               *string
++	MessageAttachmentID *string
++	Unknown             []RawField
++}
++
++func (m *MessageReaction) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.MessageSequenceID)
++		case 2:
++			return d.optString(t, &m.Emoji)
++		case 3:
++			return d.optString(t, &m.MessageAttachmentID)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageReaction) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.MessageSequenceID)
++	s.str(2, m.Emoji)
++	s.str(3, m.MessageAttachmentID)
++	s.end()
++}
++
++// MessageEdit replaces a message's text. MessageID, set by v1 edits, names
++// the edited message by its signed id.
++type MessageEdit struct {
++	MessageSequenceID *string
++	UpdatedText       *string
++	Entities          *RawValue
++	MessageID         *string
++	Unknown           []RawField
++}
++
++func (m *MessageEdit) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.MessageSequenceID)
++		case 2:
++			return d.optString(t, &m.UpdatedText)
++		case 3:
++			return d.optRaw(t, typeList, &m.Entities)
++		case 4:
++			return d.optString(t, &m.MessageID)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageEdit) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.MessageSequenceID)
++	s.str(2, m.UpdatedText)
++	s.raw(3, m.Entities)
++	s.str(4, m.MessageID)
++	s.end()
++}
++
++// MarkConversationRead is the encrypted read marker some clients send as
++// message contents.
++type MarkConversationRead struct {
++	SeenUntilSequenceID *string
++	SeenAtMillis        *int64
++	Unknown             []RawField
++}
++
++func (m *MarkConversationRead) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.SeenUntilSequenceID)
++		case 2:
++			return d.optI64(t, &m.SeenAtMillis)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MarkConversationRead) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.SeenUntilSequenceID)
++	s.i64(2, m.SeenAtMillis)
++	s.end()
++}
++
++// AcceptMessageRequest accepts a message request; it carries no data.
++type AcceptMessageRequest struct {
++	Unknown []RawField
++}
++
++func (m *AcceptMessageRequest) read(d *decoder) error {
++	unknown, err := d.readStruct(func(byte, int16) (bool, error) { return false, nil })
++	m.Unknown = unknown
++	return err
++}
++
++func (m *AcceptMessageRequest) write(e *encoder) {
++	e.beginStruct(m.Unknown).end()
++}
+diff --git a/internal/xchat/crypto.go b/internal/xchat/crypto.go
+new file mode 100644
+index 0000000..96a4a50
+--- /dev/null
++++ b/internal/xchat/crypto.go
+@@ -0,0 +1,566 @@
++package xchat
++
++import (
++	"crypto/aes"
++	"crypto/cipher"
++	"crypto/ecdh"
++	"crypto/ecdsa"
++	"crypto/elliptic"
++	"crypto/hmac"
++	"crypto/rand"
++	"crypto/sha256"
++	"crypto/subtle"
++	"encoding/base64"
++	"encoding/binary"
++	"errors"
++	"fmt"
++	"math/big"
++	"strconv"
++	"sync"
++	"time"
++
++	"golang.org/x/crypto/chacha20"
++	"golang.org/x/crypto/nacl/secretbox"
++	"golang.org/x/crypto/poly1305"
++)
++
++// Sizes of the X Chat wire formats.
++const (
++	// ConversationKeySize is the size of a conversation key, a message key
++	// and an attachment key.
++	ConversationKeySize = 32
++	// SecretboxOverhead is what SealSecretbox adds: a 24-byte nonce and a
++	// 16-byte tag.
++	SecretboxOverhead = 24 + secretbox.Overhead
++	// FileHeaderSize is the secretstream header that starts an encrypted
++	// file.
++	FileHeaderSize = 24
++	// FileChunkSize is the plaintext size of every encrypted file chunk but
++	// the last.
++	FileChunkSize = 1024
++	// FileChunkOverhead is what each encrypted chunk adds: a tag byte and a
++	// 16-byte MAC.
++	FileChunkOverhead = 17
++	// eciesPublicKeySize is the uncompressed SEC1 ephemeral key that starts
++	// an ECIES ciphertext.
++	eciesPublicKeySize = 65
++)
++
++const (
++	messageKeySalt     = "xchat-message-key"
++	attachmentKeySalt  = "xchat-attachment-key"
++	mediaMessageIDSalt = "chat-xdk-media-message-id"
++)
++
++// Errors returned by the crypto functions.
++var (
++	ErrDecrypt   = errors.New("xchat: decryption failed")
++	ErrTruncated = errors.New("xchat: encrypted file ends before its final chunk")
++	ErrKeySize   = errors.New("xchat: key must be 32 bytes")
++)
++
++// b64 is standard base64 with padding: encoded Thrift blobs, ECIES
++// ciphertexts, public keys and encrypted group metadata use it.
++var b64 = base64.StdEncoding
++
++// b64NoPad is standard base64 without padding: event signatures and byte
++// values inside signature payloads use it.
++var b64NoPad = base64.RawStdEncoding
++
++// DecodeBase64 decodes standard base64 with or without padding, the two
++// forms X Chat producers emit.
++func DecodeBase64(s string) ([]byte, error) {
++	if b, err := b64.DecodeString(s); err == nil {
++		return b, nil
++	}
++	return b64NoPad.DecodeString(s)
++}
++
++// HKDF derives length bytes with HKDF-SHA256 (RFC 5869). An empty salt is
++// 32 zero bytes, as RFC 5869 specifies.
++func HKDF(secret, salt, info []byte, length int) ([]byte, error) {
++	if length < 0 || length > 255*sha256.Size {
++		return nil, fmt.Errorf("xchat: HKDF length %d out of range", length)
++	}
++	if len(salt) == 0 {
++		salt = make([]byte, sha256.Size)
++	}
++	extract := hmac.New(sha256.New, salt)
++	extract.Write(secret)
++	prk := extract.Sum(nil)
++	out := make([]byte, 0, length)
++	var t []byte
++	for counter := byte(1); len(out) < length; counter++ {
++		expand := hmac.New(sha256.New, prk)
++		expand.Write(t)
++		expand.Write(info)
++		expand.Write([]byte{counter})
++		t = expand.Sum(nil)
++		out = append(out, t...)
++	}
++	return out[:length], nil
++}
++
++// kdf2 is the ANSI X9.63 KDF with SHA-256 that ECIES uses.
++func kdf2(sharedSecret, sharedInfo []byte, length int) []byte {
++	out := make([]byte, 0, length+sha256.Size)
++	var counter [4]byte
++	for i := uint32(1); len(out) < length; i++ {
++		binary.BigEndian.PutUint32(counter[:], i)
++		h := sha256.New()
++		h.Write(sharedSecret)
++		h.Write(counter[:])
++		h.Write(sharedInfo)
++		out = h.Sum(out)
++	}
++	return out[:length]
++}
++
++func newGCM16(key []byte) (cipher.AEAD, error) {
++	block, err := aes.NewCipher(key)
++	if err != nil {
++		return nil, err
++	}
++	return cipher.NewGCMWithNonceSize(block, 16)
++}
++
++// ECIESEncrypt encrypts plaintext to a P-256 public key (uncompressed SEC1,
++// or SPKI): ECDH with a fresh ephemeral key, X9.63 KDF over the shared
++// secret with the ephemeral public key as shared info, and AES-128-GCM with
++// a 16-byte IV. The output is ephemeral public key || ciphertext || tag.
++func ECIESEncrypt(recipient []byte, plaintext []byte) ([]byte, error) {
++	raw, err := rawPublicKey(recipient)
++	if err != nil {
++		return nil, err
++	}
++	pub, err := ecdh.P256().NewPublicKey(raw)
++	if err != nil {
++		return nil, fmt.Errorf("xchat: invalid recipient key: %w", err)
++	}
++	ephemeral, err := ecdh.P256().GenerateKey(rand.Reader)
++	if err != nil {
++		return nil, err
++	}
++	return eciesSeal(ephemeral, pub, plaintext)
++}
++
++func eciesSeal(ephemeral *ecdh.PrivateKey, pub *ecdh.PublicKey, plaintext []byte) ([]byte, error) {
++	shared, err := ephemeral.ECDH(pub)
++	if err != nil {
++		return nil, err
++	}
++	ephemeralPub := ephemeral.PublicKey().Bytes()
++	kdf := kdf2(shared, ephemeralPub, 32)
++	aead, err := newGCM16(kdf[:16])
++	if err != nil {
++		return nil, err
++	}
++	out := append([]byte(nil), ephemeralPub...)
++	return aead.Seal(out, kdf[16:32], plaintext, nil), nil
++}
++
++// ECIESDecrypt reverses ECIESEncrypt with the recipient's private key.
++func ECIESDecrypt(priv *ecdsa.PrivateKey, data []byte) ([]byte, error) {
++	if len(data) < eciesPublicKeySize+16 {
++		return nil, fmt.Errorf("%w: ECIES ciphertext too short", ErrDecrypt)
++	}
++	key, err := priv.ECDH()
++	if err != nil {
++		return nil, err
++	}
++	ephemeralPub := data[:eciesPublicKeySize]
++	pub, err := ecdh.P256().NewPublicKey(ephemeralPub)
++	if err != nil {
++		return nil, fmt.Errorf("%w: invalid ephemeral key", ErrDecrypt)
++	}
++	shared, err := key.ECDH(pub)
++	if err != nil {
++		return nil, fmt.Errorf("%w: %v", ErrDecrypt, err)
++	}
++	kdf := kdf2(shared, ephemeralPub, 32)
++	aead, err := newGCM16(kdf[:16])
++	if err != nil {
++		return nil, err
++	}
++	plaintext, err := aead.Open(nil, kdf[16:32], data[eciesPublicKeySize:], nil)
++	if err != nil {
++		return nil, fmt.Errorf("%w: ECIES authentication failed", ErrDecrypt)
++	}
++	return plaintext, nil
++}
++
++// SealSecretbox encrypts plaintext with XSalsa20-Poly1305 under a 32-byte
++// key and a random nonce. The output is nonce (24) || tag (16) ||
++// ciphertext, the layout of MessageCreateEvent contents and of encrypted
++// group titles and descriptions.
++func SealSecretbox(key, plaintext []byte) ([]byte, error) {
++	var nonce [24]byte
++	if _, err := rand.Read(nonce[:]); err != nil {
++		return nil, err
++	}
++	return sealSecretbox(key, nonce, plaintext)
++}
++
++func sealSecretbox(key []byte, nonce [24]byte, plaintext []byte) ([]byte, error) {
++	if len(key) != ConversationKeySize {
++		return nil, ErrKeySize
++	}
++	var k [32]byte
++	copy(k[:], key)
++	// secretbox.Seal writes tag || ciphertext after the nonce.
++	return secretbox.Seal(append([]byte(nil), nonce[:]...), plaintext, &nonce, &k), nil
++}
++
++// OpenSecretbox decrypts what SealSecretbox produced.
++func OpenSecretbox(key, sealed []byte) ([]byte, error) {
++	if len(key) != ConversationKeySize {
++		return nil, ErrKeySize
++	}
++	if len(sealed) < SecretboxOverhead {
++		return nil, fmt.Errorf("%w: ciphertext too short", ErrDecrypt)
++	}
++	var k [32]byte
++	var nonce [24]byte
++	copy(k[:], key)
++	copy(nonce[:], sealed[:24])
++	plaintext, ok := secretbox.Open(nil, sealed[24:], &nonce, &k)
++	if !ok {
++		return nil, fmt.Errorf("%w: invalid key or corrupted data", ErrDecrypt)
++	}
++	if plaintext == nil {
++		plaintext = []byte{}
++	}
++	return plaintext, nil
++}
++
++// DeriveMessageKey derives the per-message key of a v1 message:
++// HKDF-SHA256(conversation key, salt "xchat-message-key", info
++// "{sender}:{message_id}"), the sender in canonical decimal.
++func DeriveMessageKey(ckey []byte, senderID, messageID string) ([]byte, error) {
++	if len(ckey) != ConversationKeySize {
++		return nil, ErrKeySize
++	}
++	sender, err := strconv.ParseInt(senderID, 10, 64)
++	if err != nil {
++		return nil, fmt.Errorf("xchat: message key needs a numeric sender id, got %q", senderID)
++	}
++	info := strconv.FormatInt(sender, 10) + ":" + messageID
++	return HKDF(ckey, []byte(messageKeySalt), []byte(info), ConversationKeySize)
++}
++
++// DeriveAttachmentKey derives the key of one attachment of a v1 message:
++// HKDF-SHA256(message key, salt "xchat-attachment-key", info attachment id).
++func DeriveAttachmentKey(messageKey []byte, attachmentID string) ([]byte, error) {
++	if len(messageKey) != ConversationKeySize {
++		return nil, ErrKeySize
++	}
++	return HKDF(messageKey, []byte(attachmentKeySalt), []byte(attachmentID), ConversationKeySize)
++}
++
++// AttachmentID is the id an attachment's key derives from: its own id when
++// set, otherwise the message id for the first attachment and
++// "{message_id}#{index}" for later ones.
++func AttachmentID(own *string, messageID string, index int) string {
++	switch {
++	case own != nil:
++		return *own
++	case index == 0:
++		return messageID
++	}
++	return messageID + "#" + strconv.Itoa(index)
++}
++
++// MediaMessageID is the id of a v1 message with files: HKDF-SHA256 over the
++// length-prefixed key version, sender, canonical conversation id and media
++// hash keys, salt "chat-xdk-media-message-id", as a version-4 UUID.
++func MediaMessageID(ckey []byte, ckeyVersion, senderID, conversationID string, mediaHashKeys []string) string {
++	var info []byte
++	for _, field := range append([]string{ckeyVersion, senderID, conversationID}, mediaHashKeys...) {
++		info = binary.BigEndian.AppendUint64(info, uint64(len(field)))
++		info = append(info, field...)
++	}
++	okm, err := HKDF(ckey, []byte(mediaMessageIDSalt), info, 16)
++	if err != nil {
++		panic(err) // 16 bytes is always in range
++	}
++	return formatUUIDv4(okm)
++}
++
++// NewMessageID returns a random version-4 UUID, the id of every event this
++// package signs except a v1 message with files.
++func NewMessageID() string {
++	var b [16]byte
++	if _, err := rand.Read(b[:]); err != nil {
++		panic(err)
++	}
++	return formatUUIDv4(b[:])
++}
++
++func formatUUIDv4(b []byte) string {
++	var u [16]byte
++	copy(u[:], b)
++	u[6] = u[6]&0x0f | 0x40
++	u[8] = u[8]&0x3f | 0x80
++	return fmt.Sprintf("%x-%x-%x-%x-%x", u[0:4], u[4:6], u[6:8], u[8:10], u[10:16])
++}
++
++// GenerateConversationKey returns a random 32-byte conversation key.
++func GenerateConversationKey() ([]byte, error) {
++	key := make([]byte, ConversationKeySize)
++	if _, err := rand.Read(key); err != nil {
++		return nil, err
++	}
++	return key, nil
++}
++
++var keyVersionClock struct {
++	sync.Mutex
++	last int64
++}
++
++// NewConversationKeyVersion returns a conversation key version as X Chat
++// clients mint them: the current Unix time in milliseconds, 13 digits. Each
++// call in a process returns a larger value than the one before.
++func NewConversationKeyVersion() string {
++	keyVersionClock.Lock()
++	defer keyVersionClock.Unlock()
++	now := time.Now().UnixMilli()
++	if now <= keyVersionClock.last {
++		now = keyVersionClock.last + 1
++	}
++	keyVersionClock.last = now
++	return strconv.FormatInt(now, 10)
++}
++
++// Sign signs payload with ECDSA P-256 over SHA-256 and returns the raw
++// 64-byte r||s signature, with s in its low form.
++func Sign(priv *ecdsa.PrivateKey, payload []byte) ([]byte, error) {
++	digest := sha256.Sum256(payload)
++	r, s, err := ecdsa.Sign(rand.Reader, priv, digest[:])
++	if err != nil {
++		return nil, err
++	}
++	n := elliptic.P256().Params().N
++	if s.Cmp(new(big.Int).Rsh(n, 1)) > 0 {
++		s.Sub(n, s)
++	}
++	out := make([]byte, 64)
++	r.FillBytes(out[:32])
++	s.FillBytes(out[32:])
++	return out, nil
++}
++
++// Verify checks a raw r||s ECDSA P-256 SHA-256 signature.
++func Verify(pub *ecdsa.PublicKey, signature, payload []byte) bool {
++	if pub == nil || len(signature) != 64 {
++		return false
++	}
++	digest := sha256.Sum256(payload)
++	r := new(big.Int).SetBytes(signature[:32])
++	s := new(big.Int).SetBytes(signature[32:])
++	return ecdsa.Verify(pub, digest[:], r, s)
++}
++
++// VerifyBase64 checks a raw r||s signature with a base64 public key in
++// SPKI or uncompressed SEC1 form.
++func VerifyBase64(publicKeyB64 string, signature, payload []byte) bool {
++	raw, err := DecodeBase64(publicKeyB64)
++	if err != nil {
++		return false
++	}
++	pub, err := ParsePublicKey(raw)
++	if err != nil {
++		return false
++	}
++	return Verify(pub, signature, payload)
++}
++
++// Secretstream tags (libsodium crypto_secretstream_xchacha20poly1305).
++const (
++	streamTagMessage byte = 0
++	streamTagPush    byte = 1
++	streamTagRekey   byte = 2
++	streamTagFinal   byte = 3
++)
++
++// secretstream is libsodium's crypto_secretstream_xchacha20poly1305 state:
++// a subkey and a 12-byte ChaCha20 nonce whose first 4 bytes are a
++// little-endian counter and whose last 8 are the internal nonce.
++type secretstream struct {
++	k     [32]byte
++	nonce [12]byte
++}
++
++func newSecretstream(key []byte, header []byte) (*secretstream, error) {
++	if len(key) != ConversationKeySize {
++		return nil, ErrKeySize
++	}
++	sub, err := chacha20.HChaCha20(key, header[:16])
++	if err != nil {
++		return nil, err
++	}
++	st := &secretstream{}
++	copy(st.k[:], sub)
++	st.resetCounter()
++	copy(st.nonce[4:], header[16:24])
++	return st, nil
++}
++
++func (st *secretstream) resetCounter() {
++	binary.LittleEndian.PutUint32(st.nonce[:4], 1)
++}
++
++func (st *secretstream) stream(counter uint32, dst, src []byte) {
++	c, err := chacha20.NewUnauthenticatedCipher(st.k[:], st.nonce[:])
++	if err != nil {
++		panic(err) // key and nonce sizes are fixed
++	}
++	c.SetCounter(counter)
++	c.XORKeyStream(dst, src)
++}
++
++// mac computes the chunk MAC: Poly1305 keyed from block 0 over the
++// encrypted tag block, the ciphertext, libsodium's padding and the lengths.
++func (st *secretstream) mac(tagBlock *[64]byte, ciphertext []byte) []byte {
++	var polyKey [64]byte
++	st.stream(0, polyKey[:], polyKey[:])
++	var key [32]byte
++	copy(key[:], polyKey[:32])
++	m := poly1305.New(&key)
++	m.Write(tagBlock[:])
++	m.Write(ciphertext)
++	var pad [16]byte
++	m.Write(pad[:(0x10-64+len(ciphertext))&0xf])
++	var lengths [16]byte
++	binary.LittleEndian.PutUint64(lengths[8:], uint64(64+len(ciphertext)))
++	m.Write(lengths[:])
++	return m.Sum(nil)
++}
++
++func (st *secretstream) advance(mac []byte, tag byte) {
++	for i := 0; i < 8; i++ {
++		st.nonce[4+i] ^= mac[i]
++	}
++	counter := binary.LittleEndian.Uint32(st.nonce[:4]) + 1
++	binary.LittleEndian.PutUint32(st.nonce[:4], counter)
++	if tag&streamTagRekey != 0 || counter == 0 {
++		st.rekey()
++	}
++}
++
++func (st *secretstream) rekey() {
++	var buf [40]byte
++	copy(buf[:32], st.k[:])
++	copy(buf[32:], st.nonce[4:])
++	st.stream(0, buf[:], buf[:])
++	copy(st.k[:], buf[:32])
++	copy(st.nonce[4:], buf[32:])
++	st.resetCounter()
++}
++
++func (st *secretstream) push(m []byte, tag byte) []byte {
++	var block [64]byte
++	block[0] = tag
++	st.stream(1, block[:], block[:])
++	out := make([]byte, 1+len(m)+16)
++	out[0] = block[0]
++	st.stream(2, out[1:1+len(m)], m)
++	mac := st.mac(&block, out[1:1+len(m)])
++	copy(out[1+len(m):], mac)
++	st.advance(mac, tag)
++	return out
++}
++
++func (st *secretstream) pull(c []byte) ([]byte, byte, error) {
++	if len(c) < FileChunkOverhead {
++		return nil, 0, fmt.Errorf("%w: chunk too short", ErrDecrypt)
++	}
++	var block [64]byte
++	block[0] = c[0]
++	st.stream(1, block[:], block[:])
++	tag := block[0]
++	block[0] = c[0]
++	body := c[1 : len(c)-16]
++	mac := st.mac(&block, body)
++	if subtle.ConstantTimeCompare(mac, c[len(c)-16:]) != 1 {
++		return nil, 0, fmt.Errorf("%w: chunk authentication failed", ErrDecrypt)
++	}
++	m := make([]byte, len(body))
++	st.stream(2, m, body)
++	st.advance(mac, tag)
++	return m, tag, nil
++}
++
++// EncryptedFileSize is the size EncryptFileWithKey produces for a
++// plaintext of n bytes: the value an attachment's filesize_bytes carries.
++func EncryptedFileSize(n int64) int64 {
++	if n <= 0 {
++		return FileHeaderSize
++	}
++	chunks := (n + FileChunkSize - 1) / FileChunkSize
++	return FileHeaderSize + n + chunks*FileChunkOverhead
++}
++
++// EncryptFileWithKey encrypts a file with libsodium
++// crypto_secretstream_xchacha20poly1305 under a 32-byte key: a 24-byte
++// header, then 1024-byte plaintext chunks tagged MESSAGE, the last tagged
++// FINAL. An empty file is the header alone.
++func EncryptFileWithKey(key, plaintext []byte) ([]byte, error) {
++	var header [FileHeaderSize]byte
++	if _, err := rand.Read(header[:]); err != nil {
++		return nil, err
++	}
++	return encryptFileWithHeader(key, header, plaintext)
++}
++
++func encryptFileWithHeader(key []byte, header [FileHeaderSize]byte, plaintext []byte) ([]byte, error) {
++	st, err := newSecretstream(key, header[:])
++	if err != nil {
++		return nil, err
++	}
++	out := make([]byte, 0, EncryptedFileSize(int64(len(plaintext))))
++	out = append(out, header[:]...)
++	for len(plaintext) > FileChunkSize {
++		out = append(out, st.push(plaintext[:FileChunkSize], streamTagMessage)...)
++		plaintext = plaintext[FileChunkSize:]
++	}
++	if len(plaintext) > 0 {
++		out = append(out, st.push(plaintext, streamTagFinal)...)
++	}
++	return out, nil
++}
++
++// DecryptFileWithKey decrypts what EncryptFileWithKey produced. A file that
++// ends before its FINAL chunk is rejected with ErrTruncated, and data after
++// the FINAL chunk is rejected too. A bare header decrypts to an empty file
++// under any key; callers whose files are never empty treat that as failure.
++func DecryptFileWithKey(key, ciphertext []byte) ([]byte, error) {
++	if len(ciphertext) < FileHeaderSize {
++		return nil, fmt.Errorf("%w: file shorter than its header", ErrDecrypt)
++	}
++	st, err := newSecretstream(key, ciphertext[:FileHeaderSize])
++	if err != nil {
++		return nil, err
++	}
++	rest := ciphertext[FileHeaderSize:]
++	if len(rest) == 0 {
++		return []byte{}, nil
++	}
++	out := make([]byte, 0, len(rest))
++	for len(rest) > 0 {
++		n := min(len(rest), FileChunkSize+FileChunkOverhead)
++		m, tag, err := st.pull(rest[:n])
++		if err != nil {
++			return nil, err
++		}
++		out = append(out, m...)
++		rest = rest[n:]
++		if tag == streamTagFinal {
++			if len(rest) > 0 {
++				return nil, fmt.Errorf("%w: data after the final chunk", ErrDecrypt)
++			}
++			return out, nil
++		}
++	}
++	return nil, ErrTruncated
++}
+diff --git a/internal/xchat/doc.go b/internal/xchat/doc.go
+new file mode 100644
+index 0000000..517c517
+--- /dev/null
++++ b/internal/xchat/doc.go
+@@ -0,0 +1,15 @@
++// Package xchat is a pure-Go port of the X Chat wire format and
++// cryptography, used by the playground to simulate X Chat.
++//
++// It covers the Thrift TBinaryProtocol event and message types, ECIES
++// (P-256 ECDH, X9.63 KDF, AES-128-GCM with a 16-byte IV) for conversation
++// keys, XSalsa20-Poly1305 for message contents, HKDF-SHA256 message and
++// attachment keys, libsodium crypto_secretstream_xchacha20poly1305 for
++// media, ECDSA P-256 raw r||s signatures and the signature payload layouts
++// of versions 2 through 11. The output interoperates with chatxdk.
++//
++// This is test-only simulation crypto. The keys it generates and the
++// clients it simulates exist for the playground alone: never use them, or
++// this package, to protect real conversations or production data. Private
++// keys are held in ordinary memory and are not zeroized.
++package xchat
+diff --git a/internal/xchat/envelope.go b/internal/xchat/envelope.go
+new file mode 100644
+index 0000000..83a8482
+--- /dev/null
++++ b/internal/xchat/envelope.go
+@@ -0,0 +1,615 @@
++package xchat
++
++import (
++	"errors"
++	"fmt"
++	"strconv"
++	"strings"
++)
++
++// Signature versions.
++const (
++	// LegacySignatureVersion signs v0 messages and, while a client sends v0,
++	// its actions.
++	LegacySignatureVersion = 7
++	// MemberAddDescriptionSignatureVersion is the first version whose member
++	// add payload covers the group description.
++	MemberAddDescriptionSignatureVersion = 8
++	// MessageSignatureVersion signs v1 messages and, while a client sends
++	// v1, its actions.
++	MessageSignatureVersion = 10
++	// MinSignatureVersion is the oldest version verifiers accept.
++	MinSignatureVersion = 2
++	// MaxSignatureVersion is the newest payload layout this package knows.
++	MaxSignatureVersion = 11
++	// CKeyPlaintextSignatureVersion is the first version whose key-change
++	// payload signs the plaintext conversation key.
++	CKeyPlaintextSignatureVersion = 6
++)
++
++// ErrNoPayload is wrapped by SignaturePayload for an event that has no
++// signature payload: an unsigned type, a missing required field, a missing
++// or non-integer signature version, or a component containing a comma.
++var ErrNoPayload = errors.New("xchat: event has no signature payload")
++
++// Envelope holds the server-assigned fields of a stored MessageEvent.
++// Empty strings and a nil IsTrusted are left out of the encoded event.
++type Envelope struct {
++	SequenceID               string
++	MessageID                string
++	SenderID                 string
++	ConversationID           string
++	ConversationToken        string
++	CreatedAtMsec            int64
++	PreviousSequenceID       string
++	IsTrusted                *bool
++	ConversationEventCounter string
++}
++
++// EncodeMessageEvent builds the TBinaryProtocol MessageEvent the X API
++// stores and fans out: env's fields around detail (serialized
++// MessageEventDetail union bytes) and signature (a serialized
++// MessageEventSignature, or nil), both embedded verbatim. Callers check
++// detail with DecodeDetail and signature with DecodeMessageEventSignature
++// first. ConversationID should be the canonical colon form that the
++// signature covers (see CanonicalConversationID).
++func EncodeMessageEvent(env Envelope, detail []byte, signature []byte) []byte {
++	opt := func(s string) *string {
++		if s == "" {
++			return nil
++		}
++		return &s
++	}
++	e := &encoder{}
++	s := e.beginStruct(nil)
++	s.str(1, opt(env.SequenceID))
++	s.str(2, opt(env.MessageID))
++	s.str(3, opt(env.SenderID))
++	s.str(4, opt(env.ConversationID))
++	s.str(5, opt(env.ConversationToken))
++	if env.CreatedAtMsec != 0 {
++		s.str(6, ptr(strconv.FormatInt(env.CreatedAtMsec, 10)))
++	}
++	if detail != nil {
++		e.fieldHeader(typeStruct, 7)
++		e.b = append(e.b, detail...)
++	}
++	if signature != nil {
++		e.fieldHeader(typeStruct, 9)
++		e.b = append(e.b, signature...)
++	}
++	s.str(10, opt(env.PreviousSequenceID))
++	s.boolean(11, env.IsTrusted)
++	s.str(13, opt(env.ConversationEventCounter))
++	s.end()
++	return e.b
++}
++
++// WrapMessageCreateEvent turns serialized MessageCreateEvent struct bytes
++// (a send's encoded_message_create_event, decoded) into the bytes of the
++// MessageEventDetail union that carries it.
++func WrapMessageCreateEvent(mce []byte) []byte {
++	e := &encoder{}
++	e.fieldHeader(typeStruct, 1)
++	e.b = append(e.b, mce...)
++	e.writeByte(typeStop)
++	return e.b
++}
++
++// DecodeMessageEvent parses a serialized MessageEvent.
++func DecodeMessageEvent(b []byte) (*MessageEvent, error) {
++	m := &MessageEvent{}
++	if err := m.Decode(b); err != nil {
++		return nil, err
++	}
++	return m, nil
++}
++
++// DecodeMessageEventBase64 parses a base64 MessageEvent (an encoded_event).
++func DecodeMessageEventBase64(s string) (*MessageEvent, error) {
++	b, err := DecodeBase64(s)
++	if err != nil {
++		return nil, fmt.Errorf("%w: event is not base64", ErrMalformed)
++	}
++	return DecodeMessageEvent(b)
++}
++
++// DecodeDetail parses serialized MessageEventDetail union bytes (an
++// action's encoded_message_event_detail, decoded).
++func DecodeDetail(b []byte) (*MessageEventDetail, error) {
++	m := &MessageEventDetail{}
++	if err := m.Decode(b); err != nil {
++		return nil, err
++	}
++	return m, nil
++}
++
++// DecodeMessageCreateEvent parses serialized MessageCreateEvent struct
++// bytes (a send's encoded_message_create_event, decoded).
++func DecodeMessageCreateEvent(b []byte) (*MessageCreateEvent, error) {
++	m := &MessageCreateEvent{}
++	if err := m.Decode(b); err != nil {
++		return nil, err
++	}
++	return m, nil
++}
++
++// DecodeMessageEventSignature parses a serialized MessageEventSignature (a
++// send's encoded_message_event_signature, decoded).
++func DecodeMessageEventSignature(b []byte) (*MessageEventSignature, error) {
++	m := &MessageEventSignature{}
++	if err := m.Decode(b); err != nil {
++		return nil, err
++	}
++	return m, nil
++}
++
++func isDigits(s string) bool {
++	if s == "" {
++		return false
++	}
++	for i := 0; i < len(s); i++ {
++		if s[i] < '0' || s[i] > '9' {
++			return false
++		}
++	}
++	return true
++}
++
++// joinSortedPair joins two numeric user ids smaller first, comparing by
++// length then lexically (numeric order for decimal strings of any size).
++func joinSortedPair(a, b string) string {
++	if len(a) < len(b) || (len(a) == len(b) && a <= b) {
++		return a + ":" + b
++	}
++	return b + ":" + a
++}
++
++// CanonicalConversationID returns the conversation id events carry and
++// signatures cover. A one-to-one id written "A:B" or "A-B", in either order,
++// becomes "low:high"; a bare numeric user id is paired with senderID (the
++// form REST paths accept); every other id (groups, "g…") is returned as is.
++func CanonicalConversationID(id, senderID string) string {
++	if i := strings.IndexAny(id, ":-"); i >= 0 {
++		a, b := id[:i], id[i+1:]
++		if isDigits(a) && isDigits(b) {
++			return joinSortedPair(a, b)
++		}
++		return id
++	}
++	if isDigits(id) && isDigits(senderID) {
++		return joinSortedPair(id, senderID)
++	}
++	return id
++}
++
++// RESTConversationID returns the form REST paths take: a canonical
++// one-to-one "A:B" becomes "A-B"; every other id is returned as is.
++func RESTConversationID(id string) string {
++	a, b, ok := strings.Cut(id, ":")
++	if ok && isNumericUserID(a) && isNumericUserID(b) {
++		return a + "-" + b
++	}
++	return id
++}
++
++func isNumericUserID(s string) bool {
++	if !isDigits(s) {
++		return false
++	}
++	_, err := strconv.ParseInt(s, 10, 64)
++	return err == nil
++}
++
++// OneToOneParticipants returns the two user ids of a one-to-one
++// conversation id ("A:B" or "A-B"), smaller first, and false for any other
++// id.
++func OneToOneParticipants(id string) (string, string, bool) {
++	i := strings.IndexAny(id, ":-")
++	if i < 0 {
++		return "", "", false
++	}
++	a, b := id[:i], id[i+1:]
++	if !isDigits(a) || !isDigits(b) {
++		return "", "", false
++	}
++	pair := joinSortedPair(a, b)
++	low, high, _ := strings.Cut(pair, ":")
++	return low, high, true
++}
++
++// SignatureVersionOf returns the integer signature version an event's
++// active signature carries.
++func SignatureVersionOf(ev *MessageEvent) (int, bool) {
++	if ev.Signature == nil {
++		return 0, false
++	}
++	v := ev.Signature.EffectiveVersion()
++	if v == nil {
++		return 0, false
++	}
++	n, err := strconv.ParseInt(*v, 10, 32)
++	if err != nil {
++		return 0, false
++	}
++	return int(n), true
++}
++
++func nullable(p *string) string {
++	if p == nil {
++		return "null"
++	}
++	return *p
++}
++
++func nullableI64(p *int64) string {
++	if p == nil {
++		return "null"
++	}
++	return strconv.FormatInt(*p, 10)
++}
++
++func nullableBool(p *bool) string {
++	switch {
++	case p == nil:
++		return "null"
++	case *p:
++		return "true"
++	}
++	return "false"
++}
++
++// integerOrNull renders a key version as its integer value, "null" when it
++// is missing or not an integer.
++func integerOrNull(p *string) string {
++	if p == nil {
++		return "null"
++	}
++	n, err := strconv.ParseInt(*p, 10, 64)
++	if err != nil {
++		return "null"
++	}
++	return strconv.FormatInt(n, 10)
++}
++
++func noPayload(why string) error { return fmt.Errorf("%w: %s", ErrNoPayload, why) }
++
++// SignaturePayload rebuilds the comma-separated payload an event's
++// signature covers, in the layout of the signature version it carries (2
++// through 11): event name, message id, sender id, conversation id (left out
++// for a group create), the detail's components, then from version 9
++// ",signature_version=N". Absent optional components render as "null".
++// plaintextCKeyB64 is the unpadded base64 plaintext conversation key a
++// version 6+ key change signs; pass "" for every other event.
++func SignaturePayload(ev *MessageEvent, plaintextCKeyB64 string) ([]byte, error) {
++	if ev.MessageID == nil || ev.SenderID == nil {
++		return nil, noPayload("message_id and sender_id are required")
++	}
++	version, ok := SignatureVersionOf(ev)
++	if !ok {
++		return nil, noPayload("signature_version is missing or not an integer")
++	}
++	if ev.Detail == nil {
++		return nil, noPayload("event has no detail")
++	}
++	name, withConversation, extra, err := payloadComponents(ev.Detail, version, plaintextCKeyB64)
++	if err != nil {
++		return nil, err
++	}
++	parts := []string{name, *ev.MessageID, *ev.SenderID}
++	if withConversation && ev.ConversationID != nil {
++		parts = append(parts, *ev.ConversationID)
++	}
++	parts = append(parts, extra...)
++	for _, part := range parts {
++		if strings.Contains(part, ",") {
++			return nil, noPayload("a component contains a comma")
++		}
++	}
++	payload := strings.Join(parts, ",")
++	if version >= 9 {
++		payload += ",signature_version=" + strconv.Itoa(version)
++	}
++	return []byte(payload), nil
++}
++
++// payloadComponents returns the event name, whether the conversation id is
++// signed, and the components after it.
++func payloadComponents(detail *MessageEventDetail, version int, ckeyB64 string) (string, bool, []string, error) {
++	switch {
++	case detail.MessageCreate != nil:
++		mce := detail.MessageCreate
++		if version < MinSignatureVersion {
++			return "", false, nil, noPayload("message signature version below the minimum")
++		}
++		if mce.Contents == nil {
++			return "", false, nil, noPayload("message has no contents")
++		}
++		extra := []string{integerOrNull(mce.ConversationKeyVersion), b64NoPad.EncodeToString(mce.Contents)}
++		if version >= 10 {
++			var cev *int64
++			if mce.ContentsEncryptionVersion != nil {
++				cev = ptr(int64(*mce.ContentsEncryptionVersion))
++			}
++			extra = append(extra, nullableI64(cev))
++		}
++		return "MessageCreateEvent", true, extra, nil
++
++	case detail.ConversationKeyChange != nil:
++		kce := detail.ConversationKeyChange
++		if kce.ConversationKeyVersion == nil {
++			return "", false, nil, noPayload("key change has no key version")
++		}
++		n, err := strconv.ParseInt(*kce.ConversationKeyVersion, 10, 64)
++		if err != nil {
++			return "", false, nil, noPayload("key change version is not an integer")
++		}
++		extra := []string{strconv.FormatInt(n, 10)}
++		if version >= CKeyPlaintextSignatureVersion {
++			if ckeyB64 == "" {
++				return "", false, nil, noPayload("a v6+ key change signs the plaintext conversation key")
++			}
++			return "ConversationKeyChangeEvent", true, append(extra, ckeyB64), nil
++		}
++		if kce.ConversationParticipantKeys == nil {
++			return "", false, nil, noPayload("key change has no participant keys")
++		}
++		for _, pk := range kce.ConversationParticipantKeys {
++			for _, v := range []*string{pk.UserID, pk.EncryptedConversationKey, pk.PublicKeyVersion} {
++				if v != nil {
++					extra = append(extra, *v)
++				}
++			}
++		}
++		return "ConversationKeyChangeEvent", true, extra, nil
++
++	case detail.MessageDelete != nil:
++		del := detail.MessageDelete
++		if del.DeleteMessageAction == nil || del.SequenceIDs == nil {
++			return "", false, nil, noPayload("delete needs an action and sequence ids")
++		}
++		extra := append([]string{strconv.Itoa(int(*del.DeleteMessageAction))}, del.SequenceIDs...)
++		return "MessageDeleteEvent", true, extra, nil
++
++	case detail.ConversationDelete != nil:
++		var extra []string
++		if o := detail.ConversationDelete.ClearConversationOptions; o != nil {
++			if o.ClearAllMessages != nil {
++				extra = append(extra, nullableBool(o.ClearAllMessages))
++			}
++			if o.SortOrderMsec != nil {
++				extra = append(extra, nullableI64(o.SortOrderMsec))
++			}
++		}
++		return "ConversationDeleteEvent", true, extra, nil
++
++	case detail.MarkConversationRead != nil:
++		read := detail.MarkConversationRead
++		if read.SeenUntilSequenceID == nil {
++			return "", false, nil, noPayload("read receipt has no seen_until_sequence_id")
++		}
++		extra := []string{*read.SeenUntilSequenceID}
++		if read.SeenAtMillis != nil {
++			extra = append(extra, nullableI64(read.SeenAtMillis))
++		}
++		return "MarkConversationReadEvent", true, extra, nil
++
++	case detail.MarkConversationUnread != nil:
++		var extra []string
++		if seen := detail.MarkConversationUnread.SeenUntilSequenceID; seen != nil {
++			extra = append(extra, *seen)
++		}
++		return "MarkConversationUnreadEvent", true, extra, nil
++
++	case detail.GroupChange != nil:
++		if detail.GroupChange.GroupChange == nil {
++			return "", false, nil, noPayload("group change event has no change")
++		}
++		return groupChangeComponents(detail.GroupChange.GroupChange, version)
++
++	case detail.ConversationMetadataChange != nil:
++		if detail.ConversationMetadataChange.Change == nil {
++			return "", false, nil, noPayload("metadata change event has no change")
++		}
++		return metadataChangeComponents(detail.ConversationMetadataChange.Change)
++	}
++	return "", false, nil, noPayload("event type is not signed")
++}
++
++func groupChangeComponents(gc *GroupChange, version int) (string, bool, []string, error) {
++	const prefix = "GroupChangeEvent."
++	switch {
++	case gc.GroupMemberAdd != nil:
++		c := gc.GroupMemberAdd
++		if c.MemberIDs == nil || c.CurrentMemberIDs == nil || c.CurrentAdminIDs == nil || c.ConversationKeyVersion == nil {
++			return "", false, nil, noPayload("member add is missing a required field")
++		}
++		var extra []string
++		extra = append(extra, c.MemberIDs...)
++		extra = append(extra, c.CurrentMemberIDs...)
++		extra = append(extra, c.CurrentAdminIDs...)
++		if version >= 3 && version < 7 {
++			extra = append(extra, c.CurrentPendingMemberIDs...)
++		}
++		extra = append(extra, nullable(c.CurrentTitle), nullable(c.CurrentAvatarURL), nullableI64(c.CurrentTTLMsec), *c.ConversationKeyVersion)
++		if version > 4 {
++			extra = append(extra, nullableBool(c.ScreenCaptureBlockingEnabled))
++		}
++		if version > 6 && c.GroupInviteEnable != nil {
++			invite := c.GroupInviteEnable
++			extra = append(extra, nullable(invite.InviteURL), nullable(invite.AffiliateID), nullableI64(invite.ExpiresAtMsec))
++		}
++		if version > 7 {
++			extra = append(extra, nullable(c.CurrentDescription))
++		}
++		return prefix + "GroupMemberAddChange", true, extra, nil
++
++	case gc.GroupMemberRemove != nil:
++		c := gc.GroupMemberRemove
++		if c.MemberIDs == nil {
++			return "", false, nil, noPayload("member remove has no member ids")
++		}
++		extra := append([]string(nil), c.MemberIDs...)
++		if version >= 11 {
++			extra = append(extra, nullable(c.ConversationKeyVersion))
++		}
++		return prefix + "GroupMemberRemoveChange", true, extra, nil
++
++	case gc.GroupAdminAdd != nil:
++		if gc.GroupAdminAdd.AdminIDs == nil {
++			return "", false, nil, noPayload("admin add has no admin ids")
++		}
++		return prefix + "GroupAdminAddChange", true, gc.GroupAdminAdd.AdminIDs, nil
++
++	case gc.GroupAdminRemove != nil:
++		if gc.GroupAdminRemove.AdminIDs == nil {
++			return "", false, nil, noPayload("admin remove has no admin ids")
++		}
++		return prefix + "GroupAdminRemoveChange", true, gc.GroupAdminRemove.AdminIDs, nil
++
++	case gc.GroupTitleChange != nil:
++		c := gc.GroupTitleChange
++		if c.ConversationKeyVersion == nil {
++			return "", false, nil, noPayload("title change has no key version")
++		}
++		return prefix + "GroupTitleChange", true, []string{*c.ConversationKeyVersion, nullable(c.CustomTitle)}, nil
++
++	case gc.GroupAvatarChange != nil:
++		c := gc.GroupAvatarChange
++		if c.ConversationKeyVersion == nil {
++			return "", false, nil, noPayload("avatar change has no key version")
++		}
++		return prefix + "GroupAvatarUrlChange", true, []string{*c.ConversationKeyVersion, nullable(c.CustomAvatarURL)}, nil
++
++	case gc.GroupDescriptionChange != nil:
++		c := gc.GroupDescriptionChange
++		if c.ConversationKeyVersion == nil {
++			return "", false, nil, noPayload("description change has no key version")
++		}
++		return prefix + "GroupDescriptionChange", true, []string{*c.ConversationKeyVersion, nullable(c.CustomDescription)}, nil
++
++	case gc.GroupCreate != nil:
++		c := gc.GroupCreate
++		if c.MemberIDs == nil || c.ConversationKeyVersion == nil {
++			return "", false, nil, noPayload("group create needs member ids and a key version")
++		}
++		extra := append([]string{*c.ConversationKeyVersion}, c.MemberIDs...)
++		if version >= 4 {
++			extra = append(extra, nullableBool(c.IsLegacyGroupUpgrade), nullable(c.Title), nullable(c.AvatarURL))
++		}
++		if version >= 9 {
++			var groupType *int64
++			if c.GroupType != nil {
++				groupType = ptr(int64(*c.GroupType))
++			}
++			extra = append(extra, nullableI64(groupType))
++		}
++		if version >= 10 {
++			extra = append(extra, nullableI64(c.TTLMsec))
++		}
++		return prefix + "GroupCreate", false, extra, nil
++
++	case gc.GroupInviteEnable != nil:
++		c := gc.GroupInviteEnable
++		if c.InviteURL == nil {
++			return "", false, nil, noPayload("invite enable has no URL")
++		}
++		return prefix + "GroupInviteEnable", true, []string{*c.InviteURL, nullableI64(c.ExpiresAtMsec), nullable(c.AffiliateID)}, nil
++
++	case gc.GroupInviteDisable != nil:
++		if gc.GroupInviteDisable.DisabledByMemberID == nil {
++			return "", false, nil, noPayload("invite disable has no member id")
++		}
++		return prefix + "GroupInviteDisable", true, []string{*gc.GroupInviteDisable.DisabledByMemberID}, nil
++
++	case gc.GroupJoinRequest != nil:
++		if gc.GroupJoinRequest.RequestingUserID == nil {
++			return "", false, nil, noPayload("join request has no user id")
++		}
++		return prefix + "GroupJoinRequest", true, []string{*gc.GroupJoinRequest.RequestingUserID}, nil
++
++	case gc.GroupJoinReject != nil:
++		if gc.GroupJoinReject.RejectedUserIDs == nil {
++			return "", false, nil, noPayload("join reject has no user ids")
++		}
++		return prefix + "GroupJoinReject", true, gc.GroupJoinReject.RejectedUserIDs, nil
++	}
++	return "", false, nil, noPayload("group change type is not signed")
++}
++
++func metadataChangeComponents(c *ConversationMetadataChange) (string, bool, []string, error) {
++	const prefix = "ConversationMetadataChangeEvent."
++	ids := func(list *ConversationIDList) []string { return list.ConversationIDs }
++	switch {
++	case c.MessageDurationChange != nil:
++		if c.MessageDurationChange.TTLMsec == nil {
++			return "", false, nil, noPayload("duration change has no TTL")
++		}
++		return prefix + "MessageDurationChange", true, []string{nullableI64(c.MessageDurationChange.TTLMsec)}, nil
++	case c.MessageDurationRemove != nil:
++		return prefix + "MessageDurationRemove", true, nil, nil
++	case c.MuteConversation != nil:
++		return prefix + "MuteConversation", true, ids(c.MuteConversation), nil
++	case c.UnmuteConversation != nil:
++		return prefix + "UnmuteConversation", true, ids(c.UnmuteConversation), nil
++	case c.EnableScreenCaptureDetection != nil:
++		return prefix + "EnableScreenCaptureDetection", true, nil, nil
++	case c.DisableScreenCaptureDetection != nil:
++		return prefix + "DisableScreenCaptureDetection", true, nil, nil
++	case c.EnableScreenCaptureBlocking != nil:
++		return prefix + "EnableScreenCaptureBlocking", true, nil, nil
++	case c.DisableScreenCaptureBlocking != nil:
++		return prefix + "DisableScreenCaptureBlocking", true, nil, nil
++	case c.ArchiveConversation != nil:
++		return prefix + "ArchiveConversation", true, ids(c.ArchiveConversation), nil
++	case c.UnarchiveConversation != nil:
++		return prefix + "UnarchiveConversation", true, ids(c.UnarchiveConversation), nil
++	}
++	return "", false, nil, noPayload("metadata change type is not signed")
++}
++
++// VerifyEventSignature checks an event's direct sender signature against a
++// signing key (base64, SPKI or SEC1). It accepts signature versions
++// MinSignatureVersion through MaxSignatureVersion. plaintextCKeyB64 is
++// needed only for a version 6+ key change, which signs the plaintext key;
++// the X API, which never holds conversation keys, cannot check those. A
++// connected-app signature is checked with VerifyAppSignature.
++func VerifyEventSignature(ev *MessageEvent, signingKeyB64, plaintextCKeyB64 string) (bool, error) {
++	if ev.Signature == nil || ev.Signature.Signature == nil || *ev.Signature.Signature == "" {
++		return false, errors.New("xchat: event carries no sender signature")
++	}
++	return verifyWith(ev, *ev.Signature.Signature, signingKeyB64, plaintextCKeyB64)
++}
++
++// VerifyAppSignature checks an event's connected-app signature (used when
++// the event carries no direct signature) against the app owner's signing
++// key.
++func VerifyAppSignature(ev *MessageEvent, ownerSigningKeyB64, plaintextCKeyB64 string) (bool, error) {
++	if ev.Signature == nil {
++		return false, errors.New("xchat: event carries no signature")
++	}
++	app := ev.Signature.ActiveAppSignature()
++	if app == nil || app.Signature == nil || *app.Signature == "" {
++		return false, errors.New("xchat: event carries no connected-app signature")
++	}
++	return verifyWith(ev, *app.Signature, ownerSigningKeyB64, plaintextCKeyB64)
++}
++
++func verifyWith(ev *MessageEvent, signatureB64, signingKeyB64, plaintextCKeyB64 string) (bool, error) {
++	version, ok := SignatureVersionOf(ev)
++	if !ok {
++		return false, errors.New("xchat: signature_version is missing or not an integer")
++	}
++	if version < MinSignatureVersion || version > MaxSignatureVersion {
++		return false, fmt.Errorf("xchat: signature_version %d is not accepted (%d to %d)", version, MinSignatureVersion, MaxSignatureVersion)
++	}
++	payload, err := SignaturePayload(ev, plaintextCKeyB64)
++	if err != nil {
++		return false, err
++	}
++	sig, err := DecodeBase64(signatureB64)
++	if err != nil || len(sig) != 64 {
++		return false, nil
++	}
++	return VerifyBase64(signingKeyB64, sig, payload), nil
++}
+diff --git a/internal/xchat/events.go b/internal/xchat/events.go
+new file mode 100644
+index 0000000..502bce3
+--- /dev/null
++++ b/internal/xchat/events.go
+@@ -0,0 +1,1459 @@
++package xchat
++
++// This file models event.thrift: the MessageEvent envelope the X API stores
++// and fans out, its MessageEventDetail union and the details it carries,
++// and the MessageEventSignature that signs it. Optional Thrift fields are
++// pointers (or nil slices) so that an absent field and a zero value stay
++// distinct, as signature payloads require. Fields and union variants this
++// package does not model are kept in Unknown and written back unchanged.
++
++// MessageEvent is the envelope of every X Chat event (event.thrift
++// MessageEvent). encoded_event values and webhook payloads carry it base64
++// encoded.
++type MessageEvent struct {
++	SequenceID               *string
++	MessageID                *string
++	SenderID                 *string
++	ConversationID           *string
++	ConversationToken        *string
++	CreatedAtMsec            *string
++	Detail                   *MessageEventDetail
++	RelaySource              *int32
++	Signature                *MessageEventSignature
++	PreviousSequenceID       *string
++	IsTrusted                *bool
++	ConversationEventCounter *string
++	Unknown                  []RawField
++}
++
++func (m *MessageEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.SequenceID)
++		case 2:
++			return d.optString(t, &m.MessageID)
++		case 3:
++			return d.optString(t, &m.SenderID)
++		case 4:
++			return d.optString(t, &m.ConversationID)
++		case 5:
++			return d.optString(t, &m.ConversationToken)
++		case 6:
++			return d.optString(t, &m.CreatedAtMsec)
++		case 7:
++			return d.optStruct(t, func() error { m.Detail = &MessageEventDetail{}; return m.Detail.read(d) })
++		case 8:
++			return d.optI32(t, &m.RelaySource)
++		case 9:
++			return d.optStruct(t, func() error { m.Signature = &MessageEventSignature{}; return m.Signature.read(d) })
++		case 10:
++			return d.optString(t, &m.PreviousSequenceID)
++		case 11:
++			return d.optBool(t, &m.IsTrusted)
++		case 13:
++			return d.optString(t, &m.ConversationEventCounter)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.SequenceID)
++	s.str(2, m.MessageID)
++	s.str(3, m.SenderID)
++	s.str(4, m.ConversationID)
++	s.str(5, m.ConversationToken)
++	s.str(6, m.CreatedAtMsec)
++	if m.Detail != nil {
++		s.structField(7, m.Detail)
++	}
++	s.i32(8, m.RelaySource)
++	if m.Signature != nil {
++		s.structField(9, m.Signature)
++	}
++	s.str(10, m.PreviousSequenceID)
++	s.boolean(11, m.IsTrusted)
++	s.str(13, m.ConversationEventCounter)
++	s.end()
++}
++
++// Encode serializes the event with TBinaryProtocol.
++func (m *MessageEvent) Encode() []byte { return encodeStruct(m) }
++
++// Decode replaces m with the event encoded in b.
++func (m *MessageEvent) Decode(b []byte) error { *m = MessageEvent{}; return decodeStruct(b, m) }
++
++// MessageEventDetail is the MessageEventDetail union: exactly one variant is
++// set. Variants this package does not model (failure, Grok, pin and
++// member-account-delete events) are kept in Unknown.
++type MessageEventDetail struct {
++	MessageCreate              *MessageCreateEvent
++	ConversationKeyChange      *ConversationKeyChangeEvent
++	GroupChange                *GroupChangeEvent
++	MessageTyping              *MessageTypingEvent
++	MessageDelete              *MessageDeleteEvent
++	ConversationDelete         *ConversationDeleteEvent
++	ConversationMetadataChange *ConversationMetadataChangeEvent
++	MarkConversationRead       *MarkConversationReadEvent
++	MarkConversationUnread     *MarkConversationUnreadEvent
++	Unknown                    []RawField
++}
++
++func (m *MessageEventDetail) read(d *decoder) error {
++	unknown, err := d.readUnion("MessageEventDetail", func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStruct(t, func() error { m.MessageCreate = &MessageCreateEvent{}; return m.MessageCreate.read(d) })
++		case 3:
++			return d.optStruct(t, func() error {
++				m.ConversationKeyChange = &ConversationKeyChangeEvent{}
++				return m.ConversationKeyChange.read(d)
++			})
++		case 4:
++			return d.optStruct(t, func() error { m.GroupChange = &GroupChangeEvent{}; return m.GroupChange.read(d) })
++		case 6:
++			return d.optStruct(t, func() error { m.MessageTyping = &MessageTypingEvent{}; return m.MessageTyping.read(d) })
++		case 7:
++			return d.optStruct(t, func() error { m.MessageDelete = &MessageDeleteEvent{}; return m.MessageDelete.read(d) })
++		case 8:
++			return d.optStruct(t, func() error {
++				m.ConversationDelete = &ConversationDeleteEvent{}
++				return m.ConversationDelete.read(d)
++			})
++		case 9:
++			return d.optStruct(t, func() error {
++				m.ConversationMetadataChange = &ConversationMetadataChangeEvent{}
++				return m.ConversationMetadataChange.read(d)
++			})
++		case 12:
++			return d.optStruct(t, func() error {
++				m.MarkConversationRead = &MarkConversationReadEvent{}
++				return m.MarkConversationRead.read(d)
++			})
++		case 13:
++			return d.optStruct(t, func() error {
++				m.MarkConversationUnread = &MarkConversationUnreadEvent{}
++				return m.MarkConversationUnread.read(d)
++			})
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageEventDetail) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.MessageCreate != nil {
++		s.structField(1, m.MessageCreate)
++	}
++	if m.ConversationKeyChange != nil {
++		s.structField(3, m.ConversationKeyChange)
++	}
++	if m.GroupChange != nil {
++		s.structField(4, m.GroupChange)
++	}
++	if m.MessageTyping != nil {
++		s.structField(6, m.MessageTyping)
++	}
++	if m.MessageDelete != nil {
++		s.structField(7, m.MessageDelete)
++	}
++	if m.ConversationDelete != nil {
++		s.structField(8, m.ConversationDelete)
++	}
++	if m.ConversationMetadataChange != nil {
++		s.structField(9, m.ConversationMetadataChange)
++	}
++	if m.MarkConversationRead != nil {
++		s.structField(12, m.MarkConversationRead)
++	}
++	if m.MarkConversationUnread != nil {
++		s.structField(13, m.MarkConversationUnread)
++	}
++	s.end()
++}
++
++// Encode serializes the union with TBinaryProtocol.
++func (m *MessageEventDetail) Encode() []byte { return encodeStruct(m) }
++
++// Decode replaces m with the union encoded in b.
++func (m *MessageEventDetail) Decode(b []byte) error {
++	*m = MessageEventDetail{}
++	return decodeStruct(b, m)
++}
++
++// TypeName names the variant that is set, as signature payloads and
++// decrypt results name it ("MessageCreateEvent", "GroupChangeEvent", …), or
++// "Unknown" for a variant this package does not model.
++func (m *MessageEventDetail) TypeName() string {
++	switch {
++	case m.MessageCreate != nil:
++		return "MessageCreateEvent"
++	case m.ConversationKeyChange != nil:
++		return "ConversationKeyChangeEvent"
++	case m.GroupChange != nil:
++		return "GroupChangeEvent"
++	case m.MessageTyping != nil:
++		return "MessageTypingEvent"
++	case m.MessageDelete != nil:
++		return "MessageDeleteEvent"
++	case m.ConversationDelete != nil:
++		return "ConversationDeleteEvent"
++	case m.ConversationMetadataChange != nil:
++		return "ConversationMetadataChangeEvent"
++	case m.MarkConversationRead != nil:
++		return "MarkConversationReadEvent"
++	case m.MarkConversationUnread != nil:
++		return "MarkConversationUnreadEvent"
++	}
++	return "Unknown"
++}
++
++// Event priorities and side effects are carried through as raw values.
++
++// MessageCreateEvent carries one encrypted message, reaction or edit
++// (event.thrift MessageCreateEvent).
++type MessageCreateEvent struct {
++	Contents                  []byte
++	ConversationKeyVersion    *string
++	ShouldNotify              *bool
++	TTLMsec                   *int64
++	DeliveredAtMsec           *int64
++	IsPendingPublicKey        *bool
++	Priority                  *int32
++	AdditionalActionList      *RawValue
++	FrankingData              *RawValue
++	IsMessageRequest          *bool
++	SideEffects               *RawValue
++	ContentsEncryptionVersion *int16
++	Unknown                   []RawField
++}
++
++func (m *MessageCreateEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 100:
++			return d.optBinary(t, &m.Contents)
++		case 101:
++			return d.optString(t, &m.ConversationKeyVersion)
++		case 102:
++			return d.optBool(t, &m.ShouldNotify)
++		case 103:
++			return d.optI64(t, &m.TTLMsec)
++		case 104:
++			return d.optI64(t, &m.DeliveredAtMsec)
++		case 105:
++			return d.optBool(t, &m.IsPendingPublicKey)
++		case 106:
++			return d.optI32(t, &m.Priority)
++		case 107:
++			return d.optRaw(t, typeList, &m.AdditionalActionList)
++		case 108:
++			return d.optRaw(t, typeStruct, &m.FrankingData)
++		case 109:
++			return d.optBool(t, &m.IsMessageRequest)
++		case 111:
++			return d.optRaw(t, typeList, &m.SideEffects)
++		case 112:
++			return d.optI16(t, &m.ContentsEncryptionVersion)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageCreateEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.bin(100, m.Contents)
++	s.str(101, m.ConversationKeyVersion)
++	s.boolean(102, m.ShouldNotify)
++	s.i64(103, m.TTLMsec)
++	s.i64(104, m.DeliveredAtMsec)
++	s.boolean(105, m.IsPendingPublicKey)
++	s.i32(106, m.Priority)
++	s.raw(107, m.AdditionalActionList)
++	s.raw(108, m.FrankingData)
++	s.boolean(109, m.IsMessageRequest)
++	s.raw(111, m.SideEffects)
++	s.i16(112, m.ContentsEncryptionVersion)
++	s.end()
++}
++
++// Encode serializes the struct with TBinaryProtocol.
++func (m *MessageCreateEvent) Encode() []byte { return encodeStruct(m) }
++
++// Decode replaces m with the struct encoded in b.
++func (m *MessageCreateEvent) Decode(b []byte) error {
++	*m = MessageCreateEvent{}
++	return decodeStruct(b, m)
++}
++
++// UsesMessageKey reports whether the contents are encrypted under a
++// per-message key (contents_encryption_version 1 or more) rather than the
++// conversation key.
++func (m *MessageCreateEvent) UsesMessageKey() bool {
++	return m.ContentsEncryptionVersion != nil && *m.ContentsEncryptionVersion >= 1
++}
++
++// ConversationParticipantKey is a conversation key encrypted to one user's
++// identity key.
++type ConversationParticipantKey struct {
++	UserID                   *string
++	EncryptedConversationKey *string
++	PublicKeyVersion         *string
++	Unknown                  []RawField
++}
++
++func (m *ConversationParticipantKey) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.UserID)
++		case 2:
++			return d.optString(t, &m.EncryptedConversationKey)
++		case 3:
++			return d.optString(t, &m.PublicKeyVersion)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ConversationParticipantKey) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.UserID)
++	s.str(2, m.EncryptedConversationKey)
++	s.str(3, m.PublicKeyVersion)
++	s.end()
++}
++
++// ConversationKeyChangeEvent distributes a new conversation key to every
++// participant (and, for one-to-one conversations, to connected-app owners in
++// ThirdPartyAppKeys).
++type ConversationKeyChangeEvent struct {
++	ConversationKeyVersion      *string
++	ConversationParticipantKeys []ConversationParticipantKey
++	RatchetTreeChange           *RawValue
++	ForKeyRotation              *bool
++	ThirdPartyAppKeys           []ConversationParticipantKey
++	Unknown                     []RawField
++}
++
++func (m *ConversationKeyChangeEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.ConversationKeyVersion)
++		case 2:
++			return readStructList(d, t, &m.ConversationParticipantKeys)
++		case 4:
++			return d.optRaw(t, typeStruct, &m.RatchetTreeChange)
++		case 5:
++			return d.optBool(t, &m.ForKeyRotation)
++		case 6:
++			return readStructList(d, t, &m.ThirdPartyAppKeys)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ConversationKeyChangeEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.ConversationKeyVersion)
++	writeStructList(s, 2, m.ConversationParticipantKeys)
++	s.raw(4, m.RatchetTreeChange)
++	s.boolean(5, m.ForKeyRotation)
++	writeStructList(s, 6, m.ThirdPartyAppKeys)
++	s.end()
++}
++
++// GroupChangeEvent carries one GroupChange.
++type GroupChangeEvent struct {
++	GroupChange    *GroupChange
++	ForKeyRotation *bool
++	Unknown        []RawField
++}
++
++func (m *GroupChangeEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStruct(t, func() error { m.GroupChange = &GroupChange{}; return m.GroupChange.read(d) })
++		case 2:
++			return d.optBool(t, &m.ForKeyRotation)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupChangeEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.GroupChange != nil {
++		s.structField(1, m.GroupChange)
++	}
++	s.boolean(2, m.ForKeyRotation)
++	s.end()
++}
++
++// GroupChange is the GroupChange union: exactly one variant is set.
++type GroupChange struct {
++	GroupCreate              *GroupCreate
++	GroupTitleChange         *GroupTitleChange
++	GroupAvatarChange        *GroupAvatarURLChange
++	GroupAdminAdd            *GroupAdminAddChange
++	GroupMemberAdd           *GroupMemberAddChange
++	GroupAdminRemove         *GroupAdminRemoveChange
++	GroupMemberRemove        *GroupMemberRemoveChange
++	GroupInviteEnable        *GroupInviteEnable
++	GroupInviteDisable       *GroupInviteDisable
++	GroupJoinRequest         *GroupJoinRequest
++	GroupJoinReject          *GroupJoinReject
++	GroupAdminSettingsChange *GroupAdminSettings
++	GroupDescriptionChange   *GroupDescriptionChange
++	Unknown                  []RawField
++}
++
++func (m *GroupChange) read(d *decoder) error {
++	unknown, err := d.readUnion("GroupChange", func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStruct(t, func() error { m.GroupCreate = &GroupCreate{}; return m.GroupCreate.read(d) })
++		case 2:
++			return d.optStruct(t, func() error { m.GroupTitleChange = &GroupTitleChange{}; return m.GroupTitleChange.read(d) })
++		case 3:
++			return d.optStruct(t, func() error { m.GroupAvatarChange = &GroupAvatarURLChange{}; return m.GroupAvatarChange.read(d) })
++		case 4:
++			return d.optStruct(t, func() error { m.GroupAdminAdd = &GroupAdminAddChange{}; return m.GroupAdminAdd.read(d) })
++		case 5:
++			return d.optStruct(t, func() error { m.GroupMemberAdd = &GroupMemberAddChange{}; return m.GroupMemberAdd.read(d) })
++		case 6:
++			return d.optStruct(t, func() error { m.GroupAdminRemove = &GroupAdminRemoveChange{}; return m.GroupAdminRemove.read(d) })
++		case 7:
++			return d.optStruct(t, func() error { m.GroupMemberRemove = &GroupMemberRemoveChange{}; return m.GroupMemberRemove.read(d) })
++		case 8:
++			return d.optStruct(t, func() error { m.GroupInviteEnable = &GroupInviteEnable{}; return m.GroupInviteEnable.read(d) })
++		case 9:
++			return d.optStruct(t, func() error { m.GroupInviteDisable = &GroupInviteDisable{}; return m.GroupInviteDisable.read(d) })
++		case 10:
++			return d.optStruct(t, func() error { m.GroupJoinRequest = &GroupJoinRequest{}; return m.GroupJoinRequest.read(d) })
++		case 11:
++			return d.optStruct(t, func() error { m.GroupJoinReject = &GroupJoinReject{}; return m.GroupJoinReject.read(d) })
++		case 12:
++			return d.optStruct(t, func() error {
++				m.GroupAdminSettingsChange = &GroupAdminSettings{}
++				return m.GroupAdminSettingsChange.read(d)
++			})
++		case 14:
++			return d.optStruct(t, func() error {
++				m.GroupDescriptionChange = &GroupDescriptionChange{}
++				return m.GroupDescriptionChange.read(d)
++			})
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupChange) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.GroupCreate != nil {
++		s.structField(1, m.GroupCreate)
++	}
++	if m.GroupTitleChange != nil {
++		s.structField(2, m.GroupTitleChange)
++	}
++	if m.GroupAvatarChange != nil {
++		s.structField(3, m.GroupAvatarChange)
++	}
++	if m.GroupAdminAdd != nil {
++		s.structField(4, m.GroupAdminAdd)
++	}
++	if m.GroupMemberAdd != nil {
++		s.structField(5, m.GroupMemberAdd)
++	}
++	if m.GroupAdminRemove != nil {
++		s.structField(6, m.GroupAdminRemove)
++	}
++	if m.GroupMemberRemove != nil {
++		s.structField(7, m.GroupMemberRemove)
++	}
++	if m.GroupInviteEnable != nil {
++		s.structField(8, m.GroupInviteEnable)
++	}
++	if m.GroupInviteDisable != nil {
++		s.structField(9, m.GroupInviteDisable)
++	}
++	if m.GroupJoinRequest != nil {
++		s.structField(10, m.GroupJoinRequest)
++	}
++	if m.GroupJoinReject != nil {
++		s.structField(11, m.GroupJoinReject)
++	}
++	if m.GroupAdminSettingsChange != nil {
++		s.structField(12, m.GroupAdminSettingsChange)
++	}
++	if m.GroupDescriptionChange != nil {
++		s.structField(14, m.GroupDescriptionChange)
++	}
++	s.end()
++}
++
++// GroupCreate creates a group; Title is encrypted under the conversation key
++// it seeds.
++type GroupCreate struct {
++	MemberIDs              []string
++	AdminIDs               []string
++	Title                  *string
++	AvatarURL              *string
++	ConversationKeyVersion *string
++	IsLegacyGroupUpgrade   *bool
++	TTLMsec                *int64
++	GroupType              *int32
++	Unknown                []RawField
++}
++
++func (m *GroupCreate) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStringList(t, &m.MemberIDs)
++		case 2:
++			return d.optStringList(t, &m.AdminIDs)
++		case 3:
++			return d.optString(t, &m.Title)
++		case 4:
++			return d.optString(t, &m.AvatarURL)
++		case 5:
++			return d.optString(t, &m.ConversationKeyVersion)
++		case 6:
++			return d.optBool(t, &m.IsLegacyGroupUpgrade)
++		case 7:
++			return d.optI64(t, &m.TTLMsec)
++		case 8:
++			return d.optI32(t, &m.GroupType)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupCreate) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.strList(1, m.MemberIDs)
++	s.strList(2, m.AdminIDs)
++	s.str(3, m.Title)
++	s.str(4, m.AvatarURL)
++	s.str(5, m.ConversationKeyVersion)
++	s.boolean(6, m.IsLegacyGroupUpgrade)
++	s.i64(7, m.TTLMsec)
++	s.i32(8, m.GroupType)
++	s.end()
++}
++
++// GroupTitleChange sets the group title, encrypted under the conversation
++// key of ConversationKeyVersion.
++type GroupTitleChange struct {
++	CustomTitle            *string
++	ConversationKeyVersion *string
++	Unknown                []RawField
++}
++
++func (m *GroupTitleChange) read(d *decoder) error {
++	return readTwoStrings(d, &m.CustomTitle, &m.ConversationKeyVersion, &m.Unknown)
++}
++
++func (m *GroupTitleChange) write(e *encoder) {
++	writeTwoStrings(e, m.CustomTitle, m.ConversationKeyVersion, m.Unknown)
++}
++
++// GroupAvatarURLChange sets the group avatar's media URL.
++type GroupAvatarURLChange struct {
++	CustomAvatarURL        *string
++	ConversationKeyVersion *string
++	Unknown                []RawField
++}
++
++func (m *GroupAvatarURLChange) read(d *decoder) error {
++	return readTwoStrings(d, &m.CustomAvatarURL, &m.ConversationKeyVersion, &m.Unknown)
++}
++
++func (m *GroupAvatarURLChange) write(e *encoder) {
++	writeTwoStrings(e, m.CustomAvatarURL, m.ConversationKeyVersion, m.Unknown)
++}
++
++// GroupDescriptionChange sets the group description, encrypted under the
++// conversation key of ConversationKeyVersion.
++type GroupDescriptionChange struct {
++	CustomDescription      *string
++	ConversationKeyVersion *string
++	Unknown                []RawField
++}
++
++func (m *GroupDescriptionChange) read(d *decoder) error {
++	return readTwoStrings(d, &m.CustomDescription, &m.ConversationKeyVersion, &m.Unknown)
++}
++
++func (m *GroupDescriptionChange) write(e *encoder) {
++	writeTwoStrings(e, m.CustomDescription, m.ConversationKeyVersion, m.Unknown)
++}
++
++func readTwoStrings(d *decoder, one, two **string, unknown *[]RawField) error {
++	u, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, one)
++		case 2:
++			return d.optString(t, two)
++		}
++		return false, nil
++	})
++	*unknown = u
++	return err
++}
++
++func writeTwoStrings(e *encoder, one, two *string, unknown []RawField) {
++	s := e.beginStruct(unknown)
++	s.str(1, one)
++	s.str(2, two)
++	s.end()
++}
++
++// GroupAdminAddChange promotes members to admins.
++type GroupAdminAddChange struct {
++	AdminIDs []string
++	Unknown  []RawField
++}
++
++func (m *GroupAdminAddChange) read(d *decoder) error {
++	return readOneStringList(d, &m.AdminIDs, &m.Unknown)
++}
++
++func (m *GroupAdminAddChange) write(e *encoder) { writeOneStringList(e, m.AdminIDs, m.Unknown) }
++
++// GroupAdminRemoveChange demotes admins.
++type GroupAdminRemoveChange struct {
++	AdminIDs []string
++	Unknown  []RawField
++}
++
++func (m *GroupAdminRemoveChange) read(d *decoder) error {
++	return readOneStringList(d, &m.AdminIDs, &m.Unknown)
++}
++
++func (m *GroupAdminRemoveChange) write(e *encoder) { writeOneStringList(e, m.AdminIDs, m.Unknown) }
++
++// GroupJoinReject rejects join requests.
++type GroupJoinReject struct {
++	RejectedUserIDs []string
++	Unknown         []RawField
++}
++
++func (m *GroupJoinReject) read(d *decoder) error {
++	return readOneStringList(d, &m.RejectedUserIDs, &m.Unknown)
++}
++
++func (m *GroupJoinReject) write(e *encoder) { writeOneStringList(e, m.RejectedUserIDs, m.Unknown) }
++
++func readOneStringList(d *decoder, list *[]string, unknown *[]RawField) error {
++	u, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id == 1 {
++			return d.optStringList(t, list)
++		}
++		return false, nil
++	})
++	*unknown = u
++	return err
++}
++
++func writeOneStringList(e *encoder, list []string, unknown []RawField) {
++	s := e.beginStruct(unknown)
++	s.strList(1, list)
++	s.end()
++}
++
++func readOneString(d *decoder, v **string, unknown *[]RawField) error {
++	u, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id == 1 {
++			return d.optString(t, v)
++		}
++		return false, nil
++	})
++	*unknown = u
++	return err
++}
++
++func writeOneString(e *encoder, v *string, unknown []RawField) {
++	s := e.beginStruct(unknown)
++	s.str(1, v)
++	s.end()
++}
++
++// GroupMemberAddChange adds members; the current group state travels with it
++// so new members learn it.
++type GroupMemberAddChange struct {
++	MemberIDs                    []string
++	CurrentMemberIDs             []string
++	CurrentAdminIDs              []string
++	CurrentTitle                 *string
++	CurrentAvatarURL             *string
++	ConversationKeyVersion       *string
++	CurrentTTLMsec               *int64
++	CurrentPendingMemberIDs      []string
++	ScreenCaptureBlockingEnabled *bool
++	GroupInviteEnable            *GroupInviteEnable
++	AdminSettings                *GroupAdminSettings
++	CurrentPMKBundle             *RawValue
++	GroupCreatedByUserID         *string
++	RotatedPMKBundle             *RawValue
++	CurrentDescription           *string
++	Unknown                      []RawField
++}
++
++func (m *GroupMemberAddChange) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStringList(t, &m.MemberIDs)
++		case 2:
++			return d.optStringList(t, &m.CurrentMemberIDs)
++		case 3:
++			return d.optStringList(t, &m.CurrentAdminIDs)
++		case 4:
++			return d.optString(t, &m.CurrentTitle)
++		case 5:
++			return d.optString(t, &m.CurrentAvatarURL)
++		case 6:
++			return d.optString(t, &m.ConversationKeyVersion)
++		case 7:
++			return d.optI64(t, &m.CurrentTTLMsec)
++		case 8:
++			return d.optStringList(t, &m.CurrentPendingMemberIDs)
++		case 9:
++			return d.optBool(t, &m.ScreenCaptureBlockingEnabled)
++		case 11:
++			return d.optStruct(t, func() error { m.GroupInviteEnable = &GroupInviteEnable{}; return m.GroupInviteEnable.read(d) })
++		case 12:
++			return d.optStruct(t, func() error { m.AdminSettings = &GroupAdminSettings{}; return m.AdminSettings.read(d) })
++		case 13:
++			return d.optRaw(t, typeMap, &m.CurrentPMKBundle)
++		case 14:
++			return d.optString(t, &m.GroupCreatedByUserID)
++		case 15:
++			return d.optRaw(t, typeMap, &m.RotatedPMKBundle)
++		case 16:
++			return d.optString(t, &m.CurrentDescription)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupMemberAddChange) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.strList(1, m.MemberIDs)
++	s.strList(2, m.CurrentMemberIDs)
++	s.strList(3, m.CurrentAdminIDs)
++	s.str(4, m.CurrentTitle)
++	s.str(5, m.CurrentAvatarURL)
++	s.str(6, m.ConversationKeyVersion)
++	s.i64(7, m.CurrentTTLMsec)
++	s.strList(8, m.CurrentPendingMemberIDs)
++	s.boolean(9, m.ScreenCaptureBlockingEnabled)
++	if m.GroupInviteEnable != nil {
++		s.structField(11, m.GroupInviteEnable)
++	}
++	if m.AdminSettings != nil {
++		s.structField(12, m.AdminSettings)
++	}
++	s.raw(13, m.CurrentPMKBundle)
++	s.str(14, m.GroupCreatedByUserID)
++	s.raw(15, m.RotatedPMKBundle)
++	s.str(16, m.CurrentDescription)
++	s.end()
++}
++
++// GroupMemberRemoveChange removes members; ConversationKeyVersion names the
++// key the removal rotates to.
++type GroupMemberRemoveChange struct {
++	MemberIDs              []string
++	ConversationKeyVersion *string
++	Unknown                []RawField
++}
++
++func (m *GroupMemberRemoveChange) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStringList(t, &m.MemberIDs)
++		case 2:
++			return d.optString(t, &m.ConversationKeyVersion)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupMemberRemoveChange) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.strList(1, m.MemberIDs)
++	s.str(2, m.ConversationKeyVersion)
++	s.end()
++}
++
++// GroupInviteEnable turns on the group's invite link.
++type GroupInviteEnable struct {
++	ExpiresAtMsec *int64
++	InviteURL     *string
++	AffiliateID   *string
++	Unknown       []RawField
++}
++
++func (m *GroupInviteEnable) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optI64(t, &m.ExpiresAtMsec)
++		case 2:
++			return d.optString(t, &m.InviteURL)
++		case 3:
++			return d.optString(t, &m.AffiliateID)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupInviteEnable) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.i64(1, m.ExpiresAtMsec)
++	s.str(2, m.InviteURL)
++	s.str(3, m.AffiliateID)
++	s.end()
++}
++
++// GroupInviteDisable turns off the group's invite link.
++type GroupInviteDisable struct {
++	DisabledByMemberID *string
++	Unknown            []RawField
++}
++
++func (m *GroupInviteDisable) read(d *decoder) error {
++	return readOneString(d, &m.DisabledByMemberID, &m.Unknown)
++}
++
++func (m *GroupInviteDisable) write(e *encoder) { writeOneString(e, m.DisabledByMemberID, m.Unknown) }
++
++// GroupJoinRequest asks to join a group.
++type GroupJoinRequest struct {
++	RequestingUserID *string
++	Unknown          []RawField
++}
++
++func (m *GroupJoinRequest) read(d *decoder) error {
++	return readOneString(d, &m.RequestingUserID, &m.Unknown)
++}
++
++func (m *GroupJoinRequest) write(e *encoder) { writeOneString(e, m.RequestingUserID, m.Unknown) }
++
++// GroupAdminSettings is the shape shared by GroupAdminSettingsChange and
++// GroupMemberAdminSettings: which group actions admins reserve.
++type GroupAdminSettings struct {
++	EditGroupInfo      *bool
++	EditMessageTTL     *bool
++	BlockScreenCapture *bool
++	AddMember          *bool
++	SendMessage        *bool
++	StartCall          *bool
++	Unknown            []RawField
++}
++
++func (m *GroupAdminSettings) read(d *decoder) error {
++	fields := []**bool{&m.EditGroupInfo, &m.EditMessageTTL, &m.BlockScreenCapture, &m.AddMember, &m.SendMessage, &m.StartCall}
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id >= 1 && int(id) <= len(fields) {
++			return d.optBool(t, fields[id-1])
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *GroupAdminSettings) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	for i, v := range []*bool{m.EditGroupInfo, m.EditMessageTTL, m.BlockScreenCapture, m.AddMember, m.SendMessage, m.StartCall} {
++		s.boolean(int16(i+1), v)
++	}
++	s.end()
++}
++
++// Delete actions of MessageDeleteEvent.
++const (
++	DeleteForSelf int32 = 1
++	DeleteForAll  int32 = 2
++)
++
++// MessageDeleteEvent deletes messages for the sender or for everyone.
++type MessageDeleteEvent struct {
++	SequenceIDs         []string
++	DeleteMessageAction *int32
++	PMESequenceIDs      *RawValue
++	Unknown             []RawField
++}
++
++func (m *MessageDeleteEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStringList(t, &m.SequenceIDs)
++		case 2:
++			return d.optI32(t, &m.DeleteMessageAction)
++		case 3:
++			return d.optRaw(t, typeMap, &m.PMESequenceIDs)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageDeleteEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.strList(1, m.SequenceIDs)
++	s.i32(2, m.DeleteMessageAction)
++	s.raw(3, m.PMESequenceIDs)
++	s.end()
++}
++
++// ClearConversationOptions qualifies a ConversationDeleteEvent.
++type ClearConversationOptions struct {
++	ClearAllMessages *bool
++	SortOrderMsec    *int64
++	Unknown          []RawField
++}
++
++func (m *ClearConversationOptions) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optBool(t, &m.ClearAllMessages)
++		case 2:
++			return d.optI64(t, &m.SortOrderMsec)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ClearConversationOptions) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.boolean(1, m.ClearAllMessages)
++	s.i64(2, m.SortOrderMsec)
++	s.end()
++}
++
++// ConversationDeleteEvent deletes (or clears) a conversation for the sender.
++type ConversationDeleteEvent struct {
++	ConversationID           *string
++	ClearConversationOptions *ClearConversationOptions
++	Unknown                  []RawField
++}
++
++func (m *ConversationDeleteEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.ConversationID)
++		case 2:
++			return d.optStruct(t, func() error {
++				m.ClearConversationOptions = &ClearConversationOptions{}
++				return m.ClearConversationOptions.read(d)
++			})
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ConversationDeleteEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.ConversationID)
++	if m.ClearConversationOptions != nil {
++		s.structField(2, m.ClearConversationOptions)
++	}
++	s.end()
++}
++
++// ConversationMetadataChangeEvent carries one ConversationMetadataChange.
++type ConversationMetadataChangeEvent struct {
++	Change  *ConversationMetadataChange
++	Unknown []RawField
++}
++
++func (m *ConversationMetadataChangeEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id == 1 {
++			return d.optStruct(t, func() error { m.Change = &ConversationMetadataChange{}; return m.Change.read(d) })
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ConversationMetadataChangeEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.Change != nil {
++		s.structField(1, m.Change)
++	}
++	s.end()
++}
++
++// MessageDurationChange sets the conversation's message TTL.
++type MessageDurationChange struct {
++	TTLMsec            *int64
++	ApplyToAllMessages *bool
++	Unknown            []RawField
++}
++
++func (m *MessageDurationChange) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optI64(t, &m.TTLMsec)
++		case 2:
++			return d.optBool(t, &m.ApplyToAllMessages)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageDurationChange) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.i64(1, m.TTLMsec)
++	s.boolean(2, m.ApplyToAllMessages)
++	s.end()
++}
++
++// MessageDurationRemove removes the conversation's message TTL.
++type MessageDurationRemove struct {
++	CurrentTTLMsec *int64
++	Unknown        []RawField
++}
++
++func (m *MessageDurationRemove) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id == 1 {
++			return d.optI64(t, &m.CurrentTTLMsec)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageDurationRemove) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.i64(1, m.CurrentTTLMsec)
++	s.end()
++}
++
++// ConversationIDList is the shape of the mute, unmute, archive and unarchive
++// changes: the conversations they apply to.
++type ConversationIDList struct {
++	ConversationIDs []string
++	Unknown         []RawField
++}
++
++func (m *ConversationIDList) read(d *decoder) error {
++	return readOneStringList(d, &m.ConversationIDs, &m.Unknown)
++}
++
++func (m *ConversationIDList) write(e *encoder) { writeOneStringList(e, m.ConversationIDs, m.Unknown) }
++
++// Placeholder is the shape of the screen-capture and Grok toggles, which
++// carry no data.
++type Placeholder struct {
++	Placeholder *string
++	Unknown     []RawField
++}
++
++func (m *Placeholder) read(d *decoder) error { return readOneString(d, &m.Placeholder, &m.Unknown) }
++
++func (m *Placeholder) write(e *encoder) { writeOneString(e, m.Placeholder, m.Unknown) }
++
++// ConversationMetadataChange is the ConversationMetadataChange union:
++// exactly one variant is set.
++type ConversationMetadataChange struct {
++	MessageDurationChange         *MessageDurationChange
++	MessageDurationRemove         *MessageDurationRemove
++	MuteConversation              *ConversationIDList
++	UnmuteConversation            *ConversationIDList
++	EnableScreenCaptureDetection  *Placeholder
++	DisableScreenCaptureDetection *Placeholder
++	EnableScreenCaptureBlocking   *Placeholder
++	DisableScreenCaptureBlocking  *Placeholder
++	EnableGrok                    *Placeholder
++	DisableGrok                   *Placeholder
++	ArchiveConversation           *ConversationIDList
++	UnarchiveConversation         *ConversationIDList
++	Unknown                       []RawField
++}
++
++func (m *ConversationMetadataChange) slots() []**Placeholder {
++	return []**Placeholder{
++		&m.EnableScreenCaptureDetection, &m.DisableScreenCaptureDetection,
++		&m.EnableScreenCaptureBlocking, &m.DisableScreenCaptureBlocking,
++		&m.EnableGrok, &m.DisableGrok,
++	}
++}
++
++func (m *ConversationMetadataChange) read(d *decoder) error {
++	placeholders := m.slots()
++	unknown, err := d.readUnion("ConversationMetadataChange", func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optStruct(t, func() error {
++				m.MessageDurationChange = &MessageDurationChange{}
++				return m.MessageDurationChange.read(d)
++			})
++		case 2:
++			return d.optStruct(t, func() error {
++				m.MessageDurationRemove = &MessageDurationRemove{}
++				return m.MessageDurationRemove.read(d)
++			})
++		case 3:
++			return d.optStruct(t, func() error { m.MuteConversation = &ConversationIDList{}; return m.MuteConversation.read(d) })
++		case 4:
++			return d.optStruct(t, func() error { m.UnmuteConversation = &ConversationIDList{}; return m.UnmuteConversation.read(d) })
++		case 5, 6, 7, 8, 9, 10:
++			slot := placeholders[id-5]
++			return d.optStruct(t, func() error { *slot = &Placeholder{}; return (*slot).read(d) })
++		case 11:
++			return d.optStruct(t, func() error { m.ArchiveConversation = &ConversationIDList{}; return m.ArchiveConversation.read(d) })
++		case 12:
++			return d.optStruct(t, func() error {
++				m.UnarchiveConversation = &ConversationIDList{}
++				return m.UnarchiveConversation.read(d)
++			})
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ConversationMetadataChange) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	if m.MessageDurationChange != nil {
++		s.structField(1, m.MessageDurationChange)
++	}
++	if m.MessageDurationRemove != nil {
++		s.structField(2, m.MessageDurationRemove)
++	}
++	if m.MuteConversation != nil {
++		s.structField(3, m.MuteConversation)
++	}
++	if m.UnmuteConversation != nil {
++		s.structField(4, m.UnmuteConversation)
++	}
++	for i, slot := range m.slots() {
++		if *slot != nil {
++			s.structField(int16(5+i), *slot)
++		}
++	}
++	if m.ArchiveConversation != nil {
++		s.structField(11, m.ArchiveConversation)
++	}
++	if m.UnarchiveConversation != nil {
++		s.structField(12, m.UnarchiveConversation)
++	}
++	s.end()
++}
++
++// MarkConversationReadEvent is a signed read receipt.
++type MarkConversationReadEvent struct {
++	SeenUntilSequenceID *string
++	SeenAtMillis        *int64
++	IsGrok              *bool
++	Unknown             []RawField
++}
++
++func (m *MarkConversationReadEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.SeenUntilSequenceID)
++		case 2:
++			return d.optI64(t, &m.SeenAtMillis)
++		case 3:
++			return d.optBool(t, &m.IsGrok)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MarkConversationReadEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.SeenUntilSequenceID)
++	s.i64(2, m.SeenAtMillis)
++	s.boolean(3, m.IsGrok)
++	s.end()
++}
++
++// MarkConversationUnreadEvent marks a conversation unread.
++type MarkConversationUnreadEvent struct {
++	SeenUntilSequenceID *string
++	Unknown             []RawField
++}
++
++func (m *MarkConversationUnreadEvent) read(d *decoder) error {
++	return readOneString(d, &m.SeenUntilSequenceID, &m.Unknown)
++}
++
++func (m *MarkConversationUnreadEvent) write(e *encoder) {
++	writeOneString(e, m.SeenUntilSequenceID, m.Unknown)
++}
++
++// Activity types of MessageTypingEvent.
++const (
++	ActivityTyping                int32 = 1
++	ActivityRecordingVoiceMessage int32 = 2
++)
++
++// MessageTypingEvent is an unsigned, server-generated typing indicator.
++type MessageTypingEvent struct {
++	ConversationID *string
++	ActivityType   *int32
++	IsGrok         *bool
++	CreatedAtMsec  *string
++	GrokBot        *RawValue
++	Unknown        []RawField
++}
++
++func (m *MessageTypingEvent) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.ConversationID)
++		case 2:
++			return d.optI32(t, &m.ActivityType)
++		case 3:
++			return d.optBool(t, &m.IsGrok)
++		case 4:
++			return d.optString(t, &m.CreatedAtMsec)
++		case 5:
++			return d.optRaw(t, typeStruct, &m.GrokBot)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageTypingEvent) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.ConversationID)
++	s.i32(2, m.ActivityType)
++	s.boolean(3, m.IsGrok)
++	s.str(4, m.CreatedAtMsec)
++	s.raw(5, m.GrokBot)
++	s.end()
++}
++
++// MessageSigningKeyInfo names a signer whose signing key the X API fills in
++// for recipients of a v1 message.
++type MessageSigningKeyInfo struct {
++	MemberID         *string
++	PublicKeyVersion *string
++	SigningPublicKey *string
++	Unknown          []RawField
++}
++
++func (m *MessageSigningKeyInfo) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.MemberID)
++		case 2:
++			return d.optString(t, &m.PublicKeyVersion)
++		case 3:
++			return d.optString(t, &m.SigningPublicKey)
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageSigningKeyInfo) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.MemberID)
++	s.str(2, m.PublicKeyVersion)
++	s.str(3, m.SigningPublicKey)
++	s.end()
++}
++
++// ThirdPartyAppSignature is a connected app owner's signature on behalf of
++// the event's sender.
++type ThirdPartyAppSignature struct {
++	ClientApplicationID *string
++	OwnerUserID         *string
++	Signature           *string
++	PublicKeyVersion    *string
++	SignatureVersion    *string
++	SigningPublicKey    *string
++	Unknown             []RawField
++}
++
++func (m *ThirdPartyAppSignature) read(d *decoder) error {
++	fields := []**string{&m.ClientApplicationID, &m.OwnerUserID, &m.Signature, &m.PublicKeyVersion, &m.SignatureVersion, &m.SigningPublicKey}
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		if id >= 1 && int(id) <= len(fields) {
++			return d.optString(t, fields[id-1])
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *ThirdPartyAppSignature) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	for i, v := range []*string{m.ClientApplicationID, m.OwnerUserID, m.Signature, m.PublicKeyVersion, m.SignatureVersion, m.SigningPublicKey} {
++		s.str(int16(i+1), v)
++	}
++	s.end()
++}
++
++// MessageEventSignature signs an event: Signature is the base64 (no
++// padding) raw r||s ECDSA P-256 signature over the event's signature
++// payload, made with the sender's signing key at PublicKeyVersion.
++type MessageEventSignature struct {
++	Signature                 *string
++	PublicKeyVersion          *string
++	SignatureVersion          *string
++	SigningPublicKey          *string
++	MessageSigningKeyInfoList []MessageSigningKeyInfo
++	ThirdPartyAppSignature    *ThirdPartyAppSignature
++	Unknown                   []RawField
++}
++
++func (m *MessageEventSignature) read(d *decoder) error {
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		switch id {
++		case 1:
++			return d.optString(t, &m.Signature)
++		case 2:
++			return d.optString(t, &m.PublicKeyVersion)
++		case 3:
++			return d.optString(t, &m.SignatureVersion)
++		case 4:
++			return d.optString(t, &m.SigningPublicKey)
++		case 5:
++			return readStructList(d, t, &m.MessageSigningKeyInfoList)
++		case 6:
++			return d.optStruct(t, func() error {
++				m.ThirdPartyAppSignature = &ThirdPartyAppSignature{}
++				return m.ThirdPartyAppSignature.read(d)
++			})
++		}
++		return false, nil
++	})
++	m.Unknown = unknown
++	return err
++}
++
++func (m *MessageEventSignature) write(e *encoder) {
++	s := e.beginStruct(m.Unknown)
++	s.str(1, m.Signature)
++	s.str(2, m.PublicKeyVersion)
++	s.str(3, m.SignatureVersion)
++	s.str(4, m.SigningPublicKey)
++	writeStructList(s, 5, m.MessageSigningKeyInfoList)
++	if m.ThirdPartyAppSignature != nil {
++		s.structField(6, m.ThirdPartyAppSignature)
++	}
++	s.end()
++}
++
++// Encode serializes the signature with TBinaryProtocol.
++func (m *MessageEventSignature) Encode() []byte { return encodeStruct(m) }
++
++// Decode replaces m with the signature encoded in b.
++func (m *MessageEventSignature) Decode(b []byte) error {
++	*m = MessageEventSignature{}
++	return decodeStruct(b, m)
++}
++
++// ActiveAppSignature returns the connected-app signature when the event
++// carries no direct sender signature, as verifiers read it.
++func (m *MessageEventSignature) ActiveAppSignature() *ThirdPartyAppSignature {
++	if m.Signature != nil && *m.Signature != "" {
++		return nil
++	}
++	return m.ThirdPartyAppSignature
++}
++
++// EffectiveVersion is the signature version that picks the payload layout:
++// the connected-app signature's when that is the active one.
++func (m *MessageEventSignature) EffectiveVersion() *string {
++	if app := m.ActiveAppSignature(); app != nil {
++		return app.SignatureVersion
++	}
++	return m.SignatureVersion
++}
++
++// EffectiveKeyVersion is the signing-key version the active signature names.
++func (m *MessageEventSignature) EffectiveKeyVersion() *string {
++	if app := m.ActiveAppSignature(); app != nil {
++		return app.PublicKeyVersion
++	}
++	return m.PublicKeyVersion
++}
++
++// FillSigningKeys sets the signing_public_key of every
++// MessageSigningKeyInfo entry that lacks one, as the X API does before it
++// stores a v1 message. lookup returns a member's registered signing key at a
++// key version, and false when there is none.
++func (m *MessageEventSignature) FillSigningKeys(lookup func(memberID, publicKeyVersion string) (string, bool)) {
++	for i := range m.MessageSigningKeyInfoList {
++		info := &m.MessageSigningKeyInfoList[i]
++		if info.SigningPublicKey != nil && *info.SigningPublicKey != "" {
++			continue
++		}
++		if key, ok := lookup(deref(info.MemberID), deref(info.PublicKeyVersion)); ok {
++			info.SigningPublicKey = &key
++		}
++	}
++}
++
++// deref returns *p, or "" for nil.
++func deref(p *string) string {
++	if p == nil {
++		return ""
++	}
++	return *p
++}
+diff --git a/internal/xchat/keys.go b/internal/xchat/keys.go
+new file mode 100644
+index 0000000..f9c2acd
+--- /dev/null
++++ b/internal/xchat/keys.go
+@@ -0,0 +1,235 @@
++package xchat
++
++import (
++	"bytes"
++	"crypto/ecdh"
++	"crypto/ecdsa"
++	"crypto/elliptic"
++	"crypto/rand"
++	"crypto/sha256"
++	"crypto/x509"
++	"encoding/base64"
++	"errors"
++	"fmt"
++	"math/big"
++)
++
++// spkiHeaderSize is the DER prefix of a P-256 SubjectPublicKeyInfo before
++// its 65-byte uncompressed point.
++const spkiHeaderSize = 26
++
++// RegistrationMethodCustomPin is the registration method chatxdk reports
++// for keys it generates.
++const RegistrationMethodCustomPin = "CustomPin"
++
++// PrivateKeys is an X Chat user's key pair set: the identity key, which
++// conversation keys are encrypted to, and the signing key, which signs
++// events and the key binding.
++type PrivateKeys struct {
++	Identity *ecdsa.PrivateKey
++	Signing  *ecdsa.PrivateKey
++}
++
++// GeneratePrivateKeys returns fresh P-256 identity and signing keys.
++func GeneratePrivateKeys() (*PrivateKeys, error) {
++	identity, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	if err != nil {
++		return nil, err
++	}
++	signing, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
++	if err != nil {
++		return nil, err
++	}
++	return &PrivateKeys{Identity: identity, Signing: signing}, nil
++}
++
++// ImportPrivateKeys reads the blob chatxdk export_keys writes: the 32-byte
++// identity scalar followed by the 32-byte signing scalar. A 32-byte blob
++// carries the identity key alone.
++func ImportPrivateKeys(blob []byte) (*PrivateKeys, error) {
++	if len(blob) != 32 && len(blob) != 64 {
++		return nil, fmt.Errorf("xchat: key blob must be 32 or 64 bytes, got %d", len(blob))
++	}
++	identity, err := privateKeyFromScalar(blob[:32])
++	if err != nil {
++		return nil, fmt.Errorf("xchat: identity key: %w", err)
++	}
++	keys := &PrivateKeys{Identity: identity}
++	if len(blob) == 64 {
++		if keys.Signing, err = privateKeyFromScalar(blob[32:]); err != nil {
++			return nil, fmt.Errorf("xchat: signing key: %w", err)
++		}
++	}
++	return keys, nil
++}
++
++func privateKeyFromScalar(scalar []byte) (*ecdsa.PrivateKey, error) {
++	key, err := ecdh.P256().NewPrivateKey(scalar)
++	if err != nil {
++		return nil, err
++	}
++	point := key.PublicKey().Bytes()
++	return &ecdsa.PrivateKey{
++		PublicKey: ecdsa.PublicKey{
++			Curve: elliptic.P256(),
++			X:     new(big.Int).SetBytes(point[1:33]),
++			Y:     new(big.Int).SetBytes(point[33:65]),
++		},
++		D: new(big.Int).SetBytes(scalar),
++	}, nil
++}
++
++// Export returns the chatxdk export_keys blob: identity scalar || signing
++// scalar (the identity scalar alone when there is no signing key).
++func (k *PrivateKeys) Export() []byte {
++	out := make([]byte, 32, 64)
++	k.Identity.D.FillBytes(out)
++	if k.Signing != nil {
++		signing := make([]byte, 32)
++		k.Signing.D.FillBytes(signing)
++		out = append(out, signing...)
++	}
++	return out
++}
++
++// PublicKeyBytes returns a public key as a 65-byte uncompressed SEC1 point.
++func PublicKeyBytes(pub *ecdsa.PublicKey) []byte {
++	out := make([]byte, 65)
++	out[0] = 4
++	pub.X.FillBytes(out[1:33])
++	pub.Y.FillBytes(out[33:65])
++	return out
++}
++
++// PublicKeySPKI returns a public key as 91-byte SubjectPublicKeyInfo DER,
++// the form the X API registers and returns.
++func PublicKeySPKI(pub *ecdsa.PublicKey) ([]byte, error) {
++	return x509.MarshalPKIXPublicKey(pub)
++}
++
++// rawPublicKey returns the uncompressed SEC1 point of a key given as SPKI
++// (91 bytes, header dropped as chatxdk does) or as the point itself.
++func rawPublicKey(b []byte) ([]byte, error) {
++	if len(b) == eciesPublicKeySize+spkiHeaderSize {
++		b = b[spkiHeaderSize:]
++	}
++	if len(b) != eciesPublicKeySize || b[0] != 4 {
++		return nil, errors.New("xchat: public key must be SPKI or an uncompressed P-256 point")
++	}
++	return b, nil
++}
++
++// ParsePublicKey reads a P-256 public key given as SPKI DER or as a 65-byte
++// uncompressed SEC1 point, rejecting points not on the curve.
++func ParsePublicKey(b []byte) (*ecdsa.PublicKey, error) {
++	raw, err := rawPublicKey(b)
++	if err != nil {
++		return nil, err
++	}
++	if _, err := ecdh.P256().NewPublicKey(raw); err != nil {
++		return nil, fmt.Errorf("xchat: invalid P-256 point: %w", err)
++	}
++	return &ecdsa.PublicKey{
++		Curve: elliptic.P256(),
++		X:     new(big.Int).SetBytes(raw[1:33]),
++		Y:     new(big.Int).SetBytes(raw[33:65]),
++	}, nil
++}
++
++// ParsePublicKeyBase64 is ParsePublicKey for a base64 key.
++func ParsePublicKeyBase64(s string) (*ecdsa.PublicKey, error) {
++	b, err := DecodeBase64(s)
++	if err != nil {
++		return nil, fmt.Errorf("xchat: public key is not base64: %w", err)
++	}
++	return ParsePublicKey(b)
++}
++
++// Registration is the public_key object of POST /2/users/{id}/public_keys,
++// as chatxdk generate_keypairs returns it.
++type Registration struct {
++	PublicKey                  string `json:"public_key"`
++	SigningPublicKey           string `json:"signing_public_key"`
++	IdentityPublicKeySignature string `json:"identity_public_key_signature"`
++	SigningPublicKeySignature  string `json:"signing_public_key_signature,omitempty"`
++	PublicKeyFingerprint       string `json:"public_key_fingerprint,omitempty"`
++	RegistrationMethod         string `json:"registration_method"`
++}
++
++// Registration builds the key registration chatxdk generate_keypairs
++// produces: both keys as base64 SPKI, the signing key's signature over the
++// identity SPKI (identity_public_key_signature), the identity key's
++// signature over the signing SPKI (signing_public_key_signature), the
++// URL-safe unpadded base64 SHA-256 of the identity SPKI as fingerprint, and
++// registration method CustomPin.
++func (k *PrivateKeys) Registration() (*Registration, error) {
++	if k.Signing == nil {
++		return nil, errors.New("xchat: registration needs a signing key")
++	}
++	identitySPKI, err := PublicKeySPKI(&k.Identity.PublicKey)
++	if err != nil {
++		return nil, err
++	}
++	signingSPKI, err := PublicKeySPKI(&k.Signing.PublicKey)
++	if err != nil {
++		return nil, err
++	}
++	identitySig, err := Sign(k.Signing, identitySPKI)
++	if err != nil {
++		return nil, err
++	}
++	signingSig, err := Sign(k.Identity, signingSPKI)
++	if err != nil {
++		return nil, err
++	}
++	fingerprint := sha256.Sum256(identitySPKI)
++	return &Registration{
++		PublicKey:                  b64.EncodeToString(identitySPKI),
++		SigningPublicKey:           b64.EncodeToString(signingSPKI),
++		IdentityPublicKeySignature: b64.EncodeToString(identitySig),
++		SigningPublicKeySignature:  b64.EncodeToString(signingSig),
++		PublicKeyFingerprint:       base64.RawURLEncoding.EncodeToString(fingerprint[:]),
++		RegistrationMethod:         RegistrationMethodCustomPin,
++	}, nil
++}
++
++// VerifyKeyBinding checks identity_public_key_signature: the signing key's
++// raw r||s signature over the identity key's bytes exactly as given (SPKI as
++// registered). All three values are base64.
++func VerifyKeyBinding(identityB64, signingB64, sigB64 string) bool {
++	identity, err := DecodeBase64(identityB64)
++	if err != nil {
++		return false
++	}
++	sig, err := DecodeBase64(sigB64)
++	if err != nil {
++		return false
++	}
++	return VerifyBase64(signingB64, sig, identity)
++}
++
++// userKeyBindingValid applies chatxdk's rule for users' public keys: a
++// present binding signature must verify, and an empty one is accepted when
++// both keys are valid P-256 keys.
++func userKeyBindingValid(identityB64, signingB64, sigB64 string) bool {
++	if sigB64 == "" {
++		_, err1 := ParsePublicKeyBase64(identityB64)
++		_, err2 := ParsePublicKeyBase64(signingB64)
++		return err1 == nil && err2 == nil
++	}
++	return VerifyKeyBinding(identityB64, signingB64, sigB64)
++}
++
++// SamePublicKey reports whether two base64 keys, each SPKI or SEC1, are the
++// same P-256 point.
++func SamePublicKey(aB64, bB64 string) bool {
++	a, err := ParsePublicKeyBase64(aB64)
++	if err != nil {
++		return false
++	}
++	b, err := ParsePublicKeyBase64(bB64)
++	if err != nil {
++		return false
++	}
++	return bytes.Equal(PublicKeyBytes(a), PublicKeyBytes(b))
++}
+diff --git a/internal/xchat/thrift.go b/internal/xchat/thrift.go
+new file mode 100644
+index 0000000..3721375
+--- /dev/null
++++ b/internal/xchat/thrift.go
+@@ -0,0 +1,716 @@
++package xchat
++
++import (
++	"encoding/binary"
++	"errors"
++	"fmt"
++	"sort"
++)
++
++// Thrift TBinaryProtocol type ids.
++const (
++	typeStop   byte = 0
++	typeBool   byte = 2
++	typeByte   byte = 3
++	typeDouble byte = 4
++	typeI16    byte = 6
++	typeI32    byte = 8
++	typeI64    byte = 10
++	typeString byte = 11
++	typeStruct byte = 12
++	typeMap    byte = 13
++	typeSet    byte = 14
++	typeList   byte = 15
++)
++
++// maxNesting bounds how deeply structs and containers may nest in decoded
++// input, so hostile input cannot exhaust the stack.
++const maxNesting = 64
++
++// ErrMalformed is wrapped by every error a decoder returns for input that is
++// not a well-formed TBinaryProtocol value of the expected type.
++var ErrMalformed = errors.New("xchat: malformed thrift")
++
++func malformed(format string, args ...any) error {
++	return fmt.Errorf("%w: %s", ErrMalformed, fmt.Sprintf(format, args...))
++}
++
++// RawField is a field this package does not model, kept as it was received
++// so that re-encoding a decoded value loses nothing.
++type RawField struct {
++	// ID is the Thrift field id.
++	ID int16
++	// Type is the TBinaryProtocol type id of the value.
++	Type byte
++	// Value is the encoded value, without the field header.
++	Value []byte
++}
++
++// RawValue is the encoded form of a modeled field whose contents this
++// package carries through without interpreting them (for example rich-text
++// entities or a reply preview).
++type RawValue struct {
++	// Type is the TBinaryProtocol type id of the value.
++	Type byte
++	// Value is the encoded value, without the field header.
++	Value []byte
++}
++
++// thriftStruct is implemented by every generated-style struct and union in
++// this package.
++type thriftStruct interface {
++	read(d *decoder) error
++	write(e *encoder)
++}
++
++// encodeStruct serializes a struct with TBinaryProtocol.
++func encodeStruct(s thriftStruct) []byte {
++	e := &encoder{}
++	s.write(e)
++	return e.b
++}
++
++// decodeStruct parses b as exactly one struct: trailing bytes are rejected.
++func decodeStruct(b []byte, s thriftStruct) error {
++	d := &decoder{b: b}
++	if err := s.read(d); err != nil {
++		return err
++	}
++	if d.pos != len(d.b) {
++		return malformed("%d trailing bytes after struct", len(d.b)-d.pos)
++	}
++	return nil
++}
++
++// decoder reads TBinaryProtocol values from an in-memory buffer. Every
++// length and count is checked against the bytes that remain before any
++// allocation, and nesting is bounded by maxNesting.
++type decoder struct {
++	b     []byte
++	pos   int
++	depth int
++}
++
++func (d *decoder) remaining() int { return len(d.b) - d.pos }
++
++func (d *decoder) enter() error {
++	d.depth++
++	if d.depth > maxNesting {
++		return malformed("nesting deeper than %d", maxNesting)
++	}
++	return nil
++}
++
++func (d *decoder) leave() { d.depth-- }
++
++func (d *decoder) take(n int) ([]byte, error) {
++	if n < 0 || n > d.remaining() {
++		return nil, malformed("need %d bytes at offset %d, have %d", n, d.pos, d.remaining())
++	}
++	b := d.b[d.pos : d.pos+n]
++	d.pos += n
++	return b, nil
++}
++
++func (d *decoder) readByte() (byte, error) {
++	b, err := d.take(1)
++	if err != nil {
++		return 0, err
++	}
++	return b[0], nil
++}
++
++func (d *decoder) readI16() (int16, error) {
++	b, err := d.take(2)
++	if err != nil {
++		return 0, err
++	}
++	return int16(binary.BigEndian.Uint16(b)), nil
++}
++
++func (d *decoder) readI32() (int32, error) {
++	b, err := d.take(4)
++	if err != nil {
++		return 0, err
++	}
++	return int32(binary.BigEndian.Uint32(b)), nil
++}
++
++func (d *decoder) readI64() (int64, error) {
++	b, err := d.take(8)
++	if err != nil {
++		return 0, err
++	}
++	return int64(binary.BigEndian.Uint64(b)), nil
++}
++
++func (d *decoder) readBinary() ([]byte, error) {
++	n, err := d.readI32()
++	if err != nil {
++		return nil, err
++	}
++	if n < 0 {
++		return nil, malformed("negative length %d", n)
++	}
++	b, err := d.take(int(n))
++	if err != nil {
++		return nil, err
++	}
++	out := make([]byte, len(b))
++	copy(out, b)
++	return out, nil
++}
++
++func (d *decoder) readString() (string, error) {
++	n, err := d.readI32()
++	if err != nil {
++		return "", err
++	}
++	if n < 0 {
++		return "", malformed("negative length %d", n)
++	}
++	b, err := d.take(int(n))
++	if err != nil {
++		return "", err
++	}
++	return string(b), nil
++}
++
++// minEncodedSize is the fewest bytes a value of type t occupies, used to
++// reject container counts the remaining input cannot hold.
++func minEncodedSize(t byte) (int, bool) {
++	switch t {
++	case typeBool, typeByte:
++		return 1, true
++	case typeI16:
++		return 2, true
++	case typeI32, typeString:
++		return 4, true
++	case typeI64, typeDouble:
++		return 8, true
++	case typeStruct:
++		return 1, true
++	case typeMap:
++		return 6, true
++	case typeSet, typeList:
++		return 5, true
++	}
++	return 0, false
++}
++
++// readCount reads a container element count and checks that count
++// elements of at least perElement bytes each fit in the remaining input.
++func (d *decoder) readCount(perElement int) (int, error) {
++	n, err := d.readI32()
++	if err != nil {
++		return 0, err
++	}
++	if n < 0 {
++		return 0, malformed("negative container size %d", n)
++	}
++	if perElement > 0 && int64(n)*int64(perElement) > int64(d.remaining()) {
++		return 0, malformed("container of %d elements exceeds the %d remaining bytes", n, d.remaining())
++	}
++	return int(n), nil
++}
++
++// skip consumes one value of type t without interpreting it.
++func (d *decoder) skip(t byte) error {
++	switch t {
++	case typeBool, typeByte:
++		_, err := d.take(1)
++		return err
++	case typeI16:
++		_, err := d.take(2)
++		return err
++	case typeI32:
++		_, err := d.take(4)
++		return err
++	case typeI64, typeDouble:
++		_, err := d.take(8)
++		return err
++	case typeString:
++		n, err := d.readI32()
++		if err != nil {
++			return err
++		}
++		if n < 0 {
++			return malformed("negative length %d", n)
++		}
++		_, err = d.take(int(n))
++		return err
++	case typeStruct:
++		if err := d.enter(); err != nil {
++			return err
++		}
++		defer d.leave()
++		for {
++			ft, err := d.readByte()
++			if err != nil {
++				return err
++			}
++			if ft == typeStop {
++				return nil
++			}
++			if _, err := d.readI16(); err != nil {
++				return err
++			}
++			if err := d.skip(ft); err != nil {
++				return err
++			}
++		}
++	case typeMap:
++		if err := d.enter(); err != nil {
++			return err
++		}
++		defer d.leave()
++		kt, err := d.readByte()
++		if err != nil {
++			return err
++		}
++		vt, err := d.readByte()
++		if err != nil {
++			return err
++		}
++		ks, kok := minEncodedSize(kt)
++		vs, vok := minEncodedSize(vt)
++		peek := d.pos
++		n, err := d.readCount(0)
++		if err != nil {
++			return err
++		}
++		if n == 0 {
++			return nil
++		}
++		if !kok || !vok {
++			return malformed("map of unknown types %d/%d", kt, vt)
++		}
++		d.pos = peek
++		if n, err = d.readCount(ks + vs); err != nil {
++			return err
++		}
++		for i := 0; i < n; i++ {
++			if err := d.skip(kt); err != nil {
++				return err
++			}
++			if err := d.skip(vt); err != nil {
++				return err
++			}
++		}
++		return nil
++	case typeSet, typeList:
++		if err := d.enter(); err != nil {
++			return err
++		}
++		defer d.leave()
++		et, err := d.readByte()
++		if err != nil {
++			return err
++		}
++		es, eok := minEncodedSize(et)
++		peek := d.pos
++		n, err := d.readCount(0)
++		if err != nil {
++			return err
++		}
++		if n == 0 {
++			return nil
++		}
++		if !eok {
++			return malformed("list of unknown type %d", et)
++		}
++		d.pos = peek
++		if n, err = d.readCount(es); err != nil {
++			return err
++		}
++		for i := 0; i < n; i++ {
++			if err := d.skip(et); err != nil {
++				return err
++			}
++		}
++		return nil
++	}
++	return malformed("unknown type id %d", t)
++}
++
++// readStruct reads the fields of one struct, handing each to field. A field
++// that field does not claim (it returns false without consuming input) is
++// kept as a RawField.
++func (d *decoder) readStruct(field func(t byte, id int16) (bool, error)) ([]RawField, error) {
++	if err := d.enter(); err != nil {
++		return nil, err
++	}
++	defer d.leave()
++	var unknown []RawField
++	for {
++		t, err := d.readByte()
++		if err != nil {
++			return nil, err
++		}
++		if t == typeStop {
++			return unknown, nil
++		}
++		id, err := d.readI16()
++		if err != nil {
++			return nil, err
++		}
++		handled, err := field(t, id)
++		if err != nil {
++			return nil, err
++		}
++		if handled {
++			continue
++		}
++		start := d.pos
++		if err := d.skip(t); err != nil {
++			return nil, err
++		}
++		value := make([]byte, d.pos-start)
++		copy(value, d.b[start:d.pos])
++		unknown = append(unknown, RawField{ID: id, Type: t, Value: value})
++	}
++}
++
++// readUnion reads a union: exactly one field, modeled or not, must be set.
++func (d *decoder) readUnion(name string, field func(t byte, id int16) (bool, error)) ([]RawField, error) {
++	known := 0
++	unknown, err := d.readStruct(func(t byte, id int16) (bool, error) {
++		handled, err := field(t, id)
++		if handled {
++			known++
++		}
++		return handled, err
++	})
++	if err != nil {
++		return nil, err
++	}
++	switch total := known + len(unknown); {
++	case total == 0:
++		return nil, malformed("empty %s union", name)
++	case total > 1:
++		return nil, malformed("%s union with %d fields set", name, total)
++	}
++	return unknown, nil
++}
++
++func (d *decoder) optString(t byte, p **string) (bool, error) {
++	if t != typeString {
++		return false, nil
++	}
++	s, err := d.readString()
++	if err != nil {
++		return true, err
++	}
++	*p = &s
++	return true, nil
++}
++
++func (d *decoder) optBinary(t byte, p *[]byte) (bool, error) {
++	if t != typeString {
++		return false, nil
++	}
++	b, err := d.readBinary()
++	if err != nil {
++		return true, err
++	}
++	*p = b
++	return true, nil
++}
++
++func (d *decoder) optBool(t byte, p **bool) (bool, error) {
++	if t != typeBool {
++		return false, nil
++	}
++	b, err := d.readByte()
++	if err != nil {
++		return true, err
++	}
++	v := b != 0
++	*p = &v
++	return true, nil
++}
++
++func (d *decoder) optI16(t byte, p **int16) (bool, error) {
++	if t != typeI16 {
++		return false, nil
++	}
++	v, err := d.readI16()
++	if err != nil {
++		return true, err
++	}
++	*p = &v
++	return true, nil
++}
++
++func (d *decoder) optI32(t byte, p **int32) (bool, error) {
++	if t != typeI32 {
++		return false, nil
++	}
++	v, err := d.readI32()
++	if err != nil {
++		return true, err
++	}
++	*p = &v
++	return true, nil
++}
++
++func (d *decoder) optI64(t byte, p **int64) (bool, error) {
++	if t != typeI64 {
++		return false, nil
++	}
++	v, err := d.readI64()
++	if err != nil {
++		return true, err
++	}
++	*p = &v
++	return true, nil
++}
++
++// optRaw keeps a field of the expected type as raw bytes.
++func (d *decoder) optRaw(t, want byte, p **RawValue) (bool, error) {
++	if t != want {
++		return false, nil
++	}
++	start := d.pos
++	if err := d.skip(t); err != nil {
++		return true, err
++	}
++	value := make([]byte, d.pos-start)
++	copy(value, d.b[start:d.pos])
++	*p = &RawValue{Type: t, Value: value}
++	return true, nil
++}
++
++// optStruct reads a struct-typed field with read.
++func (d *decoder) optStruct(t byte, read func() error) (bool, error) {
++	if t != typeStruct {
++		return false, nil
++	}
++	return true, read()
++}
++
++// listHeader reads a list header whose elements must be of type et. It
++// reports false, consuming nothing, when the field is not such a list.
++func (d *decoder) listHeader(t, et byte) (int, bool, error) {
++	if t != typeList || d.remaining() < 1 || d.b[d.pos] != et {
++		return 0, false, nil
++	}
++	d.pos++
++	size, _ := minEncodedSize(et)
++	n, err := d.readCount(size)
++	return n, true, err
++}
++
++func (d *decoder) optStringList(t byte, p *[]string) (bool, error) {
++	n, ok, err := d.listHeader(t, typeString)
++	if !ok || err != nil {
++		return ok, err
++	}
++	out := make([]string, 0, n)
++	for i := 0; i < n; i++ {
++		s, err := d.readString()
++		if err != nil {
++			return true, err
++		}
++		out = append(out, s)
++	}
++	*p = out
++	return true, nil
++}
++
++// readStructList reads a list<struct> field into dst; a nil dst stays nil
++// only when the field is absent.
++func readStructList[T any, PT interface {
++	*T
++	thriftStruct
++}](d *decoder, t byte, dst *[]T) (bool, error) {
++	n, ok, err := d.listHeader(t, typeStruct)
++	if !ok || err != nil {
++		return ok, err
++	}
++	if err := d.enter(); err != nil {
++		return true, err
++	}
++	defer d.leave()
++	out := make([]T, 0, min(n, 16))
++	for i := 0; i < n; i++ {
++		var v T
++		if err := PT(&v).read(d); err != nil {
++			return true, err
++		}
++		out = append(out, v)
++	}
++	*dst = out
++	return true, nil
++}
++
++// encoder writes TBinaryProtocol values.
++type encoder struct {
++	b []byte
++}
++
++func (e *encoder) writeByte(v byte) { e.b = append(e.b, v) }
++
++func (e *encoder) writeI16(v int16) { e.b = binary.BigEndian.AppendUint16(e.b, uint16(v)) }
++
++func (e *encoder) writeI32(v int32) { e.b = binary.BigEndian.AppendUint32(e.b, uint32(v)) }
++
++func (e *encoder) writeI64(v int64) { e.b = binary.BigEndian.AppendUint64(e.b, uint64(v)) }
++
++func (e *encoder) writeBinary(v []byte) {
++	e.writeI32(int32(len(v)))
++	e.b = append(e.b, v...)
++}
++
++func (e *encoder) writeString(v string) {
++	e.writeI32(int32(len(v)))
++	e.b = append(e.b, v...)
++}
++
++func (e *encoder) fieldHeader(t byte, id int16) {
++	e.writeByte(t)
++	e.writeI16(id)
++}
++
++// structWriter writes one struct's fields in ascending id order, merging in
++// the struct's unmodeled fields so that a decoded value re-encodes to the
++// bytes it was decoded from. Callers write modeled fields in ascending id
++// order.
++type structWriter struct {
++	e       *encoder
++	unknown []RawField
++	next    int
++}
++
++func (e *encoder) beginStruct(unknown []RawField) *structWriter {
++	sorted := unknown
++	if !sort.SliceIsSorted(unknown, func(i, j int) bool { return unknown[i].ID < unknown[j].ID }) {
++		sorted = append([]RawField(nil), unknown...)
++		sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].ID < sorted[j].ID })
++	}
++	return &structWriter{e: e, unknown: sorted}
++}
++
++func (s *structWriter) flushBefore(id int16) {
++	for s.next < len(s.unknown) && s.unknown[s.next].ID < id {
++		f := s.unknown[s.next]
++		s.e.fieldHeader(f.Type, f.ID)
++		s.e.b = append(s.e.b, f.Value...)
++		s.next++
++	}
++}
++
++func (s *structWriter) end() {
++	for ; s.next < len(s.unknown); s.next++ {
++		f := s.unknown[s.next]
++		s.e.fieldHeader(f.Type, f.ID)
++		s.e.b = append(s.e.b, f.Value...)
++	}
++	s.e.writeByte(typeStop)
++}
++
++func (s *structWriter) str(id int16, v *string) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeString, id)
++	s.e.writeString(*v)
++}
++
++func (s *structWriter) bin(id int16, v []byte) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeString, id)
++	s.e.writeBinary(v)
++}
++
++func (s *structWriter) boolean(id int16, v *bool) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeBool, id)
++	if *v {
++		s.e.writeByte(1)
++	} else {
++		s.e.writeByte(0)
++	}
++}
++
++func (s *structWriter) i16(id int16, v *int16) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeI16, id)
++	s.e.writeI16(*v)
++}
++
++func (s *structWriter) i32(id int16, v *int32) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeI32, id)
++	s.e.writeI32(*v)
++}
++
++func (s *structWriter) i64(id int16, v *int64) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeI64, id)
++	s.e.writeI64(*v)
++}
++
++func (s *structWriter) strList(id int16, v []string) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeList, id)
++	s.e.writeByte(typeString)
++	s.e.writeI32(int32(len(v)))
++	for _, item := range v {
++		s.e.writeString(item)
++	}
++}
++
++func (s *structWriter) raw(id int16, v *RawValue) {
++	if v == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(v.Type, id)
++	s.e.b = append(s.e.b, v.Value...)
++}
++
++func (s *structWriter) structField(id int16, v thriftStruct) {
++	s.flushBefore(id)
++	s.e.fieldHeader(typeStruct, id)
++	v.write(s.e)
++}
++
++// writeStructList writes a list<struct> field; a nil list is absent.
++func writeStructList[T any, PT interface {
++	*T
++	thriftStruct
++}](s *structWriter, id int16, items []T) {
++	if items == nil {
++		return
++	}
++	s.flushBefore(id)
++	s.e.fieldHeader(typeList, id)
++	s.e.writeByte(typeStruct)
++	s.e.writeI32(int32(len(items)))
++	for i := range items {
++		PT(&items[i]).write(s.e)
++	}
++}
++
++// ptr returns a pointer to a copy of v.
++func ptr[T any](v T) *T { return &v }
+-- 
+2.43.0
+
