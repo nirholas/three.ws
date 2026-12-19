@@ -1321,6 +1321,11 @@ export const limits = {
 		getLimiter('material-studio:restyle', { limit: 40, window: '1 h' }).limit(key),
 	materialStudioUpload: (key) =>
 		getLimiter('material-studio:upload', { limit: 120, window: '1 h' }).limit(key),
+	// Material graph by prompt (api/material-graph.js, MCP build_material_graph):
+	// up to two LLM rounds per call (the second only to repair an invalid graph).
+	materialGraphBuild: (key) => getLimiter('material-graph:build', { limit: 30, window: '1 h' }).limit(key),
+	// Material library writes (api/material-library.js): save, rename, delete.
+	materialLibraryWrite: (key) => getLimiter('material-library:write', { limit: 120, window: '1 h' }).limit(key),
 	// BNB vault upload (api/bnb/vault-upload.js) — encrypts + writes a real
 	// Greenfield tx + SP PUT per call, the heaviest write in the BNB vault
 	// track. Tight per-IP ceiling; a seller listing dozens of items per hour is
