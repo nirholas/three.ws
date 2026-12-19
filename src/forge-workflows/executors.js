@@ -14,6 +14,7 @@
 //   POST /api/creations {op:'publish'}   publish to the public gallery
 //   POST /api/v1/models/hero-clip        Grok cinematic video        GET ?job=  poll
 //   POST /api/scene-upload               presigned PUT for a rendered video (Save)
+//   POST /api/forge-image                the Image nodes (image-executors.js)
 
 import { StepError } from './runner.js';
 import { errorFromResponse as mapErrorFromResponse, jobFailedMessage } from './errors.js';
@@ -21,6 +22,7 @@ import { submitHoldingPlace } from './line.js';
 import { fetchCheckIn, sendLeave, wakeableSleep } from '../forge-line-wait.js';
 import { attachTierPass, getAccess, getTierPass } from '../three-access.js';
 import { generateWithModly, MODLY_INSTALL_URL } from '../modly-local.js';
+import { createImageExecutors } from './image-executors.js';
 import {
 	videoPlan,
 	heroClipRequest,
@@ -656,6 +658,8 @@ async function renderVideoWithGrok({ mesh, plan, params, iter, signal, progress 
 // ── Executors ────────────────────────────────────────────────────────────────
 
 export const EXECUTORS = {
+	...createImageExecutors({ request, errorFromResponse, uploadImage }),
+
 	async prompt({ params }) {
 		return { outputs: { text: String(params.text || '').trim() } };
 	},

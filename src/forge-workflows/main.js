@@ -18,7 +18,7 @@ import {
 	serializeWorkflow,
 	topoSort,
 } from './graph.js';
-import { NODE_TYPES, PALETTE, UNAVAILABLE_NOTE, nodeUnavailable } from './node-types.js';
+import { NODE_TYPES, PALETTE, nodeUnavailable, unavailableNote } from './node-types.js';
 import { TEMPLATES, instantiateTemplate } from './templates.js';
 import { createRunner, summarizeNode } from './runner.js';
 import { EXECUTORS, CLIENT_HEADERS, setErrorContext } from './executors.js';
@@ -145,7 +145,7 @@ function buildShell() {
 							dataset: { type },
 							on: {
 								click: () => {
-									if (nodeUnavailable(def, ctx)) return toast(`${def.label}: ${UNAVAILABLE_NOTE}`, { tone: 'error' });
+									if (nodeUnavailable(def, ctx)) return toast(`${def.label}: ${unavailableNote(def)}`, { tone: 'error' });
 									if (guardEdit()) editor.addNode(type);
 								},
 								dragstart: (e) => {
@@ -749,7 +749,7 @@ function paintPaletteAvailability() {
 		b.classList.toggle('is-unavailable', off);
 		b.setAttribute('aria-disabled', off ? 'true' : 'false');
 		b.draggable = !off;
-		b.title = off ? `${def.label}: ${UNAVAILABLE_NOTE}` : def.blurb;
+		b.title = off ? `${def.label}: ${unavailableNote(def)}` : def.blurb;
 	}
 }
 

@@ -120,6 +120,30 @@ export const TEMPLATES = [
 				[edge('v_e1', 'v_load', 'mesh', 'v_video', 'mesh')],
 			),
 	},
+	{
+		id: 'text-image-model',
+		title: 'Words to model, with a tuned reference',
+		description: 'Write a prompt, see the reference picture it makes, enlarge it, then turn that exact picture into a 3D model. Change the picture before the model is built by editing or re-running the image steps.',
+		needs: 'A prompt and a sign-in',
+		build: () =>
+			workflow(
+				'Words to model, with a tuned reference',
+				[
+					node('w_prompt', 'prompt', 40, 140, { text: 'a weathered brass lantern with a glass chimney, studio product photo on a plain background' }),
+					node('w_img', 'textToImage', 300, 60, { aspect: '1:1', provider: 'auto' }),
+					node('w_up', 'upscale', 560, 60, { scale: 2 }),
+					node('w_gen', 'generate', 820, 140, { mode: 'image', engine: 'auto', tier: 'draft' }),
+					node('w_prev', 'preview', 1080, 140),
+				],
+				[
+					edge('w_e1', 'w_prompt', 'text', 'w_img', 'prompt'),
+					edge('w_e2', 'w_img', 'image', 'w_up', 'image'),
+					edge('w_e3', 'w_up', 'image', 'w_gen', 'image'),
+					edge('w_e4', 'w_prompt', 'text', 'w_gen', 'prompt'),
+					edge('w_e5', 'w_gen', 'mesh', 'w_prev', 'mesh'),
+				],
+			),
+	},
 ];
 
 /** A fresh, independent copy of a template's graph. */

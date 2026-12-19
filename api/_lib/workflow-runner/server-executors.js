@@ -20,6 +20,8 @@
 //   - A wait the server states (a place in line, a busy provider) becomes a
 //     pending step with a retry time, tried again on a later advance, never a
 //     sleep inside a request.
+//   - The Image nodes (image-steps.js) answer within one request; a stated
+//     provider wait becomes a pending step like any other.
 //   - Preview passes its model to the run's outputs. Export returns the GLB
 //     link, the FBX the Game-ready step made, or a server conversion through
 //     the remesh worker for STL, OBJ and PLY. Video renders through Grok
@@ -30,6 +32,7 @@ import { randomUUID } from 'node:crypto';
 import { StepError } from '../../../src/forge-workflows/runner.js';
 import { classifySubmit } from '../../forge-batch.js';
 import { videoPlan, heroClipRequest, grokUnavailable, videoFilename, HERO_CLIP_ENDPOINT } from '../../../src/forge-workflows/video.js';
+import { createServerImageExecutors } from './image-steps.js';
 
 const SUBMIT_TIMEOUT_MS = 90_000;
 const POLL_TIMEOUT_MS = 15_000;
@@ -265,6 +268,8 @@ export async function runJob(ctx, { what, submitPath, body, pollPath, pick, gene
 // ── Executors ───────────────────────────────────────────────────────────────
 
 export const SERVER_EXECUTORS = {
+	...createServerImageExecutors({ PendingStep, errorFromResponse }),
+
 	async prompt({ params }) {
 		return { outputs: { text: String(params.text || '').trim() } };
 	},

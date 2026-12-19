@@ -7,7 +7,7 @@
 // executors.js under the same key.
 //
 // Param fields:
-//   id, label, kind ('text' | 'textarea' | 'select' | 'number' | 'images' | 'mesh-url'),
+//   id, label, kind ('text' | 'textarea' | 'select' | 'number' | 'images' | 'mesh-url' | 'mask'),
 //   default, options ([{ value, label }] or a function of ctx for live catalogs),
 //   min / max / step (number), hint (one line under the field),
 //   showIf(params) (hide the field when false), transient (never exported),
@@ -17,10 +17,13 @@
 // api/_lib/forge-tool-availability.js) whose worker the node's endpoint needs.
 // Preflight blocks the node when the server says that tool cannot run, so a run
 // never spends a generation only to stop at a step that was never going to work.
+// `unavailableReason` replaces the default "no worker" sentence for a node whose
+// missing piece is something else (the Image nodes that need Grok).
 
 import { ENGINE_IDS, DEFAULT_ENGINE, presetSummary } from '../../api/_lib/gameready-presets.js';
 import { toolUnavailable } from '../forge-tool-availability.js';
 import { VIDEO_ENGINES, VIDEO_MOVES, VIDEO_ASPECTS, OWN_SECONDS, GROK_SECONDS, videoPlan } from './video.js';
+import { IMAGE_NODE_TYPES, IMAGE_PALETTE_GROUP } from './image-nodes.js';
 
 /** Engines the workflow can drive, read from the live /api/forge catalog. */
 export function engineOptions(ctx, mode) {
@@ -531,11 +534,14 @@ export const NODE_TYPES = {
 			return params.destination === 'gallery' ? 'Public gallery' : `Library · ${params.visibility}`;
 		},
 	},
+
+	...IMAGE_NODE_TYPES,
 };
 
 /** Palette groups in display order. */
 export const PALETTE = [
 	{ id: 'input', label: 'Inputs', types: ['prompt', 'image', 'loadMesh', 'forEach'] },
+	IMAGE_PALETTE_GROUP,
 	{ id: 'generate', label: 'Generate', types: ['generate'] },
 	{ id: 'process', label: 'Process', types: ['remesh', 'rig', 'segment', 'stylize', 'gameready'] },
 	{ id: 'output', label: 'Outputs', types: ['preview', 'export', 'video', 'save'] },
@@ -547,6 +553,11 @@ export function nodeUnavailable(def, ctx) {
 }
 
 export const UNAVAILABLE_NOTE = 'Not available on three.ws right now: the server has no worker for this step.';
+
+/** The palette's note for a node the server cannot run right now. */
+export function unavailableNote(def) {
+	return def?.unavailableReason ? `Not available on three.ws right now: ${def.unavailableReason}` : UNAVAILABLE_NOTE;
+}
 
 /** Resolve a param's options (static list or a function of the live context). */
 export function paramOptions(param, ctx, params) {

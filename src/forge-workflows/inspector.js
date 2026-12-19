@@ -9,6 +9,7 @@ import { uploadImage, uploadGlb } from './executors.js';
 import { h, icon, ICONS, toast, MOD, formatSeconds } from './ui.js';
 import { summarizeNode } from './runner.js';
 import { skipReasonText } from './results.js';
+import { maskField } from './mask-painter.js';
 
 let fieldSeq = 0;
 const fid = (p) => `fw-f-${p}-${++fieldSeq}`;
@@ -108,6 +109,8 @@ function field(node, p, params, ctx, onChange, disabled) {
 		);
 	} else if (p.kind === 'images') {
 		control = imagesField(id, p, value, onChange, disabled);
+	} else if (p.kind === 'mask') {
+		control = maskField(id, p, value, onChange, disabled, ctx?.inputImage || null);
 	} else if (p.kind === 'mesh-url') {
 		control = meshField(id, p, params, onChange, disabled);
 	} else {
@@ -283,6 +286,18 @@ export function createInspector(root, app) {
 		};
 	}
 
+	// The picture arriving on a node's Image port, for the Inpaint mask painter:
+	// an uploaded photo is known at once, a made image once its step has run.
+	function inputImageUrl(node) {
+		const wf = app.getWorkflow();
+		const edge = incomingEdges(wf, node.id).find((e) => e.to.port === 'image');
+		const src = edge && wf.nodes.find((n) => n.id === edge.from.node);
+		if (!src) return null;
+		if (src.type === 'image') return src.params?.images?.[0]?.url || null;
+		const done = [...(app.stepsFor(src.id) || [])].reverse().find((st) => st.status === 'done' && st.result?.image?.url);
+		return done?.result.image.url || null;
+	}
+
 	function connectionsSection(node) {
 		const wf = app.getWorkflow();
 		const ins = inputPorts(types[node.type], node.params);
@@ -411,7 +426,7 @@ export function createInspector(root, app) {
 				h('h2', { class: 'fw-insp-title' }, def.label),
 				h('p', { class: 'fw-insp-blurb' }, def.blurb),
 			),
-			def.params?.length ? h('section', { class: 'fw-section' }, h('h3', { class: 'fw-section-title' }, 'Settings'), paramForm(node, def, app.getContext(), onParam(node.id), { disabled: running })) : null,
+			def.params?.length ? h('section', { class: 'fw-section' }, h('h3', { class: 'fw-section-title' }, 'Settings'), paramForm(node, def, { ...app.getContext(), inputImage: inputImageUrl(node) }, onParam(node.id), { disabled: running })) : null,
 			modlySection(node),
 			connectionsSection(node),
 			issuesFor(node.id),
@@ -558,7 +573,7 @@ export function createInspector(root, app) {
 	/** Refresh only the run-driven parts, without touching a field being typed in. */
 	function refreshRun() {
 		const active = document.activeElement;
-		if (active && root.contains(active) && active.matches('input[type="text"], input[type="url"], input[type="number"], textarea')) return;
+		if (active && root.contains(active) && active.matches('input[type="text"], input[type="url"], input[type="number"], textarea, canvas.fw-mask-canvas')) return;
 		render();
 	}
 

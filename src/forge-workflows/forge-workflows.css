@@ -6,6 +6,7 @@
 	--fw-generate: var(--accent-violet-strong);
 	--fw-process: #2dd4bf;
 	--fw-output: var(--warn);
+	--fw-image: #f472b6;
 	--fw-type-image: #60a5fa;
 	--fw-type-text: #f0abfc;
 	--fw-type-mesh: var(--accent-violet-strong);
@@ -260,6 +261,7 @@
 .cat-generate { --fw-cat: var(--fw-generate); }
 .cat-process { --fw-cat: var(--fw-process); }
 .cat-output { --fw-cat: var(--fw-output); }
+.cat-image { --fw-cat: var(--fw-image); }
 .fw-node-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fw-cat, var(--ink-dim)); flex: none; }
 
 /* ── Canvas ──────────────────────────────────────────────────────────────── */
@@ -394,6 +396,9 @@
 @keyframes fw-fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 .fw-viewer { width: 100%; height: 180px; border-radius: var(--radius-sm); background: radial-gradient(circle at 50% 40%, var(--surface-3), var(--surface-1)); --poster-color: transparent; }
 .fw-thumb { width: 100%; max-height: 140px; object-fit: contain; border-radius: var(--radius-sm); background: var(--surface-1); }
+.fw-thumb-link { display: block; border-radius: var(--radius-sm); outline-offset: 2px; transition: opacity var(--duration-fast) var(--ease-standard); }
+.fw-thumb-link:hover { opacity: 0.88; }
+.fw-thumb-link:focus-visible { outline: 2px solid var(--accent-violet); }
 .fw-video { display: block; width: 100%; max-height: 200px; border-radius: var(--radius-sm); background: var(--surface-1); object-fit: contain; }
 .fw-video:focus-visible { outline: 2px solid var(--accent-violet); outline-offset: 2px; }
 .fw-result-action { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -694,3 +699,27 @@ select.fw-input option { background: var(--bg-1); color: var(--ink-bright); }
 
 /* Hover feedback for the controls above that set cursor: pointer. */
 .fw-check:hover { color: var(--ink); }
+
+/* Inpaint mask painter (mask-painter.js) */
+.fw-mask { display: flex; flex-direction: column; gap: 8px; }
+.fw-mask-empty { padding: 10px 12px; border: 1px dashed var(--stroke-strong); border-radius: var(--radius-sm); color: var(--ink-dim); font-size: var(--text-sm); line-height: var(--leading-tight); }
+.fw-mask-empty p { margin: 0; }
+.fw-mask-empty p + p { margin-top: 6px; }
+.fw-mask-stage { position: relative; width: 100%; max-height: 320px; margin: 0 auto; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-1); border: 1px solid var(--stroke); }
+.fw-mask-img { display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.fw-mask-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.55; cursor: none; touch-action: none; border-radius: var(--radius-sm); }
+.fw-mask-canvas:focus-visible { outline: 2px solid var(--accent-violet); outline-offset: -2px; opacity: 0.65; }
+.fw-mask-cursor { position: absolute; top: 0; left: 0; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6); pointer-events: none; }
+.fw-mask-cursor.is-erase { border-style: dashed; }
+.fw-mask-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.fw-mask-modes, .fw-mask-actions { display: flex; gap: 4px; }
+.fw-mask-tool.is-on { background: color-mix(in srgb, var(--accent-violet) 18%, transparent); border-color: var(--accent-violet); color: var(--ink-bright); }
+.fw-mask-swatch { width: 10px; height: 10px; border-radius: 50%; background: rgb(167 139 250); }
+.fw-mask-swatch.is-erase { background: transparent; border: 1.5px dashed var(--ink-dim); }
+.fw-mask-size-row { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; font-size: var(--text-sm); color: var(--ink-dim); }
+.fw-mask-size { flex: 1; min-width: 80px; accent-color: var(--accent-violet); }
+.fw-mask-size:focus-visible { outline: 2px solid var(--accent-violet); outline-offset: 2px; }
+.fw-mask-size-out { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+	.fw-thumb-link { transition: none; }
+}

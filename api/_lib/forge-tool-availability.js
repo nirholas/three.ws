@@ -8,7 +8,8 @@
 // worker and LATO.2 had no URL on the API service).
 //
 // `available` here is the exact gate each tool's handler applies before it
-// dispatches: the GCP provider's supportsMode(mode) for the regen-provider
+// dispatches (for grok_image, whether the xAI key is set, as api/forge-image.js
+// checks before it calls Grok): the GCP provider's supportsMode(mode) for the regen-provider
 // tools, usdWorkerConfig() for the OpenUSD export, and for auto-rig the GCP
 // rigger or else the Replicate rerig model, the same two lanes POST
 // /api/forge?action=rig tries in that order. It reads env presence
@@ -21,6 +22,7 @@
 import { createRegenProvider } from '../_providers/gcp.js';
 import { createRegenProvider as createReplicateProvider } from '../_providers/replicate.js';
 import { usdWorkerConfig } from './usd-export.js';
+import { xaiImageConfigured } from './xai-image.js';
 
 // One entry per Forge tool that needs a worker. `mode` is the regen-provider
 // mode the handler checks; `worker` is the directory under workers/ that serves
@@ -39,6 +41,9 @@ export const FORGE_TOOLS = Object.freeze([
 	Object.freeze({ id: 'sam3d', label: 'Photo to scene objects', mode: 'sam3d', worker: 'workers/model-sam3d-objects', handler: 'api/forge-scene-objects.js' }),
 	Object.freeze({ id: 'triposplat', label: 'Gaussian splat from an image', mode: 'triposplat', worker: 'workers/model-triposplat', handler: 'api/forge-splat.js' }),
 	Object.freeze({ id: 'usd_export', label: 'OpenUSD export', usd: true, worker: 'workers/usd-export', handler: 'api/forge/export-usd.js' }),
+	// Not a worker: Grok Imagine editing (Forge Workflows' Edit image, Inpaint and
+	// Guided image nodes). Available exactly when the endpoint would call xAI.
+	Object.freeze({ id: 'grok_image', label: 'Grok image editing', xai: true, worker: null, handler: 'api/forge-image.js, api/forge-image-edit.js' }),
 ]);
 
 function regenProviderOrNull() {
@@ -78,9 +83,11 @@ export function forgeToolAvailability() {
 			t.id,
 			{
 				label: t.label,
-				available: t.usd
-					? usdAvailable()
-					: Boolean(provider?.supportsMode(t.mode)) || Boolean(t.replicateFallback && replicateSupports(t.mode)),
+				available: t.xai
+					? xaiImageConfigured()
+					: t.usd
+						? usdAvailable()
+						: Boolean(provider?.supportsMode(t.mode)) || Boolean(t.replicateFallback && replicateSupports(t.mode)),
 			},
 		]),
 	);

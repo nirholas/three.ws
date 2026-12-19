@@ -31,6 +31,11 @@ const MAX_TEXTAREA = 20000;
 const MAX_URL = 2048;
 const MAX_PORT_ID = 64;
 const LIVE_OPTION_RE = /^[A-Za-z0-9._:/@-]{0,128}$/;
+// A painted Inpaint mask: a small black-and-white PNG kept as a data URL, so a
+// saved or exported workflow carries it. 700 KB of base64 is far past what a
+// 512 px two-colour mask needs.
+export const MASK_DATA_RE = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+export const MASK_MAX_CHARS = 700_000;
 
 /** Resolve a node's input ports (a definition may derive them from params). */
 export function inputPorts(def, params = {}) {
@@ -387,7 +392,9 @@ export function preflight(workflow, types, ctx = {}) {
 			push({
 				key: `${n.id}:tool-unavailable`,
 				nodeId: n.id,
-				message: `${label(n)}: this step cannot run on three.ws right now, because the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.`,
+				message: def.unavailableReason
+					? `${label(n)}: ${def.unavailableReason}`
+					: `${label(n)}: this step cannot run on three.ws right now, because the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.`,
 			});
 		}
 		for (const message of def.validate ? def.validate(n, ctx) || [] : []) {
@@ -566,6 +573,8 @@ function coerceParam(p, v, fallback) {
 			return typeof v === 'string' ? v.slice(0, MAX_URL) : fallback;
 		case 'checkbox':
 			return typeof v === 'boolean' ? v : fallback;
+		case 'mask':
+			return typeof v === 'string' && (v === '' || (v.length <= MASK_MAX_CHARS && MASK_DATA_RE.test(v))) ? v : fallback;
 		case 'images':
 			return (Array.isArray(v) ? v : [])
 				.filter((i) => i && typeof i === 'object' && typeof i.url === 'string' && i.url.length <= MAX_URL && /^https:\/\/\S+$/i.test(i.url))

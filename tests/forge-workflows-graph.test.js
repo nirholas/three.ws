@@ -576,3 +576,82 @@ describe('execution order', () => {
 		expect(topoSort(w).order).toEqual(['p', 'g', 'r', 'm', 'v', 'x']);
 	});
 });
+
+describe('Image nodes: port typing, preflight and the mask', () => {
+	const chain = () =>
+		wf(
+			[
+				['p', 'prompt', 0, 0, { text: 'a brass lantern' }],
+				['t', 'textToImage', 200],
+				['u', 'upscale', 400],
+				['g', 'generate', 600, 0, { mode: 'image' }],
+				['v', 'preview', 800],
+			],
+			[
+				['p', 'text', 't', 'prompt'],
+				['t', 'image', 'u', 'image'],
+				['u', 'image', 'g', 'image'],
+				['g', 'mesh', 'v', 'mesh'],
+			],
+		);
+
+	it('wires text to Text to image, image steps to each other, and an image into Generate 3D', () => {
+		expect(blockingIssues(preflight(chain(), T))).toEqual([]);
+		const w = chain();
+		expect(canConnect(w, T, { node: 'p', port: 'text' }, { node: 'u', port: 'image' }).reason).toMatch(/takes an image, not text/);
+		expect(canConnect(w, T, { node: 'g', port: 'mesh' }, { node: 'u', port: 'image' }).ok).toBe(false);
+		expect(canConnect(w, T, { node: 't', port: 'image' }, { node: 'p', port: 'text' }).ok).toBe(false);
+	});
+
+	it('gives every Image node an image output and the inputs it documents', () => {
+		const ports = (type) => [(T[type].inputs || []).map((p) => `${p.id}:${p.type}${p.optional ? '?' : ''}`), T[type].outputs.map((p) => `${p.id}:${p.type}`)];
+		expect(ports('textToImage')).toEqual([['prompt:text'], ['image:image']]);
+		expect(ports('editImage')).toEqual([['image:image', 'prompt:text'], ['image:image']]);
+		expect(ports('inpaint')).toEqual([['image:image', 'prompt:text'], ['image:image']]);
+		expect(ports('upscale')).toEqual([['image:image'], ['image:image']]);
+		expect(ports('guidedImage')).toEqual([['guide:image', 'image:image?', 'prompt:text'], ['image:image']]);
+	});
+
+	it('needs the Guide and the prompt on Guided image, but not the Subject', () => {
+		const w = wf([['p', 'prompt', 0, 0, { text: 'knight' }], ['i', 'image', 0, 200, { images: [img(1)] }], ['q', 'guidedImage', 200]], [['p', 'text', 'q', 'prompt']]);
+		const issues = blockingIssues(preflight(w, T)).map((i) => i.message);
+		expect(issues).toEqual(['Guided image needs an image connected to Guide.']);
+		const wired = connect(w, T, { node: 'i', port: 'image' }, { node: 'q', port: 'guide' }).workflow;
+		expect(blockingIssues(preflight(wired, T))).toEqual([]);
+	});
+
+	it('blocks the Grok nodes with a Grok sentence when the catalog says Grok is not available', () => {
+		const w = wf([['p', 'prompt', 0, 0, { text: 'red cap' }], ['i', 'image', 0, 200, { images: [img(1)] }], ['e', 'editImage', 200], ['u', 'upscale', 200, 200]], [
+			['p', 'text', 'e', 'prompt'],
+			['i', 'image', 'e', 'image'],
+			['i', 'image', 'u', 'image'],
+		]);
+		const catalog = { tools: { grok_image: { label: 'Grok image editing', available: false } } };
+		const issues = blockingIssues(preflight(w, T, { catalog }));
+		expect(issues.map((i) => i.nodeId)).toEqual(['e']);
+		expect(issues[0].message).toMatch(/^Edit image: this step needs Grok/);
+		expect(issues[0].message).not.toMatch(/worker/);
+		expect(blockingIssues(preflight(w, T, { catalog: { tools: { grok_image: { available: true } } } }))).toEqual([]);
+	});
+
+	it('asks for a painted mask on Inpaint, and screens the stored mask on import', () => {
+		const w = wf([['p', 'prompt', 0, 0, { text: 'red cap' }], ['i', 'image', 0, 200, { images: [img(1)] }], ['n', 'inpaint', 200]], [
+			['p', 'text', 'n', 'prompt'],
+			['i', 'image', 'n', 'image'],
+		]);
+		expect(blockingIssues(preflight(w, T)).map((i) => i.message)).toEqual([expect.stringMatching(/^Inpaint: paint the area to change/)]);
+
+		const mask = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+		const file = (value) => JSON.stringify({ ...w, nodes: w.nodes.map((n) => (n.id === 'n' ? { ...n, params: { mask: value } } : n)) });
+		expect(parseWorkflow(file(mask), T).nodes.find((n) => n.id === 'n').params.mask).toBe(mask);
+		for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'javascript:alert(1)', `data:image/png;base64,${'A'.repeat(700_001)}`, { x: 1 }]) {
+			expect(parseWorkflow(file(bad), T).nodes.find((n) => n.id === 'n').params.mask).toBe('');
+		}
+	});
+
+	it('includes the words-to-model template, runnable as it comes', () => {
+		const t = instantiateTemplate('text-image-model');
+		expect(t.nodes.map((n) => n.type)).toEqual(['prompt', 'textToImage', 'upscale', 'generate', 'preview']);
+		expect(blockingIssues(preflight(t, T))).toEqual([]);
+	});
+});

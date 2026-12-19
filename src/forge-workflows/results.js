@@ -179,8 +179,9 @@ export function createResults({ getNode, stepsFor, onRetry, onFocus, types }) {
 			video.muted = true;
 			video.autoplay = true;
 			out.push(video);
-		} else if (node.type === 'image' && r.image?.url) {
-			out.push(h('img', { class: 'fw-thumb', src: r.image.url, alt: r.image.name || 'Uploaded photo', loading: 'lazy' }));
+		} else if (r.image?.url) {
+			const alt = node.type === 'image' ? r.image.name || 'Uploaded photo' : `Image made by ${def?.label || 'this step'}`;
+			out.push(h('a', { class: 'fw-thumb-link', href: r.image.url, target: '_blank', rel: 'noopener', title: 'Open full size' }, h('img', { class: 'fw-thumb', src: r.image.url, alt, loading: 'lazy' })));
 		} else if (r.mesh?.previewImageUrl && node.type === 'generate') {
 			out.push(h('img', { class: 'fw-thumb', src: r.mesh.previewImageUrl, alt: 'Reference image the model was built from', loading: 'lazy' }));
 		}

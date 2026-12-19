@@ -44,6 +44,8 @@ const WORKER_ENV = [
 	'MODEL_TRELLIS2_URL',
 	'REPLICATE_API_TOKEN',
 	'REPLICATE_RERIG_MODEL',
+	'GROK_API_KEY',
+	'XAI_API_KEY',
 ];
 
 const saved = Object.fromEntries(WORKER_ENV.map((k) => [k, process.env[k]]));
@@ -124,6 +126,17 @@ describe('forgeToolAvailability', () => {
 
 		setEnv({ REPLICATE_API_TOKEN: 'r8_test' });
 		expect(forgeToolAvailability().rig.available).toBe(false);
+	});
+
+	// Forge Workflows' Edit image, Inpaint and Guided image nodes need Grok. The
+	// catalog says whether this deployment has it, so the page marks them Offline
+	// and preflight blocks them before a run spends anything.
+	it('reports Grok image editing available exactly when the xAI key is set', async () => {
+		const { forgeToolAvailability } = await import('../../api/_lib/forge-tool-availability.js');
+		setEnv(PRODUCTION_2026_11_27);
+		expect(forgeToolAvailability().grok_image).toEqual({ label: 'Grok image editing', available: false });
+		setEnv({ GROK_API_KEY: 'xai-test-key' });
+		expect(forgeToolAvailability().grok_image.available).toBe(true);
 	});
 
 	it('never leaks an env var name or worker address into the public payload', async () => {
