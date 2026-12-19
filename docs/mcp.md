@@ -93,7 +93,7 @@ There are two kinds. **Hosted remote servers** run over Streamable HTTP with not
 
 The free studio also has two client-tuned doors on the same tools and quota: `/api/mcp-chatgpt` for the ChatGPT plugin directory, and `/api/mcp-grok` for Grok Bot, Grok connectors and the xAI API, where no call hangs, the quota follows your MCP session and, with OAuth 2.1 or an API key (`/api/mcp-grok?auth=oauth`), the account's agent, memory, skill and avatar tools are added. It never lists a wallet or payment tool. See [three.ws for Grok](./grok.md) and the [Grok Bot connector reference](./grok-bot.md).
 
-**Forty-six install-and-run servers** on npm under the `@three-ws` scope, each running over stdio with one command:
+**Forty-seven install-and-run servers** on npm under the `@three-ws` scope, each running over stdio with one command:
 
 ```bash
 # 3D & avatars
@@ -104,6 +104,7 @@ npx -y @three-ws/concierge-mcp    # ask any site's AI concierge; generate the 3D
 npx -y @three-ws/avatar-agent     # turn any GLB into a riggable 3D AI agent
 npx -y @three-ws/mcp-server       # full 3D + agent toolkit, paid per call in USDC
 npx -y @three-ws/blender-mcp      # drive the Blender on your own machine, headless (needs Blender 3.0+ installed)
+npx -y @three-ws/3d-toolkit       # coding agents see and fix web 3D: render, inspect, validate, optimize glTF/GLB, debug blank three.js canvases
 
 # Payments & the agent economy
 npx -y @three-ws/x402-mcp         # self-custodial wallet: find, inspect & pay any x402 service in USDC

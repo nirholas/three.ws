@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T20:57:50.752Z",
+	"generated_at": "2026-12-19T21:01:11.102Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -94,6 +94,17 @@
 			"link": "/voice/grok/world",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "3D Toolkit: give your coding agent eyes for web 3D",
+			"summary": "The three.ws 3D Toolkit is now on npm and open source (Apache-2.0). Add it to Claude Code, Cursor, Grok Build or any MCP client with one line, npx -y @three-ws/3d-toolkit, and your coding agent can render a GLB, glTF, OBJ, STL or PLY model to images it can look at, check triangles, textures and GPU memory, validate it with the Khronos glTF validator, shrink it with a before and after render that proves nothing visible changed, write working three.js, React Three Fiber or model-viewer code for it, and find out why a three.js canvas is blank by screenshotting your running dev server. No account needed. A hosted version for model URLs runs at 3d-toolkit.three.ws/mcp, and the source is at github.com/nirholas/three-ws-3d-toolkit.",
+			"link": "/docs/mcp",
+			"tags": [
+				"sdk",
+				"feature"
 			]
 		},
 		{

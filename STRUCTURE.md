@@ -677,6 +677,7 @@ packages/three-token-mcp/     → @three-ws/three-token-mcp   (MCP server — $T
 packages/threews-avatar-mcp/  → @three-ws/threews-avatar-mcp (MCP server — three.ws avatar ops)
 packages/scene-mcp/           → @three-ws/scene-mcp         (MCP server — text→3D diorama scenes)
 packages/blender-mcp/         → @three-ws/blender-mcp       (MCP server - drives a LOCAL headless Blender: inspect/convert/render/script 3D files, text-to-3D import, and a live persistent scene with CC0 assets that blender-kiln can drive)
+integrations/grok/three-ws-3d-toolkit/ → @three-ws/3d-toolkit (MCP server and plugin: render, inspect, validate, optimize and embed glTF/GLB, debug blank three.js canvases; a copy of nirholas/three-ws-3d-toolkit, which is the source of truth)
 packages/assistant-mcp/       → @three-ws/assistant-mcp     (MCP server — generate a 3D avatar assistant widget embed)
 packages/vanity-mcp/          → @three-ws/vanity-mcp        (MCP server — Solana vanity bounty market + rarity gallery)
 packages/naming-mcp/          → @three-ws/naming-mcp        (MCP server — .sol resolve + *.threews.sol identity availability)

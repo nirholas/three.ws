@@ -79,6 +79,14 @@
 			<description>Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.</description>
 		</item>
 		<item>
+			<title>3D Toolkit: give your coding agent eyes for web 3D</title>
+			<link>https://three.ws/docs/mcp</link>
+			<guid isPermaLink="false">2026-12-19:3D Toolkit: give your coding agent eyes for web 3D</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>sdk</category>
+			<description>The three.ws 3D Toolkit is now on npm and open source (Apache-2.0). Add it to Claude Code, Cursor, Grok Build or any MCP client with one line, npx -y @three-ws/3d-toolkit, and your coding agent can render a GLB, glTF, OBJ, STL or PLY model to images it can look at, check triangles, textures and GPU memory, validate it with the Khronos glTF validator, shrink it with a before and after render that proves nothing visible changed, write working three.js, React Three Fiber or model-viewer code for it, and find out why a three.js canvas is blank by screenshotting your running dev server. No account needed. A hosted version for model URLs runs at 3d-toolkit.three.ws/mcp, and the source is at github.com/nirholas/three-ws-3d-toolkit.</description>
+		</item>
+		<item>
 			<title>Agents can ask the 3D Studio MCP for a video of any model</title>
 			<link>https://three.ws/docs/mcp-3d-studio</link>
 			<guid isPermaLink="false">2026-12-19:Agents can ask the 3D Studio MCP for a video of any model</guid>
