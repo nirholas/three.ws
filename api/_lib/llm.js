@@ -790,12 +790,17 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 	// BYOK Grok leads for the same reason a BYOK Anthropic key does: the caller
 	// chose the model and pays for it. Flagship by default; still degrades to
 	// the free chain below when x.ai errors.
+	// A caller's own xAI key (BYOK). With no model named it runs the budget lane
+	// with reasoning off: grok-4.7 cannot switch reasoning off and took 93 s on a
+	// five-word answer (live, 2026-12-19), far past this chain's 30 s rung, so the
+	// owner was billed for a reply that was thrown away. A named model is kept.
 	if (grokKey) {
 		chain.push(openaiCompatProvider({
 			name: 'grok',
 			key: grokKey,
 			url: XAI_CHAT_COMPLETIONS_URL,
-			model: routableGrokModelId(grokModel, GROK_DEFAULT_MODEL),
+			model: routableGrokModelId(grokModel, GROK_BUDGET_MODEL),
+			extraBody: grokModel ? null : GROK_BUDGET_EXTRA_BODY,
 		}));
 	}
 	// Per-task evidence routing (LLM_ROUTE_<TASK>, see llmRouteOverride): the

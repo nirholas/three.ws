@@ -113,6 +113,21 @@ describe('providerChain with a route', () => {
 		expect(chain.slice(1, -1).some((p) => p.headers?.authorization === 'Bearer xai-server')).toBe(false);
 	});
 
+	// grok-4.7 cannot switch reasoning off and took 93 s on a five-word answer
+	// (live, 2026-12-19), so an owner's key with no model named timed out of the
+	// 30 s rung and fell through to a free model while xAI billed the owner.
+	it("runs a caller's own Grok key on the fast budget lane when no model is named", () => {
+		const body = providerChain({ task: 'x_reply', grokKey: 'owner-key' })[0].buildBody('s', 'u', 10);
+		expect(body.model).toBe(GROK_BUDGET_MODEL);
+		expect(body.reasoning_effort).toBe('none');
+	});
+
+	it("keeps the Grok model a caller names for their own key", () => {
+		const body = providerChain({ grokKey: 'owner-key', grokModel: GROK_DEFAULT_MODEL })[0].buildBody('s', 'u', 10);
+		expect(body.model).toBe(GROK_DEFAULT_MODEL);
+		expect(body).not.toHaveProperty('reasoning_effort');
+	});
+
 	it('builds an xAI rung that omits reasoning_effort when none was named', () => {
 		const body = grokRouteRung({ model: GROK_DEFAULT_MODEL }, 'k').buildBody('s', 'u', 10);
 		expect(body.model).toBe(GROK_DEFAULT_MODEL);
