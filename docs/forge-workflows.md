@@ -263,6 +263,15 @@ xAI answered HTTP 401: {"code":"unauthenticated:no-credentials","error":"No cred
 PASSED (no key): the endpoint, the auth header slot and the body shape reach xAI and stop at its documented 401.
 ```
 
+**Internal check with a real Grok model, nothing exposed.** The remote MCP request above needs the tools deployed at a public URL, because xAI's cloud calls it. `scripts/grok-workflow-local-e2e.mjs` keeps every three.ws side on the machine running it: it saves a Load 3D (the live sample fox), Preview and Export workflow to a throwaway database, gives Grok the three tools as client-side functions through the Responses API, and runs each call Grok makes through the real `/api/mcp-grok` dispatcher as a throwaway signed-in account. The run spends no generation and no edit call; only the Grok turns are paid. Internal use only: run it on your own machine with the key in its environment, never on a shared host.
+
+```bash
+node --env-file=$HOME/.config/xai/env scripts/grok-workflow-local-e2e.mjs            # live, about $0.01 on grok-4.7
+node scripts/grok-workflow-local-e2e.mjs --dry-run                                    # print the request, send nothing
+```
+
+Recorded 2026-12-19 on grok-4.7: Grok called `list_workflows`, then `run_workflow` once; the run finished in that call, and the answer was "Your **Fox to GLB** workflow finished successfully. Download: https://three.ws/avatars/fox.glb". Three turns, 6,996 input and 333 output tokens, $0.0083.
+
 ## Keyboard
 
 | Keys | Action |
