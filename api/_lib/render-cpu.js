@@ -363,6 +363,20 @@ export async function renderGlbToApngCpu(options = {}) {
 }
 
 /**
+ * gifenc's encoder functions, however the module was loaded. gifenc 1.0.3 has
+ * no "exports" map: Node ESM takes its CommonJS `main`, an esbuild bundle whose
+ * export names cjs-module-lexer cannot see, so `await import('gifenc')` there
+ * is only `{ default }` and the named functions are undefined ("GIFEncoder is
+ * not a function"). Vite and vitest pick its ESM `module` build instead, which
+ * has the named exports, so this only failed in production. Taking whichever
+ * namespace carries the functions works under both.
+ */
+async function loadGifenc() {
+	const mod = await import('gifenc');
+	return typeof mod.GIFEncoder === 'function' ? mod : mod.default;
+}
+
+/**
  * Render the same clip to an animated GIF. GIF is the format design tools
  * accept as moving media where they refuse an APNG (Canva takes it as a video
  * asset, Adobe Express through addAnimatedImage). Each frame gets its own
@@ -374,7 +388,7 @@ export async function renderGlbToApngCpu(options = {}) {
 export async function renderGlbToGifCpu(options = {}) {
 	const opts = clipOptions(options);
 	const rendered = await renderClipFrames(opts);
-	const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
+	const { GIFEncoder, quantize, applyPalette } = await loadGifenc();
 	const gif = GIFEncoder();
 	// GIF delays are in hundredths of a second, so 1000/fps rounds to the
 	// nearest 10 ms: the encoder cannot express anything finer.
