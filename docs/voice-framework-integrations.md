@@ -25,15 +25,18 @@ backend sent it:
 {"type": "speech_ended", "transcript": "what can you do"}
 ```
 
-- `transcript` fires once per finished assistant turn; the browser times it
-  into visemes locally (`src/runtime/lipsync.js`).
+- `transcript` fires once per assistant turn, as soon as the turn's text is
+  complete, so with a speech-to-speech model it reaches the browser near the
+  start of the reply's audio; the browser times it into visemes locally
+  (`src/runtime/lipsync.js`).
 - `gesture` is a best-effort read of that same turn's text: a greeting or
   farewell triggers `wave`, an agreement triggers `nod`, a disagreement
   triggers `shrug`. A miss just means no gesture fires, never a wrong one.
 - `speech_started` / `speech_ended` bracket the user's own turn, so the
   avatar can switch to a listening pose. `speech_ended.transcript` is the
-  last finalized transcript captured since the matching `speech_started`;
-  it is empty if the turn's STT result hasn't finalized yet.
+  last finalized transcript captured since the matching `speech_started`,
+  or the latest interim one when the final has not arrived yet (Grok Voice
+  realtime finalizes only after the turn ends); it is empty if neither has.
 
 Point your frontend at `<agent-3d voice="livekit">` (or any embed that loads
 [`src/runtime/livekit-voice.js`](https://github.com/nirholas/three.ws/blob/main/src/runtime/livekit-voice.js)),

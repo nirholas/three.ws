@@ -203,8 +203,16 @@ both plugins were fixed for it: Pipecat streams a reply's opening words before
 its audio starts, which used to clip them from the avatar's transcript, and
 LiveKit only marks the caller's transcript final after they stop speaking,
 which used to leave the avatar's `speech_ended` empty or one turn behind.
-Each package's `tests/test_grok_realtime.py` replays recorded Grok event
-sequences through the real upstream code to keep it that way. Wiring both
+Live runs against a local `livekit-server` (2026-12-19) found three more,
+now fixed: the LiveKit plugin published each reply's text only after its
+audio had finished playing (it now publishes when the text is complete, 0.2
+to 0.6 s after the audio starts); the Pipecat processor never saw the
+caller's words, which Grok sends upstream (it now has
+`user_transcript_tap()`); and the Pipecat example kept the Grok session,
+billed per minute, open after the visitor left. Each package's
+`tests/test_grok_realtime.py` replays recorded Grok event sequences through
+the real upstream code to keep it that way, and each README lists the
+models, voices, cost and measured timings. Wiring both
 frameworks to an avatar in general is covered in
 [docs/voice-framework-integrations.md](voice-framework-integrations.md).
 
