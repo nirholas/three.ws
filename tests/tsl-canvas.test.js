@@ -111,6 +111,13 @@ describe('auto-layout', () => {
 		}
 	});
 
+	it('puts a constant in the column just left of the node that reads it', () => {
+		const graph = autoLayout(presetGraph('brushed-metal'));
+		const at = new Map(graph.nodes.map((n) => [n.id, n]));
+		expect(at.get('roughAmount').x).toBe(at.get('roughVar').x - COLUMN_GAP);
+		expect(at.get('metal').x).toBe(graph.ui.output.x - COLUMN_GAP);
+	});
+
 	it('lays out an empty graph with just the output card', () => {
 		expect(autoLayout(emptyGraph()).ui.output).toEqual({ x: 0, y: 0 });
 	});

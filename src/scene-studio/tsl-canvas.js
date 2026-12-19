@@ -86,7 +86,8 @@ export function moveNodes(graph, positions) {
 export function estimateHeight(node) {
 	const def = NODE_KINDS[node.kind];
 	if (!def) return 60;
-	return 34 + (def.inputs.length + 1) * 22 + def.params.length * 28;
+	// Header, the port rows (inputs beside the one output), then the param block.
+	return 40 + Math.max(def.inputs.length, 1) * 22 + (def.params.length ? 12 + def.params.length * 30 : 0);
 }
 const OUTPUT_HEIGHT = 34 + OUTPUT_SLOTS.length * 22;
 
@@ -102,24 +103,42 @@ export function needsLayout(graph) {
  */
 export function autoLayout(graph) {
 	const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+	const order = topoOrder(graph);
+	// Longest path from a source gives the number of columns; each node then
+	// moves as far right as its consumers allow, so a constant sits next to
+	// the node that reads it instead of piling up in the first column.
 	const depth = new Map();
-	for (const id of topoOrder(graph)) {
+	for (const id of order) {
 		const srcs = Object.values(byId.get(id).inputs || {}).filter((s) => s && depth.has(s));
 		depth.set(id, srcs.length ? Math.max(...srcs.map((s) => depth.get(s))) + 1 : 0);
 	}
-	const columns = [];
-	for (const id of topoOrder(graph)) {
-		const d = depth.get(id) ?? 0;
-		(columns[d] ||= []).push(id);
+	const consumers = new Map(order.map((id) => [id, []]));
+	for (const n of graph.nodes) for (const src of Object.values(n.inputs || {})) if (src && consumers.has(src)) consumers.get(src).push(n.id);
+	const outputCol = order.length ? Math.max(...depth.values()) + 1 : 0;
+	for (const id of [...order].reverse()) {
+		const reads = consumers.get(id);
+		const feedsOutput = Object.values(graph.outputs).includes(id);
+		const limit = Math.min(feedsOutput ? outputCol - 1 : Infinity, ...reads.map((c) => depth.get(c) - 1));
+		if (Number.isFinite(limit)) depth.set(id, Math.max(depth.get(id), limit));
 	}
+	const columns = [];
+	for (const id of order) (columns[depth.get(id) ?? 0] ||= []).push(id);
+	// Rows: right to left, each column sorted by where its consumers sit.
+	const rowOf = new Map(Object.entries(graph.outputs).filter(([, v]) => v).map(([, v], i) => [v, i]));
 	const positions = new Map();
-	columns.forEach((ids, col) => {
+	for (let col = columns.length - 1; col >= 0; col--) {
+		const ids = columns[col] || [];
+		const key = (id) => {
+			const ys = consumers.get(id).map((c) => positions.get(c)?.y).filter((y) => y != null);
+			return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : (rowOf.get(id) ?? 0) * 1000;
+		};
+		ids.sort((a, b) => key(a) - key(b));
 		let y = 0;
-		for (const id of ids || []) {
+		for (const id of ids) {
 			positions.set(id, { x: col * COLUMN_GAP, y });
 			y += estimateHeight(byId.get(id)) + ROW_GAP;
 		}
-	});
+	}
 	const lastCol = Math.max(0, columns.length);
 	const tallest = Math.max(0, ...columns.map((ids) => (ids || []).reduce((h, id) => h + estimateHeight(byId.get(id)) + ROW_GAP, 0)));
 	const out = { ...graph, nodes: graph.nodes.map((n) => ({ ...n, ...(positions.get(n.id) || { x: 0, y: 0 }) })) };
@@ -712,6 +731,17 @@ export function createTslCanvas(root, opts) {
 			if (!card) return;
 			select([id]);
 			card.focus({ preventScroll: true });
+		},
+		/** Mark the nodes a validation error names, with the message as a tooltip. */
+		setIssues(errors) {
+			const byNode = new Map();
+			for (const e of errors || []) if (e.nodeId && !byNode.has(e.nodeId)) byNode.set(e.nodeId, e.message);
+			for (const [id, card] of nodeEls) {
+				const msg = byNode.get(id);
+				card.classList.toggle('has-error', Boolean(msg));
+				if (msg) card.title = msg;
+				else card.removeAttribute('title');
+			}
 		},
 	};
 }
