@@ -35,3 +35,20 @@ Shipped on main (none of it is live until the owner deploys):
 Measured: upscale models on this devbox under load, onnxruntime-node CPU: Real-ESRGAN General x4v3 (BSD-3-Clause, 4.8 MB) 0.74 CPU-s per 128 px tile, Swin2SR lightweight x2 (Apache-2.0, 8 MB) 1.9 CPU-s per tile, so about 75 CPU-s for a 1024 px image; shipped as a resize. Live calls: one keyless text-to-image (Pollinations 200 in 4.5 s), one local resize (1.9 s); keyless `POST api.x.ai/v1/images/edits` and `/generations` both 401 `unauthenticated:no-credentials`. Zero 3D generations. Browser proof on 5028 (template run 19 s, inpaint 13.6% of pixels changed for a 14% mask, edit, Grok-offline palette, phone list): no console errors. Scoped suites 13 files, 251 tests green.
 
 Left: owner production deploy (`deploy/oracle/up.sh`), after the staging check of main `837fc1d03c` on the Oracle host.
+
+## 2026-12-19: order 038, R4 material node canvas, library and materials by prompt (built; owner migration and deploy left)
+
+Shipped on main (none of it is live until the owner deploys):
+
+- `26f022923a` `src/shared/node-canvas/view.js`: zoom, fit, pinch and wire maths moved out of Forge Workflows and shared by both node editors.
+- `c6e38edfb8` `src/scene-studio/tsl-graph-schema.js` (typed ports, ranges, `validateGraph`, `migrateGraph` for version 1 graphs, `toJsonSchema`), the three presets and the canvas core.
+- `8a9b96ad6c` `POST /api/material-graph` (`api/_lib/material-graph-llm.js`: xAI Responses API with a strict json_schema on `GROK_BUDGET_MODEL`, free chain otherwise or on any xAI failure, one repair round, 422 with the errors) and `/api/material-library` with migration `20261219152245_material_graphs.sql` (not applied).
+- `ac5166ca6f` the Nodes tab: canvas, List view, presets, live preview, describe box, library panel.
+- `f7e297e6ba` MCP `build_material_graph` on `/api/mcp-3d` ($0.01). `4b37697996` Agent tab `build_material`.
+- `257f5ce8fb` fix found in the browser: the viewport's classic WebGLRenderer threw on a node material (Apply and Undo broke), and a saved scene holding one could not load after a reload. Apply now switches Project > Renderer to WebGPU; node materials save as a plain stand-in carrying the graph and are compiled back on load (test-first).
+- `216ed13d3f` fix: Export and Share wrote node materials as matte white; the live material now carries the graph's constants for GLTFExporter (test-first).
+- `0851fde513` docs, `7f0661f0be` changelog, `81d5e54ee4` e2e budget, `4591c336fe` stale `three://models` price test fixed (outside the order, red on main since the 2026-12-17 billing commit).
+
+Measured: the one live xAI call (exact route request, 26324 bytes, dummy key) got HTTP 400 "Incorrect API key provided", which the lane treats as auth_failed and falls back. No-key path, 3 prompts on the free chain (kilo:super nemotron), all valid with no repair: rusty iron 14 nodes in 20.4 s, purple lava veins 21 nodes, green jade 3 nodes. Tests: 13 vitest files (207 tests) plus `test:gate-3d` (951) green; Playwright `tests/e2e/scene-studio-node-canvas.spec.js` 3 of 3 (wire, refuse a wrong type, apply, undo, redo, reload; every preset compiles on WebGL 2; List view and 400 px). Dev server notes: `node_modules` is shared, so run Vite with a private `cacheDir` under `.cache/`, and the editor takes about 160 s to boot on a cold cache.
+
+Left: owner applies migration `20261219152245_material_graphs.sql`, then deploys (`deploy/oracle/up.sh`). Until then the library answers 503 and the describe box 404 in production, and the panel says so.
