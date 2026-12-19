@@ -92,6 +92,12 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.01,
 		description: 'Per call — PBR material parameters from a description',
 	},
+	// Up to two LLM rounds (the second only repairs an invalid graph); on the
+	// platform's xAI key that is real Grok spend, so it prices like generate_material.
+	build_material_graph: {
+		amount_usdc: 0.01,
+		description: 'Per call: a validated real-time material node graph from a description',
+	},
 	cad_generate: {
 		amount_usdc: 0.05,
 		description: 'Per call: description → kernel-checked parametric CAD part (STEP, STL, GLB, drawing)',
