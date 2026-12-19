@@ -285,6 +285,8 @@ on 50 real inputs per task (`npm run grok:eval-llm`). Each task has its own
 `LLM_ROUTE_<TASK>` flag, off by default; it is set only where that report
 recommends it, and an xAI error always falls through to the existing chain.
 
+Scene Studio's materials by prompt (`POST /api/material-graph`, the Nodes tab's Describe box, the Agent tab and the `build_material_graph` MCP tool) work with Grok through Responses API structured output and fall back to the free chain without a key; see [Scene Studio: materials by prompt](./scene-studio.md#materials-by-prompt-works-with-grok).
+
 <a id="grok-imagine-reference-images"></a>
 ### Grok Imagine reference images for text to 3D
 

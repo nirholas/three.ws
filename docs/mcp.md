@@ -1269,6 +1269,36 @@ curl -s https://three.ws/api/mcp-3d -H 'content-type: application/json' -H 'auth
 
 ---
 
+### `build_material_graph`
+
+Design a procedural, real-time PBR material from words ("rusty iron with orange flakes", "glowing cyan stripes scrolling upward"). The answer is a [Scene Studio](./scene-studio.md#nodes-tab-tsl-material-graph) material graph: typed nodes wired into base color, emissive, roughness, metalness and opacity, which compiles to a three.js `MeshStandardNodeMaterial` (TSL) and animates where it uses time. Served by the 3D Studio server `/api/mcp-3d` and the unified `/mcp`.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt":     { "type": "string", "minLength": 3, "maxLength": 600 },
+    "base_graph": { "type": "object", "description": "A graph a previous call returned, to edit instead of starting fresh." }
+  },
+  "required": ["prompt"],
+  "additionalProperties": false
+}
+```
+
+```bash
+curl -s https://three.ws/api/mcp-3d -H 'content-type: application/json' -H 'authorization: Bearer <token>' -d '{
+  "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "build_material_graph", "arguments": { "prompt": "brushed steel with fine streaks" } }
+}'
+```
+
+- **Returns** `structuredContent: { graph, provider, model, repaired, editor_url }`, and a text block with a one-line summary of the wired outputs plus the graph JSON. Paste the graph into the Nodes tab (Library > Paste JSON) and apply it to any object.
+- **Lanes:** works with Grok, through the xAI Responses API with a strict JSON Schema, when the platform key is set; otherwise, or when xAI fails, the free LLM chain. `provider` says which served it.
+- **Validation:** every graph is checked for unknown node kinds, type mismatches, missing inputs, cycles, ranges and size (48 nodes). One repair round, then the call fails with `invalid_graph` and the errors. An invalid `base_graph` fails with `invalid_base_graph` before any model is called.
+- **Price:** $0.01 per call on `/api/mcp-3d`. Rate limited per caller.
+
+---
+
 ### `text_to_animation`
 
 Generate a brand-new motion from a natural-language prompt ("waving confidently", "a slow tai-chi sweep") with a text-to-motion diffusion model (MDM, MIT), then retarget it onto a caller-supplied rigged humanoid GLB — the same retarget engine `apply_animation` uses. Unlike the curated animation library, the motion does not pre-exist: it's synthesized for the prompt, on the self-host `model-text2motion` GPU worker (`workers/model-text2motion/`).

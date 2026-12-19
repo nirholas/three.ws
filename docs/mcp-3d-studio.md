@@ -19,7 +19,7 @@ The tools compose into one flow — each step's output feeds the next:
 direct_prompt ─▶ text_to_3d ─┐
                 image_to_3d ─┴▶ generation_status ─▶ auto_rig_model ─▶ apply_animation
                                                                    └─▶ pose_model
-mesh ops: remesh_model · stylize_model · segment_model · retexture_model · retexture_region · generate_tileable_texture · generate_material
+mesh ops: remesh_model · stylize_model · segment_model · retexture_model · retexture_region · generate_tileable_texture · generate_material · build_material_graph
 analyze:  inspect_model · optimize_model        preview:  preview_3d · render_model_video
 ```
 
@@ -68,6 +68,7 @@ analyze:  inspect_model · optimize_model        preview:  preview_3d · render_
 | `retexture_region(mesh_url, mask_url, prompt?, color?, …)`          | Magic-brush: repaint only a masked UV region, feathering the seam. Checked like `retexture_model`, and stricter: every vertex and UV must come back unchanged. |
 | `generate_tileable_texture(prompt, size?, axes?, seed?, material_class?)` | A square texture that repeats with no visible seam (floor, wall, terrain, trim), with a matching normal map, a 2x2 preview and the measured seam ratio. SDXL runs with every convolution wrapped around the edges, so the tile is periodic by construction. Poll `generation_status`. |
 | `generate_material(description, name?)`                             | IBM Granite → a glTF 2.0 PBR material (base color, metallic, roughness, emissive).                   |
+| `build_material_graph(prompt, base_graph?)` | A procedural real-time material as a validated node graph (noise, triplanar noise, math, colours, UV, time) wired into base color, emissive, roughness, metalness and opacity. It compiles to a three.js `MeshStandardNodeMaterial` and opens in [Scene Studio's Nodes tab](./scene-studio.md#nodes-tab-tsl-material-graph) (Library > Paste JSON). Works with Grok (xAI structured output) and falls back to a free model; an invalid graph gets one repair round, then the call fails with the validation errors. Pass `base_graph` to edit a graph instead of starting fresh. Returns `{ graph, provider, model, repaired, editor_url }`. |
 | `remove_background(image_url, model?)` | Strip the background from a photo or illustration, returning a transparent PNG: a clean input for `image_to_3d`. |
 
 ### Assist, analyze & preview
@@ -242,7 +243,7 @@ For tool calls there are two lanes:
 | `cad_rebuild`                                           | $0.01                                     |
 | `scene_forge_generate`, `three_live_from_image`, `three_live_bake_textures` | $0.05 |
 | `scene_forge_compile`, `three_live_render`, `three_live_convert`, `three_live_sim`, `three_live_gym_reset` | $0.01 |
-| `remove_background`, `pose_model`, `apply_animation` (per clip), `direct_prompt`, `generate_material` | $0.01 |
+| `remove_background`, `pose_model`, `apply_animation` (per clip), `direct_prompt`, `generate_material`, `build_material_graph` | $0.01 |
 | `generation_status`, `preview_3d`, `render_model_video`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started`, `three_live_validate`, `three_live_link`, `three_live_gym_step`, `three_live_gym_close` | free |
 
 Payment settles only after the work succeeds — a wholesale failure costs

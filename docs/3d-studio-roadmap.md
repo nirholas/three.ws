@@ -72,7 +72,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 | R1 | HDRI lighting, tone mapping, soft shadows, quality tiers | Have | `src/shared/cinematic-render.js` on every viewer | | | |
 | R2 | WebGPU renderer with WebGL fallback across all viewers | Partial | Used in Restyle | Move the shared stage to the WebGPU renderer with automatic fallback | L | Next |
 | R3 | Post-processing presets (bloom, ambient occlusion, depth of field, color grading, antialiasing) | Gap | | Presets in the shared render module, toggles in Scene Studio and the embed | M | Now |
-| R4 | Visual shader and material node canvas | Partial | Scene Studio Nodes tab (dropdown-wired, no canvas) | Node canvas editor; save materials to the library; agent can build a material graph by prompt | M | Next |
+| R4 | Visual shader and material node canvas | Have | Scene Studio Nodes tab: node canvas with typed wires, List view, presets, per-account material library, materials by prompt (works with Grok), Agent tab and `build_material_graph` MCP tool ([docs](./scene-studio.md#nodes-tab-tsl-material-graph)) | Library needs migration `20261219152245_material_graphs.sql` applied in production | M | Next |
 | R5 | Progressive path-traced stills ("final render" button) | Gap | | Path-traced still render in Scene Studio and Forge, PNG export | M | Later |
 | R6 | Performance inspector overlay on any scene (scene graph, draw calls, frame time, memory) | Gap | | Keyboard shortcut overlay in the shared stage | S | Now |
 | R7 | Instancing and automatic LOD for large scenes | Partial | LODs in Asset Studio | Shared helper used by worlds and Scene Studio | M | Later |
@@ -178,7 +178,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 - [ ] S5 Compress, host and embed splats
 - [ ] S6 Camera flythrough to video
 - [ ] R2 WebGPU across the shared stage
-- [ ] R4 Material node canvas
+- [x] R4 Material node canvas (26f022923a, c6e38edfb8, 8a9b96ad6c, ac5166ca6f, f7e297e6ba, 4b37697996)
 - [ ] W4 Animation state machines
 - [ ] W5 Per-object behaviors
 - [ ] W6 Spatial audio
@@ -232,7 +232,7 @@ Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js`
 - [ ] A2 Agent edits a live Scene Studio session: Grok 4.7 tool calling plus remote MCP tools `scene_get`, `scene_add`, `scene_set`, `scene_screenshot` over the collab channel (Medium)
 - [ ] P2 Run saved workflows by API and MCP (`run_workflow`), so Grok can run whole pipelines over remote MCP (Medium)
 - [ ] G6 Texture an uploaded model: render views, Grok edit restyles each, project back onto the mesh (Medium)
-- [ ] R4 Materials by prompt: Grok structured output builds the TSL material graph (Medium)
+- [x] R4 Materials by prompt: Grok structured output builds the TSL material graph (8a9b96ad6c, f7e297e6ba, 4b37697996)
 - [ ] W3 Voice "walk to" for agents: navmesh is ours, Grok realtime voice function tools issue the command (Medium)
 - [x] Quality critique loop: Grok vision reviews the six-angle render from `/api/3d/look` and proposes targeted fixes (Medium). Shipped 2026-12-19 as `POST /api/3d/critique`, MCP `critique_model` and the model page's Review panel ([3d-critique.md](./3d-critique.md))
 - [ ] Open a GitHub issue per Now item in this page (owner asked to consider)

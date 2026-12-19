@@ -35,7 +35,58 @@ Every prompt that changes the scene pushes a numbered **version**: a snapshot of
 
 ### Nodes tab (TSL material graph)
 
-The sixth sibling module is the **Nodes** tab: a node-based material editor for [TSL](https://github.com/mrdoob/three.js/wiki/Three.js-Shading-Language) (Three.js Shading Language), the node system that backs three.js's `WebGPURenderer` and WebGPU-capable `MeshStandardNodeMaterial`. Build a graph for the selected object's material from UV, time, color, texture, and math nodes; each node is a card with dropdown inputs referencing other nodes by label, so there is no canvas to pan or wires to route, just a reorderable list that stays readable at any zoom level. Applying the graph swaps the object's material for a node material wired to the graph's output, through the same undo-able command path as every other material edit.
+The sixth sibling module is the **Nodes** tab: a node-based material editor for [TSL](https://github.com/mrdoob/three.js/wiki/Three.js-Shading-Language) (Three.js Shading Language), the node system behind three.js's `WebGPURenderer` and `MeshStandardNodeMaterial`. A graph of typed nodes (UV, time, world and local position, normals, constants, colours, textures, math, noise, fractal noise and triplanar noise) feeds five outputs: Base color, Emissive, Roughness, Metalness and Opacity. **Apply to selected object** compiles it into a real `MeshStandardNodeMaterial` and puts it on the object through the editor's `SetMaterialCommand`, so Edit > Undo puts the old material back, like any other material edit. Node materials draw only on three.js's `WebGPURenderer` (WebGPU, or its WebGL 2 backend where WebGPU is missing), so the first apply switches Project > Renderer to WebGPU and says so. A node material saves into the scene (autosave, scene files, co-editing) as a plain PBR material that carries its graph, and is compiled back into the live node material when the scene loads.
+
+- **Canvas.** Pan by dragging the background or scrolling, zoom with Ctrl+scroll, a pinch or the +/- buttons, and drag nodes by their header. Drag from an output dot to an input dot to wire them; the wire is type-checked while you drag, and a wire that cannot fit (a colour into Metalness, say) is refused with the reason. Shift-drag box-selects, Delete removes the selection, **Tidy** lays the graph out left to right, **Fit** (or F) frames it and **Expand** gives the canvas the whole window until Esc. The zoom, fit and wire maths is shared with [Forge Workflows](./forge-workflows.md) (`src/shared/node-canvas/view.js`).
+- **List view.** The same graph as a column of cards whose inputs are dropdowns, filtered to the nodes whose type fits. It is the keyboard and screen reader path: every edit the canvas makes can be made here with Tab and the arrow keys.
+- **Empty state and presets.** A new graph offers three starting points that each compile and animate: brushed metal, glowing stripes and triplanar ground.
+- **Live preview.** A lit sphere wearing the material, redrawn as you edit; an invalid graph says what is wrong instead of drawing.
+- **Undo inside the graph.** Ctrl+Z and Ctrl+Shift+Z (or the arrow buttons) step through graph edits while the tab has focus; the editor's own undo is unaffected.
+- **Describe a material.** Type "rusty iron with orange flakes" and **Build graph** asks `POST /api/material-graph` for a graph, which lands on the canvas ready to tweak and apply. Tick **Edit the current graph** to change the graph you have instead of starting over. It works with Grok (see below) and needs a signed-in account.
+- **Library.** Signed in, **Save to library** keeps the graph with a name, tags and a thumbnail of the preview in your account. Search, load onto the canvas, apply straight to the selected object, rename, copy as JSON or delete (two-step) any saved material. **Paste JSON** loads a graph from the clipboard, which is how a graph from the MCP tool or a teammate gets in.
+- **Agent.** The Agent tab's `build_material` tool builds a graph from a description, applies it to the selected mesh as one undoable edit and opens the graph here.
+
+The graph document, its node kinds, port types and limits live in one file, [src/scene-studio/tsl-graph-schema.js](../src/scene-studio/tsl-graph-schema.js), which the browser, the API and the MCP tool all import. `validateGraph(graph)` reports unknown kinds, type mismatches, missing inputs, cycles, out-of-range parameters and size caps (48 nodes); `migrateGraph` upgrades graphs saved by the earlier list-only editor (version 1) so they keep loading; `toJsonSchema()` is the strict JSON Schema handed to the model.
+
+#### Materials by prompt (works with Grok)
+
+`POST /api/material-graph` with `{ "prompt": "...", "base_graph"?: {...} }` answers `{ graph, provider, model, repaired }`. `GET` describes the route. Signed-in accounts only, 30 builds an hour.
+
+1. When the platform's xAI key is set, the prompt goes to the xAI Responses API (`https://api.x.ai/v1/responses`) with `text.format` set to a strict `json_schema` built from `toJsonSchema()`, on the budget model from `GROK_MODELS` (`api/_lib/chat-models.js`). Token use is recorded like every other xAI call.
+2. Without a key, or when xAI fails (bad key, rate limit, outage, a cut-off answer), the same prompt goes to the free LLM chain ([docs/free-llm-providers.md](./free-llm-providers.md)) and the answer reports `provider` as the free rung that served it.
+3. Either way the graph is validated. An invalid graph gets one repair round with the validator's errors; if it is still invalid the call fails with `422 invalid_graph` and the errors, never a preset in its place. No model reachable is `503 llm_unavailable`.
+
+The core is [api/_lib/material-graph-llm.js](../api/_lib/material-graph-llm.js). Proof of the Grok path without a key: this sends the exact request the route builds (about 26 KB with the schema) to xAI with a fake key.
+
+```bash
+node --input-type=module -e "
+import { buildGrokRequest, XAI_RESPONSES_URL } from './api/_lib/material-graph-llm.js';
+const body = JSON.stringify(buildGrokRequest({ prompt: 'brushed steel with fine streaks' }));
+const r = await fetch(XAI_RESPONSES_URL, { method: 'POST', headers: { authorization: 'Bearer xai-no-key-proof', 'content-type': 'application/json', accept: 'application/json' }, body });
+console.log('POST', XAI_RESPONSES_URL, 'request bytes', body.length);
+console.log('HTTP', r.status, await r.text());
+"
+```
+
+Output on 2026-12-19:
+
+```
+POST https://api.x.ai/v1/responses request bytes 26324
+HTTP 400 {"code":"invalid-argument","error":"Incorrect API key provided. You can obtain an API key from https://console.x.ai."}
+```
+
+xAI checked the request and refused only the key (it answers a bad key with 400 rather than 401). The route treats that as an auth failure and serves the free chain instead. With a key set, the same request returns the graph.
+
+#### Material library API
+
+`/api/material-library` keeps graphs per signed-in user in the `material_graphs` table (migration `api/_lib/migrations/20261219152245_material_graphs.sql`).
+
+- `GET` lists your materials, newest first: `{ materials: [{ id, name, tags, graph, thumbnail, node_count, created_at, updated_at }] }`.
+- `POST { name, tags?, graph, thumbnail? }` saves one (the graph must validate; the thumbnail is a PNG data URL up to 120 KB).
+- `PATCH { id, name?, tags?, graph?, thumbnail? }` updates one of yours.
+- `DELETE ?id=` removes one of yours.
+
+Signed out is `401`; a server without the table answers `503 library_unavailable`, and the panel says the library is not available yet rather than showing an empty list.
 
 ### Handoff from Animation Studio
 
@@ -79,5 +130,7 @@ A typical round trip from another studio:
 - [Animation Studio](./animation-studio.md): builds the animated GLBs Scene Studio records to video.
 - [Restyle Studio](./restyle.md): re-skin the models before or after composing them.
 - [3D asset pipeline](./3d-asset-pipeline.md): how GLB, glTF, and clip formats relate across the platform.
-- [Free LLM providers](./free-llm-providers.md): the free-first provider chain the Agent tab reasons with.
+- [Free LLM providers](./free-llm-providers.md): the free-first provider chain the Agent tab reasons with and materials by prompt fall back to.
+- [Forge Workflows](./forge-workflows.md): the other node canvas, sharing the same zoom, fit and wire code.
+- [MCP: `build_material_graph`](./mcp-3d-studio.md): the same graph builder for agents.
 - [src/scene-studio/README.md](../src/scene-studio/README.md): the module layout, the exported wrapper API, and how re-vendoring a three.js upgrade stays mechanical.

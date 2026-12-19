@@ -37,8 +37,16 @@ src/scene-studio/
 ├── agent-tab.js     Agent sidebar tab: chat panel that drives the open scene
 │                    through real editor.execute(Command) tool calls, with a
 │                    screenshot + undoable version per mutating prompt
-├── tsl-editor.js    Nodes sidebar tab: dropdown-wired TSL material graph editor
-│                    for the selected object
+├── tsl-editor.js    Nodes sidebar tab: TSL graph compiler, live preview, apply
+│                    (SetMaterialCommand), describe box, graph undo
+├── tsl-graph-schema.js  The material graph document: node kinds, typed ports,
+│                    validateGraph, migrateGraph, toJsonSchema (shared with api/)
+├── tsl-canvas.js    Node canvas (pan, zoom, wires, box select, auto layout)
+│                    plus the pure graph edit ops
+├── tsl-list-view.js List view: the keyboard and screen reader editor
+├── tsl-library.js   Saved materials panel (/api/material-library)
+├── tsl-presets.js   Brushed metal, glowing stripes, triplanar ground
+├── tsl-styles.js    Styles for the Nodes tab
 ├── collab/          Real-time co-editing (shared Yjs document, presence, pinned
 │                    comments, per-user undo, invite links), see
 │                    ../../docs/scene-studio-co-editing.md
@@ -128,7 +136,10 @@ The wrappers export nine functions; `main.js` is entry-only and exports nothing.
 | `toolbar-a11y.js` | `enhanceToolbarA11y(editor, toolbarDom)` | Labels the vendored translate/rotate/scale buttons and mirrors their `selected` class into `aria-pressed`. Returns the labelled buttons. |
 | `toolbar-a11y.js` | `enhanceAnimationA11y(editor, animationDom)` | Labels the vendored animation timeline's play/pause/stop transport, which ships as three identical unnamed icon buttons. Matches each one on the SVG shape the vendor draws, not on child order, so a control added to that panel can never inherit the wrong label. Returns the labelled buttons. |
 | `agent-tab.js` | `createAgentPanel(editor)` | Builds the Agent sidebar tab: a chat panel that posts each turn to [api/scene/agent.js](../../api/scene/agent.js), executes the model's tool calls as real `editor.execute(Command)`s, and pushes a scene+screenshot version per mutating prompt. Returns a `UIElement` ready for `sidebar.addTab('agent', 'Agent', panel)`. |
-| `tsl-editor.js` | `createTslEditorPanel(editor)` | Builds the Nodes sidebar tab: a dropdown-wired TSL material graph editor for the selected object's material. Returns a `UIElement` ready for `sidebar.addTab('nodes', 'Nodes', panel)`. |
+| `tsl-editor.js` | `createTslEditorPanel(editor)` | Builds the Nodes sidebar tab: node canvas and List view, presets, live preview, describe box and material library for the selected object's material. Returns a `UIElement` ready for `sidebar.addTab('nodes', 'Nodes', panel)`. |
+| `tsl-editor.js` | `compileGraphMaterial(graph)`, `applyGraphToObject(editor, object, graph, name?)` | Compiles a graph into a `MeshStandardNodeMaterial` (the graph rides along in `material.userData.tslGraph`), and applies it as one undoable `SetMaterialCommand`. Shared with the Agent tab's `build_material` tool. |
+| `tsl-editor.js` | `requestMaterialGraph(prompt, baseGraph?)` | `POST /api/material-graph`; resolves to `{ graph, provider, model, repaired }` or throws an `Error` carrying `status` and the validator's `errors`. |
+| `tsl-graph-schema.js` | `validateGraph(graph)`, `migrateGraph(graph)`, `toJsonSchema()`, `NODE_KINDS`, `OUTPUT_SLOTS` | The one definition of the graph document, imported by the browser, `api/_lib/material-graph-llm.js` and the MCP tool. See [docs/scene-studio.md](../../docs/scene-studio.md#nodes-tab-tsl-material-graph). |
 
 ## Example
 
