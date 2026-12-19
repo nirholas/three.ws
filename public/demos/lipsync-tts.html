@@ -4,10 +4,10 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title data-i18n="demos_lipsync_tts.meta_title">TTS-driven lipsync · three.ws</title>
-		<meta name="description" content="Type text, stream it through OpenAI TTS, and watch a 3D avatar's mouth animate in real time via wawa-lipsync viseme detection. No server-side audio processing."  data-i18n-attr="content:demos_lipsync_tts.meta_description"/>
+		<meta name="description" content="Type text and watch a 3D avatar's mouth move with the voice. On Grok the mouth follows the exact time xAI reports for each character; the other voices are timed in the browser by wawa-lipsync."  data-i18n-attr="content:demos_lipsync_tts.meta_description"/>
 		<link rel="canonical" href="https://three.ws/lipsync" />
 		<meta property="og:title" content="TTS-driven lipsync · three.ws"  data-i18n-attr="content:demos_lipsync_tts.meta_og_title"/>
-		<meta property="og:description" content="Type any text → OpenAI TTS → in-browser viseme detection → 3D avatar lipsync. Zero server-side audio processing."  data-i18n-attr="content:demos_lipsync_tts.meta_og_description"/>
+		<meta property="og:description" content="Type any text, pick Grok or a standard voice, and a 3D avatar lip-syncs it: timed per character on Grok, by in-browser viseme detection on the others."  data-i18n-attr="content:demos_lipsync_tts.meta_og_description"/>
 		<meta property="og:url" content="https://three.ws/lipsync" />
 		<meta name="twitter:card" content="summary_large_image" />
 		<link rel="stylesheet" href="/style.css" />
@@ -71,9 +71,9 @@
 	<meta property="og:image:width" content="1200">
 	<meta property="og:image:height" content="630">
 	<meta name="twitter:title" content="Lipsync (TTS) · three.ws" data-i18n-attr="content:demos_lipsync_tts.meta_twitter_title">
-	<meta name="twitter:description" content="Type text, stream it through OpenAI TTS, and the avatar's mouth animates in real time via wawa-lipsync viseme detection." data-i18n-attr="content:demos_lipsync_tts.meta_twitter_description">
+	<meta name="twitter:description" content="Type text and watch a 3D avatar's mouth move with the voice. On Grok the mouth follows the exact time xAI reports for each character; the other voices are timed in the browser by wawa-lipsync." data-i18n-attr="content:demos_lipsync_tts.meta_twitter_description">
 	<meta name="twitter:image" content="https://three.ws/api/page-og?s=labs&amp;t=Lipsync+%28TTS%29&amp;d=Type+text%2C+stream+it+through+the+avatar%27s+voice%2C+and+the+mouth+animates+in+real+time+via+wawa-lipsync+viseme+detection.&amp;p=%2Flipsync">
-	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Lipsync (TTS)","description":"Type text, stream it through OpenAI TTS, and the avatar's mouth animates in real time via wawa-lipsync viseme detection.","url":"https://three.ws/lipsync","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Lipsync (TTS)","description":"Type text and watch a 3D avatar's mouth move with the voice. On Grok the mouth follows the exact time xAI reports for each character; the other voices are timed in the browser by wawa-lipsync.","url":"https://three.ws/lipsync","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
 
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 	<meta property="og:locale" content="en_US">
@@ -86,11 +86,12 @@
 		<main class="stage">
 			<p class="crumb" data-i18n-html="demos_lipsync_tts.three_ws_lipsync_mic_mode"><a href="/">three.ws</a> · lipsync · <a href="/lipsync/mic">mic mode</a></p>
 			<h1 data-i18n="demos_lipsync_tts.tts_driven_lipsync">TTS-driven lipsync</h1>
-			<p class="sub" data-i18n-html="demos_lipsync_tts.type_any_text_stream_it_through_openai">
-				Type any text, stream it through OpenAI TTS, and the avatar's mouth animates in
-				real time. Visemes are extracted in-browser via <code>wawa-lipsync</code>
-				analysing the audio's frequency bands: no server-side audio processing, no
-				per-word timing data, no plugins.
+			<p class="sub" data-i18n-html="demos_lipsync_tts.intro_voice_lanes">
+				Type any text, pick a voice, and the avatar's mouth animates in real time.
+				On Grok the mouth follows the exact time xAI reports for each character. The
+				other voices are timed in the browser by <code>wawa-lipsync</code>, which
+				analyses the audio's frequency bands, with no server-side audio processing and
+				no plugins.
 			</p>
 
 			<div class="row">

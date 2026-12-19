@@ -6058,11 +6058,11 @@
 		"coral": "Coral",
 		"echo": "Echo",
 		"fable": "Fable",
-		"meta_description": "Type text, stream it through OpenAI TTS, and watch a 3D avatar's mouth animate in real time via wawa-lipsync viseme detection. No server-side audio processing.",
-		"meta_og_description": "Type any text → OpenAI TTS → in-browser viseme detection → 3D avatar lipsync. Zero server-side audio processing.",
+		"meta_description": "Type text and watch a 3D avatar's mouth move with the voice. On Grok the mouth follows the exact time xAI reports for each character; the other voices are timed in the browser by wawa-lipsync.",
+		"meta_og_description": "Type any text, pick Grok or a standard voice, and a 3D avatar lip-syncs it: timed per character on Grok, by in-browser viseme detection on the others.",
 		"meta_og_title": "TTS-driven lipsync · three.ws",
 		"meta_title": "TTS-driven lipsync · three.ws",
-		"meta_twitter_description": "Type text, stream it through OpenAI TTS, and the avatar's mouth animates in real time via wawa-lipsync viseme detection.",
+		"meta_twitter_description": "Type text and watch a 3D avatar's mouth move with the voice. On Grok the mouth follows the exact time xAI reports for each character; the other voices are timed in the browser by wawa-lipsync.",
 		"meta_twitter_title": "Lipsync (TTS) · three.ws",
 		"nova": "Nova",
 		"onyx": "Onyx",
@@ -6074,9 +6074,9 @@
 		"text_to_speak": "Text to speak",
 		"three_ws_lipsync_mic_mode": "<a href=\"/\">three.ws</a> · lipsync · <a href=\"/lipsync/mic\">mic mode</a>",
 		"tts_driven_lipsync": "TTS-driven lipsync",
-		"type_any_text_stream_it_through_openai": "Type any text, stream it through OpenAI TTS, and the avatar's mouth animates in real time. Visemes are extracted in-browser via <code>wawa-lipsync</code> analysing the audio's frequency bands — no server-side audio processing, no per-word timing data, no plugins.",
 		"visemes_live": "Visemes (live)",
-		"voice": "Voice"
+		"voice": "Voice",
+		"intro_voice_lanes": "Type any text, pick a voice, and the avatar's mouth animates in real time. On Grok the mouth follows the exact time xAI reports for each character. The other voices are timed in the browser by <code>wawa-lipsync</code>, which analyses the audio's frequency bands, with no server-side audio processing and no plugins."
 	},
 	"demos_livepeer_inference": {
 		"clear": "Clear",
