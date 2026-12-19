@@ -77,7 +77,7 @@ describe('GET /api/tts/voices', () => {
 
 	it('reports no lanes when nothing is configured', async () => {
 		const body = (await callVoices('GET')).json();
-		expect(body.providers).toEqual({ nvidia: false, openai: false });
+		expect(body.providers).toEqual({ nvidia: false, openai: false, grok: false });
 		expect(body.enabled).toBe(false);
 	});
 
