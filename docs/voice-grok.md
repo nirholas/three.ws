@@ -15,6 +15,10 @@ To have Grok build a 3D scene around the avatar while you talk (find, make,
 move and light objects, dance, look things up on X first), see
 [the world builder](voice-grok-world.md) at [/voice/grok/world](/voice/grok/world).
 
+New here? [Talk to your avatar with Grok Voice](tutorials/talk-to-your-avatar-with-grok-voice.md)
+is the ten-minute walkthrough. To narrate a recorded demo with Grok text to
+speech, see [Grok voiceover](grok-voiceover.md).
+
 three.ws is a member of xAI's Grok for Startups program.
 
 ## How a session works

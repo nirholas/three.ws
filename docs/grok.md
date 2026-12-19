@@ -348,6 +348,20 @@ avatar. Any embed opts in with `<agent-3d voice-provider="grok-realtime">`, and
 the LiveKit and Pipecat plugins have Grok Voice examples. The full guide,
 including the measured chain baseline, is [docs/voice-grok.md](voice-grok.md).
 
+Two tutorials walk through it: [Talk to your avatar with Grok Voice](tutorials/talk-to-your-avatar-with-grok-voice.md)
+(your own xAI key, a live conversation, then a scene built by talking) and
+[Narrate a demo video with Grok](tutorials/grok-demo-voiceover.md).
+
+### Grok voiceover for demo videos
+
+[scripts/grok-voiceover.mjs](../scripts/grok-voiceover.mjs) (`npm run grok:voiceover`)
+narrates a silent screen-recording edit on your own xAI key: Grok watches
+sampled frames and writes a script timed to the screen, Grok text to speech
+voices every line and reports when each character is spoken, lines that
+overrun are sped up or rewritten, and the run writes the narrated MP4, a
+full-length voice track, captions and an X post draft. Reference:
+[docs/grok-voiceover.md](grok-voiceover.md).
+
 ## Grok Build
 
 [Grok Build](https://github.com/xai-org/grok-build) is xAI's coding agent for

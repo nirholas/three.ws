@@ -5548,6 +5548,14 @@
 					"added": "2026-12-19"
 				},
 				{
+					"path": "/docs/grok-voiceover",
+					"title": "Docs · Grok voiceover: narrate a demo video in one command",
+					"description": "How scripts/grok-voiceover.mjs turns a silent screen-recording edit into a narrated, captioned clip: Grok watches sampled frames and writes a timed script, Grok text to speech voices and measures every line, lines that overrun are sped up or rewritten, music ducks under the voice, and captions come from the speech timings. Options, outputs, cost and a measured run.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
+				},
+				{
 					"path": "/docs/hero-clips",
 					"title": "Docs · Hero clips with Grok Imagine Video",
 					"description": "Turn any three.ws model into a short hero clip: the first frame is a real render of the creator's own mesh, six rendered angles guide Grok Imagine Video, presets and tiers, limits, the job API, and the honest no-key state that offers the model's own animated turntable instead of a fake clip.",
@@ -8445,6 +8453,22 @@
 					"priority": 0.8,
 					"changefreq": "monthly",
 					"added": "2026-06-21"
+				},
+				{
+					"path": "/tutorials/talk-to-your-avatar-with-grok-voice",
+					"title": "Tutorial · Talk to your avatar with Grok Voice",
+					"description": "Save your own xAI key, then hold a spoken conversation with a lip-synced 3D avatar on Grok Voice: interrupt it, read the measured latency, build a scene by talking, record a clip, and put it on your own embed.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
+				},
+				{
+					"path": "/tutorials/grok-demo-voiceover",
+					"title": "Tutorial · Narrate a demo video with Grok",
+					"description": "From screen recording to X post: Grok watches your silent edit, writes a script timed to the screen, voices every line in a built-in or cloned voice, fits each line to its moment, ducks music under it, and writes captions and the post.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
 				},
 				{
 					"path": "/tutorials/pay-for-x402-service",

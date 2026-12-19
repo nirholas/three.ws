@@ -4135,6 +4135,12 @@ URL: https://three.ws/docs/voice-grok-world
 
 How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.
 
+### Docs · Grok voiceover: narrate a demo video in one command
+
+URL: https://three.ws/docs/grok-voiceover
+
+How scripts/grok-voiceover.mjs turns a silent screen-recording edit into a narrated, captioned clip: Grok watches sampled frames and writes a timed script, Grok text to speech voices and measures every line, lines that overrun are sped up or rewritten, music ducks under the voice, and captions come from the speech timings. Options, outputs, cost and a measured run.
+
 ### Docs · Hero clips with Grok Imagine Video
 
 URL: https://three.ws/docs/hero-clips
@@ -6504,6 +6510,18 @@ Use camera passthrough, a joystick, and tap-to-place to drop your 3D agent into 
 URL: https://three.ws/tutorials/voice-and-lipsync
 
 Add real-time text-to-speech with synchronized mouth movement: pick or clone a voice, drive visemes from audio, and wire it into a live agent.
+
+### Tutorial · Talk to your avatar with Grok Voice
+
+URL: https://three.ws/tutorials/talk-to-your-avatar-with-grok-voice
+
+Save your own xAI key, then hold a spoken conversation with a lip-synced 3D avatar on Grok Voice: interrupt it, read the measured latency, build a scene by talking, record a clip, and put it on your own embed.
+
+### Tutorial · Narrate a demo video with Grok
+
+URL: https://three.ws/tutorials/grok-demo-voiceover
+
+From screen recording to X post: Grok watches your silent edit, writes a script timed to the screen, voices every line in a built-in or cloned voice, fits each line to its moment, ducks music under it, and writes captions and the post.
 
 ### Tutorial · Discover and pay for an x402 service
 
