@@ -658,7 +658,7 @@ async function renderVideoWithGrok({ mesh, plan, params, iter, signal, progress 
 // ── Executors ────────────────────────────────────────────────────────────────
 
 export const EXECUTORS = {
-	...createImageExecutors({ request, errorFromResponse, uploadImage }),
+	...createImageExecutors({ request, errorFromResponse, uploadImage, isSignedOut: () => errorContext.signedIn === false }),
 
 	async prompt({ params }) {
 		return { outputs: { text: String(params.text || '').trim() } };

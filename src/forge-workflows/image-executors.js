@@ -23,8 +23,9 @@ import {
  * @param {(url:string, opts:object) => Promise<{res:Response, data:object}>} deps.request  the page's JSON client
  * @param {(res:Response, data:object, what:string) => Error} deps.errorFromResponse      the page's refusal copy
  * @param {(file:File, opts:{signal?:AbortSignal}) => Promise<{url:string}>} deps.uploadImage
+ * @param {() => boolean} [deps.isSignedOut]  true once the page knows nobody is signed in
  */
-export function createImageExecutors({ request, errorFromResponse, uploadImage }) {
+export function createImageExecutors({ request, errorFromResponse, uploadImage, isSignedOut = () => false }) {
 	const uploadedMasks = new Map();
 
 	async function maskUrl(dataUrl, signal) {
@@ -37,6 +38,9 @@ export function createImageExecutors({ request, errorFromResponse, uploadImage }
 	}
 
 	async function run(type, { params, inputs, signal, progress, iter }) {
+		// Every image step needs an account; a page that already knows the visitor
+		// is signed out shows the sign-in action without a request it knows fails.
+		if (isSignedOut()) throw errorFromResponse({ status: 401, ok: false, headers: new Headers() }, {}, IMAGE_NODE_TYPES[type].label);
 		let mask;
 		if (type === 'inpaint' && params.mask) {
 			progress({ label: 'Uploading the mask', pct: null });

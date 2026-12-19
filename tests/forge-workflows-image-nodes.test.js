@@ -328,3 +328,30 @@ describe('Inspector checks follow an edited setting', () => {
 		root.remove();
 	});
 });
+
+describe('Image steps when the page knows the visitor is signed out', () => {
+	it('shows the sign-in action without uploading the mask or calling the endpoint', async () => {
+		const { createImageExecutors } = await import('../src/forge-workflows/image-executors.js');
+		const { errorFromResponse } = await import('../src/forge-workflows/executors.js');
+		const request = vi.fn();
+		const uploadImage = vi.fn();
+		const executors = createImageExecutors({ request, errorFromResponse, uploadImage, isSignedOut: () => true });
+		const ctx = { params: params('inpaint', { mask: MASK }), inputs: { image: { url: IMG }, prompt: 'red cap' }, signal: undefined, progress: () => {}, iter: null };
+		const err = await executors.inpaint(ctx).catch((e) => e);
+		expect(err.code).toBe('auth');
+		expect(err.message).toBe('Sign in to use Inpaint. Your workflow is saved in this browser.');
+		expect(err.actions.map((a) => a.label)).toEqual(['Sign in']);
+		expect(request).not.toHaveBeenCalled();
+		expect(uploadImage).not.toHaveBeenCalled();
+	});
+
+	it('still calls the endpoint while sign-in is unknown, and the server decides', async () => {
+		const { createImageExecutors } = await import('../src/forge-workflows/image-executors.js');
+		const { errorFromResponse } = await import('../src/forge-workflows/executors.js');
+		const request = vi.fn(async () => ({ res: reply(200, STEP_OK), data: STEP_OK }));
+		const executors = createImageExecutors({ request, errorFromResponse, uploadImage: vi.fn(), isSignedOut: () => false });
+		const out = await executors.upscale({ params: params('upscale'), inputs: { image: { url: IMG } }, progress: () => {}, iter: null });
+		expect(request).toHaveBeenCalledTimes(1);
+		expect(out.outputs.image.url).toBe(IMG);
+	});
+});
