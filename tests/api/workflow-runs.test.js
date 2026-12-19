@@ -139,6 +139,44 @@ afterEach(() => vi.unstubAllGlobals());
 
 // ── Tests ───────────────────────────────────────────────────────────────────
 
+describe("Grok image steps are judged for the run's owner", () => {
+	const EDIT = () =>
+		wf(
+			[
+				{ id: 'img', type: 'image', x: 0, y: 0, params: { images: [{ url: 'https://three.ws/cdn/photo.png', name: 'p' }] } },
+				{ id: 'p', type: 'prompt', x: 0, y: 100, params: { text: 'make the cap red' } },
+				{ id: 'ed', type: 'editImage', x: 200, y: 0, params: {} },
+			],
+			[edge('e1', 'img', 'ed', 'image', 'image'), edge('e2', 'p', 'ed', 'text', 'prompt')],
+		);
+	const grokIssue = (res) => (res.json?.issues || []).map((i) => i.message).find((m) => /Grok/.test(m));
+	const savedKey = process.env.GROK_API_KEY;
+	beforeEach(() => {
+		// three.ws has a key and the public catalog says Grok is available.
+		process.env.GROK_API_KEY = 'xai-test-key';
+		net.catalog = { backends: [], tools: { ...ALL_TOOLS, grok_image: { label: 'Grok image editing', available: true } } };
+	});
+	afterEach(() => {
+		if (savedKey === undefined) delete process.env.GROK_API_KEY;
+		else process.env.GROK_API_KEY = savedKey;
+	});
+
+	it('refuses Edit image for an owner the platform key does not serve, and says where to save a key', async () => {
+		const res = await startRun(await save(EDIT()));
+		expect(res.status).toBe(422);
+		expect(grokIssue(res)).toBe(
+			'Edit image: this step runs on Grok with your own xAI key. Save one under Provider keys at /dashboard/account, or remove this step and link the next step to the image before it.',
+		);
+	});
+
+	it('lets an internal owner run it on the platform key', async () => {
+		await holder.db.sql`update users set is_admin = true where id = ${ownerId}`;
+		const res = await startRun(await save(EDIT()));
+		expect(grokIssue(res)).toBeUndefined();
+		expect(res.status).not.toBe(422);
+	});
+});
+
 describe('starting a run', () => {
 	it('answers 422 with the page\'s own preflight sentences and stores nothing', async () => {
 		net.catalog = { backends: [], tools: { remesh: { available: false } } };

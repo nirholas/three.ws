@@ -19,6 +19,7 @@ import {
 	topoSort,
 } from './graph.js';
 import { NODE_TYPES, PALETTE, nodeUnavailable, unavailableNote } from './node-types.js';
+import { catalogForCaller } from './image-nodes.js';
 import { TEMPLATES, instantiateTemplate } from './templates.js';
 import { createRunner, summarizeNode } from './runner.js';
 import { EXECUTORS, CLIENT_HEADERS, setErrorContext } from './executors.js';
@@ -732,12 +733,15 @@ async function loadContext() {
 			return null;
 		}
 	};
-	const [catalog, health, me] = await Promise.all([
+	const [catalog, health, me, imageAccess] = await Promise.all([
 		get('/api/forge?catalog=1', { headers: CLIENT_HEADERS }),
 		get('/api/forge?health=1', { headers: CLIENT_HEADERS }),
 		get('/api/auth/me', { credentials: 'include', headers: { 'x-witness': 'handled' } }),
+		// Whether Grok steps run for this visitor (their own xAI key, or the
+		// platform key for internal accounts); unknown leaves the catalog's flag.
+		get('/api/forge-image?access=1', { credentials: 'include' }),
 	]);
-	ctx.catalog = catalog;
+	ctx.catalog = catalogForCaller(catalog, typeof imageAccess?.grok === 'boolean' ? imageAccess.grok : undefined);
 	ctx.health = health?.backends || null;
 	ctx.signedIn = me ? Boolean(me.user) : undefined;
 	account.setSignedIn(ctx.signedIn);

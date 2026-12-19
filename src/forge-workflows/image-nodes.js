@@ -6,9 +6,12 @@
 // (image-executors.js) and the headless runner
 // (api/_lib/workflow-runner/image-steps.js). Every node calls one endpoint,
 // POST /api/forge-image (api/forge-image.js), with the signed-in caller's own
-// allowance. Edit, Inpaint and Guided need Grok: the live catalog's tools map
-// carries `grok_image`, so preflight blocks them (and the palette marks them
-// Offline) on a deployment without it, before anything is spent.
+// allowance. Edit, Inpaint and Guided need Grok, which runs on the caller's own
+// saved xAI key or, while Grok is tested in house, on the platform key for
+// internal accounts. The catalog's `grok_image` flag is replaced by the
+// caller's own answer (catalogForCaller), so preflight blocks these steps (and
+// the palette marks them Offline) for a caller Grok cannot serve, before
+// anything is spent.
 
 import { StepError } from './runner.js';
 import { MASK_DATA_RE, MASK_MAX_CHARS } from './graph.js';
@@ -30,7 +33,21 @@ const PROVIDER_OPTIONS = [
 
 export const GROK_TOOL = 'grok_image';
 const GROK_UNAVAILABLE =
-	'this step needs Grok, which three.ws does not have right now. Remove it, or link the next step to the image before it, and run the rest.';
+	'this step runs on Grok with your own xAI key. Save one under Provider keys at /dashboard/account, or remove this step and link the next step to the image before it.';
+
+/**
+ * The catalog as one caller sees it: the public `grok_image` flag says whether
+ * three.ws has a key, not whether that key serves this caller, so it is
+ * replaced by the caller's own answer (GET /api/forge-image?access=1 on the
+ * page, xaiKeyFor in the headless runner). A missing catalog or an unknown
+ * answer leaves the catalog as it was.
+ */
+export function catalogForCaller(catalog, grokAvailable) {
+	if (!catalog || typeof catalog !== 'object' || typeof grokAvailable !== 'boolean') return catalog;
+	const tools = catalog.tools && typeof catalog.tools === 'object' ? catalog.tools : {};
+	const current = tools[GROK_TOOL] || { label: 'Grok image editing' };
+	return { ...catalog, tools: { ...tools, [GROK_TOOL]: { ...current, available: grokAvailable } } };
+}
 
 const image = (id = 'image', label = 'Image', optional = false) => ({ id, type: 'image', label, ...(optional ? { optional } : {}) });
 const text = (label) => ({ id: 'prompt', type: 'text', label });
@@ -46,7 +63,7 @@ export const IMAGE_NODE_TYPES = {
 		outputs: IMAGE_OUT,
 		params: [
 			{ id: 'aspect', label: 'Shape', kind: 'select', default: '1:1', options: ASPECT_OPTIONS },
-			{ id: 'provider', label: 'Engine', kind: 'select', default: 'auto', options: PROVIDER_OPTIONS, hint: 'Grok is used when three.ws has it; otherwise the free engines draw the picture and the card says so.' },
+			{ id: 'provider', label: 'Engine', kind: 'select', default: 'auto', options: PROVIDER_OPTIONS, hint: 'Grok draws with your own xAI key, saved under Provider keys at /dashboard/account; otherwise the free engines draw the picture and the card says so.' },
 			{ id: 'seed', label: 'Seed', kind: 'number', default: 0, min: 0, max: 2147483647, step: 1, hint: '0 lets the engine pick. A fixed seed redraws a close match on the engines that take one.' },
 		],
 		summary(params) {
@@ -219,7 +236,10 @@ export function imageStepRefusal(res, data) {
 	const code = typeof data?.error === 'string' ? data.error : '';
 	const message = typeof data?.message === 'string' && data.message.length <= 300 && !/https?:\/\//i.test(data.message) ? data.message : '';
 	if (code === 'image_unavailable') {
-		return new StepError(message || 'This step needs Grok, which three.ws does not have right now. Text to image and Upscale still work.', { code });
+		return new StepError(message || 'This step runs on Grok with your own xAI key. Save one under Provider keys at /dashboard/account. Text to image and Upscale work without one.', { code });
+	}
+	if (code === 'xai_key_refused') {
+		return new StepError(message || 'xAI refused your saved xAI key. Check or replace it under Provider keys at /dashboard/account.', { code });
 	}
 	if (code === 'content_refused') return new StepError(message || 'The image engine declined this prompt. Change the wording and run again.', { code });
 	if (code === 'image_unreadable') return new StepError(message || 'The image from the step before could not be read. Run that step again.', { code });

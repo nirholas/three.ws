@@ -14,8 +14,8 @@ vi.mock('../src/three-access.js', () => ({
 	attachTierPass: vi.fn((h = {}) => h),
 }));
 
-const { imageStepBody, imageStepOutput, imageStepRefusal, maskBytes, IMAGE_NODE_IDS } = await import('../src/forge-workflows/image-nodes.js');
-const { NODE_TYPES, PALETTE } = await import('../src/forge-workflows/node-types.js');
+const { imageStepBody, imageStepOutput, imageStepRefusal, maskBytes, IMAGE_NODE_IDS, catalogForCaller } = await import('../src/forge-workflows/image-nodes.js');
+const { NODE_TYPES, PALETTE, nodeUnavailable } = await import('../src/forge-workflows/node-types.js');
 const { EXECUTORS } = await import('../src/forge-workflows/executors.js');
 const { createResults } = await import('../src/forge-workflows/results.js');
 const { maskCanvasSize, paintToMask, maskToPaint } = await import('../src/forge-workflows/mask-painter.js');
@@ -40,6 +40,22 @@ describe('the registry', () => {
 		expect(['editImage', 'inpaint', 'guidedImage'].map((t) => NODE_TYPES[t].tool)).toEqual(['grok_image', 'grok_image', 'grok_image']);
 		expect(NODE_TYPES.textToImage.tool).toBeUndefined();
 		expect(NODE_TYPES.upscale.tool).toBeUndefined();
+	});
+
+	it("judges the Grok nodes by the caller's own access, not the deployment's key", () => {
+		const publicCatalog = { backends: [{ id: 'trellis_selfhost' }], tools: { grok_image: { label: 'Grok image editing', available: false }, remesh: { available: true } } };
+		// A user with their own saved key: offered, although three.ws has no key.
+		const byok = catalogForCaller(publicCatalog, true);
+		expect(nodeUnavailable(NODE_TYPES.editImage, { catalog: byok })).toBe(false);
+		expect(byok.backends).toBe(publicCatalog.backends);
+		expect(byok.tools.remesh).toEqual({ available: true });
+		// three.ws has a key but it does not serve this account: Offline, with where to save one.
+		const notServed = catalogForCaller({ tools: { grok_image: { label: 'Grok image editing', available: true } } }, false);
+		expect(nodeUnavailable(NODE_TYPES.inpaint, { catalog: notServed })).toBe(true);
+		expect(NODE_TYPES.inpaint.unavailableReason).toMatch(/your own xAI key.*Provider keys at \/dashboard\/account/);
+		// Unknown access or no catalog leaves things as they were.
+		expect(catalogForCaller(publicCatalog, undefined)).toBe(publicCatalog);
+		expect(catalogForCaller(null, true)).toBeNull();
 	});
 
 	it('says Upscale is a resize, not an AI upscaler, on the node itself', () => {
@@ -138,6 +154,12 @@ describe('page executors', () => {
 		await run();
 		expect(calls.filter((c) => c.url === '/api/forge-upload')).toHaveLength(1);
 		expect(calls.filter((c) => c.url === '/api/forge-image').map((c) => c.body.mask_url)).toEqual([UP, UP]);
+	});
+
+	it('tells the user xAI refused their saved key instead of calling Grok unavailable', () => {
+		const err = imageStepRefusal({ status: 422 }, { error: 'xai_key_refused', retry: false, message: 'xAI refused your saved xAI key. Check or replace it under Provider keys at /dashboard/account.' });
+		expect(err.message).toMatch(/refused your saved xAI key/);
+		expect(err.code).toBe('xai_key_refused');
 	});
 
 	it('a node that needs Grok says so and offers no automatic retry', async () => {

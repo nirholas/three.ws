@@ -25,7 +25,7 @@
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits } from './_lib/rate-limit.js';
-import { requireCreator } from './_lib/creator-account.js';
+import { requireCreator, resolveCreator } from './_lib/creator-account.js';
 import { ImageStepError, imageStepAvailability, parseImageStep, runImageStep, stepUsesGrok } from './_lib/forge-image-steps.js';
 import { xaiKeyFor } from './_lib/xai-access.js';
 import { xaiImageConfigured } from './_lib/xai-image.js';
@@ -37,8 +37,9 @@ function answer(res, err) {
 }
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'POST,OPTIONS' })) return;
-	if (!method(req, res, ['POST'])) return;
+	if (cors(req, res, { methods: 'GET,POST,OPTIONS', credentials: true })) return;
+	if (!method(req, res, ['GET', 'POST'])) return;
+	if (req.method === 'GET') return grokAccess(req, res);
 
 	const who = await requireCreator(req, res, { action: 'make an image' });
 	if (!who) return;
@@ -69,3 +70,23 @@ export default wrap(async (req, res) => {
 		throw err;
 	}
 });
+
+// GET /api/forge-image?access=1 -> { grok, key, message } for this caller, so
+// the Workflows page marks the Grok steps before anything runs. Never cached:
+// the answer depends on who asks.
+const ACCESS_MESSAGE = {
+	byok: 'Grok steps run on your own xAI key.',
+	platform: 'Grok steps run on the three.ws key for internal accounts.',
+	none: 'Grok steps run on your own xAI key. Save one under Provider keys at /dashboard/account. Text to image and Upscale work without one.',
+};
+
+async function grokAccess(req, res) {
+	const url = new URL(req.url, 'http://localhost');
+	if (url.searchParams.get('access') !== '1') {
+		return json(res, 400, { error: 'invalid_input', message: 'Pass ?access=1 to read which image steps run for you, or POST a step.' });
+	}
+	const who = await resolveCreator(req, res).catch(() => null);
+	const grant = who?.user ? await xaiKeyFor(String(who.user.id), { platformConfigured: xaiImageConfigured() }) : null;
+	const key = grant?.source || null;
+	return json(res, 200, { grok: Boolean(grant), key, message: ACCESS_MESSAGE[key || 'none'] }, { 'cache-control': 'private, no-store' });
+}

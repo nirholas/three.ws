@@ -10,6 +10,9 @@ import { sql } from '../db.js';
 import { preflight, blockingIssues, sanitizeParams, upstreamOf, outgoingEdges } from '../../../src/forge-workflows/graph.js';
 import { NODE_TYPES } from '../../../src/forge-workflows/node-types.js';
 import { toolUnavailable } from '../../../src/forge-tool-availability.js';
+import { catalogForCaller, GROK_TOOL } from '../../../src/forge-workflows/image-nodes.js';
+import { xaiKeyFor } from '../xai-access.js';
+import { xaiImageConfigured } from '../xai-image.js';
 import { MODLY_SERVER_MESSAGE, VIDEO_DEVICE_MESSAGE } from './server-executors.js';
 
 export const RUN_STATUSES = Object.freeze(['queued', 'running', 'done', 'failed', 'cancelled']);
@@ -185,7 +188,11 @@ export async function fetchCatalog(api) {
  */
 export async function createRun({ workflow, ownerId, inputs = {}, catalog = null }) {
 	const { workflow: graph, issues: inputIssues } = applyInputs(workflow.graph, inputs);
-	const issues = [...inputIssues, ...serverPreflight(graph, { catalog })];
+	// Grok steps run on the owner's own saved xAI key, or the platform key for
+	// internal accounts; preflight judges them for this owner, not the deployment.
+	const usesGrok = graph.nodes.some((n) => NODE_TYPES[n.type]?.tool === GROK_TOOL);
+	const seen = catalog && usesGrok ? catalogForCaller(catalog, Boolean(await xaiKeyFor(ownerId, { platformConfigured: xaiImageConfigured() }))) : catalog;
+	const issues = [...inputIssues, ...serverPreflight(graph, { catalog: seen })];
 	const blocking = blockingIssues(issues);
 	if (blocking.length) {
 		throw new RunError(422, 'preflight_failed', 'This workflow cannot run yet. Fix the issues listed, then run it again.', { issues: blocking.map(publicIssue) });

@@ -67,7 +67,7 @@ const { XAI_IMAGE_EDITS_URL, XAI_IMAGE_GENERATIONS_URL } = await import('../../a
 const { featherSigma, inpaintComposite, resizeUpscale } = await import('../../api/_lib/forge-image-steps.js');
 const { default: handler } = await import('../../api/forge-image.js');
 
-function call(body) {
+function call(body, { method = 'POST', url = '/api/forge-image' } = {}) {
 	return new Promise((resolve) => {
 		const sent = {};
 		const res = {
@@ -98,10 +98,10 @@ function call(body) {
 		};
 		handler(
 			{
-				method: 'POST',
-				url: '/api/forge-image',
+				method,
+				url,
 				headers: { host: 'three.ws', 'content-type': 'application/json' },
-				rawBody: Buffer.from(JSON.stringify(body)),
+				rawBody: method === 'POST' ? Buffer.from(JSON.stringify(body)) : undefined,
 				socket: { remoteAddress: '127.0.0.1' },
 			},
 			res,
@@ -495,5 +495,43 @@ describe('op: upscale (Resize, not AI)', () => {
 		expect(got.status).toBe(422);
 		expect(got.body.error).toBe('image_unreadable');
 		expect(bucket.size).toBe(0);
+	});
+});
+
+describe('GET /api/forge-image?access=1: which image steps run for this caller', () => {
+	const access_ = () => call(null, { method: 'GET', url: '/api/forge-image?access=1' });
+
+	it('says Grok runs on the platform key for an internal account', async () => {
+		const got = await access_();
+		expect(got.status).toBe(200);
+		expect(got.body).toMatchObject({ grok: true, key: 'platform' });
+		expect(got.headers['cache-control']).toBe('private, no-store');
+	});
+
+	it("says Grok runs on a user's own saved key, even with no platform key", async () => {
+		access.admin = false;
+		access.ownKey = 'xai-user-own-key';
+		delete process.env.GROK_API_KEY;
+		const got = await access_();
+		expect(got.body).toMatchObject({ grok: true, key: 'byok' });
+		expect(JSON.stringify(got.body)).not.toContain('xai-user-own-key');
+	});
+
+	it('says where to save a key for an account the platform key does not serve', async () => {
+		access.admin = false;
+		const got = await access_();
+		expect(got.body).toMatchObject({ grok: false, key: null });
+		expect(got.body.message).toMatch(/Provider keys at \/dashboard\/account/);
+	});
+
+	it('answers a signed-out visitor without a lookup', async () => {
+		requestUser.mockResolvedValue(null);
+		expect((await access_()).body).toMatchObject({ grok: false, key: null });
+	});
+
+	it('asks for ?access=1 on any other GET', async () => {
+		const got = await call(null, { method: 'GET', url: '/api/forge-image' });
+		expect(got.status).toBe(400);
+		expect(got.body.error).toBe('invalid_input');
 	});
 });

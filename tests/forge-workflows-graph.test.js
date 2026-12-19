@@ -655,7 +655,7 @@ describe('Image nodes: port typing, preflight and the mask', () => {
 		expect(blockingIssues(preflight(wired, T))).toEqual([]);
 	});
 
-	it('blocks the Grok nodes with a Grok sentence when the catalog says Grok is not available', () => {
+	it('blocks the Grok nodes with a Grok sentence when Grok does not serve the caller', () => {
 		const w = wf([['p', 'prompt', 0, 0, { text: 'red cap' }], ['i', 'image', 0, 200, { images: [img(1)] }], ['e', 'editImage', 200], ['u', 'upscale', 200, 200]], [
 			['p', 'text', 'e', 'prompt'],
 			['i', 'image', 'e', 'image'],
@@ -664,7 +664,7 @@ describe('Image nodes: port typing, preflight and the mask', () => {
 		const catalog = { tools: { grok_image: { label: 'Grok image editing', available: false } } };
 		const issues = blockingIssues(preflight(w, T, { catalog }));
 		expect(issues.map((i) => i.nodeId)).toEqual(['e']);
-		expect(issues[0].message).toMatch(/^Edit image: this step needs Grok/);
+		expect(issues[0].message).toMatch(/^Edit image: this step runs on Grok with your own xAI key\. Save one under Provider keys at \/dashboard\/account/);
 		expect(issues[0].message).not.toMatch(/worker/);
 		expect(blockingIssues(preflight(w, T, { catalog: { tools: { grok_image: { available: true } } } }))).toEqual([]);
 	});
