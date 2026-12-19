@@ -265,6 +265,10 @@ export const XAI_MEDIA_MODELS = Object.freeze([
 	{ id: 'grok-imagine-video-1.5-lite', kind: 'video', unit: 'second', price: 0.02 },
 	{ id: 'grok-voice-3.0', kind: 'voice', unit: 'minute', price: 0.08 },
 	{ id: 'grok-voice-2.0', kind: 'voice', unit: 'minute', price: 0.08 },
+	// Text to speech is $15.00 per 1M characters (docs.grok.com/developers/models.md,
+	// "Voice Pricing", read 2026-12-19). POST /v1/tts takes no model id, so the
+	// ledger names it XAI_TTS_MODEL.
+	{ id: 'xai-tts', kind: 'tts', unit: 'character', price: 0.000015 },
 ].map((m) => Object.freeze(m)));
 
 /** Default Grok for a caller who brought their own xAI key: the flagship. */
@@ -294,6 +298,19 @@ export const GROK_VOICE_DEFAULT_VOICE = 'eve';
 export const GROK_VOICE_REALTIME_URL = 'wss://api.x.ai/v1/realtime';
 export const GROK_VOICE_CLIENT_SECRETS_URL = `${XAI_API_BASE}/realtime/client_secrets`;
 export const GROK_VOICE_VOICES_URL = `${XAI_API_BASE}/tts/voices`;
+
+/**
+ * Grok text to speech (POST /v1/tts, docs.grok.com/developers/model-capabilities/
+ * audio/text-to-speech.md, read 2026-12-19). With `with_timestamps: true` the
+ * answer is JSON carrying base64 audio plus per-character [start, end] times,
+ * which api/_lib/xai-tts.js turns into exact avatar lip sync. xAI's examples now
+ * use api.grok.com; api.x.ai answers the same 401 without a key (probed
+ * 2026-12-19), so it stays on XAI_API_BASE with the rest of the platform.
+ * XAI_TTS_MODEL is the ledger and price key: the request carries no model id.
+ */
+export const XAI_TTS_URL = `${XAI_API_BASE}/tts`;
+export const XAI_TTS_MODEL = 'xai-tts';
+export const XAI_TTS_MAX_CHARS = 60_000;
 export const GROK_VOICE_TRANSCRIBE_MODEL = 'grok-transcribe';
 export const GROK_VOICE_INPUT_RATE = 16_000;
 export const GROK_VOICE_OUTPUT_RATE = 24_000;
