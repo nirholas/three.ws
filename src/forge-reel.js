@@ -208,6 +208,42 @@ export function reelFrameT(preset, i, frames) {
 	return Math.min(1, Math.max(0, t));
 }
 
+// How much of the frame the model fills at the widest moment of a move.
+export const REEL_FILL = 0.78;
+const FRAMING_SAMPLES = 24;
+
+/**
+ * One distance scale for a whole move, from the model's real on-screen box.
+ *
+ * The stage's sphere fit is safe but loose: a long, flat model fills a third
+ * of the frame. This samples the move, asks the stage how far the camera must
+ * be for the model to fill `fill` of the frame at each moment, and returns the
+ * largest of those ratios. Every keyframe then scales by the same amount
+ * (scaleTrack), so the widest view fills the frame without cropping, a
+ * turntable keeps one constant distance, and a push still pushes.
+ * Fitting each keyframe on its own (fitTrack, for the spec sheet) would frame
+ * only the angles that have keyframes and flatten a push into a hold.
+ *
+ * @returns {number} the multiplier, or 1 when the stage cannot measure
+ */
+export function framingScale(stage, track, { fill = REEL_FILL, samples = FRAMING_SAMPLES } = {}) {
+	if (typeof stage?.fitSample !== 'function') return 1;
+	let scale = 0;
+	for (let i = 0; i <= samples; i++) {
+		const sample = sampleTrack(track, i / samples);
+		const fitted = stage.fitSample(sample, { fillX: fill, fillY: fill });
+		const ratio = fitted.radius / sample.radius;
+		if (Number.isFinite(ratio) && ratio > scale) scale = ratio;
+	}
+	return scale > 0 ? scale : 1;
+}
+
+/** The move with every keyframe's distance multiplied by `scale`. */
+export function scaleTrack(track, scale) {
+	if (scale === 1) return track;
+	return track.map((kf) => ({ ...kf, radius: kf.radius * scale }));
+}
+
 /** Aspect label as it goes in a filename: 16:9 becomes 16x9. */
 export function aspectTag(aspect) {
 	return String(aspect?.label || aspect?.id || 'reel').replace(/:/g, 'x');
@@ -502,8 +538,9 @@ export async function renderReelVideo({ modelUrl, presetId = 'turntable', second
 		const length = durationFor(preset, seconds);
 		const frames = reelFrameCount(length);
 		stage.setBackdrop(true);
+		const track = scaleTrack(preset.track, framingScale(stage, preset.track));
 		const draw = (i) => {
-			stage.setCamera(sampleTrack(preset.track, reelFrameT(preset, i, frames)));
+			stage.setCamera(sampleTrack(track, reelFrameT(preset, i, frames)));
 			stage.render();
 		};
 		const onFrame = (frame) => onProgress?.({ phase: 'frames', frame, frames });
@@ -930,11 +967,22 @@ function mountForgeReel() {
 		return spec ? composite : stage.canvas;
 	}
 
+	// The chosen move framed to this model at this aspect, measured once per
+	// preset, aspect and stage rather than on every frame.
+	let framed = { key: '', stage: null, track: null };
+	function framedTrack() {
+		const key = `${choice.preset.id}|${choice.aspect.id}`;
+		if (framed.key !== key || framed.stage !== stage) {
+			framed = { key, stage, track: scaleTrack(choice.preset.track, framingScale(stage, choice.preset.track)) };
+		}
+		return framed.track;
+	}
+
 	// One frame of the shot at time t, drawn onto the canvas being recorded.
 	function drawFrame(t, { backdrop = true } = {}) {
 		if (!spec) {
 			stage.setBackdrop(backdrop);
-			stage.setCamera(sampleTrack(choice.preset.track, t));
+			stage.setCamera(sampleTrack(framedTrack(), t));
 			stage.render();
 			return;
 		}
@@ -989,7 +1037,7 @@ function mountForgeReel() {
 	 */
 	async function renderStills() {
 		const out = [];
-		const hero = sampleTrack(spec?.track || choice.preset.track, choice.preset.heroT);
+		const hero = sampleTrack(spec?.track || framedTrack(), choice.preset.heroT);
 
 		drawFrame(choice.preset.heroT);
 		const onBackdrop = await canvasBlob(outputCanvas());

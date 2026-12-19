@@ -5,7 +5,7 @@
 // turntable they sit beside still loops without a seam.
 
 import { describe, it, expect } from 'vitest';
-import { REEL_PRESETS, sampleTrack, reelFrameT, reelFrameCount, durationFor } from '../src/forge-reel.js';
+import { REEL_PRESETS, sampleTrack, reelFrameT, reelFrameCount, durationFor, framingScale, scaleTrack } from '../src/forge-reel.js';
 import { VIDEO_MOVES } from '../src/forge-workflows/video.js';
 
 const preset = (id) => REEL_PRESETS.find((p) => p.id === id);
@@ -129,5 +129,56 @@ describe('the turntable still loops cleanly beside them', () => {
 		expect(((last.theta + step) % 360) - first.theta).toBeCloseTo(0, 9);
 		expect(last.phi).toBe(first.phi);
 		expect(last.radius).toBe(first.radius);
+	});
+});
+
+describe('framing a move to the model', () => {
+	// A stand-in stage for a long, flat model: seen from the side (theta 90)
+	// it is three times as wide on screen as from the front, so the distance
+	// that fills the frame depends on the angle. fitSample answers the radius
+	// at which the projected box fills `fillX` of the width, like the real one.
+	// At the sphere-fit distance (radius 1) it spans 0.2 of the frame width
+	// front on and 0.6 side on, the small, loose framing the fix is for.
+	function longModelStage() {
+		return {
+			fitSample(sample, { fillX }) {
+				const sideways = Math.abs(Math.sin((sample.theta * Math.PI) / 180));
+				const halfWidthAtUnitRadius = 0.1 + 0.2 * sideways;
+				const k = halfWidthAtUnitRadius / sample.radius / fillX;
+				return { ...sample, radius: sample.radius * k };
+			},
+		};
+	}
+
+	it('pulls the turntable in so the model fills the frame at its widest angle, at one constant distance', () => {
+		const turntable = preset('turntable');
+		const scale = framingScale(longModelStage(), turntable.track, { fill: 0.8 });
+		const framed = scaleTrack(turntable.track, scale);
+		const radii = new Set(framed.map((k) => k.radius));
+		expect(radii.size).toBe(1);
+		// Side on, the widest view, fills exactly 80%; no angle overflows.
+		const stage = longModelStage();
+		for (let i = 0; i <= 36; i++) {
+			const s = sampleTrack(framed, i / 36);
+			const need = stage.fitSample(s, { fillX: 0.8 }).radius;
+			expect(s.radius).toBeGreaterThanOrEqual(need - 1e-9);
+		}
+		const side = sampleTrack(framed, 0.25);
+		expect(stage.fitSample(side, { fillX: 0.8 }).radius).toBeCloseTo(side.radius, 6);
+		// The loose sphere fit left it far smaller than that.
+		expect(scale).toBeLessThan(1);
+	});
+
+	it('keeps the push in a push: both ends scale together, and the closest frame is the one that fills', () => {
+		const push = preset('push_in');
+		const framed = scaleTrack(push.track, framingScale(longModelStage(), push.track, { fill: 0.8 }));
+		const ratio = (track) => track[0].radius / track[track.length - 1].radius;
+		expect(ratio(framed)).toBeCloseTo(ratio(push.track), 9);
+	});
+
+	it('leaves the track alone for a stage that cannot measure the model', () => {
+		const turntable = preset('turntable');
+		expect(framingScale({}, turntable.track)).toBe(1);
+		expect(scaleTrack(turntable.track, 1)).toBe(turntable.track);
 	});
 });
