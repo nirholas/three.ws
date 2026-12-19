@@ -73,6 +73,8 @@ const SOURCES_DIR = join(ROOT, 'animation-sources/cc0');
 const CONFIG_PATH = join(__dirname, 'cc0-library.config.json');
 const STAGE_DIR = join(ROOT, 'animation-sources/.cc0-library-clips');
 const STAGE_MANIFEST = join(STAGE_DIR, 'manifest.json');
+// Posters rendered by scripts/build-animation-thumbnails.mjs from the staged clips.
+const THUMBS_DIR = join(ROOT, 'animation-sources/.library-thumbs');
 const R2_PREFIX = 'animations/library';
 
 // ── Pack registry ────────────────────────────────────────────────────────────
@@ -371,7 +373,10 @@ async function upload() {
 
 	const staged = JSON.parse(readFileSync(STAGE_MANIFEST, 'utf8'));
 	let uploaded = 0;
+	let posters = 0;
 	const clips = [];
+	const versioned = (key, body) =>
+		`${appOrigin}/cdn/${key}?v=${createHash('sha256').update(body).digest('hex').slice(0, 12)}`;
 	const queue = [...staged];
 
 	async function worker() {
@@ -391,6 +396,25 @@ async function upload() {
 				}),
 			);
 			uploaded++;
+			// The gallery shows a card's poster only when the manifest names one
+			// (`thumb`), so a clip without a rendered poster keeps its icon.
+			const thumbFile = join(THUMBS_DIR, `${entry.name}.webp`);
+			let thumb = null;
+			if (existsSync(thumbFile)) {
+				const thumbBody = readFileSync(thumbFile);
+				const thumbKey = `${R2_PREFIX}/thumbs/${entry.name}.webp`;
+				await client.send(
+					new PutObjectCommand({
+						Bucket: bucket,
+						Key: thumbKey,
+						Body: thumbBody,
+						ContentType: 'image/webp',
+						CacheControl: 'public, max-age=86400',
+					}),
+				);
+				thumb = versioned(thumbKey, thumbBody);
+				posters++;
+			}
 			clips.push({
 				name: entry.name,
 				label: entry.label,
@@ -402,7 +426,8 @@ async function upload() {
 				// keep serving the old motion to anyone who played it recently. The
 				// content hash makes every changed clip a new URL; R2 ignores the
 				// query and the mirror script keys on the path alone.
-				url: `${appOrigin}/cdn/${key}?v=${createHash('sha256').update(body).digest('hex').slice(0, 12)}`,
+				url: versioned(key, body),
+				...(thumb ? { thumb } : {}),
 				source: entry.source,
 				license: entry.license,
 			});
@@ -422,7 +447,7 @@ async function upload() {
 			CacheControl: 'public, max-age=300',
 		}),
 	);
-	console.log(`\n  ✅ Upload: ${uploaded} clips → ${R2_PREFIX}/manifest.json (${clips.length} total)`);
+	console.log(`\n  ✅ Upload: ${uploaded} clips, ${posters} posters → ${R2_PREFIX}/manifest.json (${clips.length} total)`);
 	return true;
 }
 
