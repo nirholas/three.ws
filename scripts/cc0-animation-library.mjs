@@ -288,6 +288,9 @@ async function enumerate() {
 				source_name: pack.name,
 				license: pack.license,
 				license_url: pack.licenseUrl,
+				// Unreal-mannequin rig: bake through world space, not by renaming
+				// tracks (scripts/rest-pose-transfer.mjs).
+				restTransfer: true,
 			});
 			kept++;
 		}
@@ -346,6 +349,12 @@ async function upload() {
 	const secretAccessKey = loadEnv('S3_SECRET_ACCESS_KEY') || loadEnv('R2_SECRET_ACCESS_KEY');
 	const bucket = loadEnv('S3_BUCKET') || loadEnv('R2_BUCKET');
 	const publicDomain = (loadEnv('S3_PUBLIC_DOMAIN') || '').replace(/\/+$/, '');
+	// Clip URLs go through the site's /cdn/ proxy, not the bucket domain. Since
+	// the 2026-12 storage move the bucket these credentials write to is not the
+	// one S3_PUBLIC_DOMAIN serves (that r2.dev domain is the old account, kept
+	// for pre-move files), so bucket-domain URLs kept serving the previous bake.
+	// /cdn/ reads the current bucket first and falls back to the old one.
+	const appOrigin = (loadEnv('APP_ORIGIN') || 'https://three.ws').replace(/\/+$/, '');
 
 	if (!endpoint || !accessKeyId || !secretAccessKey || !bucket || !publicDomain) {
 		console.log('  ⚠️  Storage creds missing, skipping upload.');
@@ -389,7 +398,11 @@ async function upload() {
 				loop: entry.loop !== false,
 				...(entry.duration ? { duration: entry.duration } : {}),
 				bytes: body.length,
-				url: `${publicDomain}/${key}`,
+				// Clips are cached for a day under a fixed key, so a rebake would
+				// keep serving the old motion to anyone who played it recently. The
+				// content hash makes every changed clip a new URL; R2 ignores the
+				// query and the mirror script keys on the path alone.
+				url: `${appOrigin}/cdn/${key}?v=${createHash('sha256').update(body).digest('hex').slice(0, 12)}`,
 				source: entry.source,
 				license: entry.license,
 			});

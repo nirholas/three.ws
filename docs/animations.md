@@ -168,6 +168,19 @@ publishes CC0-only content instead:
   `--build` carries those fields through `build-animations.mjs` into the
   staged manifest as `source`/`license`, and `--upload` publishes them to R2
   unchanged, so the live manifest entry is the licensing record for that clip.
+- **Rig conversion**: both packs are Unreal-mannequin rigs. Their `pelvis`
+  hangs under an animated `root` bone turned −90°X (Z-up), the spine is three
+  joints (`spine_01/02/03`), and bones point down local X. Renaming tracks onto
+  the canonical rig, as the Mixamo path does, left the hips height in Z (the
+  player's hip scaling then flung the avatar ~17 m off the stage), folded the
+  spine onto one bone, and turned limbs about the wrong axis. Every config
+  entry therefore carries `restTransfer: true`, and `build-animations.mjs`
+  bakes it through `scripts/rest-pose-transfer.mjs`, which replays each
+  bone's world-space change from its own rest onto the canonical rest and
+  moves the hips translation into Y-up metres. Covered by
+  `tests/rest-pose-transfer.test.js`. As a runtime backstop,
+  `clipHipBaselineY` reports no baseline for a hip track whose first key is
+  not mostly vertical, so no caller can scale root motion off a near-zero Y.
 - **Gallery credit**: `src/animations-gallery.js` reads the manifest's
   `source`/`license` fields and renders them on every bulk-library card
   (`.ag-card-credit`) and in the detail modal, so a viewer sees the pack and

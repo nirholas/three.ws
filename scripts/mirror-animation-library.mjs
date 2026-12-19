@@ -101,8 +101,15 @@ async function loadManifest() {
 
 /** Local path for a source URL, preserving its key under the library prefix. */
 function localPathFor(url) {
-	const key = new URL(url).pathname.replace(/^\/+/, '');
-	return join(OUT, key);
+	return join(OUT, keyOf(url));
+}
+
+/**
+ * Bucket key behind a clip URL: the path of a raw bucket-domain URL, or the
+ * path after the first-party `/cdn/` proxy prefix the CC0 manifest now uses.
+ */
+function keyOf(url) {
+	return new URL(url).pathname.replace(/^\/+/, '').replace(/^cdn\//, '');
 }
 
 /** Download one URL unless an identical-size file is already present. */
@@ -176,7 +183,7 @@ const outManifest = {
 	total: clips.length,
 	clips: clips.map((clip) => {
 		if (!REWRITE_BASE) return clip;
-		const point = (url) => (url ? REWRITE_BASE + new URL(url).pathname : url);
+		const point = (url) => (url ? `${REWRITE_BASE}/${keyOf(url)}` : url);
 		return { ...clip, url: point(clip.url), thumb: point(clip.thumb) };
 	}),
 };

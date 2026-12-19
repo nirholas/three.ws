@@ -24,6 +24,7 @@ import { Blob } from 'node:buffer';
 import { liftHipsUpright } from './upright-hips.mjs';
 import { recenterHips } from './recenter-hips.mjs';
 import { fixClipFrame } from './clip-frame-fix.mjs';
+import { transferClip } from './rest-pose-transfer.mjs';
 import { clipCountDisplay, patchClipCount } from './lib/clip-count.mjs';
 import { canonicalizeBoneName } from '../src/glb-canonicalize.js';
 
@@ -306,10 +307,12 @@ async function main() {
 	// Lazy-load the reference rig only if at least one clip needs retargeting.
 	let avaturnBones = null;
 	let restHips = null;
+	let referenceScene = null;
 	async function getRig() {
 		if (avaturnBones) return avaturnBones;
 		console.log('[animations] loading reference Avaturn rig:', basename(REFERENCE_GLB));
 		const reference = await loadGLB(REFERENCE_GLB);
+		referenceScene = reference.scene;
 		avaturnBones = collectBoneNames(reference.scene);
 		restHips = collectRestHips(reference.scene);
 		console.log(
@@ -410,8 +413,14 @@ async function main() {
 			// are cm-authored, and an FBX round-tripped through Blender or
 			// glTF-Transform comes back in meters. Trusting the extension there
 			// divides hips by 100 and sinks the avatar into the floor.
-			const scaleHips = hipsLooksCentimeterScale(sourceClip);
-			const { clip, matched, total, dropped } = retargetClip(sourceClip, bones, { scaleHips });
+			// Rigs that do not rest like the canonical one (the Unreal-mannequin CC0
+			// packs: Z-up `root` above the pelvis, X-down bone axes, a three-joint
+			// spine the name map folds together) are re-expressed through world
+			// space instead of renamed (scripts/rest-pose-transfer.mjs).
+			const { clip, matched, total, dropped } =
+				def.restTransfer && isGlb
+					? transferClip((await getCachedGLB(fbxPath)).scene, sourceClip, referenceScene)
+					: retargetClip(sourceClip, bones, { scaleHips: hipsLooksCentimeterScale(sourceClip) });
 			const matchPct = (matched / total) * 100;
 			if (matchPct < 60) {
 				console.warn(

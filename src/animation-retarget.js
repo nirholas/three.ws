@@ -700,7 +700,16 @@ export function clipHipBaselineY(clip) {
 			t.name.endsWith('.position') && canonicalizeBoneName(t.name.split('.')[0]) === 'Hips',
 	);
 	if (!track || track.values.length < 3) return 0;
-	return track.values[1]; // [x, y, z, …] — Y of the first keyframe
+	const [x, y, z] = track.values; // first keyframe
+	// Callers scale hips by (rig hip height ÷ this). A track whose height is not
+	// on Y (a Z-up source baked without its up-axis conversion reads y≈0.05,
+	// z≈0.9) would scale root motion ~20× and fling the avatar metres off the
+	// stage. A hip offset that is almost entirely horizontal is no height to
+	// measure from: report none so the caller leaves the clip unscaled. (The
+	// broken case reads y at 6% of the offset; an upright clip that merely
+	// starts off-centre stays well above a quarter.)
+	if (Math.abs(y) < 0.25 * Math.hypot(x, y, z)) return 0;
+	return y;
 }
 
 /**
