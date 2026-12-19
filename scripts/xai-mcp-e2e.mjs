@@ -20,6 +20,17 @@
 //   npm run e2e:xai-mcp -- --dry-run    # print the exact request, send nothing, needs no key
 //   node scripts/xai-mcp-e2e.mjs --server mcp-studio --base http://localhost:3107
 //   node scripts/xai-mcp-e2e.mjs --prompt "..." --model grok-4.3
+//   npm run e2e:xai-mcp -- --workflow <workflow_id> [--inputs '{"p":{"text":"a brass lantern"}}']
+//
+// --workflow has Grok run one saved Forge workflow through run_workflow and
+// workflow_run_status and return its output links. Saved workflows belong to
+// an account, so this mode also needs a three.ws API key with avatars:write
+// (THREE_WS_API_KEY, created under Account, API keys). It reaches the MCP
+// server through the tool's documented `headers` field as
+// "Authorization: Bearer <key>", and is printed redacted. Without an xAI key
+// this mode still sends the exact request to xAI, with no credentials and
+// without the three.ws key, and stops at xAI's documented 401
+// (unauthenticated:no-credentials): that proves the endpoint and body shape.
 //
 // The key (GROK_API_KEY or XAI_API_KEY) is read from this process's env, then
 // from .env/.env.local (via --env-file in the npm script), then from the
@@ -35,6 +46,9 @@ const RESPONSES_URL = 'https://api.x.ai/v1/responses';
 const TIMEOUT_MS = 240_000;
 const DEFAULT_PROMPT = 'Find a ready-made chair in the three.ws catalog and give me its viewer link.';
 const SERVER_LABEL = 'three-ws';
+const WORKFLOW_TOOLS = ['list_workflows', 'run_workflow', 'workflow_run_status'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REDACTED_THREE_KEY = 'Bearer <THREE_WS_API_KEY>';
 const SERVERS = {
 	'mcp-grok': '/api/mcp-grok',
 	'mcp-studio': '/api/mcp-studio',
@@ -50,14 +64,42 @@ export function parseArgs(argv) {
 		else if (a === '--model') args.model = argv[++i];
 		else if (a === '--prompt') args.prompt = argv[++i];
 		else if (a === '--allow-tools') args.allowTools = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
+		else if (a === '--workflow') args.workflow = argv[++i];
+		else if (a === '--inputs') args.inputs = argv[++i];
 	}
 	if (!SERVERS[args.server]) {
 		throw new Error(`unknown --server "${args.server}", expected one of: ${Object.keys(SERVERS).join(', ')}`);
 	}
+	if (args.workflow !== undefined && !UUID_RE.test(args.workflow || '')) {
+		throw new Error(`--workflow takes a workflow_id (a UUID from list_workflows or the Run by API panel), got "${args.workflow}"`);
+	}
+	if (args.inputs !== undefined) {
+		if (!args.workflow) throw new Error('--inputs only applies with --workflow');
+		let parsed;
+		try {
+			parsed = JSON.parse(args.inputs);
+		} catch {
+			throw new Error('--inputs must be JSON, for example {"p":{"text":"a brass lantern"}}');
+		}
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('--inputs must be a JSON object keyed by input node id');
+		args.inputs = parsed;
+	}
+	if (args.workflow) {
+		if (!argv.includes('--prompt')) args.prompt = workflowPrompt(args.workflow, args.inputs);
+		if (!args.allowTools) args.allowTools = [...WORKFLOW_TOOLS];
+	}
 	return args;
 }
 
-export function buildRequest(args) {
+export function workflowPrompt(workflowId, inputs) {
+	const withInputs = inputs && Object.keys(inputs).length ? ` with inputs ${JSON.stringify(inputs)}` : '';
+	return (
+		`Run my saved three.ws Forge workflow ${workflowId}${withInputs} using run_workflow. ` +
+		'If it is still running, call workflow_run_status with its run_id until the status is done or failed, then give me every output link.'
+	);
+}
+
+export function buildRequest(args, { threeKey } = {}) {
 	const serverUrl = `${args.base.replace(/\/$/, '')}${SERVERS[args.server]}`;
 	const tool = {
 		type: 'mcp',
@@ -66,11 +108,45 @@ export function buildRequest(args) {
 		server_description: 'three.ws: ready-made 3D/avatar catalog, generation, agents and personas.',
 	};
 	if (args.allowTools?.length) tool.allowed_tools = args.allowTools;
+	if (threeKey) tool.headers = { Authorization: `Bearer ${threeKey}` };
 	return {
 		model: args.model,
 		input: [{ role: 'user', content: args.prompt }],
 		tools: [tool],
 	};
+}
+
+// The request as printed: the three.ws key never reaches a log.
+export function redactRequest(request) {
+	return {
+		...request,
+		tools: request.tools.map((t) => (t.headers?.Authorization ? { ...t, headers: { ...t.headers, Authorization: REDACTED_THREE_KEY } } : t)),
+	};
+}
+
+// The keyless probe sends the documented body without any credential at all,
+// so the three.ws key is stripped too: it has no business going to xAI on a
+// request xAI will refuse.
+export function withoutCredentials(request) {
+	return { ...request, tools: request.tools.map(({ headers, ...t }) => t) };
+}
+
+// xAI's answer to a request with no key, recorded 2026-12-19 from both
+// api.x.ai and api.grok.com: HTTP 401 {"code":"unauthenticated:no-credentials"}.
+export function isDocumentedNoKey401(status, json) {
+	return status === 401 && /^unauthenticated/.test(json?.code || '');
+}
+
+// The run id and every output link a workflow run reported, read from the
+// mcp_call items' own outputs (the server's text), never from the model's prose.
+export function workflowRunReport(output) {
+	const calls = mcpCalls(output).filter((c) => matchesToolName(c, 'run_workflow') || matchesToolName(c, 'workflow_run_status'));
+	const texts = calls.map((c) => (typeof c.output === 'string' ? c.output : JSON.stringify(c.output ?? '')));
+	const runId = texts.map((t) => t.match(/Workflow run ([0-9a-f-]{36})/i)?.[1]).find(Boolean) || null;
+	const last = texts.at(-1) || '';
+	const status = last.match(/Workflow run [0-9a-f-]{36} \([^)]*\): (\w+)\./)?.[1] || null;
+	const links = [...new Set(texts.flatMap((t) => t.match(/https:\/\/[^\s"')\]]+/g) || []))];
+	return { runId, status, links, runCalls: calls.filter((c) => matchesToolName(c, 'run_workflow')).length, statusCalls: calls.filter((c) => matchesToolName(c, 'workflow_run_status')).length };
 }
 
 export function resolveKey() {
@@ -100,12 +176,14 @@ export function matchesToolName(call, name) {
 }
 
 async function sendRequest(body, key) {
+	const headers = { 'content-type': 'application/json' };
+	if (key) headers.authorization = `Bearer ${key}`;
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 	try {
 		const res = await fetch(RESPONSES_URL, {
 			method: 'POST',
-			headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+			headers,
 			body: JSON.stringify(body),
 			signal: controller.signal,
 		});
@@ -124,22 +202,43 @@ async function sendRequest(body, key) {
 
 async function main() {
 	const args = parseArgs(process.argv.slice(2));
-	const request = buildRequest(args);
+	const threeKey = args.workflow ? process.env.THREE_WS_API_KEY || null : null;
+	const request = buildRequest(args, { threeKey: args.workflow ? threeKey || '<THREE_WS_API_KEY>' : null });
+	const printable = redactRequest(request);
 
 	if (args.dryRun) {
 		console.log('POST https://api.x.ai/v1/responses');
 		console.log('content-type: application/json');
 		console.log('authorization: Bearer <XAI_API_KEY>');
-		console.log(JSON.stringify(request, null, '\t'));
+		console.log(JSON.stringify(printable, null, '\t'));
 		return 0;
 	}
 
 	const { key, source } = resolveKey();
+	if (!key && args.workflow) {
+		console.log('No xAI key here, so this sends the exact request with no credentials and expects xAI\'s documented 401.');
+		console.log('Request (with a key, Authorization: Bearer <XAI_API_KEY> is added and the three.ws key rides in tools[0].headers):');
+		console.log(`POST ${RESPONSES_URL}`);
+		console.log('content-type: application/json');
+		console.log(JSON.stringify(printable, null, '\t'));
+		const { status, json } = await sendRequest(withoutCredentials(request), null);
+		console.log(`xAI answered HTTP ${status}: ${JSON.stringify(json)}`);
+		if (isDocumentedNoKey401(status, json)) {
+			console.log('PASSED (no key): the endpoint, the auth header slot and the body shape reach xAI and stop at its documented 401.');
+			return 0;
+		}
+		console.error('FAILED: expected the documented 401 unauthenticated:no-credentials.');
+		return 1;
+	}
+	if (args.workflow && !threeKey) {
+		console.error('--workflow needs THREE_WS_API_KEY: a three.ws API key with avatars:write (Account, API keys) for the account that saved the workflow.');
+		return 1;
+	}
 	if (!key) {
 		console.error('No GROK_API_KEY or XAI_API_KEY in process.env, .env/.env.local, or the three-ws-api Cloud Run service.');
 		console.error('Create one at console.x.ai and run npm run setup:xai-key (prompts/finish/_context/grok-OWNER-ACTIONS.md, step 2).');
 		console.error('Printing the dry-run request instead:');
-		console.error(JSON.stringify(request, null, '\t'));
+		console.error(JSON.stringify(printable, null, '\t'));
 		return 1;
 	}
 
@@ -153,6 +252,7 @@ async function main() {
 	}
 
 	const output = json.output || [];
+	if (args.workflow) return reportWorkflowRun(output);
 	const calls = mcpCalls(output);
 	const searchCall = calls.find((c) => matchesToolName(c, 'search_catalog'));
 	const text = finalText(output);
@@ -175,6 +275,27 @@ async function main() {
 	}
 
 	console.log(`PASSED: search_catalog called (name "${searchCall.name}"), viewer link ${urlMatch[0]}`);
+	return 0;
+}
+
+function reportWorkflowRun(output) {
+	const report = workflowRunReport(output);
+	const text = finalText(output);
+	console.log(`run_workflow calls: ${report.runCalls}, workflow_run_status calls: ${report.statusCalls}`);
+	console.log(`run_id: ${report.runId || '(none)'}, last status: ${report.status || '(none)'}`);
+	console.log(`output links from the server: ${report.links.join(' ') || '(none)'}`);
+	console.log(`final text:\n${text || '(empty)'}`);
+	const problems = [];
+	if (!report.runCalls) problems.push('no mcp_call to run_workflow in response.output');
+	if (report.status !== 'done') problems.push(`the run did not reach done (last status ${report.status || 'unknown'})`);
+	const shared = report.links.filter((l) => text.includes(l));
+	if (!shared.length) problems.push('the final text repeats none of the output links the server returned');
+	if (problems.length) {
+		console.error('FAILED:');
+		for (const p of problems) console.error(`  - ${p}`);
+		return 1;
+	}
+	console.log(`PASSED: Grok ran workflow run ${report.runId} to done and shared ${shared.join(' ')}`);
 	return 0;
 }
 

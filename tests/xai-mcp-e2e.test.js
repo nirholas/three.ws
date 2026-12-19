@@ -2,7 +2,7 @@
 // parsing and key resolution, pinned so a field rename in the script cannot
 // quietly stop matching xAI's documented request or our server's response.
 import { describe, it, expect, afterEach } from 'vitest';
-import { parseArgs, buildRequest, mcpCalls, finalText, matchesToolName, resolveKey } from '../scripts/xai-mcp-e2e.mjs';
+import { parseArgs, buildRequest, mcpCalls, finalText, matchesToolName, resolveKey, redactRequest, withoutCredentials, isDocumentedNoKey401, workflowRunReport } from '../scripts/xai-mcp-e2e.mjs';
 
 describe('parseArgs', () => {
 	it('defaults to the Grok connector server and the catalog-chair prompt', () => {
@@ -117,5 +117,62 @@ describe('resolveKey', () => {
 		delete process.env.GROK_API_KEY;
 		process.env.XAI_API_KEY = 'xai-key';
 		expect(resolveKey()).toEqual({ key: 'xai-key', source: 'process.env' });
+	});
+});
+
+// --workflow mode (order 006): Grok runs one saved Forge workflow end to end.
+describe('--workflow', () => {
+	const ID = '4f6c2b1e-8d3a-4c5b-9e7f-0a1b2c3d4e5f';
+
+	it('asks for run_workflow on the Grok server, limited to the three workflow tools', () => {
+		const args = parseArgs(['--workflow', ID, '--inputs', '{"p":{"text":"a brass lantern"}}']);
+		const req = buildRequest(args, { threeKey: 'sk_live_abc' });
+		expect(req.tools[0].server_url).toBe('https://three.ws/api/mcp-grok');
+		expect(req.tools[0].allowed_tools).toEqual(['list_workflows', 'run_workflow', 'workflow_run_status']);
+		expect(req.input[0].content).toContain(`workflow ${ID} with inputs {"p":{"text":"a brass lantern"}} using run_workflow`);
+		expect(req.tools[0].headers).toEqual({ Authorization: 'Bearer sk_live_abc' });
+	});
+
+	it('keeps an explicit --prompt and --allow-tools', () => {
+		const args = parseArgs(['--workflow', ID, '--prompt', 'run it', '--allow-tools', 'run_workflow']);
+		expect(args.prompt).toBe('run it');
+		expect(args.allowTools).toEqual(['run_workflow']);
+	});
+
+	it('refuses an id that is not a workflow_id, and inputs that are not an object', () => {
+		expect(() => parseArgs(['--workflow', 'lamp'])).toThrow(/UUID/);
+		expect(() => parseArgs(['--workflow', ID, '--inputs', '[1]'])).toThrow(/JSON object/);
+		expect(() => parseArgs(['--workflow', ID, '--inputs', '{nope'])).toThrow(/must be JSON/);
+		expect(() => parseArgs(['--inputs', '{}'])).toThrow(/only applies with --workflow/);
+	});
+
+	it('never prints the three.ws key, and never sends it on the keyless probe', () => {
+		const req = buildRequest(parseArgs(['--workflow', ID]), { threeKey: 'sk_live_secret' });
+		expect(JSON.stringify(redactRequest(req))).not.toContain('sk_live_secret');
+		expect(redactRequest(req).tools[0].headers.Authorization).toBe('Bearer <THREE_WS_API_KEY>');
+		const bare = withoutCredentials(req);
+		expect(JSON.stringify(bare)).not.toContain('sk_live_secret');
+		expect(bare.tools[0]).not.toHaveProperty('headers');
+		expect(bare.tools[0].allowed_tools).toEqual(req.tools[0].allowed_tools);
+	});
+
+	it('recognizes xAI\'s documented no-credentials 401 (recorded 2026-12-19) and nothing else', () => {
+		expect(isDocumentedNoKey401(401, { code: 'unauthenticated:no-credentials', error: 'No credentials presented.' })).toBe(true);
+		expect(isDocumentedNoKey401(400, { code: 'unauthenticated:no-credentials' })).toBe(false);
+		expect(isDocumentedNoKey401(401, { error: 'bad gateway' })).toBe(false);
+	});
+
+	it('reads the run id, last status and links from the server\'s own mcp_call output strings', () => {
+		const glb = 'https://three.ws/cdn/forged/lantern.glb';
+		const output = [
+			{ type: 'mcp_call', name: 'run_workflow', server_label: 'three-ws', arguments: `{"workflow_id":"${ID}"}`, output: `Workflow run 11111111-2222-4333-8444-555555555555 (Prompt to GLB): running.\n- Text prompt: done\n- Generate 3D: running. Queued for a GPU\nStill running. Call workflow_run_status with run_id "11111111-2222-4333-8444-555555555555" in about 5 seconds.` },
+			{ type: 'mcp_call', name: 'three-ws.workflow_run_status', server_label: 'three-ws', arguments: '{}', output: `Workflow run 11111111-2222-4333-8444-555555555555 (Prompt to GLB): done.\nOutputs:\n- Export: lantern.glb ${glb}\nDone. Give the user the output links above.` },
+			{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: `Your lantern is ready: ${glb}` }] },
+		];
+		expect(workflowRunReport(output)).toEqual({ runId: '11111111-2222-4333-8444-555555555555', status: 'done', links: [glb], runCalls: 1, statusCalls: 1 });
+	});
+
+	it('reports no run when Grok never called run_workflow', () => {
+		expect(workflowRunReport([{ type: 'message', role: 'assistant', content: [] }])).toEqual({ runId: null, status: null, links: [], runCalls: 0, statusCalls: 0 });
 	});
 });
