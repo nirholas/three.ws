@@ -9,8 +9,11 @@ shape, same materials, same colours, no added logos or text.
 - **Where:** the **Make a hero clip** button on any model page (`/m/<id>`, the
   "Hero clip" panel under Model tools, or `/m/<id>#hero-clip` to open it
   directly) and the **Hero clip** button on the [forge](/forge) result card.
-- **Who:** anyone signed in to a free three.ws account. Signed out, the panel
-  shows the presets and a sign-in link.
+- **Who:** for now, the three.ws team only. Clips spend the platform's xAI key,
+  and until every Grok feature has been tested internally that key runs only for
+  admin accounts (`api/_lib/xai-access.js`), on staging as well as production.
+  Every other account, signed in or not, gets the turntable fallback below.
+  Signed out, the panel shows the presets and a sign-in link.
 - **Share:** every finished clip gets a public page at `/hero-clip/<id>` with
   `og:video` and large-image cards, so the link unfurls as the clip on X and
   elsewhere. The panel's **Share to X** button posts that page.
@@ -59,7 +62,7 @@ Lengths: 4, 6 (default), 8 or 10 seconds.
 
 ## Limits
 
-- Signed-in accounts only.
+- Signed-in internal (admin) accounts only, while clips are in internal testing.
 - 3 clips per 10 minutes, and 5 per 24 hours per account by default. The daily
   number is the `HERO_CLIP_DAILY_CAP` env var on the service (an integer from 1
   to 100).
@@ -67,8 +70,11 @@ Lengths: 4, 6 (default), 8 or 10 seconds.
 
 ## When clips are not available
 
-The service needs an xAI key (`GROK_API_KEY`). Without one, the panel says so in
-plain words: "Hero clips are not available yet." It never shows a fake clip or
+The service needs an xAI key (`GROK_API_KEY`), and the account must be internal
+(an admin, see `hostXaiAllowed` in `api/_lib/xai-access.js`). Without either, the
+panel says so in plain words: "Hero clips are not available yet." For an account
+outside the team, `GET` reports `available: false` and a `POST` answers that clips
+are in internal testing; nothing is rendered and xAI is never called. It never shows a fake clip or
 a fake progress bar. Instead it offers the turntable three.ws already builds
 from the model on its own renderer (`/api/render/animate`, an animated PNG of
 36 frames) plus the six still angles a full-tier clip would start from.
@@ -130,7 +136,7 @@ curl -s https://three.ws/api/v1/models/hero-clip \
 | `404` | The model is private or does not exist |
 | `422 render_failed` | The GLB could not be rendered |
 | `429 rate_limited` | The burst or daily limit; `retry_after` is in seconds |
-| `503 clips_unavailable` | No xAI key on the service (`retry: false`, with `fallback.turntable_url` and `fallback.refs`), or xAI refused the key (`retry: true`) |
+| `503 clips_unavailable` | No xAI key on the service, or the account is not internal while clips are in internal testing (both `retry: false`, with `fallback.turntable_url` and `fallback.refs`), or xAI refused the key (`retry: true`) |
 
 ### `GET /api/v1/models/hero-clip?job=<handle>`
 
