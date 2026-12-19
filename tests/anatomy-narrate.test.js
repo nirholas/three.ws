@@ -20,7 +20,7 @@ vi.mock('../api/_lib/r2.js', () => ({
 
 const { featuredDesign } = await import('../api/_lib/anatomy/featured/index.js');
 const narrate = await import('../api/_lib/anatomy/narrate.js');
-const { GROK_DEFAULT_MODEL } = await import('../api/_lib/chat-models.js');
+const { GROK_DEFAULT_MODEL, GROK_BUDGET_MODEL } = await import('../api/_lib/chat-models.js');
 const { synthesizeVoice } = await import('../api/_lib/voice-providers.js');
 
 const ENGINE = featuredDesign('85160213-4c15-4b00-ba96-5990b9385249');
@@ -161,12 +161,22 @@ describe('narrateStep', () => {
 		});
 	}
 
-	it('speaks the Grok narration for a featured design when xAI answers', async () => {
+	it('speaks the Grok narration for a featured design when xAI answers, on the fast lane', async () => {
+		// Live on 2026-12-19, grok-4.7 with reasoning on did not answer inside the
+		// 25 s budget, so every tour step fell back to the authored text after the
+		// call was already billed. Rewording a few verified facts needs no
+		// reasoning: the budget model with reasoning off answers in about a second.
 		process.env.GROK_API_KEY = 'xai-test-key';
-		vi.stubGlobal('fetch', async (url) => (String(url).startsWith('https://api.x.ai/') ? jsonResponse(200, xaiCompletion('Methane soaks up heat in the wall channels before it reaches the preburner.')) : jsonResponse(500, {})));
+		const bodies = [];
+		vi.stubGlobal('fetch', async (url, init) => {
+			if (!String(url).startsWith('https://api.x.ai/')) return jsonResponse(500, {});
+			bodies.push(JSON.parse(init.body));
+			return jsonResponse(200, xaiCompletion('Methane soaks up heat in the wall channels before it reaches the preburner.'));
+		});
 		const out = await narrate.narrateStep({ design: ENGINE, step: 3, verified: true });
 		expect(out.source).toBe('grok');
-		expect(out.model).toBe(GROK_DEFAULT_MODEL);
+		expect(out.model).toBe(GROK_BUDGET_MODEL);
+		expect(bodies[0]).toMatchObject({ model: GROK_BUDGET_MODEL, reasoning_effort: 'none' });
 		expect(out.text).toMatch(/^Methane soaks up heat/);
 	});
 

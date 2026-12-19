@@ -22,7 +22,7 @@
 import { env } from '../env.js';
 import { sha256 } from '../crypto.js';
 import { llmComplete, providerChain } from '../llm.js';
-import { GROK_DEFAULT_MODEL } from '../chat-models.js';
+import { GROK_BUDGET_MODEL } from '../chat-models.js';
 import { synthesizeVoice } from '../voice-providers.js';
 import { headObject, getObjectBuffer, objectStorageConfigured, putObject, publicUrl } from '../r2.js';
 import { AnatomyError } from './service.js';
@@ -106,7 +106,10 @@ export function authoredNarration(facts) {
 
 function grokChain() {
 	if (!env.GROK_API_KEY) return null;
-	const grok = providerChain({ grokKey: env.GROK_API_KEY, grokModel: GROK_DEFAULT_MODEL }).find((p) => p.name === 'grok');
+	// No model named: the budget lane (GROK_BUDGET_MODEL, reasoning off). Rewording
+	// verified facts needs no reasoning, and grok-4.7 with reasoning on did not
+	// answer inside GROK_TIMEOUT_MS when run live on 2026-12-19.
+	const grok = providerChain({ grokKey: env.GROK_API_KEY }).find((p) => p.name === 'grok');
 	return grok ? [grok] : null;
 }
 
@@ -135,7 +138,7 @@ export async function grokNarration({ facts, designTitle, step, designId, comple
 			console.warn(`[anatomy/narrate] guard rejected grok answer for ${designId} step ${step}: invented ${invented.join(', ')}`);
 			return null;
 		}
-		return { text, model: out.model || GROK_DEFAULT_MODEL };
+		return { text, model: out.model || GROK_BUDGET_MODEL };
 	} catch (err) {
 		console.warn(`[anatomy/narrate] grok failed for ${designId} step ${step}: ${err?.status || ''} ${err?.message}`);
 		return null;
@@ -149,7 +152,7 @@ function remember(key, value) {
 }
 
 async function cacheKeys({ designId, step, facts, source }) {
-	const hash = (await sha256([PROMPT_VERSION, source, source === 'grok' ? GROK_DEFAULT_MODEL : '', NARRATION_VOICE, JSON.stringify(facts)].join('\x00'))).slice(0, 24);
+	const hash = (await sha256([PROMPT_VERSION, source, source === 'grok' ? GROK_BUDGET_MODEL : '', NARRATION_VOICE, JSON.stringify(facts)].join('\x00'))).slice(0, 24);
 	const base = `anatomy/narration/${designId}/${step}-${source}-${hash}`;
 	return { json: `${base}.json`, audio: `${base}.mp3` };
 }

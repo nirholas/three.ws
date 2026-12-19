@@ -85,7 +85,7 @@ They are served from the registry in [api/_lib/anatomy/featured/index.js](../api
 
 During a tour, **Listen** (or N) speaks the current step.
 
-- **Featured designs, key set:** the step's facts (its title, its body and the descriptions of the parts it focuses on) go to Grok (`GROK_DEFAULT_MODEL`) through `llmComplete`. The system prompt forbids adding any fact, and a numeral guard discards any answer that contains a number the facts do not. The caption then reads "Narrated by Grok from this step's verified facts" and shows the transcript.
+- **Featured designs, key set:** the step's facts (its title, its body and the descriptions of the parts it focuses on) go to Grok on the budget lane (`GROK_BUDGET_MODEL`, grok-4.3 with reasoning off) through `llmComplete`. Rewording verified facts needs no reasoning, and grok-4.7 with reasoning on did not answer inside the 25 s budget when run live on 2026-12-19. The system prompt forbids adding any fact, and a numeral guard discards any answer that contains a number the facts do not. The caption then reads "Narrated by Grok from this step's verified facts" and shows the transcript.
 - **No key, xAI errors, or any other design:** the authored step text is read instead, and the page never credits Grok. A missing key, a 401 `unauthenticated:no-credentials` and a 400 `invalid-argument` (bad key) all take this path.
 - **Audio** is synthesized on the Gemini TTS lane with the `Charon` voice (`NARRATION_VOICE`); the unlicensed Edge TTS lane was retired on 2026-11-26. Each narration is cached in object storage per design, step, source, model, voice and fact hash, so a step is written and synthesized once.
 - **Usage** is recorded under client_id `xai-anatomy` (tool `anatomy_narrate`) and in the xAI usage ledger.
