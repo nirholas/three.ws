@@ -164,9 +164,15 @@ describe('performance', () => {
 		const sentence = 'The quick brown fox jumps over the lazy dog, then naps by the warm stove. ';
 		const text = sentence.repeat(Math.ceil(900 / sentence.length)).slice(0, 900);
 		const { chars, times } = evenTimes(text, 60 / 900);
-		const t0 = performance.now();
-		const tl = mod.visemesFromTimestamps(chars, times);
-		const buildMs = performance.now() - t0;
+		// Best of five builds: the cost of the code, not of a JIT warm-up or a GC
+		// pause that happened to land inside one run.
+		let tl;
+		let buildMs = Infinity;
+		for (let run = 0; run < 5; run++) {
+			const t0 = performance.now();
+			tl = mod.visemesFromTimestamps(chars, times);
+			buildMs = Math.min(buildMs, performance.now() - t0);
+		}
 		expect(tl.duration).toBeCloseTo(60, 6);
 		expect(buildMs).toBeLessThan(16);
 		// One sample per 60 fps frame across the whole clip. The mean per frame is

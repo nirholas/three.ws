@@ -48,11 +48,12 @@ function tagMask(chars) {
 		offsets.push(joined.length);
 		joined += ch;
 	}
+	// Matches arrive in order, so one cursor walks the characters once.
+	let i = 0;
 	for (const m of joined.matchAll(SPEECH_TAG)) {
 		const end = m.index + m[0].length;
-		for (let i = 0; i < chars.length; i++) {
-			if (offsets[i] >= m.index && offsets[i] < end) mask[i] = true;
-		}
+		while (i < chars.length && offsets[i] < m.index) i++;
+		while (i < chars.length && offsets[i] < end) mask[i++] = true;
 	}
 	return mask;
 }
@@ -146,11 +147,19 @@ export function base64ToBytes(b64) {
  * usual lane instead.
  * @returns {Promise<{ audioBytes: Uint8Array, mime: string, timing: object|string, duration: number|null }>}
  */
-export async function requestGrokSpeech({ text, voice, language, speed, signal, endpoint = '/api/tts/grok' }) {
+export async function requestGrokSpeech({
+	text,
+	voice,
+	language,
+	speed,
+	signal,
+	endpoint = '/api/tts/grok',
+	credentials = 'same-origin',
+}) {
 	const res = await fetch(endpoint, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		credentials: 'include',
+		credentials,
 		body: JSON.stringify({ text, voice, language, speed }),
 		signal,
 	});
@@ -163,7 +172,8 @@ export async function requestGrokSpeech({ text, voice, language, speed, signal, 
 	if (!res.ok || !body?.audio_b64) {
 		const code = body?.error || `http_${res.status}`;
 		const err = new Error(body?.error_description || body?.message || `Grok speech failed (${res.status})`);
-		err.code = res.status === 503 ? 'grok_tts_unavailable' : code;
+		// 503 is the documented no-key answer; 404 is a server that predates the lane.
+		err.code = res.status === 503 || res.status === 404 ? 'grok_tts_unavailable' : code;
 		err.status = res.status;
 		err.fallback = body?.fallback || null;
 		throw err;

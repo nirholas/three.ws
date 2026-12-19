@@ -1,9 +1,11 @@
-// Speech I/O — TTS and STT. Browser-native by default; provider-swappable.
+// Speech I/O: TTS and STT. Browser-native by default; provider-swappable.
 
 export { LiveKitVoice } from './livekit-voice.js';
 export { NeuralTTS } from './neural-tts.js';
 export { WhisperSTT } from './whisper-stt.js';
+export { GrokTTS } from './grok-tts.js';
 import { NeuralTTS } from './neural-tts.js';
+import { GrokTTS } from './grok-tts.js';
 import { WhisperSTT, onDeviceSupported } from './whisper-stt.js';
 import { startLipsync, alignmentToSequence, playVisemeSequence } from './lipsync.js';
 import { ACTION_TYPES } from '../agent-protocol.js';
@@ -18,7 +20,7 @@ export class BrowserTTS {
 		this._queue = [];
 		this._speaking = false;
 		this._lipsync = null;
-		// Global hooks — set by callers that manage lipsync externally (e.g. AgentAvatar).
+		// Global hooks, set by callers that manage lipsync externally (e.g. AgentAvatar).
 		this.onStart = null;
 		this.onEnd = null;
 	}
@@ -150,7 +152,7 @@ export class BrowserSTT {
 }
 
 /**
- * ElevenLabs TTS — streaming MP3 playback via fetch + MediaSource.
+ * ElevenLabs TTS: streaming MP3 playback via fetch + MediaSource.
  *
  * Wire format:
  *   POST {proxyURL || `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/stream`}
@@ -166,7 +168,7 @@ export class BrowserSTT {
  *   top-level fields if it wants to encode the path itself.
  *
  * voice_settings mapping:
- *   `rate`  is mapped onto `style` (0..1) — ElevenLabs has no true playback-
+ *   `rate`  is mapped onto `style` (0..1); ElevenLabs has no true playback-
  *           rate control on the Turbo/Flash models, but `style` shifts delivery
  *           pacing, so a higher rate translates to a more emphatic/faster
  *           feel. `rate` 0.5..1.5 → `style` 0..1, clamped.
@@ -202,7 +204,7 @@ export class ElevenLabsTTS {
 		// only to the signed-in owner.
 		this.agentId = agentId;
 		this.rate = rate;
-		this.pitch = pitch; // unused — see class comment
+		this.pitch = pitch; // unused, see class comment
 		this.lang = lang;
 		this.stability = stability;
 		this.similarityBoost = similarityBoost;
@@ -221,7 +223,7 @@ export class ElevenLabsTTS {
 		this._audioCtx = null;
 		this._analyserNode = null;
 		this._mediaSource = null;
-		// Global hooks — set by callers that manage lipsync externally (e.g. AgentAvatar).
+		// Global hooks, set by callers that manage lipsync externally (e.g. AgentAvatar).
 		this.onStart = null;
 		this.onEnd = null;
 	}
@@ -510,7 +512,7 @@ export class ElevenLabsTTS {
 			this._mediaSource.connect(this._analyserNode);
 			this._audioCtx.resume().catch(() => {});
 		} catch {
-			// Degrade silently — CORS, autoplay policy, or element already captured
+			// Degrade silently: CORS, autoplay policy, or element already captured
 		}
 	}
 
@@ -527,7 +529,7 @@ export class ElevenLabsTTS {
 		// MediaElementSource → panner → audio.gain → listener.gain → context.destination
 		pa.source = pa.context.createMediaElementSource(audioEl);
 		pa.source.connect(pa.panner);
-		// Resume context if suspended — required until first user interaction
+		// Resume context if suspended; required until first user interaction
 		if (pa.context.state === 'suspended') pa.context.resume().catch(() => {});
 	}
 
@@ -662,6 +664,9 @@ const TTS_FACTORIES = {
 	browser: (cfg) => new BrowserTTS(cfg),
 	neural: (cfg) => new NeuralTTS(cfg),
 	elevenlabs: (cfg) => new ElevenLabsTTS(cfg),
+	// Exact lip sync from xAI's per-character timings; the browser voice backs it
+	// up when the server has no Grok voice (src/runtime/grok-tts.js).
+	grok: (cfg) => new GrokTTS({ ...cfg, fallback: new BrowserTTS(cfg) }),
 };
 
 const STT_FACTORIES = {

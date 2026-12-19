@@ -2343,9 +2343,11 @@ class Agent3DElement extends HTMLElement {
 				memory: this._memory,
 				skills: this._skills,
 				providerConfig,
+				voiceConfig: this._grokSpeechVoiceConfig(manifest),
 				agentId: _backendId || undefined,
 				skillAccess: _skillAccess,
 			});
+			this._bindVoiceLane();
 			this._joinStage(manifest);
 			this._ensureOnDeviceMic();
 
@@ -3476,6 +3478,37 @@ class Agent3DElement extends HTMLElement {
 			{ phase: 'policy', error: { code, message } },
 			{ bubbles: true, composed: true },
 		);
+	}
+
+	// voice-provider="grok": the agent's spoken replies come from POST
+	// /api/tts/grok with xAI's per-character timings, so the mouth follows the
+	// exact moment each character is spoken. Every other value leaves the
+	// manifest's own TTS untouched.
+	_grokSpeechVoiceConfig(manifest) {
+		if (this.getAttribute('voice-provider') !== 'grok') return {};
+		const tts = manifest?.voice?.tts || {};
+		return {
+			tts: {
+				...tts,
+				provider: 'grok',
+				voiceId: this.getAttribute('tts-voice') || undefined,
+				apiOrigin: this._apiBase(),
+				credentials: this._apiCredentials(),
+			},
+		};
+	}
+
+	// Tell the host page which voice is speaking when the Grok lane falls back,
+	// as a `voice:lane` event and a `data-voice-lane` attribute.
+	_bindVoiceLane() {
+		const tts = this._runtime?.tts;
+		if (!tts || !('onLane' in tts)) return;
+		this.dataset.voiceLane = tts.lane;
+		tts.onLane = (info) => {
+			this.dataset.voiceLane = info.lane;
+			if (info.reason) log.info(`[agent-3d] voice lane: ${info.lane}. ${info.reason}`);
+			this._emit('voice:lane', info);
+		};
 	}
 
 	async _toggleMic() {
