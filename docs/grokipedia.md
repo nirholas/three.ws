@@ -30,6 +30,18 @@ Nobody writes Grokipedia articles directly. A signed-in user suggests a topic, a
 
 Under the hood, the form sends `POST /api/create-article-request` with JSON `{ "title", "description" }` and the session cookie. A 401 or 403 sends you to sign in, and success returns `{ "success": true }`. There is no public API key, so nobody but the account owner can submit it.
 
+### What Grokipedia asks for in a suggestion
+
+Grokipedia's own pages, [How to create a Grokipedia article](https://grokipedia.com/page/How_to_create_a_Grokipedia_article) and [Grokipedia Content Guidelines](https://grokipedia.com/page/Grokipedia_Content_Guidelines), describe what a suggestion should contain. Both are Grok-written articles, the closest thing to official guidance the site publishes.
+
+- **Four parts:** "an exact topic name, brief summary, explanation of value, and any supporting sources", not "vague or unsupported descriptions". The topic should be specific ("CRISPR gene editing" rather than "Biology").
+- **Notability** means lasting significance, shown by sustained coverage in reliable sources. Single events and narrow aspects of a bigger subject get merged into existing articles. In borderline cases, Grok weighs source volume.
+- **No promotional or advocacy content.** The neutrality rules call for conflict-of-interest disclosure where personal ties could compromise impartiality.
+- **Titles** use the most common name in reliable sources, in sentence case. A parenthetical qualifier is added only when two subjects share a name.
+- **Review:** Grok checks a suggestion with live web search, and it checks Grokipedia's existing coverage for overlap before deciding.
+
+The brief follows that structure: topic and disambiguation, a short summary, why it's worth an article, sources (independent first), and a one-line disclosure. Marketing phrasing such as the tagline was removed.
+
 ### What review looks like in practice
 
 - **Requests move through statuses.** Grokipedia's own article says a suggestion moves from "in review" to "approved" or "rejected", then to "implemented", and every article keeps a public log of its suggestions.
@@ -80,53 +92,37 @@ Once the article exists, any signed-in reader can select a passage and choose **
 three.ws
 ```
 
-**Anything Grok should know?** (4,130 characters, under the 5,000 limit; paste everything inside the block):
+**Anything Grok should know?** (2,830 characters; paste everything inside the block):
 
 ```text
-Topic: three.ws, the open-source 3D AI agent platform at https://three.ws (not the "Three Ws" West Indies cricketers). It is a distinct software project with its own repository, packages, marketplace listings and press coverage, so it warrants its own article rather than a mention inside x402, ERC-8004 or MCP articles.
+Topic: three.ws, the open-source 3D AI agent platform at https://three.ws (not the "Three Ws" West Indies cricketers).
 
-three.ws (written lowercase) is an open-source, browser-native platform for 3D AI agents, licensed Apache-2.0. Tagline: "Give your AI a body." A user generates a 3D model from text, a photo or a sketch, or brings a glTF/GLB file; turns it into a rigged, animated avatar; gives it a large language model "brain" with memory and tools; optionally registers it on-chain; and embeds it in any web page with one <agent-3d> HTML tag. Rendering runs in the browser on WebGL using three.js.
+Summary
+three.ws is an open-source (Apache-2.0), browser-based platform for 3D AI agents, developed since January 2026. Users generate a 3D model from text, a photo or a sketch, or upload a glTF/GLB file; rig and animate it as an avatar; connect it to a large language model; optionally register it on-chain (ERC-8004 on EVM chains, Metaplex Core on Solana); and embed it in a web page with an <agent-3d> HTML tag. Rendering runs in the browser with three.js and WebGL. It also publishes MCP servers in the official MCP Registry, npm packages (@three-ws/sdk, @three-ws/mcp-server) and a Claude Code plugin, and supports x402 payments on Solana and EVM chains.
 
-Key facts
-- Code: https://github.com/nirholas/three.ws (created 8 January 2026; about 300 stars and 90 forks in December 2026).
-- Forge (https://three.ws/forge, launched 12 June 2026): text-, image- and sketch-to-3D generation exporting GLB, with a free tier. The site's counter showed 63,693 models generated and 6,820 agents created on 19 December 2026.
-- <agent-3d> web component with five widget types: turntable, animation gallery, talking agent, identity passport card, hotspot tour.
-- Optional on-chain agent identity: the ERC-8004 draft standard on EVM chains, or Metaplex Core on Solana.
-- MCP servers in the official MCP Registry (io.github.nirholas/three.ws), a free hosted 3D studio server (https://three.ws/api/mcp-studio) and a Claude Code plugin, used from Claude Code, Cursor, VS Code, Codex and Gemini CLI.
-- npm packages: @three-ws/sdk, @three-ws/mcp-server, @three-ws/avatar-mcp.
-- Agent payments over the x402 protocol on Solana and EVM chains; listed on the x402scan explorer.
+Why it is worth an article
+- Coverage from several outlets across 2026 (listed below), not a single news event.
+- It sits where several existing Grokipedia topics meet (Three.js, glTF, Model Context Protocol, ERC-8004, x402), and no article covers a platform combining them.
+- Verifiable milestones: listed on Alibaba Cloud International Marketplace and BNB Chain's DappBay (May 2026) and Microsoft Marketplace (October 2026); joined IBM's Business Partner program (May 2026), the Quicknode Startup Program and NVIDIA Inception (July 2026), and xAI's Grok for Startups program (November 2026). On 1 June 2026 IBM's official X account replied to a three.ws announcement: "We're super excited about this."
 
-Timeline (dated posts at https://three.ws/blog)
-- January 2026: repository created.
-- May 2026: joined IBM's Business Partner program (6 May); listed on Alibaba Cloud International Marketplace and BNB Chain's DappBay (17 May); HackerNoon Proof of Usefulness profile (28 May).
-- 1 June 2026: IBM's official X account replied to three.ws's announcement: "We're super excited about this."
-- 3-4 June 2026: a three.ws press release on its IBM work went out via GlobeNewswire; Simply Wall St covered it on Yahoo Finance.
-- July 2026: joined the Quicknode Startup Program and NVIDIA Inception.
-- August 2026: technical overview on Hugging Face (29 August); RuntimeWire profile the same day.
-- September 2026: The Menon Lab review (17 September).
-- October 2026: available on Microsoft Marketplace (30 October).
-- November 2026: admitted to xAI's Grok for Startups program.
-
-Coverage
-- IBM on X, 1 Jun 2026: https://x.com/IBM/status/2061418285896269952
+Independent coverage
 - Simply Wall St on Yahoo Finance, 3 Jun 2026: https://finance.yahoo.com/sectors/technology/articles/ibm-extends-ai-narrative-three-010650764.html
-- Press release via GlobeNewswire (AiThority), 4 Jun 2026: https://aithority.com/technology/three-ws-and-ibm-announce-strategic-partnership-to-advance-ai-powered-3d-agent-technology/
 - The Menon Lab, 17 Sep 2026: https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents/
 - RuntimeWire, 29 Aug 2026: https://runtimewire.com/article/three-ws-open-source-3d-ai-agent-stack
-- HackerNoon, score 78.1, 28 May 2026: https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents
+- HackerNoon, 28 May 2026: https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents
 - TechIntelPro, 6 Jun 2026: https://techintelpro.com/AI/Enterprise-AI/ibm-threews-partner-on-ai-powered-3d-agents
+- IBM on X, 1 Jun 2026: https://x.com/IBM/status/2061418285896269952
 
 Primary sources
-- https://three.ws and https://three.ws/what-is
-- https://github.com/nirholas/three.ws
-- https://huggingface.co/blog/three-ws/building-3d-ai-agents-end-to-end
-- https://github.com/nirholas/three.ws/blob/main/docs/listings.md
-- https://three.ws/blog/three-ws-ibm-business-partner
-- https://marketplace.microsoft.com/en-us/product/three-ws.three-ws
-- https://dappbay.bnbchain.org/detail/three
-- https://www.x402scan.com/server/17cbd874-52ac-4920-a020-b22ff2489a07
-- https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nirholas/three.ws
-- https://x.com/trythreews
+- Source code: https://github.com/nirholas/three.ws
+- Overview: https://three.ws/what-is
+- Technical write-up: https://huggingface.co/blog/three-ws/building-3d-ai-agents-end-to-end
+- Press release (GlobeNewswire via AiThority), 4 Jun 2026: https://aithority.com/technology/three-ws-and-ibm-announce-strategic-partnership-to-advance-ai-powered-3d-agent-technology/
+- Microsoft Marketplace: https://marketplace.microsoft.com/en-us/product/three-ws.three-ws
+- MCP Registry: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nirholas/three.ws
+- Dated announcements: https://three.ws/blog
+
+Disclosure: suggested by the three.ws team.
 ```
 
 ### Decided: facts only, nothing about the token or the team
