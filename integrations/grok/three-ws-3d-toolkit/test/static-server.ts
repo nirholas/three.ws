@@ -16,10 +16,17 @@ export async function startStatic(): Promise<{ url: string; close: () => Promise
     ['/fixtures/', path.join(REPO, 'test', 'fixtures')],
     ['/', path.join(REPO, 'test', 'pages')],
   ];
+  const hanging = new Set<http.ServerResponse>();
   const server = http.createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
     // /slow/<ms>/<path>: the same file, answered after <ms> (a big asset on a slow connection).
     const slow = /^\/slow\/(\d{1,5})(\/.*)$/.exec(p);
+    // /hang/...: a request that never gets an answer (a long-poll); closed when the server stops.
+    if (p.startsWith('/hang/')) {
+      hanging.add(res);
+      res.on('close', () => hanging.delete(res));
+      return;
+    }
     if (slow) {
       await new Promise((r) => setTimeout(r, Number(slow[1])));
       p = slow[2];
@@ -43,5 +50,11 @@ export async function startStatic(): Promise<{ url: string; close: () => Promise
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const port = (server.address() as AddressInfo).port;
-  return { url: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r())) };
+  return {
+    url: `http://127.0.0.1:${port}`,
+    close: () => {
+      for (const res of hanging) res.destroy();
+      return new Promise((r) => server.close(() => r()));
+    },
+  };
 }

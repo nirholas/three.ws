@@ -70,6 +70,16 @@ describe('screenshot_scene probes (one broken page per check)', () => {
     expect(byId.empty_scene?.severity ?? 'info').toBe('info');
     expect(findings.filter((f) => f.severity === 'error')).toEqual([]);
   });
+  it('does not wait for a long-poll request, and does not call the page still loading', async () => {
+    // Judged on the settle time, not wall-clock: browser startup on a busy machine says nothing
+    // about the fix. Without it the capture would wait the full max_load_ms (20 s) and report still_loading.
+    const { ids, r } = await shot('long-poll');
+    expect(ids).not.toContain('still_loading');
+    expect(ids).not.toContain('empty_scene');
+    expect(r.text).toMatch(/waited \d+\.\d s for assets and loaders to finish \(1 long-lived non-asset request\(s\) still open, not waited for\)/);
+    expect((r.data as { load: { settled: boolean; ms: number } }).load.settled).toBe(true);
+    expect((r.data as { load: { ms: number } }).load.ms).toBeLessThan(15_000);
+  });
   const cases: Array<[string, string]> = [
     ['zero-size', 'zero_size_canvas'],
     ['default-canvas-size', 'default_canvas_size'],

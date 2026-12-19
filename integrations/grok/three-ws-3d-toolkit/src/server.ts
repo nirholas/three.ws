@@ -370,7 +370,7 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
             .min(0)
             .max(60000)
             .optional()
-            .describe('How long to wait for models, textures and three.js loaders to finish before capturing (default 20000). The capture happens as soon as the page settles; if it is still loading at this limit, the result says so (still_loading).'),
+            .describe('How long to wait for models, textures and three.js loaders to finish before capturing (default 20000). The capture happens as soon as the page settles; if it is still loading at this limit, the result says so (still_loading). Long-lived non-asset requests (long-poll, streams) are not waited for. Capped so the whole call fits the server time limit.'),
           viewport: z.object({ width: z.number().int().min(200).max(2560), height: z.number().int().min(200).max(1600) }).optional().describe('Browser viewport (default 1280x800).'),
         },
         annotations: { title: 'Screenshot a 3D page', ...ro, idempotentHint: false },

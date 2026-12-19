@@ -1,6 +1,5 @@
 # three.ws 3D Toolkit: MCP Server for glTF/GLB Models, three.js and React Three Fiber
 
-[![CI](https://github.com/nirholas/three-ws-3d-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/nirholas/three-ws-3d-toolkit/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Node.js 20.19+](https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=node.js&logoColor=white)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](src)
@@ -76,7 +75,7 @@ This also installs the package into npx's cache, so the plugin's first start is 
 | **Grok Build** | `grok plugin marketplace add nirholas/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit` |
 | **Cursor** | Cursor Marketplace (once listed), or add the MCP server below to `.cursor/mcp.json` and copy `skills/` |
 | **Any MCP client (stdio)** | `{"mcpServers": {"threews": {"command": "npx", "args": ["-y", "@three-ws/3d-toolkit@0.1.0"]}}}` |
-| **Remote (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp` (once deployed), e.g. `claude mcp add --transport http threews https://3d-toolkit.three.ws/mcp` |
+| **Remote (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp`, e.g. `claude mcp add --transport http threews https://3d-toolkit.three.ws/mcp` |
 
 The server works on one folder, the workspace root: `--root <dir>` if given, otherwise the workspace the client reports through MCP roots, otherwise the folder it was started in (refused if that is your home directory or `/`). Paths outside the root, and symlinks leading out of it, are refused.
 
@@ -170,7 +169,7 @@ Five Khronos sample models, 2026-12-19, on a 4-core VM with no GPU ([`bench/RESU
 
 ## Live agent run
 
-Grok Build 1.0.116 (model `grok-4.20-0309-non-reasoning`, headless `grok -p`), 2026-12-19. The plugin was installed from GitHub with `grok plugin marketplace add nirholas/three-ws-3d-toolkit` and `grok plugin install`; Grok started the MCP server from the plugin's own `.mcp.json` (`npx -y @three-ws/3d-toolkit@0.1.0`, served from a local registry with the packed tarball, since the package is not on npm yet). The project: a three.js page with no lights and a 16.7 MB GLB (`demo/agent-project.mjs`). Recorder: `demo/record-agent.mjs`.
+Grok Build 1.0.116 (model `grok-4.20-0309-non-reasoning`, headless `grok -p`), 2026-12-19. The plugin was installed from GitHub with `grok plugin marketplace add nirholas/three-ws-3d-toolkit` and `grok plugin install`; Grok started the MCP server from the plugin's own `.mcp.json` (`npx -y @three-ws/3d-toolkit@0.1.0`, served from a local registry with the packed tarball, since the package was not on npm yet at the time). The project: a three.js page with no lights and a 16.7 MB GLB (`demo/agent-project.mjs`). Recorder: `demo/record-agent.mjs`.
 
 | Prompt | What the agent did | Wall time |
 |---|---|---|

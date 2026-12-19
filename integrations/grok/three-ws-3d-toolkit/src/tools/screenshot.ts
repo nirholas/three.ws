@@ -19,6 +19,8 @@ interface LoadState {
   settled: boolean;
   ms: number;
   pendingRequests: Array<{ url: string; ms: number }>;
+  /** Long-lived non-asset requests still open (not waited for). */
+  openRequests: number;
   loading: Array<{ url: string; ms: number }>;
 }
 
@@ -44,6 +46,8 @@ interface Snapshot {
 }
 
 const ASSET_EXT = /\.(glb|gltf|bin|ktx2|basis|drc|wasm|hdr|exr|png|jpe?g|webp|avif|fbx|obj|mtl|stl|ply|usdz|mp3|ogg|wav)(\?|$)/i;
+// Resource types that can legitimately stay open (long-poll, streaming); see the settle loop.
+const LONG_LIVED_TYPES = new Set(['fetch', 'xhr', 'other', 'ping']);
 const STRIP_HEADERS = new Set(['set-cookie', 'content-encoding', 'content-length', 'transfer-encoding', 'connection', 'keep-alive', 'strict-transport-security', 'alt-svc']);
 let probeSource: string | null = null;
 
@@ -84,10 +88,11 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   const L = config.limits;
   const target = checkScreenshotUrl(args.url, config.mode, config.allowHosts);
   const probe = args.probe !== false;
-  const waitMs = Math.min(Math.max(args.wait_ms ?? 500, 0), 30_000);
   const pageTimeoutMs = Math.min(L.requestTimeoutMs, 120_000);
-  // Leave room in the page budget for navigation (30 s), the canvas (15 s) and the first frames (10 s).
-  const maxLoadMs = Math.min(Math.max(args.max_load_ms ?? 20_000, 0), 60_000, Math.max(pageTimeoutMs - 55_000, 5_000));
+  // The page budget must hold navigation (30 s), the canvas (15 s), the first frames (10 s), the
+  // load wait, the extra wait and the read-back (10 s): cap the two waits so the sum fits.
+  const maxLoadMs = Math.min(Math.max(args.max_load_ms ?? 20_000, 0), 60_000, Math.max(pageTimeoutMs - 65_000, 5_000));
+  const waitMs = Math.min(Math.max(args.wait_ms ?? 500, 0), 30_000, Math.max(pageTimeoutMs - 65_000 - maxLoadMs, 0));
   const viewport = args.viewport ?? { width: 1280, height: 800 };
   probeSource ??= fs.readFileSync(path.join(PACKAGE_ROOT, 'renderer', 'probe.js'), 'utf8');
 
@@ -227,7 +232,12 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
         const st = (await page
           .evaluate(() => (window as unknown as { __threeWs3dToolkitProbe?: { settle: () => unknown } }).__threeWs3dToolkitProbe?.settle() ?? null)
           .catch(() => null)) as { loading: Array<{ url: string; ms: number }>; renderStableMs: number | null } | null;
-        const netIdle = inflight.size === 0 && now - lastNetActivity >= 500;
+        // Requests that hold the capture: anything that looks like an asset, documents, scripts and
+        // styles, and every request younger than 3 s. A fetch/XHR to a non-asset URL that has been
+        // open for 3 s (long-poll, event stream over fetch, analytics) does not; three.js loaders
+        // that fetch from such URLs are still waited for through their LoadingManager items.
+        const blocking = [...inflight.entries()].filter(([r, at]) => now - at < 3000 || ASSET_EXT.test(r.url()) || !LONG_LIVED_TYPES.has(r.resourceType()));
+        const netIdle = blocking.length === 0 && now - lastNetActivity >= 500;
         const loadersIdle = !st || st.loading.length === 0;
         // A scene whose draw counts keep changing (particles, streaming) cannot be "stable"; 3 s of
         // network and loader quiet is enough for those.
@@ -237,7 +247,8 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
           settle = {
             settled: !timedOut || (netIdle && loadersIdle && drawn),
             ms: now - settleStart,
-            pendingRequests: [...inflight.entries()].slice(0, 10).map(([r, at]) => ({ url: r.url().slice(0, 300), ms: now - at })),
+            pendingRequests: blocking.slice(0, 10).map(([r, at]) => ({ url: r.url().slice(0, 300), ms: now - at })),
+            openRequests: inflight.size - blocking.length,
             loading: st?.loading.slice(0, 10) ?? [],
           };
           break;
@@ -302,7 +313,8 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   const L2: string[] = [];
   L2.push(
     `Opened ${target} in headless Chromium (${viewport.width}x${viewport.height}) in ${((Date.now() - t0) / 1000).toFixed(1)} s` +
-      (settle.settled ? `; waited ${(settle.ms / 1000).toFixed(1)} s for assets and loaders to finish.` : `; stopped waiting for assets after ${(settle.ms / 1000).toFixed(1)} s (max_load_ms).`),
+      (settle.settled ? `; waited ${(settle.ms / 1000).toFixed(1)} s for assets and loaders to finish` : `; stopped waiting for assets after ${(settle.ms / 1000).toFixed(1)} s (max_load_ms)`) +
+      (settle.openRequests ? ` (${settle.openRequests} long-lived non-asset request(s) still open, not waited for).` : '.'),
   );
   if (s.canvas) L2.push(`Captured canvas${s.canvas.id ? ` #${s.canvas.id}` : ''}: drawing buffer ${s.canvas.width}x${s.canvas.height}, shown at ${s.canvas.cssWidth}x${s.canvas.cssHeight} CSS px. ${s.canvases.length} canvas(es), ${s.webglContexts} WebGL context(s)${s.lostContexts ? `, ${s.lostContexts} lost` : ''}.`);
   if (s.pixels && !s.pixels.error) L2.push(`Pixels: ${s.pixels.distinctColors} distinct colors, ${(s.pixels.transparentFraction * 100).toFixed(0)}% transparent, dominant ${s.pixels.dominant} (${(s.pixels.dominantFraction * 100).toFixed(0)}%).`);

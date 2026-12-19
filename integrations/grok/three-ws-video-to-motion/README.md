@@ -1,6 +1,5 @@
 # three.ws Video to Motion: Markerless Motion Capture from Video to GLB and BVH (MCP Server)
 
-[![CI](https://github.com/nirholas/three-ws-video-to-motion/actions/workflows/ci.yml/badge.svg)](https://github.com/nirholas/three-ws-video-to-motion/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-%3E%3D3.11-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![MCP: Streamable HTTP](https://img.shields.io/badge/MCP-Streamable%20HTTP-555)](#connect)
@@ -18,8 +17,8 @@ and for AI agents. It runs as a hosted **remote MCP server** (Streamable HTTP, p
 the Grok Build CLI and desktop app, Cursor and any other MCP client can call it. It also has a command line that
 captures a local video with no server. Built with the three.ws stack; a three.ws product. Licensed Apache-2.0.
 
-> Status: built and tested locally, **not deployed yet**. The production URL will be `https://motion.three.ws/mcp`
-> once it is deployed.
+> Status: live at `https://motion.three.ws/mcp` since 2026-12-19 (free, no sign-in). It passes grok-bot.directory's
+> own MCP check unmodified: `node tests/e2e/inspect-public.mjs https://motion.three.ws/mcp`.
 
 ![The preview page: the source video and the animated 3D mannequin play side by side, with downloads and a quality report](listings/images/01-preview-side-by-side.png)
 
@@ -230,7 +229,7 @@ and both container builds.
 
 ## Deploy
 
-Prepared, not run: `deploy/oracle/motion.sh` (release folders, health-checked swap, automatic rollback, CPU and
+Production runs on the three.ws Oracle server with `deploy/oracle/motion.sh` (release folders, health-checked swap, automatic rollback, CPU and
 memory caps), `deploy/oracle/tunnel-route.sh`, and [docs/RUNBOOK.md](docs/RUNBOOK.md) (deploy, rollback, logs,
 clearing the queue, rotating keys). Settings: [docs/configuration.md](docs/configuration.md).
 

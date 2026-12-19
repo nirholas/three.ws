@@ -2,7 +2,7 @@
 
 The hosted server lets Grok Bot and other remote MCP clients use the toolkit without installing anything. It runs as one Docker container on the existing three.ws Oracle VM, behind the site's Cloudflare Tunnel, at `https://3d-toolkit.three.ws/mcp`.
 
-**Deploying needs the maintainer's VM and Cloudflare access.** The image has been built and run locally with the same hardening flags (see [docs/BUILD-NOTES.md](../docs/BUILD-NOTES.md#docker-image)); this runbook has not yet been run against the production VM.
+**Deploying needs the maintainer's VM and Cloudflare access.** The image has been built and run locally with the same hardening flags (see [docs/BUILD-NOTES.md](../docs/BUILD-NOTES.md#docker-image)); it has run on the production VM since 2026-12-19.
 
 ## What runs
 
