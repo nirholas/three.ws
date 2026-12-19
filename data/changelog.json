@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "x402 batch-settlement vouchers are redeemed again",
+			"summary": "Since the x402 Solana library update on 2026-12-14 the five-minute redeem pass refused every claim as bound to another network, so batch-settlement vouchers sat unclaimed, and a channel that reached its forced close would have returned that value to the buyer. The redeemer now passes its network the way the updated library expects, and the next pass claims and pays out every open channel.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Remesh in Forge Workflows works again while the remesh worker is down",
 			"summary": "A Remesh step set to Triangles with Repair and simplify or Simplify only runs on the API server itself, so Forge Workflows no longer marks it Offline or blocks a run that contains it when the remesh worker is unavailable. Quads, low-poly, Repair only and Convert only still need the worker, and the step now says so and which settings run without it. Saved workflows run by API, MCP or Grok follow the same rule.",
 			"tags": [

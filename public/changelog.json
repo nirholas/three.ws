@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T19:44:31.691Z",
+	"generated_at": "2026-12-19T20:38:27.314Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -186,6 +186,16 @@
 			"link": null,
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "x402 batch-settlement vouchers are redeemed again",
+			"summary": "Since the x402 Solana library update on 2026-12-14 the five-minute redeem pass refused every claim as bound to another network, so batch-settlement vouchers sat unclaimed, and a channel that reached its forced close would have returned that value to the buyer. The redeemer now passes its network the way the updated library expects, and the next pass claims and pays out every open channel.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{

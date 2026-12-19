@@ -312,5 +312,9 @@ export async function createBatchRedeemer({ payTo, asset, onClaim, onSettle, onS
 		...(onSeal ? { onSeal } : {}),
 		...(onError ? { onError } : {}),
 	};
-	return scoped.createChannelManager(b.facilitatorClient, terms, options);
+	// @x402/svm 2.34 takes the network here and reads each channel's redemption
+	// terms from the store. Passing the requirement object (the 2.32 signature)
+	// bound the manager to a non-network value, so it refused every claim
+	// response as "bound to another network" and redeemed nothing.
+	return scoped.createChannelManager(b.facilitatorClient, b.network, options);
 }
