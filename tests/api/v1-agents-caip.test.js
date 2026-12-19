@@ -79,12 +79,17 @@ vi.mock('../../api/_lib/onchain.js', () => ({
 
 // The card's model.uri is attacker-authored, so the handler fetches it through
 // the SSRF guard. Stub that boundary so no test opens a socket.
+// The handler uses the pinned, size-capped fetch (a rebinding host cannot swap
+// in an internal address after the check), so that is the export stubbed.
 let modelBytes = null;
+let modelFetchOpts = null;
 vi.mock('../../api/_lib/ssrf-guard.js', () => ({
-	fetchSafePublicUrl: async () =>
-		modelBytes
+	fetchSafePublicUrlPinned: async (_url, _init, opts) => {
+		modelFetchOpts = opts;
+		return modelBytes
 			? { ok: true, arrayBuffer: async () => modelBytes }
-			: { ok: false, arrayBuffer: async () => new ArrayBuffer(0) },
+			: { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+	},
 }));
 
 // Claim verification has its own suite (tests/agent-name-claims.test.js); here
@@ -104,6 +109,7 @@ beforeEach(() => {
 	claimsResult = [];
 	quotaOk = true;
 	modelBytes = null;
+	modelFetchOpts = null;
 	chainResult = {
 		chainId: 8453,
 		agentId: '1',
@@ -200,6 +206,7 @@ describe('GET /api/v1/agents/:caip handler', () => {
 
 		const { body } = await dispatch(makeReq(REF), makeRes());
 		expect(body.verified.modelSha256).toBe(true);
+		expect(modelFetchOpts.maxBytes).toBeGreaterThan(0);
 	});
 
 	it('reports a mismatched model hash as false rather than failing the request', async () => {
