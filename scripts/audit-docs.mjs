@@ -320,6 +320,8 @@ const UNPUBLISHED_DOCS = new Map([
 	['growth-programs', 'held until the owner arms a program: ops runbook for the disarmed big-win X poster, first-rug softener and early-leader bonus; register in data/pages.json when one goes live'],
 	['avatar-fidelity-program', 'internal: program goals and competitive targets'],
 	['grok-roadmap', 'internal: ranked plan for unused xAI capabilities and the key blocker, written for planning rather than for a reader arriving from search'],
+	['grok-sdk', 'internal: map of @grok/sdk capabilities to the files that use them, written for agents working on Grok in this repo; the reader-facing Grok doc is docs/grok.md'],
+	['3d-studio-roadmap', 'internal: capability gap map and to-do list for the 3D studio, written for planning rather than for a reader arriving from search'],
 	['github-trending-patterns', 'internal: growth research comparing three.ws with the GitHub trending repos, written for planning rather than for a reader arriving from search'],
 	['aws-marketplace-listing-kit', 'internal: paste-ready listing copy and portal steps'],
 	['google-cloud-marketplace-listing-kit', 'internal: ordered owner steps and paste-ready Producer Portal values'],
