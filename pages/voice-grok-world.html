@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot: no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Talk a 3D world into existence with Grok voice · three.ws</title>
+	<meta name="description" content="Talk to Grok out loud and it builds a 3D world around its own avatar while the conversation keeps going: it finds ready-made objects, makes new ones from your words and changes the light." />
+	<link rel="canonical" href="https://three.ws/voice/grok/world" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/mobile.css" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="Talk a 3D world into existence with Grok voice · three.ws" />
+	<meta property="og:description" content="Say what you want and Grok puts it in the 3D scene around its avatar while it keeps talking." />
+	<meta property="og:url" content="https://three.ws/voice/grok/world" />
+	<meta property="og:site_name" content="three.ws">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Talk+a+3D+world+into+existence&amp;d=Say+what+you+want+and+Grok+builds+it+around+its+3D+avatar+while+the+conversation+keeps+going.&amp;p=%2Fvoice%2Fgrok%2Fworld">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:type" content="image/png">
+	<meta property="og:image:alt" content="Grok voice building a 3D world - three.ws">
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content="Talk a 3D world into existence with Grok voice · three.ws" />
+	<meta name="twitter:description" content="Say what you want and Grok puts it in the 3D scene around its avatar while it keeps talking." />
+	<meta name="twitter:site" content="@trythreews" />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Talk+a+3D+world+into+existence&amp;d=Say+what+you+want+and+Grok+builds+it+around+its+3D+avatar+while+the+conversation+keeps+going.&amp;p=%2Fvoice%2Fgrok%2Fworld">
+	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Talk a 3D world into existence with Grok voice","description":"Talk to Grok out loud and it builds a 3D world around its own avatar while the conversation keeps going.","url":"https://three.ws/voice/grok/world","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://three.ws/"},{"@type":"ListItem","position":2,"name":"Voice","item":"https://three.ws/voice"},{"@type":"ListItem","position":3,"name":"Grok voice","item":"https://three.ws/voice/grok"},{"@type":"ListItem","position":4,"name":"World builder","item":"https://three.ws/voice/grok/world"}]}]}</script>
+	<style>
+		* { box-sizing: border-box; }
+		html, body { margin: 0; background: var(--bg-0); color: var(--ink); }
+		body { font-family: var(--font-body, 'Inter', system-ui, sans-serif); min-height: 100vh; }
+		.site-header { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg-0) 82%, transparent); backdrop-filter: blur(10px); }
+		.gw-wrap { max-width: 1280px; margin: 0 auto; padding: 0 18px 96px; }
+		.gw-hero { padding: 32px 0 6px; }
+		.gw-kicker {
+			display: inline-flex; align-items: center; gap: 7px;
+			font-size: var(--text-2xs); letter-spacing: 0.09em; text-transform: uppercase;
+			color: var(--ink-dim); border: 1px solid var(--stroke); border-radius: var(--radius-pill);
+			padding: 5px 11px; margin-bottom: 14px; background: var(--surface-1);
+		}
+		.gw-kicker::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--gw-dot, var(--ink-faint)); transition: background var(--duration-base) var(--ease-standard); }
+		.gw-kicker[data-engine="grok"] { --gw-dot: var(--success); }
+		.gw-kicker[data-engine="off"] { --gw-dot: var(--warn); }
+		.gw-hero h1 { font-size: clamp(1.8rem, 4.6vw, 2.8rem); line-height: 1.08; margin: 0 0 12px; letter-spacing: -0.025em; color: var(--ink-bright); }
+		.gw-hero p { margin: 0; max-width: 72ch; color: var(--ink-dim); line-height: 1.65; font-size: 1.02rem; }
+
+		.gw-banner {
+			margin-top: var(--space-lg); border: 1px solid var(--stroke); border-left: 3px solid var(--gw-accent, var(--accent));
+			border-radius: var(--radius-lg); background: var(--surface-1); padding: var(--space-md) var(--space-lg);
+			display: flex; gap: var(--space-md); align-items: flex-start; flex-wrap: wrap; animation: gw-in 0.25s ease both;
+		}
+		.gw-banner[data-tone="warn"] { --gw-accent: var(--warn); }
+		.gw-banner[data-tone="error"] { --gw-accent: var(--danger); }
+		.gw-banner-body { flex: 1 1 32ch; min-width: 0; }
+		.gw-banner h2 { margin: 0 0 4px; font: 600 var(--text-md, 1rem)/1.3 var(--font-display); color: var(--ink-bright); }
+		.gw-banner p { margin: 0; color: var(--ink-dim); line-height: 1.55; font-size: var(--text-ui); max-width: 76ch; }
+		.gw-banner code { font-family: var(--font-mono); font-size: 0.92em; color: var(--ink); }
+		.gw-banner-actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; align-items: center; }
+
+		.gw-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: var(--space-lg); margin-top: var(--space-lg); align-items: start; }
+		@media (max-width: 960px) { .gw-grid { grid-template-columns: 1fr; } }
+		.gw-aside { display: flex; flex-direction: column; gap: var(--space-md); }
+		.gw-card { border: 1px solid var(--stroke); border-radius: var(--radius-lg); background: var(--surface-1); padding: var(--space-lg); }
+		.gw-card h2 { margin: 0 0 var(--space-sm); font: 600 var(--text-lg)/1.25 var(--font-display); color: var(--ink-bright); display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+		.gw-card h2 small { font: 500 var(--text-2xs)/1 var(--font-mono); color: var(--ink-faint); letter-spacing: 0.04em; }
+
+		.gw-stage-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+		.gw-stage {
+			position: relative; aspect-ratio: 16 / 10.5; overflow: hidden;
+			background: var(--gw-sky, radial-gradient(110% 90% at 50% 20%, color-mix(in srgb, var(--accent) 12%, var(--surface-1)), var(--bg-0)));
+			transition: background 0.9s ease;
+		}
+		.gw-stage[data-mood="day"] { --gw-sky: linear-gradient(180deg, #8ec5ff 0%, #cfe6ff 55%, #eef4f8 100%); }
+		.gw-stage[data-mood="sunset"] { --gw-sky: linear-gradient(180deg, #2b2d5c 0%, #c0587a 45%, #ff9a5a 78%, #ffd08a 100%); }
+		.gw-stage[data-mood="night"] { --gw-sky: radial-gradient(120% 80% at 50% 0%, #1b2547 0%, #0a0f24 55%, #04060f 100%); }
+		.gw-stage[data-mood="studio"] { --gw-sky: radial-gradient(110% 90% at 50% 20%, #3a3f4a 0%, #1d2026 60%, #121418 100%); }
+		.gw-stage agent-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+		.gw-stage-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: var(--space-lg); color: var(--ink-dim); font-size: var(--text-ui); line-height: 1.55; pointer-events: none; }
+		.gw-stage-msg[hidden] { display: none; }
+		.gw-skeleton { width: 30%; aspect-ratio: 1 / 1.7; border-radius: 40% 40% 18% 18%; background: linear-gradient(100deg, var(--surface-1) 30%, color-mix(in srgb, var(--ink) 9%, var(--surface-1)) 50%, var(--surface-1) 70%); background-size: 220% 100%; animation: gw-shimmer 1.3s linear infinite; }
+		.gw-pill {
+			position: absolute; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius-pill);
+			font: 500 var(--text-xs)/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: #f4f6fb;
+			background: rgba(8, 10, 16, 0.62); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); z-index: 2;
+		}
+		.gw-state { top: 14px; left: 14px; }
+		.gw-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gw-state-dot, #9aa3b2); }
+		.gw-state[data-state="listening"] { --gw-state-dot: var(--success); }
+		.gw-state[data-state="listening"]::before { box-shadow: 0 0 0 calc(var(--gw-level, 0) * 10px) color-mix(in srgb, var(--success) 35%, transparent); }
+		.gw-state[data-state="thinking"], .gw-state[data-state="connecting"], .gw-state[data-state="reconnecting"] { --gw-state-dot: var(--accent); }
+		.gw-state[data-state="speaking"] { --gw-state-dot: #7aa2ff; }
+		.gw-state[data-state="error"] { --gw-state-dot: var(--danger); }
+		.gw-timer { top: 14px; right: 14px; font-variant-numeric: tabular-nums; }
+		.gw-timer[data-low="true"] { border-color: color-mix(in srgb, var(--warn) 70%, transparent); }
+		.gw-rec { top: 52px; right: 14px; color: #fff; background: rgba(170, 20, 30, 0.82); border-color: rgba(255, 120, 120, 0.5); }
+		.gw-rec::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: gw-blink 1s steps(2, start) infinite; }
+		.gw-toasts { position: absolute; left: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 2; pointer-events: none; max-width: calc(100% - 28px); }
+		.gw-toast { padding: 7px 12px; border-radius: var(--radius-md, 10px); font-size: var(--text-xs); color: #f4f6fb; background: rgba(8, 10, 16, 0.7); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); animation: gw-in 0.25s ease both; }
+		.gw-watermark { position: absolute; right: 14px; bottom: 12px; font: 600 var(--text-xs)/1 var(--font-display); color: rgba(255, 255, 255, 0.7); letter-spacing: 0.02em; pointer-events: none; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); z-index: 1; }
+
+		.gw-controls { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border-top: 1px solid var(--stroke); }
+		.gw-row { display: flex; gap: var(--space-sm); align-items: center; flex-wrap: wrap; }
+		.gw-row .gw-grow { flex: 1 1 auto; }
+		.gw-seg { display: inline-flex; border: 1px solid var(--stroke); border-radius: var(--radius-pill); padding: 3px; background: var(--bg-0); }
+		.gw-seg button { appearance: none; border: 0; background: transparent; color: var(--ink-dim); font: 500 var(--text-sm)/1 var(--font-body, inherit); padding: 8px 14px; border-radius: var(--radius-pill); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+		.gw-seg button:hover:not(:disabled) { color: var(--ink-bright); background: var(--surface-1); }
+		.gw-seg button:active:not(:disabled) { transform: translateY(1px); }
+		.gw-seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--ink-bright); box-shadow: inset 0 0 0 1px var(--stroke-strong, var(--stroke)); }
+		.gw-seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+		.gw-btn { appearance: none; display: inline-flex; align-items: center; gap: 8px; justify-content: center; border: 1px solid var(--stroke); background: var(--surface-1); color: var(--ink-bright); font: 500 var(--text-sm)/1 var(--font-body, inherit); padding: 10px 16px; border-radius: var(--radius-pill); cursor: pointer; text-decoration: none; transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
+		.gw-btn:hover:not(:disabled) { border-color: var(--stroke-strong, var(--ink-faint)); background: color-mix(in srgb, var(--ink) 6%, var(--surface-1)); }
+		.gw-btn:active:not(:disabled) { transform: translateY(1px); }
+		.gw-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+		.gw-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+		.gw-btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, white); border-color: var(--accent); }
+		.gw-btn[data-recording="true"] { border-color: var(--danger); color: var(--danger); }
+		.gw-btn:focus-visible, .gw-seg button:focus-visible, .gw-talk:focus-visible, .gw-chip:focus-visible, .gw-type input:focus-visible, .gw-links a:focus-visible, .gw-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+		.gw-talk { appearance: none; position: relative; width: 100%; min-height: 60px; border-radius: var(--radius-lg); border: 1px solid var(--stroke); background: var(--bg-0); color: var(--ink-bright); font: 600 var(--text-md, 1rem)/1.2 var(--font-display); cursor: pointer; touch-action: none; user-select: none; transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); box-shadow: 0 0 0 calc(var(--gw-level, 0) * 8px) color-mix(in srgb, var(--success) 25%, transparent); }
+		.gw-talk:hover:not(:disabled) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg-0)); }
+		.gw-talk:active:not(:disabled), .gw-talk[data-held="true"] { transform: scale(0.99); background: color-mix(in srgb, var(--success) 14%, var(--bg-0)); border-color: var(--success); }
+		.gw-talk:disabled { opacity: 0.5; cursor: not-allowed; }
+		.gw-talk small { display: block; margin-top: 4px; font: 400 var(--text-xs)/1.3 var(--font-body, inherit); color: var(--ink-dim); }
+		.gw-hint { font-size: var(--text-xs); color: var(--ink-faint); line-height: 1.5; margin: 0; }
+		.gw-hint kbd { font-family: var(--font-mono); border: 1px solid var(--stroke); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--ink-dim); }
+		.gw-type { display: flex; gap: var(--space-sm); }
+		.gw-type input { flex: 1 1 auto; min-width: 0; border: 1px solid var(--stroke); background: var(--bg-0); color: var(--ink-bright); border-radius: var(--radius-pill); padding: 10px 16px; font: 400 var(--text-sm)/1.2 var(--font-body, inherit); transition: border-color var(--duration-fast) var(--ease-standard); }
+		.gw-type input:hover:not(:disabled) { border-color: var(--stroke-strong, var(--ink-faint)); }
+		.gw-type input:disabled { opacity: 0.55; }
+		.gw-chips { display: flex; gap: var(--space-xs, 6px); flex-wrap: wrap; }
+		.gw-chip { appearance: none; border: 1px dashed var(--stroke-strong, var(--stroke)); background: transparent; color: var(--ink); border-radius: var(--radius-pill); padding: 7px 12px; font: 500 var(--text-xs)/1.2 var(--font-body, inherit); cursor: pointer; transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+		.gw-chip:hover:not(:disabled) { border-style: solid; border-color: var(--accent); color: var(--ink-bright); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+		.gw-chip:active:not(:disabled) { transform: translateY(1px); }
+		.gw-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+		.gw-select { border: 1px solid var(--stroke); background: var(--bg-0); color: var(--ink-bright); border-radius: var(--radius-pill); padding: 9px 12px; font: 500 var(--text-sm)/1 var(--font-body, inherit); max-width: 220px; cursor: pointer; }
+		.gw-select:hover:not(:disabled) { border-color: var(--stroke-strong, var(--ink-faint)); }
+		.gw-select:disabled { opacity: 0.55; cursor: not-allowed; }
+
+		.gw-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-xs, 6px); max-height: 330px; overflow-y: auto; }
+		.gw-act { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; border: 1px solid var(--stroke); border-radius: var(--radius-md, 10px); padding: 9px 12px; background: var(--bg-0); animation: gw-in 0.2s ease both; }
+		.gw-act-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gw-act, var(--ink-faint)); }
+		.gw-act[data-status="finding"] .gw-act-dot, .gw-act[data-status="making"] .gw-act-dot, .gw-act[data-status="retrying"] .gw-act-dot { --gw-act: var(--accent); animation: gw-pulse 1.1s ease-in-out infinite; }
+		.gw-act[data-status="placed"], .gw-act[data-status="moved"], .gw-act[data-status="set"], .gw-act[data-status="removed"], .gw-act[data-status="cleared"], .gw-act[data-status="done"] { --gw-act: var(--success); }
+		.gw-act[data-status="failed"] { --gw-act: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--stroke)); }
+		.gw-act[data-status="no exact match"], .gw-act[data-status="not found"] { --gw-act: var(--warn); }
+		.gw-act-title { color: var(--ink-bright); font-size: var(--text-sm); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.gw-act-title small { color: var(--ink-faint); font: 500 var(--text-2xs)/1 var(--font-mono); margin-right: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+		.gw-act-status { font: 500 var(--text-2xs)/1 var(--font-mono); color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+		.gw-act-detail { grid-column: 2 / 4; color: var(--ink-dim); font-size: var(--text-xs); line-height: 1.45; }
+		.gw-act-credit { grid-column: 2 / 4; color: var(--ink-faint); font-size: var(--text-2xs); line-height: 1.4; }
+		.gw-transcript { display: flex; flex-direction: column; gap: var(--space-xs); max-height: 300px; overflow-y: auto; scroll-behavior: smooth; }
+		.gw-msg { padding: 8px 12px; border-radius: 12px; line-height: 1.5; font-size: var(--text-ui); max-width: 92%; animation: gw-in 0.2s ease both; word-wrap: break-word; }
+		.gw-msg[data-role="user"] { align-self: flex-end; background: color-mix(in srgb, var(--accent) 16%, var(--bg-0)); color: var(--ink-bright); }
+		.gw-msg[data-role="assistant"] { align-self: flex-start; background: var(--bg-0); border: 1px solid var(--stroke); color: var(--ink); }
+		.gw-msg[data-final="false"] { opacity: 0.7; }
+		.gw-empty { color: var(--ink-faint); font-size: var(--text-ui); line-height: 1.55; margin: 0; }
+		.gw-limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
+		.gw-metric { border: 1px solid var(--stroke); border-radius: var(--radius-md, 10px); padding: var(--space-sm) var(--space-md); background: var(--bg-0); }
+		.gw-metric b { display: block; font: 600 1.35rem/1.1 var(--font-mono); color: var(--ink-bright); font-variant-numeric: tabular-nums; }
+		.gw-metric span { font-size: var(--text-2xs); color: var(--ink-dim); line-height: 1.4; display: block; margin-top: 4px; }
+
+		.gw-links { margin-top: var(--space-2xl); display: flex; gap: var(--space-md); flex-wrap: wrap; }
+		.gw-links a { color: var(--ink-dim); text-decoration: none; border-bottom: 1px solid var(--stroke-strong, var(--stroke)); padding-bottom: 2px; transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard); }
+		.gw-links a:hover { color: var(--ink-bright); border-color: var(--accent); }
+		.gw-links a:active { color: var(--accent); }
+		.gw-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+
+		@keyframes gw-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+		@keyframes gw-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+		@keyframes gw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+		@keyframes gw-blink { to { visibility: hidden; } }
+		@media (prefers-reduced-motion: reduce) { .gw-skeleton, .gw-act-dot, .gw-rec::before { animation: none !important; } .gw-msg, .gw-banner, .gw-act, .gw-toast { animation: none; } .gw-stage { transition: none; } }
+	</style>
+</head>
+<body>
+	<header class="site-header"><div id="nav-container"></div></header>
+	<script src="/nav.js"></script>
+
+	<main id="main-content" class="gw-wrap">
+		<section class="gw-hero">
+			<span class="gw-kicker" id="gw-kicker" data-engine="checking">Checking voice engine</span>
+			<h1>Talk a 3D world into existence</h1>
+			<p>
+				Say what you want and Grok puts it in the scene around its own 3D body while the conversation keeps going.
+				Ready-made objects appear in a moment; anything else is made from your words and shows up when it is done.
+				Ask for day, sunset, night or studio light, ask about something happening right now and Grok looks it up on X or the web first,
+				or ask the avatar to dance. Share world copies a link that opens the scene for anyone.
+			</p>
+		</section>
+
+		<div id="gw-banner" class="gw-banner" role="status" hidden></div>
+
+		<div class="gw-grid">
+			<section class="gw-card gw-stage-card" aria-label="World stage">
+				<div class="gw-stage" id="gw-stage" data-mood="studio">
+					<div class="gw-stage-msg" id="gw-stage-msg"><div class="gw-skeleton" aria-hidden="true"></div></div>
+					<span class="gw-pill gw-state" id="gw-state" data-state="idle">idle</span>
+					<span class="gw-pill gw-timer" id="gw-timer" hidden>10:00</span>
+					<span class="gw-pill gw-rec" id="gw-rec" hidden>REC 0:30</span>
+					<div class="gw-toasts" id="gw-toasts" aria-hidden="true"></div>
+					<span class="gw-watermark" aria-hidden="true">three.ws</span>
+				</div>
+				<div class="gw-controls">
+					<div class="gw-row">
+						<div class="gw-seg" role="group" aria-label="Microphone mode" id="gw-mode">
+							<button type="button" data-mode="open" aria-pressed="true">Open mic</button>
+							<button type="button" data-mode="ptt" aria-pressed="false">Push to talk</button>
+						</div>
+						<button type="button" class="gw-btn gw-btn-primary" id="gw-connect" disabled>Start talking</button>
+						<button type="button" class="gw-btn" id="gw-hangup" hidden>End</button>
+						<span class="gw-grow"></span>
+						<label class="gw-sr" for="gw-avatar">Avatar</label>
+						<select class="gw-select" id="gw-avatar" disabled aria-label="Avatar"><option>Loading avatars…</option></select>
+						<button type="button" class="gw-btn" id="gw-share" disabled title="Copy a link that opens this world for anyone">Share world</button>
+						<button type="button" class="gw-btn" id="gw-record" disabled title="Record the stage and both voices for 30 seconds">Record 30 s</button>
+					</div>
+					<button type="button" class="gw-talk" id="gw-talk" disabled hidden aria-describedby="gw-talk-hint">
+						<span id="gw-talk-label">Hold to talk</span>
+						<small id="gw-talk-sub">Start a conversation first</small>
+					</button>
+					<p class="gw-hint" id="gw-talk-hint" hidden>Hold the button or <kbd>Space</kbd> while you speak and let go when you are done.</p>
+					<div class="gw-chips" id="gw-chips" role="group" aria-label="Try saying">
+						<button type="button" class="gw-chip" disabled>Put a wooden table here</button>
+						<button type="button" class="gw-chip" disabled>Put a lamp on it</button>
+						<button type="button" class="gw-chip" disabled>Make a glowing crystal dragon</button>
+						<button type="button" class="gw-chip" disabled>Make it night</button>
+						<button type="button" class="gw-chip" disabled>Check the weather in Austin right now and light the scene to match</button>
+						<button type="button" class="gw-chip" disabled>Do a little dance</button>
+					</div>
+					<form class="gw-type" id="gw-type" autocomplete="off">
+						<label class="gw-sr" for="gw-type-input">Type instead</label>
+						<input id="gw-type-input" type="text" maxlength="400" placeholder="Type instead of talking" disabled />
+						<button type="submit" class="gw-btn" id="gw-type-send" disabled>Send</button>
+					</form>
+				</div>
+			</section>
+
+			<aside class="gw-aside">
+				<section class="gw-card" aria-labelledby="gw-feed-h">
+					<h2 id="gw-feed-h">What Grok is doing <small id="gw-feed-count"></small></h2>
+					<ol class="gw-feed" id="gw-feed" aria-live="polite"></ol>
+					<p class="gw-empty" id="gw-feed-empty">Every object Grok finds, makes, moves or removes shows up here with its status and its credit.</p>
+				</section>
+
+				<section class="gw-card" aria-labelledby="gw-tr-h">
+					<h2 id="gw-tr-h">Transcript</h2>
+					<div class="gw-transcript" id="gw-transcript" aria-live="polite">
+						<p class="gw-empty" id="gw-tr-empty">What you say and what Grok answers appear here as it happens.</p>
+					</div>
+				</section>
+
+				<section class="gw-card" aria-labelledby="gw-lim-h">
+					<h2 id="gw-lim-h">This session</h2>
+					<div class="gw-limits">
+						<div class="gw-metric"><b id="gw-lim-props">0/12</b><span>Objects in the scene</span></div>
+						<div class="gw-metric"><b id="gw-lim-makes">3</b><span>New models left</span></div>
+						<div class="gw-metric"><b id="gw-lim-time">10:00</b><span>Talk time left</span></div>
+					</div>
+				</section>
+			</aside>
+		</div>
+
+		<nav class="gw-links" aria-label="Related">
+			<a href="/docs/voice-grok-world">How it works</a>
+			<a href="/voice/grok">Grok voice on one avatar</a>
+			<a href="/grok">Grok on three.ws</a>
+			<a href="/docs/web-component#props-around-the-avatar">Props on your own embed</a>
+		</nav>
+		<p class="gw-sr" aria-live="assertive" id="gw-announce"></p>
+	</main>
+
+	<div id="footer-container"></div>
+	<script src="/footer.js"></script>
+
+	<script type="module" src="/src/voice-grok-world-page.js"></script>
+</body>
+</html>

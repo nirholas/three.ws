@@ -2578,6 +2578,10 @@
 			"dest": "/voice-grok.html"
 		},
 		{
+			"src": "/voice/grok/world/?",
+			"dest": "/voice-grok-world.html"
+		},
+		{
 			"src": "/api/voice/grok/session/?",
 			"dest": "/api/voice/grok/session"
 		},
