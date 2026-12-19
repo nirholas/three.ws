@@ -15,10 +15,10 @@ jobs:
       run:
         working-directory: examples/prompt-to-3d-animation/typescript
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22.13"
       - run: npm ci
@@ -33,10 +33,10 @@ jobs:
     name: Drops into the cookbook
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - run: git clone --depth 1 https://github.com/xai-org/xai-cookbook.git /tmp/cookbook
       - run: cp -r examples/prompt-to-3d-animation /tmp/cookbook/examples/
       - run: cd /tmp/cookbook && uv run catalog/build.py && uv run catalog/build.py --check

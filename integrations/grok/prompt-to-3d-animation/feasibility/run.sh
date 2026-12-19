@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduces the feasibility gate (LEDGER.md, "Phase 1"): downloads the clips listed in clips.tsv from
+# Reproduces the feasibility gate: downloads the clips listed in clips.tsv from
 # Wikimedia Commons, cuts each to its first 8 seconds as H.264 MP4 (the shape and the longest length of a
 # Grok Imagine clip), runs the recipe's own capture code on them in headless Chromium, prints the table,
 # and renders a contact sheet per clip.

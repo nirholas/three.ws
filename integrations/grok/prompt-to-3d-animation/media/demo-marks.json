@@ -2,17 +2,17 @@
   "fixture": true,
   "move": "jumping jacks",
   "marks": {
-    "recording": 1.591,
-    "open": 1.87,
-    "start": 6.111,
-    "planned": 6.348,
-    "filmed": 9.746,
-    "capturing": 24.235,
-    "captured": 135.687,
-    "checked": 142.487,
-    "saved": 142.735,
-    "play": 144.266,
-    "scrubbed": 157.225,
-    "end": 170.241
+    "recording": 5.086,
+    "open": 6.023,
+    "start": 10.789,
+    "planned": 11.083,
+    "filmed": 14.616,
+    "capturing": 43.993,
+    "captured": 145.853,
+    "checked": 162.881,
+    "saved": 163.123,
+    "play": 166.13,
+    "scrubbed": 197.886,
+    "end": 229.643
   }
 }

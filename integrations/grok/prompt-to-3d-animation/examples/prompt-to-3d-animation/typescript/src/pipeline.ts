@@ -72,7 +72,7 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
     on.cost?.(cost, total(costs));
   };
   move = move.trim().slice(0, LIMITS.maxMoveLength);
-  if (!move) throw new Error("Describe a move, like \"a backflip\".");
+  if (!move) throw new Error("Describe a move, like \"a zombie walk\".");
   // Fetch the pose model before the first paid call, so a failed download never costs a clip.
   await ensurePoseModel();
 

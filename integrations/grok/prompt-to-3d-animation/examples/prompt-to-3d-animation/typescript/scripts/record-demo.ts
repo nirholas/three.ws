@@ -28,6 +28,8 @@ const server = spawn(process.execPath, ["--experimental-strip-types", "--no-warn
   env: { ...process.env, PORT: String(port), ...(mock && { XAI_API_KEY: "mock-key", XAI_BASE_URL: mock.url, POLL_MS: "1500" }) },
   stdio: ["ignore", "pipe", "inherit"],
 });
+// A failed recording must not leave the server running (a run it started could still be billed).
+process.on("exit", () => server.kill());
 await new Promise<void>((done) => server.stdout?.on("data", (c: Buffer) => c.toString().includes("Open http") && done()));
 
 const browser = await launchBrowser();
@@ -60,7 +62,8 @@ await page.type("#move", move, { delay: 70 });
 await page.waitForTimeout(600);
 await page.click("#go");
 mark("start");
-await page.waitForSelector(".cell .prompt");
+// The plan streams with reasoning; on a busy machine it can take minutes.
+await page.waitForSelector(".cell .prompt", { timeout: 10 * 60_000 });
 mark("planned");
 await page.waitForSelector("text=Find the pose in every frame", { timeout: 20 * 60_000 });
 mark("filmed");

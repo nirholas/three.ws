@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -18,8 +19,19 @@ const ROOTS: { prefix: string; dir: string; allow: RegExp }[] = [
   { prefix: "/", dir: "public", allow: /^([\w-]+\/)*[\w.-]+\.(html|js|css|svg|png|jpg|webp)$/ },
 ];
 
-// Where the page finds three.js. The web page has the same map in its <head>.
-export const IMPORT_MAP = `<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>`;
+// Where the page finds three.js. The web page has the same map in its <head> (a unit test keeps them equal).
+export const IMPORT_MAP_JSON = `{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}`;
+export const IMPORT_MAP = `<script type="importmap">${IMPORT_MAP_JSON}</script>`;
+
+// Scripts, workers, images, and media may only come from the server that sent the page. The pose model
+// needs WebAssembly, and the one inline script, the import map, is allowed by its hash.
+export const CSP = `default-src 'self'; script-src 'self' 'sha256-${createHash("sha256").update(IMPORT_MAP_JSON).digest("base64")}' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`;
+
+// A server bound to 127.0.0.1 answers only requests addressed to it by a loopback name and its own port.
+// A domain that resolves to 127.0.0.1 (DNS rebinding) would otherwise look same-origin to the browser.
+export function allowedHost(host: string | undefined, port: number): boolean {
+  return host === `localhost:${port}` || host === `127.0.0.1:${port}` || host === `[::1]:${port}`;
+}
 
 export const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

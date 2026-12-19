@@ -11,7 +11,6 @@
     "skipLibCheck": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": [],
-    "baseUrl": ".",
     "paths": { "/vendor/mediapipe/vision_bundle.mjs": ["../node_modules/@mediapipe/tasks-vision/vision.d.ts"] }
   },
   "include": ["**/*.js"],

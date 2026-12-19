@@ -1,0 +1,34 @@
+# Prompt to 3D Animation
+
+> Open-source TypeScript app that turns a text prompt ("a victory dance", "a zombie walk") into an animated, rigged 3D character exported as GLB (glTF 2.0) and BVH. Grok (grok-4.7) plans a capture-friendly shot as structured output, Grok Imagine (grok-imagine-video-1.5) films a person doing the move, MediaPipe Pose Landmarker finds the skeleton in every frame in the browser, the motion is cleaned up and retargeted onto any humanoid rig, and Grok vision judges the result. AI text-to-motion and markerless motion capture, with no mocap suit or camera. Apache-2.0.
+
+Key facts:
+- Language: TypeScript on Node.js 22.13+, with plain-JavaScript browser modules and no build step
+- Requires an xAI API key (XAI_API_KEY)
+- Cost: $0.86 to $1.20 a run (median $0.86) on five live runs, almost all of it the 720p video
+- Outputs: <move>.glb, <move>.bvh, video.mp4, check.png and report.json in output/<move>/
+- Characters: the built-in mannequin, or any humanoid GLB or VRM (Mixamo, Unreal, Blender, VRoid and VRM bone names)
+- Run: `npm run web` (local web page on :3000) or `npm start -- "<move>"` (terminal, headless Chromium)
+- Limits: flips and upside-down poses fail; a hunched back comes out flatter; fast arms can stay shaky
+
+## Docs
+
+- [README](https://github.com/nirholas/prompt-to-3d-animation/blob/main/README.md): overview, quick start, pipeline, cost, FAQ
+- [Recipe guide](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/README.md): full walkthrough of every step, options, tests and measured results
+- [NOTICE](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/NOTICE): third-party licenses
+
+## Source
+
+- [src/animation.ts](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/src/animation.ts): the Grok steps planShot(), filmMove(), judgeMotion() and checkTake()
+- [src/schemas.ts](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/src/schemas.ts): JSON schemas and validation for the plan and the verdict
+- [src/server.ts](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/src/server.ts): local node:http server with server-sent events
+- [src/pipeline.ts](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/src/pipeline.ts): the terminal pipeline
+- [public/capture/capture.js](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/public/capture/capture.js): MediaPipe pose estimation in Web Workers
+- [public/motion/retarget.js](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/public/motion/retarget.js): landmarks to bone rotations on any humanoid
+- [public/motion/cleanup.js](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/public/motion/cleanup.js): foot locking, two-bone IK, loops and root motion
+- [public/motion/export.js](https://github.com/nirholas/prompt-to-3d-animation/blob/main/examples/prompt-to-3d-animation/typescript/public/motion/export.js): GLB and BVH export
+
+## Optional
+
+- [Feasibility results](https://github.com/nirholas/prompt-to-3d-animation/tree/main/feasibility): capture tested on 13 Wikimedia Commons clips
+- [AGENTS.md](https://github.com/nirholas/prompt-to-3d-animation/blob/main/AGENTS.md): instructions for AI coding agents working in this repo

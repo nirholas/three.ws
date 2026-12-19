@@ -5,7 +5,7 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Page } from "playwright-core";
 import { launchBrowser } from "../src/browser.ts";
-import { IMPORT_MAP, sendFile, staticPath } from "../src/static.ts";
+import { IMPORT_MAP, allowedHost, sendFile, staticPath } from "../src/static.ts";
 
 // Serves each folder in `mounts` under /<name>/, listing its files up front so nothing else is reachable.
 export async function openHarness(mounts: Record<string, string>) {
@@ -14,6 +14,7 @@ export async function openHarness(mounts: Record<string, string>) {
     for (const file of await readdir(dir)) files.set(`/${name}/${file}`, resolve(dir, file));
   }
   const server = createServer(async (req, res) => {
+    if (!allowedHost(req.headers.host, port)) return void res.writeHead(421).end();
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/harness") {
       return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><meta charset="utf-8">${IMPORT_MAP}<body></body>`);

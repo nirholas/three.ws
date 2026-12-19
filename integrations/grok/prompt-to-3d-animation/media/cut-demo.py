@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Cuts the raw screen recording from scripts/record-demo.ts down to a 30-60 s MP4.
 
-    python3 media/cut-demo.py <recording dir> <out.mp4>
+    python3 media/cut-demo.py <recording dir> <out.mp4>    (or run media/record-demo.sh, which does both steps)
 
 Reads raw.webm and marks.json from the recording dir. The parts where something happens on screen play at
 normal speed; the waits (the video rendering, the capture working through the frames) are sped up, with
 the speed shown in the corner. A fixture recording says so in a banner for its whole length.
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +26,10 @@ segments = [
     (m["start"] + 1.5, m["filmed"], 7.0),
     (m["filmed"], m["captured"], 9.0),
     (m["captured"], m["saved"] + 1.0, 6.0),
-    (m["saved"] + 1.0, m["end"], None),
+    # The result plays at normal speed for its first seconds; the scrubbing and orbiting after that are sped
+    # up, because on a busy machine without a GPU they can take minutes of screen time.
+    (m["saved"] + 1.0, m["play"] + 7.0, None),
+    (m["play"] + 7.0, m["end"], 12.0),
 ]
 
 
@@ -49,10 +53,20 @@ if info.get("fixture"):
     graph += f";[cat]pad=iw:ih+48:0:48:color=black,drawtext=fontfile={FONT}:text='{banner}':x=(w-tw)/2:y=14:fontsize=20:fontcolor=white[outv]"
 else:
     graph += ";[cat]null[outv]"
+# Encode next to the target and move it into place only once it's whole, so an interrupted cut or a copy made
+# while ffmpeg is still writing never leaves a broken demo behind.
+part = out.with_name(out.stem + ".part" + out.suffix)
 subprocess.run(
     ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src / "raw.webm"), "-filter_complex", graph, "-map", "[outv]",
-     "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)],
+     "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(part)],
     check=True,
 )
-probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True)
-print(f"{out}: {float(probe.stdout):.1f} s")
+# Decoding the whole file proves it's complete; ffmpeg prints its duration while doing it.
+check = subprocess.run(["ffmpeg", "-nostdin", "-v", "info", "-xerror", "-i", str(part), "-f", "null", "-"], capture_output=True, text=True)
+duration = re.search(r"Duration: (\d+):(\d+):([\d.]+)", check.stderr)
+if check.returncode != 0 or not duration:
+    part.unlink(missing_ok=True)
+    sys.exit(f"The cut video doesn't decode:\n{check.stderr[-2000:]}")
+part.replace(out)
+h, m, sec = duration.groups()
+print(f"{out}: {int(h) * 3600 + int(m) * 60 + float(sec):.1f} s")

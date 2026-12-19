@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { extname, join } from "node:path";
@@ -22,7 +22,7 @@ import { outputDir, slugify } from "./files.ts";
 import { sniffVideo } from "./media.ts";
 import { ensurePoseModel } from "./model.ts";
 import { MAX_UPLOAD_BYTES } from "./pipeline.ts";
-import { sendFile, staticPath } from "./static.ts";
+import { CSP, allowedHost, sendFile, staticPath } from "./static.ts";
 
 // The web app. The browser does the capture, the retargeting, and the export (public/motion/), and this
 // server does everything that needs the API key: planning, filming, and the check. The key never leaves
@@ -34,12 +34,6 @@ const MAX_SHEET_BYTES = 8 * 1024 * 1024;
 const MAX_GLB_BYTES = 80 * 1024 * 1024;
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_RUNS = 50;
-// Scripts, workers, images, and media may only come from this server. The pose model needs WebAssembly,
-// and the one inline script, the import map, is allowed by its hash.
-const IMPORT_MAP_HASH = createHash("sha256")
-  .update((await readFile(new URL("../public/index.html", import.meta.url), "utf8")).match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1] ?? "")
-  .digest("base64");
-const CSP = `default-src 'self'; script-src 'self' 'sha256-${IMPORT_MAP_HASH}' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`;
 
 type Take = { take: number; prompt: string | null; requestId: string | null; video: string; verdict?: Verdict; secondOpinion?: boolean; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
 type Run = { id: string; move: string; dir: string; slug: string; plan: ShotPlan | null; options: { mode: FilmMode | "uploaded video"; model: VideoModel | null; style?: string }; takes: Take[]; costs: Cost[]; retriesLeft: number; busy: boolean };
@@ -55,7 +49,7 @@ const server = createServer(async (req, res) => {
   // The API steps cost money, so only this app's own page may call them. A page on another site open in
   // the same browser could otherwise start a run with a plain <img> or EventSource request to localhost,
   // and a domain that resolves to 127.0.0.1 (DNS rebinding) would look same-origin to the browser.
-  if (!allowedHost(req.headers.host)) return reply(res, 421, "This server only answers on localhost.");
+  if (!allowedHost(req.headers.host, PORT)) return reply(res, 421, "This server only answers on localhost.");
   const site = req.headers["sec-fetch-site"];
   if (url.pathname.startsWith("/api/") && ((site !== undefined && site !== "same-origin" && site !== "none") || url.searchParams.get("token") !== TOKEN)) {
     return reply(res, 403, "Only this app's page can call its API.");
@@ -253,7 +247,7 @@ async function check(req: IncomingMessage, params: URLSearchParams, res: ServerR
     take.passed = passes(verdict);
     take.motion = { fullBody: measured.fullBody ?? null, noiseDegPerSecond: measured.noiseDegPerSecond ?? null, footSlideAfterCm: measured.footSlideAfterCm ?? null };
     await writeFile(join(run.dir, `take-${take.take}-check.png`), sheet);
-    json(res, 200, { verdict, passed: take.passed, cost, totalUsd: total(run), canRetry: !take.passed && shouldRefilm(verdict) && run.retriesLeft > 0 && run.plan !== null });
+    json(res, 200, { verdict, secondOpinion, passed: take.passed, cost, totalUsd: total(run), canRetry: !take.passed && shouldRefilm(verdict) && run.retriesLeft > 0 && run.plan !== null });
   } catch (error) {
     if (abort.signal.aborted) return;
     // A check can fail after it was paid for, so the page gets the running total either way.
@@ -350,10 +344,6 @@ function spend(run: Run, cost: Cost, emit: Emit) {
 
 function total(run: Run): number {
   return run.costs.reduce((sum, cost) => sum + cost.usd, 0);
-}
-
-function allowedHost(host: string | undefined): boolean {
-  return host === `localhost:${PORT}` || host === `127.0.0.1:${PORT}` || host === `[::1]:${PORT}`;
 }
 
 function finite(raw: string | null, min: number, max: number): number | undefined {

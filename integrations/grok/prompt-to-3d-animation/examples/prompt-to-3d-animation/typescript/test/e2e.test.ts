@@ -114,6 +114,8 @@ test("a failed check shows its problems and films one more take", { timeout: 25 
   assert.ok(steps.some((c) => c.title === "Film take 2"));
   assert.ok(steps.some((c) => c.title === "Check take 2" && c.status === "82/100"));
   assert.match(await page.textContent(".cell .problems") ?? "", /cropped/);
+  // Take 1 failed both looks, and the page says it was judged twice.
+  assert.match((await page.locator(".cell .note").allTextContents()).join(" "), /judged it a second time/);
   assert.match(await page.textContent("#verdict") ?? "", /82/);
   await page.close();
 });

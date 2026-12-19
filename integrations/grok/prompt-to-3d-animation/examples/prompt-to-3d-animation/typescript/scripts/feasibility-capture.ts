@@ -6,7 +6,7 @@ import { readdir, mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { launchBrowser } from "../src/browser.ts";
-import { sendFile, staticPath } from "../src/static.ts";
+import { allowedHost, sendFile, staticPath } from "../src/static.ts";
 
 const [clipsDir, outDir, ...only] = process.argv.slice(2);
 if (!clipsDir || !outDir) throw new Error("Usage: feasibility-capture.ts <clips dir> <out dir> [name ...]");
@@ -14,6 +14,7 @@ const clips = (await readdir(clipsDir)).filter((name) => /\.(webm|mp4)$/.test(na
 await mkdir(outDir, { recursive: true });
 
 const server = createServer(async (req, res) => {
+  if (!allowedHost(req.headers.host, port)) return void res.writeHead(421).end();
   const url = new URL(req.url ?? "/", "http://localhost");
   if (url.pathname === "/harness") return void res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>harness</title>");
   if (url.pathname.startsWith("/clips/")) {

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { launchBrowser } from "./browser.ts";
 import { ensurePoseModel } from "./model.ts";
-import { IMPORT_MAP, sendFile, staticPath } from "./static.ts";
+import { CSP, IMPORT_MAP, allowedHost, sendFile, staticPath } from "./static.ts";
 
 // Terminal mode reads the clip in headless Chromium, with the same browser code the page runs
 // (public/motion/process.js), so the two can't drift apart. This serves that code and the clip on a
@@ -45,22 +45,34 @@ export type ProcessInput = {
   signal?: AbortSignal;
 };
 
-export async function processInBrowser(input: ProcessInput): Promise<BrowserResult> {
-  await ensurePoseModel();
-  const character = input.character ? await readFile(input.character) : undefined;
+// Serves the capture page, the clip, the character, and the recipe's browser code on a random port on
+// 127.0.0.1, for the length of one run.
+export async function startCaptureServer(files: { video: string; character?: Uint8Array }): Promise<{ port: number; close: () => void }> {
+  const { video, character } = files;
+  let port = 0;
   const server = createServer(async (req, res) => {
+    // Only the headless page this run opens should reach these files, never a site that rebinds a domain to 127.0.0.1.
+    if (!allowedHost(req.headers.host, port)) return void res.writeHead(421, { "content-type": "text/plain; charset=utf-8" }).end("This server only answers on localhost.");
     const url = new URL(req.url ?? "/", "http://localhost");
     if (url.pathname === "/run") {
-      return void res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html><meta charset="utf-8">${IMPORT_MAP}<title>capture</title>`);
+      return void res.writeHead(200, { "content-type": "text/html; charset=utf-8", "content-security-policy": CSP }).end(`<!doctype html><meta charset="utf-8">${IMPORT_MAP}<title>capture</title>`);
     }
-    if (url.pathname === "/clip") return sendFile(req, res, input.video, input.video.endsWith(".webm") ? "video/webm" : "video/mp4");
+    if (url.pathname === "/clip") return sendFile(req, res, video, video.endsWith(".webm") ? "video/webm" : "video/mp4");
     if (url.pathname === "/character" && character) return void res.writeHead(200, { "content-type": "model/gltf-binary" }).end(character);
     const path = staticPath(url.pathname);
     if (path) return sendFile(req, res, path);
     res.writeHead(404).end();
   }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
-  const port = (server.address() as { port: number }).port;
+  port = (server.address() as { port: number }).port;
+  return { port, close: () => void server.close() };
+}
+
+export async function processInBrowser(input: ProcessInput): Promise<BrowserResult> {
+  await ensurePoseModel();
+  const character = input.character ? await readFile(input.character) : undefined;
+  const server = await startCaptureServer({ video: input.video, character });
+  const port = server.port;
 
   let lastStep = "";
   const browser = await launchBrowser();

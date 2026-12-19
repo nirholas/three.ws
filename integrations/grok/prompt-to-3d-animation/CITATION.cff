@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Prompt to 3D Animation: AI Motion Capture from Text"
+abstract: >-
+  Turns a text prompt into an animated, rigged 3D character. Grok plans a capture-friendly shot, Grok Imagine
+  films a person doing the move, MediaPipe pose estimation extracts the skeleton in the browser, the motion is
+  retargeted onto a humanoid rig, and Grok vision judges the result. Exports animated GLB and BVH.
+type: software
+authors:
+  - alias: nirholas
+    name: nich
+repository-code: "https://github.com/nirholas/prompt-to-3d-animation"
+url: "https://github.com/nirholas/prompt-to-3d-animation"
+license: Apache-2.0
+date-released: "2026-12-19"
+keywords:
+  - text-to-animation
+  - text-to-motion
+  - motion capture
+  - markerless motion capture
+  - pose estimation
+  - animation retargeting
+  - MediaPipe
+  - three.js
+  - glTF
+  - BVH
+  - Grok
+  - Grok Imagine
+  - generative AI
