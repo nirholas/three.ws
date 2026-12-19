@@ -40,6 +40,7 @@ import {
 	ownerClientKey,
 } from '../../_lib/forge-store.js';
 import { getAvatar, resolveAvatarUrl } from '../../_lib/avatars.js';
+import { hostXaiAllowed } from '../../_lib/xai-access.js';
 import { renderableGlb } from '../../_lib/creation-jsonld.js';
 import {
 	XaiVideoError,
@@ -246,9 +247,15 @@ export { fallbackFor };
 
 // ── handlers ───────────────────────────────────────────────────────────────
 
-function describe(principal) {
+// Clips are on for this caller when the key exists and the account may spend
+// it: the platform key is for internal accounts only (api/_lib/xai-access.js).
+async function clipsAvailable(principal) {
+	return xaiVideoConfigured() && (await hostXaiAllowed(principal?.userId));
+}
+
+async function describe(principal) {
 	return {
-		available: xaiVideoConfigured(),
+		available: await clipsAvailable(principal),
 		signed_in: Boolean(principal?.userId),
 		presets: publicPresets(),
 		default_preset: DEFAULT_PRESET,
@@ -276,7 +283,7 @@ async function fallback({ req, query, principal }) {
 		principal?.userId || null,
 	);
 	return {
-		available: xaiVideoConfigured(),
+		available: await clipsAvailable(principal),
 		source: publicSource(source),
 		fallback: fallbackFor(source),
 	};

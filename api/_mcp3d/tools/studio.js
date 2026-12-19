@@ -1508,6 +1508,9 @@ export const toolDefs = [
 			}
 			if (started.failure) {
 				const f = heroClipFailure(started.failure);
+				if (started.failure === 'internal_only') {
+					return ownVideoAnswer({ glbUrl, move, seconds, note: 'Grok video is in internal testing and not open to accounts yet, so this is the server turntable instead.' });
+				}
 				if (f.status === 503) {
 					return ownVideoAnswer({ glbUrl, move, seconds, note: 'Grok video is not available on this server right now, so this is the server turntable instead.' });
 				}

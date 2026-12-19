@@ -5,7 +5,8 @@
  * job through the same core as POST /api/v1/models/hero-clip
  * (api/_lib/hero-clip-start.js), and falls back to the own renders whenever
  * Grok is not available here. Only the boundaries are replaced: DNS for the
- * SSRF guard, the rate limiter's store, the GLB rasterizer and xAI's HTTP.
+ * SSRF guard, the rate limiter's store, the GLB rasterizer, xAI's HTTP, and
+ * the account lookup behind hostXaiAllowed (tests/xai-access.test.js).
  * xAI bodies are the documented shapes and the live no-credentials answer
  * recorded in tests/hero-clip-endpoint.test.js.
  */
@@ -19,7 +20,10 @@ const state = vi.hoisted(() => ({
 	burst: { success: true, limit: 3, remaining: 2, reset: 0 },
 	daily: { success: true, limit: 5, remaining: 4, reset: 0 },
 	renders: [],
+	internal: new Set(),
 }));
+
+vi.mock('../../api/_lib/xai-access.js', () => ({ hostXaiAllowed: async (userId) => state.internal.has(userId) }));
 
 vi.mock('../../api/_lib/rate-limit.js', async (orig) => {
 	const real = await orig();
@@ -69,6 +73,7 @@ beforeEach(() => {
 	delete process.env.GROK_API_KEY;
 	delete process.env.XAI_API_KEY;
 	state.renders.length = 0;
+	state.internal = new Set([USER.userId]);
 	state.burst = { success: true, limit: 3, remaining: 2, reset: 0 };
 	state.daily = { success: true, limit: 5, remaining: 4, reset: 0 };
 	xaiCalls.length = 0;
@@ -159,6 +164,17 @@ describe('engine "grok"', () => {
 		expect(out.isError).toBeFalsy();
 		expect(out.structuredContent.engine).toBe('own');
 		expect(out.structuredContent.note).toMatch(/not available/);
+	});
+
+	it('keeps the platform key for internal accounts: anyone else gets the own renders and no xAI call', async () => {
+		process.env.GROK_API_KEY = 'xai-test';
+		state.internal.clear();
+		const out = await (await tool()).handler({ glb_url: GLB, engine: 'grok' }, USER);
+		expect(out.isError).toBeFalsy();
+		expect(out.structuredContent.engine).toBe('own');
+		expect(out.structuredContent.note).toMatch(/internal testing/);
+		expect(xaiCalls).toHaveLength(0);
+		expect(state.renders).toHaveLength(0);
 	});
 
 	it('asks a signed-out caller for an account and answers with the own renders', async () => {

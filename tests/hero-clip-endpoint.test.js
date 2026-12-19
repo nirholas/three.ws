@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
 	burst: { success: true, limit: 3, remaining: 2, reset: 0 },
 	daily: { success: true, limit: 5, remaining: 4, reset: 0 },
 	dailyCalls: [],
+	internal: new Set(),
 }));
 
 vi.mock('../api/_lib/auth.js', async (orig) => ({
@@ -47,6 +48,9 @@ vi.mock('../api/_lib/rate-limit.js', async (orig) => {
 		},
 	};
 });
+// Who may spend the platform key is an account lookup (users table): the
+// helper itself is covered in tests/xai-access.test.js.
+vi.mock('../api/_lib/xai-access.js', () => ({ hostXaiAllowed: async (userId) => state.internal.has(userId) }));
 vi.mock('../api/_lib/usage.js', async (orig) => ({ ...(await orig()), recordEvent: vi.fn() }));
 vi.mock('../api/_lib/xai-usage.js', () => ({ recordXaiUsage: vi.fn() }));
 vi.mock('../api/_lib/forge-store.js', () => ({
@@ -134,6 +138,7 @@ beforeEach(() => {
 	state.objects.clear();
 	state.renders.length = 0;
 	state.dailyCalls.length = 0;
+	state.internal = new Set([USER]);
 	state.burst = { success: true, limit: 3, remaining: 2, reset: 0 };
 	state.daily = { success: true, limit: 5, remaining: 4, reset: 0 };
 	state.creations.set(CREATION, {
@@ -363,6 +368,43 @@ describe('GET ?fallback=1', () => {
 		const res = await call('GET', { user: USER, query });
 		expect(res.statusCode).toBe(status);
 		expect(res.body.error).toBe(error);
+	});
+});
+
+describe('the platform key is for internal accounts only', () => {
+	beforeEach(() => {
+		process.env.GROK_API_KEY = 'xai-test';
+		state.internal.clear();
+	});
+
+	it('tells a signed-in account outside the team that clips are not available', async () => {
+		const res = await call('GET', { user: USER });
+		expect(res.statusCode).toBe(200);
+		expect(res.body.data).toMatchObject({ available: false, signed_in: true });
+	});
+
+	it('answers the fallback page the same way', async () => {
+		const res = await call('GET', { user: USER, query: `?fallback=1&model_id=${CREATION}` });
+		expect(res.statusCode).toBe(200);
+		expect(res.body.data.available).toBe(false);
+	});
+
+	it('refuses the clip with the real renders, before any render, limit or xAI call', async () => {
+		const res = await call('POST', { user: USER, body: { model_id: CREATION } });
+		expect(res.statusCode).toBe(503);
+		expect(res.body).toMatchObject({ error: 'clips_unavailable', retry: false, available: false });
+		expect(res.body.message).toMatch(/internal testing/);
+		expect(res.body.fallback.turntable_url).toContain('/api/render/animate?');
+		expect(state.renders).toHaveLength(0);
+		expect(state.dailyCalls).toHaveLength(0);
+		expect(xaiCalls).toHaveLength(0);
+	});
+
+	it('starts the clip for an internal account', async () => {
+		state.internal.add(USER);
+		const res = await call('POST', { user: USER, body: { model_id: CREATION } });
+		expect(res.statusCode).toBe(202);
+		expect(xaiCalls.some((c) => c.url.endsWith('/videos/generations'))).toBe(true);
 	});
 });
 

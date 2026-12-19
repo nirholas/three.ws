@@ -178,6 +178,12 @@ const FAILURES = Object.freeze({
 		message: 'Hero clips are not available yet. The turntable below is built from real renders of your model.',
 		retry: false,
 	},
+	internal_only: {
+		status: 503,
+		error: 'clips_unavailable',
+		message: 'Hero clips are in internal testing and not open to accounts yet. The turntable below is built from real renders of your model.',
+		retry: false,
+	},
 	unauthorized: {
 		status: 503,
 		error: 'clips_unavailable',

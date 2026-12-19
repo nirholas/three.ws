@@ -6,7 +6,8 @@
 // startHeroClip() never writes a response. It answers one of:
 //   { data }                       the job started (the endpoint's 202 body)
 //   { failure, retryAfter?, extra} a heroClipFailure() code, plus what to send
-//                                  with it (no key: the honest fallback)
+//                                  with it (no key, or an account outside the
+//                                  team: the honest fallback)
 //   { limited, message, extra? }   a burst or daily limit result to refuse with
 //   { renderFailed: true }         the model could not be rendered
 
@@ -25,6 +26,7 @@ import {
 } from './glb-turntable-refs.js';
 import { XaiVideoError, xaiVideoConfigured, videoModel, buildVideoRequest, createVideoJob } from './xai-video.js';
 import { heroClipPreset, presetPrompt, heroClipDailyCap, encodeHeroClipJob } from './hero-clip.js';
+import { hostXaiAllowed } from './xai-access.js';
 
 export const HERO_CLIP_PATH = '/api/v1/models/hero-clip';
 
@@ -79,6 +81,11 @@ export function fallbackFor(source) {
 export async function startHeroClip({ source, options, userId }) {
 	if (!xaiVideoConfigured()) {
 		return { failure: 'not_configured', extra: { available: false, source: publicSource(source), fallback: fallbackFor(source) } };
+	}
+	// The platform key is for the team until every Grok feature is tested
+	// (api/_lib/xai-access.js); everyone else gets the same real renders.
+	if (!(await hostXaiAllowed(userId))) {
+		return { failure: 'internal_only', extra: { available: false, source: publicSource(source), fallback: fallbackFor(source) } };
 	}
 
 	// Rendering is our CPU, so the burst limit runs before it; the daily cap
