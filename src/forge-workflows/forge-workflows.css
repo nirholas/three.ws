@@ -524,6 +524,7 @@
 .fw-insp-title { font-family: var(--font-display); font-size: var(--text-lg); color: var(--ink-bright); margin: 0; }
 .fw-insp-blurb { margin: 0; color: var(--ink-dim); line-height: var(--leading-normal); font-size: var(--text-sm); }
 .fw-section { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--stroke); }
+.fw-insp-checks { display: contents; }
 .fw-section-title { margin: 0; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); font-weight: var(--weight-semibold); }
 .fw-insp-actions { flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .fw-row { display: flex; gap: 6px; flex-wrap: wrap; }

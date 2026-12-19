@@ -282,8 +282,21 @@ export function createInspector(root, app) {
 				const active = document.activeElement?.dataset?.param;
 				render();
 				if (active) root.querySelector(`[data-param="${CSS.escape(active)}"]`)?.focus();
-			}
+			} else syncChecks(nodeId);
 		};
+	}
+
+	// A setting saved without a redraw (a typed field, a painted mask) still
+	// updates the step's problems and whether Re-run from here can start, in
+	// place, so the field being edited keeps its focus and the painter its canvas.
+	function syncChecks(nodeId) {
+		root.querySelector('.fw-insp-checks')?.replaceChildren(...[issuesFor(nodeId)].filter(Boolean));
+		const btn = root.querySelector('[data-action="rerun"]');
+		if (!btn) return;
+		const blocked = app.hasBlocking();
+		btn.disabled = app.isRunning() || blocked;
+		if (blocked) btn.title = 'Fix the problems listed first';
+		else btn.removeAttribute('title');
 	}
 
 	// The picture arriving on a node's Image port, for the Inpaint mask painter:
@@ -429,14 +442,14 @@ export function createInspector(root, app) {
 			def.params?.length ? h('section', { class: 'fw-section' }, h('h3', { class: 'fw-section-title' }, 'Settings'), paramForm(node, def, { ...app.getContext(), inputImage: inputImageUrl(node) }, onParam(node.id), { disabled: running })) : null,
 			modlySection(node),
 			connectionsSection(node),
-			issuesFor(node.id),
+			h('div', { class: 'fw-insp-checks' }, issuesFor(node.id)),
 			stepsSection(node),
 			h(
 				'section',
 				{ class: 'fw-section fw-insp-actions' },
 				h(
 					'button',
-					{ type: 'button', class: 'fw-btn is-sm', disabled: running || app.hasBlocking(), title: app.hasBlocking() ? 'Fix the problems listed first' : null, on: { click: () => app.runFrom(node.id) } },
+					{ type: 'button', class: 'fw-btn is-sm', dataset: { action: 'rerun' }, disabled: running || app.hasBlocking(), title: app.hasBlocking() ? 'Fix the problems listed first' : null, on: { click: () => app.runFrom(node.id) } },
 					icon(ICONS.play, 13),
 					'Re-run from here',
 				),

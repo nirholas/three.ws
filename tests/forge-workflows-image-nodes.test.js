@@ -281,3 +281,50 @@ describe('headless runner', () => {
 		expect(err.message).toMatch(/about 10 min/);
 	});
 });
+
+describe('Inspector checks follow an edited setting', () => {
+	// A setting saved without a full redraw (a typed prompt, a painted mask)
+	// must still clear its own problem and enable Re-run from here; the mask
+	// painter never redraws, so this is the only way a painted mask unblocks.
+	it('clears the step\u2019s problem and enables Re-run from here as the setting is fixed', async () => {
+		const { createInspector } = await import('../src/forge-workflows/inspector.js');
+		const { preflight, blockingIssues } = await import('../src/forge-workflows/graph.js');
+		let workflow = { kind: 'three.ws/forge-workflow', version: 1, name: 't', nodes: [{ id: 'p1', type: 'prompt', x: 0, y: 0, params: params('prompt') }], edges: [] };
+		let issues = preflight(workflow, NODE_TYPES, {});
+		const app = {
+			types: NODE_TYPES,
+			selection: () => ({ nodes: ['p1'] }),
+			getWorkflow: () => workflow,
+			getContext: () => ({}),
+			isRunning: () => false,
+			issues: () => issues,
+			hasBlocking: () => blockingIssues(issues).length > 0,
+			stepsFor: () => [],
+			runState: () => null,
+			modly: () => null,
+			canLink: () => true,
+			updateParam: (id, pid, value) => {
+				workflow = { ...workflow, nodes: workflow.nodes.map((n) => (n.id === id ? { ...n, params: { ...n.params, [pid]: value } } : n)) };
+				issues = preflight(workflow, NODE_TYPES, {});
+			},
+		};
+		const root = document.createElement('aside');
+		document.body.append(root);
+		const insp = createInspector(root, app);
+		insp.render();
+		const rerun = () => [...root.querySelectorAll('button')].find((b) => b.textContent.includes('Re-run from here'));
+		expect(rerun().disabled).toBe(true);
+		expect(root.querySelectorAll('.fw-issues-inline li').length).toBeGreaterThan(0);
+
+		const area = root.querySelector('textarea[data-param="text"]');
+		area.focus();
+		area.value = 'a brass lantern';
+		area.dispatchEvent(new Event('input', { bubbles: true }));
+
+		expect(root.querySelector('textarea[data-param="text"]')).toBe(area);
+		expect(document.activeElement).toBe(area);
+		expect(root.querySelectorAll('.fw-issues-inline li').length).toBe(0);
+		expect(rerun().disabled).toBe(false);
+		root.remove();
+	});
+});
