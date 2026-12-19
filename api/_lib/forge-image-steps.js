@@ -12,7 +12,7 @@
 //   upscale   a Lanczos resize plus an unsharp mask on the server, labelled
 //             "Resize (not AI)". An AI super-resolution model was measured on
 //             CPU and does not fit the production host (docs/forge-workflows.md,
-//             "Upscale"); this step says what it is rather than overclaiming
+//             "Image steps"); this step says what it is rather than overclaiming
 //
 // Every image a model drew carries the machine-readable AI mark
 // (ai-image-mark.js). A resize keeps the mark when its input had one and adds
@@ -140,6 +140,37 @@ export async function loadImageBytes(url) {
 async function sharpOf(bytes) {
 	const { default: sharp } = await import('sharp');
 	return sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
+}
+
+const unreadable = (message) => new ImageStepError(422, 'image_unreadable', message);
+
+/**
+ * Refuse an image the caller supplied that cannot be worked on, as the caller's
+ * input (422) rather than a server failure: past the decode guard, or damaged
+ * or cut off. The size comes from the header; a small decode proves the rest.
+ */
+async function assertDecodable(bytes) {
+	let meta;
+	try {
+		meta = await (await sharpOf(bytes)).metadata();
+	} catch {
+		throw unreadable('That image could not be decoded. Upload it as a PNG, JPEG or WebP.');
+	}
+	if ((meta.width || 0) * (meta.height || 0) > MAX_INPUT_PIXELS) {
+		throw unreadable(`That image is ${meta.width} by ${meta.height} px, too large to work on here (the most is 40 megapixels). Resize it and try again.`);
+	}
+	try {
+		await (await sharpOf(bytes)).resize(64, 64, { fit: 'inside' }).raw().toBuffer();
+	} catch {
+		throw unreadable('That image could not be decoded: the file is damaged or incomplete. Upload it again.');
+	}
+}
+
+/** A caller-supplied image (the step's input or its mask), read and checked before any work. */
+async function loadInputImage(url) {
+	const bytes = await loadImageBytes(url);
+	await assertDecodable(bytes);
+	return bytes;
 }
 
 async function dimensions(bytes) {
@@ -371,14 +402,14 @@ export async function runImageStep(input, { userId = null } = {}) {
 	} else if (input.op === 'inpaint') {
 		// Original and mask first: an empty mask or an unreadable image is refused
 		// before a paid edit is spent on it.
-		const [original, mask] = await Promise.all([loadImageBytes(input.imageUrl), loadImageBytes(input.maskUrl)]);
+		const [original, mask] = await Promise.all([loadInputImage(input.imageUrl), loadInputImage(input.maskUrl)]);
 		await assertMaskPainted(mask);
 		const out = await grokEdit(inpaintInstruction(input.prompt), [input.imageUrl], input, track, 'Inpaint');
 		const composite = await inpaintComposite(original, out.bytes, mask);
 		const url = await persistImageBytes(composite.png, { generated: true });
 		result = { image_url: url, engine: 'grok', model: out.model, width: composite.width, height: composite.height };
 	} else {
-		const original = await loadImageBytes(input.imageUrl);
+		const original = await loadInputImage(input.imageUrl);
 		const up = await resizeUpscale(original, input.scale);
 		const url = await persistImageBytes(up.bytes, { generated: hasAiMark(original) });
 		result = { image_url: url, engine: 'resize', model: 'lanczos3+unsharp', width: up.width, height: up.height, scale: input.scale };

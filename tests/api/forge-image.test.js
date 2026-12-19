@@ -430,4 +430,23 @@ describe('op: upscale (Resize, not AI)', () => {
 		expect(got.status).toBe(422);
 		expect(got.body.error).toBe('image_unreadable');
 	});
+
+	it('answers a picture past the 40 megapixel decode guard as unreadable, not a server error', async () => {
+		const huge = await sharp({ create: { width: 8000, height: 5100, channels: 3, background: '#888' } }).png().toBuffer();
+		served.set('https://three.ws/cdn/forge/uploads/huge.png', huge);
+		const got = await call({ op: 'upscale', image_url: 'https://three.ws/cdn/forge/uploads/huge.png', scale: 2 });
+		expect(got.status).toBe(422);
+		expect(got.body.error).toBe('image_unreadable');
+		expect(got.body.message).toMatch(/too large|could not be decoded/i);
+		expect(bucket.size).toBe(0);
+	});
+
+	it('answers a cut-off PNG as unreadable, not a server error', async () => {
+		const whole = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#468' } }).png().toBuffer();
+		served.set('https://three.ws/cdn/forge/uploads/cut.png', whole.subarray(0, 60));
+		const got = await call({ op: 'upscale', image_url: 'https://three.ws/cdn/forge/uploads/cut.png', scale: 2 });
+		expect(got.status).toBe(422);
+		expect(got.body.error).toBe('image_unreadable');
+		expect(bucket.size).toBe(0);
+	});
 });
