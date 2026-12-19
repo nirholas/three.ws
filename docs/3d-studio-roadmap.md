@@ -36,7 +36,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 | P3 | The workflow travels with its output (open a GLB or PNG and get the graph that made it back) | Gap | JSON import and export only | Embed the graph in GLB `extras` and PNG metadata; drop a file on `/forge/workflows` to restore it | S | Now |
 | P4 | Community node packs (anyone publishes nodes, others install them) | Gap | Fixed node registry | Node pack manifest, sandboxed execution, install from a registry page, versioning | L | Next |
 | P5 | Public workflow gallery (share, fork, rate) | Gap | Browser autosave | Publish a workflow to a gallery with a preview render; one-click fork | M | Next |
-| P6 | 2D image steps inside the graph (text to image, inpaint, upscale, guided generation) | Partial | Image generation runs inside the pipeline, not as nodes | Expose them as nodes so a graph can make the reference image, then the model | M | Next |
+| P6 | 2D image steps inside the graph (text to image, inpaint, upscale, guided generation) | Have | `/forge/workflows` Image group: Text to image, Edit image, Inpaint (mask painter), Upscale, Guided image, feeding Generate 3D; also in headless runs ([docs](./forge-workflows.md#image-steps)) | Upscale is a labelled Lanczos resize: an AI upscaler waits for a GPU host (measured too slow for the shared CPU) | M | Next |
 | P7 | Multi-view image step (one image in, consistent turnaround views out) | Gap | | Node and MCP tool; feeds G2 for better backs of objects | M | Next |
 | P8 | Model manager (which engines and weights are installed on a self-hosted node, update or remove them) | Gap | | Page and API for node operators | M | Later |
 | P9 | Video generation steps (turntable or short clip of a model) | Partial | Turntable renders in several tools | A video node that renders a turntable or a camera move from any model | S | Next |
@@ -168,7 +168,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 - [ ] G12 Low-memory GPU profiles
 - [ ] P4 Community node packs
 - [ ] P5 Workflow gallery
-- [ ] P6 2D image nodes
+- [x] P6 2D image nodes (10852ec9fc, 188ca4c7ac, d52a219c29)
 - [ ] P7 Multi-view image node
 - [ ] P9 Turntable and camera-move video node
 - [ ] M6 Splat to mesh and back
@@ -226,7 +226,7 @@ Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js`
 - [ ] Deploy c593d3b and 6de32f7 (owner OK), then run one real one-image Forge job on the self-host lane and confirm the response reports the added views
 - [ ] Run `tests/forge-multi-view-fail-open.test.js` and the `tests/api/forge-*` suites on a host with a full `npm ci` (not run here: disk)
 - [ ] G8 "More like this": Grok image edit makes N variant reference images from a result, each forged as a batch, compared in a grid (Small)
-- [ ] P6 2D image nodes in `/forge/workflows`: Grok generate and edit as nodes feeding image to 3D (Small)
+- [x] P6 2D image nodes in `/forge/workflows`: Grok generate and edit as nodes feeding image to 3D (741373548f, 10852ec9fc, 188ca4c7ac)
 - [ ] P9 Turntable video node: Grok image-to-video from a model render (`api/_lib/xai-video.js`) (Small)
 - [x] Exact lip sync: Grok text to speech with per-character timestamps drives avatar visemes (3c813c8, 97843ec, 66abfe0, 998667c, b145f8d)
 - [ ] A2 Agent edits a live Scene Studio session: Grok 4.7 tool calling plus remote MCP tools `scene_get`, `scene_add`, `scene_set`, `scene_screenshot` over the collab channel (Medium)
