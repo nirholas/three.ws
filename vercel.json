@@ -5585,6 +5585,18 @@
 			"dest": "/api/forge-og?id=$1"
 		},
 		{
+			"src": "/api/workflows/runs/([^/]+)/cancel",
+			"dest": "/api/workflows?run=$1&action=cancel"
+		},
+		{
+			"src": "/api/workflows/runs/([^/]+)",
+			"dest": "/api/workflows?run=$1"
+		},
+		{
+			"src": "/api/workflows/([^/]+)/run",
+			"dest": "/api/workflows?id=$1&action=run"
+		},
+		{
 			"src": "/api/avatar/render",
 			"dest": "/api/avatar/render"
 		},
