@@ -96,6 +96,9 @@
 		'/play', '/walk', '/walk-embed', '/club', '/city', '/xr', '/ar',
 		'/pose', '/mocap-studio', '/avatar-studio', '/avatar-embed',
 		'/agent-embed', '/a-embed',
+		// A live voice conversation with a stage; on a phone the launcher sat on
+		// the page's own banner buttons.
+		'/voice/grok/world',
 	];
 
 	// ── Storage helpers (non-fatal in private mode) ──────────────────────────────

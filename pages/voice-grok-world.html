@@ -149,6 +149,7 @@
 		.gw-act[data-status="placed"], .gw-act[data-status="moved"], .gw-act[data-status="set"], .gw-act[data-status="removed"], .gw-act[data-status="cleared"], .gw-act[data-status="done"] { --gw-act: var(--success); }
 		.gw-act[data-status="failed"] { --gw-act: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--stroke)); }
 		.gw-act[data-status="no exact match"], .gw-act[data-status="not found"] { --gw-act: var(--warn); }
+		.gw-act[data-status="stopped"] { --gw-act: var(--ink-faint); }
 		.gw-act-title { color: var(--ink-bright); font-size: var(--text-sm); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 		.gw-act-title small { color: var(--ink-faint); font: 500 var(--text-2xs)/1 var(--font-mono); margin-right: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
 		.gw-act-status { font: 500 var(--text-2xs)/1 var(--font-mono); color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -244,7 +245,7 @@
 			<aside class="gw-aside">
 				<section class="gw-card" aria-labelledby="gw-feed-h">
 					<h2 id="gw-feed-h">What Grok is doing <small id="gw-feed-count"></small></h2>
-					<ol class="gw-feed" id="gw-feed" aria-live="polite"></ol>
+					<ol class="gw-feed" id="gw-feed"></ol>
 					<p class="gw-empty" id="gw-feed-empty">Every object Grok finds, makes, moves or removes shows up here with its status and its credit.</p>
 				</section>
 

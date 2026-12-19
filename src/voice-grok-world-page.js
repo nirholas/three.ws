@@ -92,6 +92,7 @@ const page = {
 	ready: false,
 	onReady: [],
 	replaying: false,
+	connecting: false,
 	mountToken: 0,
 	grok: null,
 	tools: null,
@@ -176,15 +177,18 @@ async function replayWorld(world, { fromLink = false } = {}) {
 		try {
 			let url = p.url;
 			let license = null;
+			let title = p.title;
 			if (p.catalogId) {
 				const item = await studio.call('get_catalog_item', { id: p.catalogId });
 				url = item.glb_url || item.item?.glb_url || item.item?.url || null;
 				license = item.item?.license || null;
+				// The catalog's own title, never the link's: titles reach Grok.
+				if (item.item?.title) title = String(item.item.title);
 				if (!url) throw new Error('it is no longer in the catalog');
 			}
 			const onTopOf = p.onTopOf != null ? ids[p.onTopOf] || null : null;
 			const id = await agent.addProp(url, {
-				title: p.title || 'object',
+				title: title || 'object',
 				slot: onTopOf ? null : p.slot,
 				onTopOf,
 				size: p.size,
@@ -572,9 +576,9 @@ function syncControls() {
 	const isLive = live();
 	el.connect.hidden = isLive;
 	el.hangup.hidden = !isLive;
-	el.connect.disabled = !page.ready || page.engine === 'checking' || page.engine === 'off';
+	el.connect.disabled = !page.ready || page.connecting || page.engine === 'checking' || page.engine === 'off';
 	el.connect.textContent = page.engine === 'signin' ? 'Sign in to start' : 'Start talking';
-	el.avatar.disabled = isLive || page.avatars.length === 0;
+	el.avatar.disabled = isLive || page.avatars.length === 0 || Boolean(page.recorder?.recording);
 	el.record.disabled = !page.ready || !pickRecordingMime();
 	el.record.title = pickRecordingMime() ? 'Record the stage and both voices for 30 seconds' : 'This browser cannot record video';
 	el.share.disabled = !page.ready || page.replaying || !(page.agentEl?.getProps?.().length > 0);
@@ -597,6 +601,19 @@ async function onConnect() {
 		return;
 	}
 	if (page.engine !== 'grok' || !page.ready) return;
+	// One conversation at a time: a second Start (or Keep building on a shared
+	// world while one is live) must not open a second Grok on the same mic.
+	if (live() || page.connecting) return;
+	page.connecting = true;
+	try {
+		await connectNow();
+	} finally {
+		page.connecting = false;
+		syncControls();
+	}
+}
+
+async function connectNow() {
 	const mic = await micPermission();
 	page.textOnly = mic === 'denied' || mic === 'unsupported';
 	if (page.textOnly) {
@@ -645,6 +662,7 @@ function sendTyped(text) {
 // ── the Grok session ───────────────────────────────────────────────────
 
 async function startGrok() {
+	if (page.grok) endSession(null);
 	if (!page.textOnly) hideBanner();
 	clearFeed();
 	const agent = page.agentEl;
@@ -686,10 +704,14 @@ async function startGrok() {
 	try {
 		await g.connect();
 	} catch {
-		// onGrokError has already rendered the reason from the error event.
+		// onGrokError has already rendered the reason from the error event; a
+		// session ended while it was connecting says nothing and leaves nothing.
 		syncControls();
 		return;
 	}
+	// Ended (End, page hide, ten minutes) while connecting: connect() already
+	// released everything, so start nothing on its behalf.
+	if (page.grok !== g) return;
 	mcp.token = g.session?.studio_token?.token || null;
 	page.releaseLips = agent.lipSyncFrom(g.analyser);
 	startSessionClock();
@@ -759,8 +781,10 @@ function endSession(note) {
 	page.held = false;
 	el.talk.dataset.held = 'false';
 	if (page.recorder?.recording) page.recorder.stop();
+	// dispose() reports any make still running as stopped, then no row ticks.
 	page.tools?.dispose();
 	page.tools = null;
+	stopTickers();
 	page.releaseLips?.();
 	page.releaseLips = null;
 	if (page.grok) {
@@ -777,6 +801,9 @@ function endSession(note) {
 }
 
 function startSessionClock() {
+	clearTimeout(page.goodbyeTimer);
+	clearTimeout(page.endTimer);
+	clearInterval(page.sessionTimer);
 	page.sessionStarted = performance.now();
 	el.timer.hidden = false;
 	const tick = () => {
@@ -835,7 +862,12 @@ const TOOL_VERB = {
 	set_lighting: 'light',
 };
 
+function stopTickers() {
+	for (const item of feedItems.values()) clearInterval(item.ticker);
+}
+
 function clearFeed() {
+	stopTickers();
 	feedItems.clear();
 	el.feed.innerHTML = '';
 	el.feedEmpty.hidden = false;
@@ -866,8 +898,12 @@ function renderActivity(a) {
 		item = { li, title, status, detail, credit, started: a.at, data: {} };
 		feedItems.set(a.id, item);
 	}
+	const changed = item.data.status !== a.status;
 	Object.assign(item.data, a);
 	const d = item.data;
+	// The feed is not a live region (its timers would be read out every
+	// second); each status change is announced once instead.
+	if (changed && d.status) announce(`${TOOL_VERB[d.tool] || d.tool} ${d.title || ''}: ${d.status}`);
 	item.li.dataset.status = d.status;
 	item.li.dataset.tool = d.tool;
 	item.title.innerHTML = '';
@@ -982,7 +1018,10 @@ async function toggleRecording() {
 	el.record.textContent = 'Stop recording';
 	announce('Recording the stage for 30 seconds.');
 	try {
-		const blob = await rec.start();
+		const recording = rec.start();
+		// The canvas being recorded belongs to this avatar: no switching mid-take.
+		syncControls();
+		const blob = await recording;
 		const href = URL.createObjectURL(blob);
 		const name = `three-ws-grok-world-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.webm`;
 		const a = document.createElement('a');
@@ -1004,6 +1043,7 @@ async function toggleRecording() {
 		el.rec.hidden = true;
 		el.record.dataset.recording = 'false';
 		el.record.textContent = 'Record 30 s';
+		syncControls();
 	}
 }
 
