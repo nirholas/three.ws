@@ -525,6 +525,7 @@ export const POLICY = {
 		generation_status: r('assets'),
 		capture_scene: w('assets'),
 		preview_3d: r('assets'),
+		render_model_video: w('assets'),
 		remove_background: w('assets'),
 		remesh_model: w('assets'),
 		stylize_model: w('assets'),

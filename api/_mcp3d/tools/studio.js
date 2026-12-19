@@ -15,6 +15,8 @@
 // generate_tileable_texture makes a seamless PBR tile (base colour + normal map) from a prompt.
 // pose_model maps a prompt to a deterministic pose-studio seed + joint rotations.
 // direct_prompt (IBM Granite) rewrites a rough idea into an optimized 3D spec.
+// render_model_video starts a Grok Imagine Video clip of a GLB (hero-clip core),
+//   or returns the server's own turntable image sequence and angle stills.
 // generate_material (IBM Granite) emits a glTF PBR material from a description.
 
 import { createHash } from 'node:crypto';
@@ -67,6 +69,8 @@ import { putObject } from '../../_lib/r2.js';
 import { isValidGlbHeader, inspectGlb } from '../../_lib/glb-inspect.js';
 import { buildSpatialArtifact } from '../../_lib/spatial-mcp.js';
 import { env } from '../../_lib/env.js';
+import { startHeroClip, fallbackFor, absoluteUrl } from '../../_lib/hero-clip-start.js';
+import { heroClipFailure, HERO_CLIP_DURATIONS } from '../../_lib/hero-clip.js';
 import {
 	createPersona,
 	getPersona,
@@ -182,6 +186,73 @@ async function isPublicHttpsUrl(s) {
 	} catch {
 		return false;
 	}
+}
+
+// render_model_video: the hero-clip preset each camera move asks Grok for.
+const VIDEO_MOVE_PRESETS = Object.freeze({
+	turntable: 'turntable',
+	orbit_rise: 'turntable',
+	push_in: 'hero_push_in',
+	reveal: 'product_reveal',
+});
+
+// The server turntable is an animated PNG of at most 48 frames (api/render/animate.js).
+const TURNTABLE_FPS = 12;
+const TURNTABLE_MAX_FRAMES = 48;
+
+function videoTitle(glbUrl) {
+	try {
+		const last = decodeURIComponent(new URL(glbUrl).pathname.split('/').pop() || '');
+		return last.replace(/\.(glb|gltf)$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 120) || 'Untitled model';
+	} catch {
+		return 'Untitled model';
+	}
+}
+
+/**
+ * render_model_video's own-engine answer: the server's real renders of the
+ * model, labelled for what they are. The turntable is an APNG image sequence
+ * from /api/render/animate and the stills come from /api/render/glb, rendered
+ * when the links are fetched. Nothing here is an MP4: that encoding happens in
+ * the browser (the Forge Workflows Video node).
+ */
+function ownVideoAnswer({ glbUrl, move, seconds, note = '' }) {
+	const frames = Math.min(TURNTABLE_MAX_FRAMES, Math.max(12, (Number(seconds) || 4) * TURNTABLE_FPS));
+	const base = fallbackFor({ glbUrl });
+	const q = new URL(base.turntable_url, 'https://three.ws');
+	q.searchParams.set('frames', String(frames));
+	q.searchParams.set('fps', String(TURNTABLE_FPS));
+	const turntableUrl = absoluteUrl(`${q.pathname}${q.search}`);
+	const stills = base.refs.map((r) => ({ azimuth: r.azimuth, elevation: r.elevation, url: absoluteUrl(r.url) }));
+	const moveNote = move === 'turntable' ? '' : `The server renders turntables only, so the ${move.replace('_', ' ')} move is shown as a turntable.`;
+	const notes = [note, moveNote].filter(Boolean);
+	const duration = Math.round((frames / TURNTABLE_FPS) * 10) / 10;
+	return {
+		content: [
+			{
+				type: 'text',
+				text:
+					`Turntable image sequence (animated PNG, ${frames} frames at ${TURNTABLE_FPS} fps, ${duration} s loop): ${turntableUrl}\n` +
+					`Stills from ${stills.length} angles: ${stills.map((s) => s.url).join(' ')}\n` +
+					'These are image renders, not an MP4. For an MP4 of any camera move, use the Video node at https://three.ws/forge/workflows, or engine "grok" with a signed-in account.' +
+					(notes.length ? `\n${notes.join(' ')}` : ''),
+			},
+		],
+		structuredContent: {
+			engine: 'own',
+			kind: 'turntable_image_sequence',
+			format: 'apng',
+			turntable_url: turntableUrl,
+			frames,
+			fps: TURNTABLE_FPS,
+			duration_seconds: duration,
+			stills,
+			move_requested: move,
+			move_rendered: 'turntable',
+			mp4_in_browser: 'https://three.ws/forge/workflows',
+			...(notes.length ? { note: notes.join(' ') } : {}),
+		},
+	};
 }
 
 // An MCP tool call is one-shot text, not a pollable UI — so the honesty bar
@@ -1363,6 +1434,113 @@ export const toolDefs = [
 						cameraOrbit: typeof args.camera_orbit === 'string' ? args.camera_orbit : undefined,
 						viewerUrl: `https://three.ws/viewer?src=${encodeURIComponent(args.glb_url)}`,
 					}),
+				},
+			};
+		},
+	},
+	{
+		name: 'render_model_video',
+		title: 'Render a turntable or camera-move video of a 3D model',
+		annotations: GENERATIVE_ANNOTATIONS,
+		description:
+			'Make a short video of any public GLB. engine "grok" renders the model on the three.ws server and sends that render as the first frame to Grok Imagine Video; it needs a signed-in three.ws account or API key, counts toward the daily hero-clip limit, and returns a job with a poll_url: GET it with the same credentials until status is done, and the answer carries clip_url (an MP4 stored on three.ws) and page_url (a public clip page). Grok moves: turntable, push_in, reveal; orbit_rise is sent as the turntable. engine "own" (the default), and "grok" whenever Grok is not available on this server, returns the server\'s own render instead: an animated PNG turntable (an image sequence that plays in any <img>, not an MP4, at most 48 frames) plus still renders from six angles. MP4 encoding of three.ws\'s own renders happens in the browser, so for an MP4 of any move without Grok, a person can use the Video node at https://three.ws/forge/workflows.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				glb_url: {
+					type: 'string',
+					format: 'uri',
+					description: 'Public https URL of a .glb file.',
+				},
+				move: {
+					type: 'string',
+					enum: ['turntable', 'orbit_rise', 'push_in', 'reveal'],
+					default: 'turntable',
+					description: 'Camera move. The own engine renders a turntable for every move and says so.',
+				},
+				seconds: {
+					type: 'integer',
+					enum: [4, 6, 8, 10, 12],
+					description: 'Clip length. Grok takes 4, 6, 8 or 10 (default 6). The own turntable loops in up to 4 s (48 frames at 12 fps).',
+				},
+				engine: {
+					type: 'string',
+					enum: ['own', 'grok'],
+					default: 'own',
+					description: '"own": the three.ws renderer (free, answers at once). "grok": a Grok Imagine Video clip (signed-in account, falls back to "own" when Grok is not available here).',
+				},
+			},
+			required: ['glb_url'],
+			additionalProperties: false,
+		},
+		async handler(args, auth) {
+			const glbUrl = String(args.glb_url || '').trim();
+			if (!(await isPublicHttpsUrl(glbUrl))) return invalidInput('glb_url must be a public https URL of a .glb file.');
+			const move = VIDEO_MOVE_PRESETS[args.move] ? args.move : 'turntable';
+			const engine = args.engine === 'grok' ? 'grok' : 'own';
+			if (engine === 'own') return ownVideoAnswer({ glbUrl, move, seconds: args.seconds });
+
+			const seconds = args.seconds == null ? 6 : Number(args.seconds);
+			if (!HERO_CLIP_DURATIONS.includes(seconds)) {
+				return invalidInput(`Grok clips are ${HERO_CLIP_DURATIONS.join(', ')} seconds long. Pick one of those, or use engine "own".`);
+			}
+			if (!auth?.userId) {
+				return ownVideoAnswer({ glbUrl, move, seconds, note: 'Grok video needs a signed-in three.ws account or API key, so this is the server turntable instead.' });
+			}
+			const started = await startHeroClip({
+				source: { kind: 'url', id: null, title: videoTitle(glbUrl), glbUrl, page: null },
+				options: { preset: VIDEO_MOVE_PRESETS[move], duration: seconds, tier: 'lite' },
+				userId: auth.userId,
+			});
+			if (started.limited) {
+				return failureResult({
+					code: CODES.RATE_LIMITED,
+					message: started.message,
+					retryable: true,
+					retryAfter: Math.max(1, Math.ceil((Number(started.limited.reset) - Date.now()) / 1000)),
+				});
+			}
+			if (started.renderFailed) {
+				return failureResult({ code: CODES.GENERATION_FAILED, message: 'The model could not be rendered, so there is no first frame to send. Check that the GLB opens with preview_3d.', retryable: false });
+			}
+			if (started.failure) {
+				const f = heroClipFailure(started.failure);
+				if (f.status === 503) {
+					return ownVideoAnswer({ glbUrl, move, seconds, note: 'Grok video is not available on this server right now, so this is the server turntable instead.' });
+				}
+				return failureResult({
+					code: f.status === 429 ? CODES.RATE_LIMITED : f.status === 422 ? CODES.SAFETY_BLOCKED : CODES.UPSTREAM_ERROR,
+					message: f.message,
+					retryable: f.retry,
+					retryAfter: started.retryAfter || null,
+				});
+			}
+			const d = started.data;
+			const note = move === 'orbit_rise' ? 'Grok has no orbit-and-rise move, so the clip uses its turntable.' : '';
+			const pollUrl = absoluteUrl(d.poll_url);
+			return {
+				content: [
+					{
+						type: 'text',
+						text:
+							`Grok video started (${d.seconds} s, ${d.preset}).\n` +
+							`Poll: GET ${pollUrl} with the same three.ws credentials until status is "done"; the answer then has clip_url (MP4) and page_url.\n` +
+							'Most clips finish in under two minutes.' +
+							(note ? `\n${note}` : ''),
+					},
+				],
+				structuredContent: {
+					engine: 'grok',
+					status: d.status,
+					job: d.job,
+					poll_url: pollUrl,
+					request_id: d.request_id,
+					preset: d.preset,
+					model: d.model,
+					seconds: d.seconds,
+					poster: d.poster,
+					move,
+					...(note ? { note } : {}),
 				},
 			};
 		},

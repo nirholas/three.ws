@@ -28,7 +28,6 @@
 
 import { defineEndpoint, fail } from '../../_lib/gateway.js';
 import { json, rateLimited } from '../../_lib/http.js';
-import { limits } from '../../_lib/rate-limit.js';
 import { env } from '../../_lib/env.js';
 import { isUuid } from '../../_lib/validate.js';
 import { assertSafePublicUrl } from '../../_lib/ssrf-guard.js';
@@ -43,35 +42,27 @@ import {
 import { getAvatar, resolveAvatarUrl } from '../../_lib/avatars.js';
 import { renderableGlb } from '../../_lib/creation-jsonld.js';
 import {
-	renderFirstFrame,
-	renderTurntableRefs,
-	pngDataUri,
-	refRenderUrl,
-	planAngles,
-	FIRST_FRAME_WIDTH,
-	FIRST_FRAME_HEIGHT,
-	FIRST_FRAME_ANGLE,
-	REF_BACKGROUND,
-} from '../../_lib/glb-turntable-refs.js';
-import {
 	XaiVideoError,
 	xaiVideoConfigured,
 	videoModel,
-	buildVideoRequest,
-	createVideoJob,
 	getVideoJob,
 	storeVideo,
 	clipKey,
 } from '../../_lib/xai-video.js';
 import {
+	startHeroClip,
+	fallbackFor,
+	publicSource,
+	absoluteUrl as absolute,
+	RENDER_FAILED_MESSAGE,
+} from '../../_lib/hero-clip-start.js';
+import {
 	publicPresets,
 	heroClipPreset,
-	presetPrompt,
 	HERO_CLIP_DURATIONS,
 	DEFAULT_DURATION,
 	DEFAULT_PRESET,
 	heroClipDailyCap,
-	encodeHeroClipJob,
 	decodeHeroClipJob,
 	heroClipFailure,
 	clipPagePath,
@@ -79,17 +70,8 @@ import {
 	JOB_TIMEOUT_MS,
 } from '../../_lib/hero-clip.js';
 
-const ENDPOINT_PATH = '/api/v1/models/hero-clip';
 const TITLE_MAX = 120;
 const SOURCE_PAGE_RE = /^\/(?:m|avatars)\/[A-Za-z0-9_-]{1,80}$/;
-
-function origin() {
-	return env.APP_ORIGIN || 'https://three.ws';
-}
-
-function absolute(path) {
-	return path.startsWith('http') ? path : `${origin()}${path}`;
-}
 
 function header(req, name) {
 	const raw = req.headers[name];
@@ -258,30 +240,9 @@ function parseOptions(body) {
 
 // ── fallback ───────────────────────────────────────────────────────────────
 
-// Real renders of the caller's model through the repo's own encoders: the
-// APNG turntable (/api/render/animate) and one still per reference angle.
-export function fallbackFor(source) {
-	const q = new URLSearchParams({
-		src: source.glbUrl,
-		spin: '360',
-		frames: '36',
-		fps: '12',
-		size: '480',
-		bg: REF_BACKGROUND,
-	});
-	return {
-		turntable_url: `/api/render/animate?${q}`,
-		refs: planAngles().map(({ azimuth, elevation }) => ({
-			azimuth,
-			elevation,
-			url: refRenderUrl({ glbUrl: source.glbUrl, azimuth, elevation, size: 384 }),
-		})),
-	};
-}
-
-function publicSource(source) {
-	return { kind: source.kind, id: source.id, title: source.title, page: source.page };
-}
+// The turntable and angle renders (api/_lib/hero-clip-start.js), re-exported
+// for callers that read them from the endpoint module.
+export { fallbackFor };
 
 // ── handlers ───────────────────────────────────────────────────────────────
 
@@ -327,118 +288,21 @@ async function create({ req, res, body, principal }) {
 	const options = parseOptions(body);
 	const source = await resolveSource(req, body, userId);
 
-	if (!xaiVideoConfigured()) {
-		return failWith(res, 'not_configured', {
-			available: false,
-			source: publicSource(source),
-			fallback: fallbackFor(source),
-		});
-	}
-
-	// Rendering is our CPU, so the burst limit runs before it; the daily cap
-	// is consumed only once the renders exist and the paid call is next.
-	const burst = await limits.heroClipBurst(`user:${userId}`);
-	if (!burst.success)
-		return rateLimited(
-			res,
-			burst,
-			'Too many hero clips started at once. Wait a moment and try again.',
-		);
-
-	let frame;
-	let refs = [];
-	let msPerAngle;
-	try {
-		frame = await renderFirstFrame({ glbUrl: source.glbUrl });
-		msPerAngle = frame.ms;
-		if (options.tier === 'full') {
-			const out = await renderTurntableRefs({ glbUrl: source.glbUrl });
-			refs = out.refs;
-			msPerAngle = Math.round((frame.ms + out.totalMs) / (refs.length + 1));
-		}
-	} catch (err) {
-		console.warn('[hero-clip] render failed:', err?.message);
+	const started = await startHeroClip({ source, options, userId });
+	if (started.limited) return rateLimited(res, started.limited, started.message, started.extra);
+	if (started.renderFailed) {
 		return json(res, 422, {
 			error: 'render_failed',
-			error_description:
-				'We could not render this model, so there is nothing to make a clip from. Check that the GLB opens in the viewer, then try again.',
-			message:
-				'We could not render this model, so there is nothing to make a clip from. Check that the GLB opens in the viewer, then try again.',
+			error_description: RENDER_FAILED_MESSAGE,
+			message: RENDER_FAILED_MESSAGE,
 			retry: true,
 		});
 	}
-
-	const cap = heroClipDailyCap();
-	const daily = await limits.heroClipDaily(`user:${userId}`, cap);
-	if (!daily.success) {
-		return rateLimited(
-			res,
-			daily,
-			`You have made ${cap} hero clips today, the daily limit. It resets within 24 hours.`,
-			{
-				daily_cap: cap,
-			},
-		);
+	if (started.failure) {
+		if (started.retryAfter) res.setHeader('retry-after', String(started.retryAfter));
+		return failWith(res, started.failure, started.extra);
 	}
-
-	const requestBody = buildVideoRequest({
-		tier: options.tier,
-		prompt: presetPrompt(options.preset, { title: source.title }),
-		duration: options.duration,
-		firstFrame: pngDataUri(frame.png),
-		references: refs.map((r) => pngDataUri(r.png)),
-		loop: heroClipPreset(options.preset).loop,
-	});
-
-	let requestId;
-	try {
-		({ requestId } = await createVideoJob(requestBody, { apiKey: env.GROK_API_KEY }));
-	} catch (err) {
-		if (!(err instanceof XaiVideoError)) throw err;
-		console.warn(
-			'[hero-clip] create failed:',
-			err.code,
-			err.providerCode || '',
-			err.detail || err.message,
-		);
-		if (err.code === 'rate_limited' && err.retryAfter)
-			res.setHeader('retry-after', String(err.retryAfter));
-		return failWith(res, err.code);
-	}
-
-	const poster = absolute(
-		refRenderUrl({
-			glbUrl: source.glbUrl,
-			...FIRST_FRAME_ANGLE,
-			width: FIRST_FRAME_WIDTH,
-			height: FIRST_FRAME_HEIGHT,
-		}),
-	);
-	const job = encodeHeroClipJob({
-		requestId,
-		userId,
-		tier: options.tier,
-		preset: options.preset,
-		seconds: options.duration,
-		source: publicSource(source),
-		poster,
-	});
-	return json(res, 202, {
-		data: {
-			status: 'generating',
-			job,
-			poll_url: `${ENDPOINT_PATH}?job=${encodeURIComponent(job)}`,
-			request_id: requestId,
-			preset: options.preset,
-			tier: options.tier,
-			model: videoModel(options.tier).id,
-			seconds: options.duration,
-			renders: { count: 1 + refs.length, ms_per_angle: msPerAngle },
-			poster,
-			source: publicSource(source),
-			daily: { limit: cap, remaining: Math.max(0, Number(daily.remaining ?? 0)) },
-		},
-	});
+	return json(res, 202, { data: started.data });
 }
 
 function doneBody(job, clipUrl, duration) {

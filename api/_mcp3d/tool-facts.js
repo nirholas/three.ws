@@ -28,6 +28,8 @@ export const TOOL_TIMING = Object.freeze({
 		'Answers in about a second. Call it again after the poll_after seconds it returns until status is done or failed.',
 	capture_scene: job('the scene is usually ready in about 4 minutes, longer for a long clip.'),
 	preview_3d: 'Answers immediately.',
+	render_model_video:
+		'The own engine answers immediately with links that render when fetched. A Grok clip returns a job within about 30 s and is usually ready within two minutes; poll its poll_url.',
 	remove_background: job('the cut-out is usually ready 5 to 10 seconds later.'),
 	remesh_model: job('the mesh is usually ready 10 to 60 seconds later.'),
 	stylize_model: job('the mesh is usually ready 10 to 40 seconds later.'),

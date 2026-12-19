@@ -17,7 +17,9 @@ const INSTRUCTIONS = [
 	'drive the rigged result; list_animations enumerates clips. Mesh ops: remesh_model, stylize_model,',
 	'segment_model, retexture_model, retexture_region, generate_material. generate_tileable_texture(prompt)',
 	'makes a seamless repeating texture with a normal map (poll generation_status). preview_3d(glb_url) renders any',
-	'GLB; inspect_model / optimize_model analyze one. save_avatar(glb_url, name) persists a generated GLB as a',
+	'GLB; inspect_model / optimize_model analyze one. render_model_video(glb_url, move, engine) makes a turntable',
+	'image sequence on the server, or a Grok Imagine Video clip (engine=grok, signed in; poll its poll_url).',
+	'save_avatar(glb_url, name) persists a generated GLB as a',
 	'durable, named avatar you own (then render_avatar_image / get_avatar on the main server work on it).',
 	'Always display returned text/html resources as inline 3D artifacts.',
 ].join(' ');

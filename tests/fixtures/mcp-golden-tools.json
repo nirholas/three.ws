@@ -2129,6 +2129,14 @@
 			"schemaHash": "8f9aeb374747"
 		},
 		{
+			"name": "render_model_video",
+			"title": "Render a turntable or camera-move video of a 3D model",
+			"descHead": "Make a short video of any public GLB. engine \"grok\" renders the model on",
+			"descHash": "b5199ca301d3",
+			"annotations": "ref:GENERATIVE_ANNOTATIONS",
+			"schemaHash": "dfcbfe35aab2"
+		},
+		{
 			"name": "retexture_model",
 			"title": "Paint a new texture onto a 3D model from a text prompt",
 			"descHead": "Generate a fresh texture for an untextured or poorly-textured GLB with t",

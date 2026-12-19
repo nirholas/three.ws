@@ -206,6 +206,11 @@ export const FREE_TOOLS = Object.freeze(
 		'three_live_link',
 		'three_live_gym_step',
 		'three_live_gym_close',
+		// The own engine is links to the server's turntable and still renders,
+		// which carry their own per-IP render limits. The Grok engine runs only
+		// on a signed-in account and spends that account's daily hero-clip
+		// allowance (heroClipDaily), so there is nothing extra to charge here.
+		'render_model_video',
 	]),
 );
 
