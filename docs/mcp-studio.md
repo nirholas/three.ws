@@ -163,7 +163,7 @@ launcher, living avatars, link unfurls) is documented end to end in
 
 ## Tools
 
-`tools/list` on the studio door returns **twenty-two** tools on the full surface (sixteen on the ChatGPT surface), and they split nine ways:
+`tools/list` on the studio door returns **twenty-five** tools on the full surface (sixteen on the ChatGPT surface), and they split ten ways:
 
 - **Six generation tools** (`forge_free`, `text_to_avatar`, `mesh_forge`,
   `rig_mesh`, `forge_avatar`, `refine_model`), in the table below. Each takes an
@@ -180,12 +180,17 @@ launcher, living avatars, link unfurls) is documented end to end in
 - **Five 360 capture tools** (`pano_capture_start`, `pano_capture_status`,
   `pano_capture_list`, `pano_scene_create`, `pano_scene_status`), in
   [360 capture](#360-capture) below. Full and Grok surfaces only, signed-in callers only.
+- **Three saved-workflow tools** (`list_workflows`, `run_workflow`,
+  `workflow_run_status`) run a workflow saved at /forge/workflows headless, in
+  one call ([Run from MCP](./forge-workflows.md#run-from-mcp)). Full and Grok
+  surfaces only, signed-in callers only.
 
-All twenty-two are free of charge. The six generation tools, `look_at_model`,
-`critique_model` and `create_agent_persona` need a signed-in account (see **Auth** above); the rest
+All twenty-five are free of charge (a workflow run's steps count against the
+account's own allowance, as on the page). The six generation tools, `look_at_model`,
+`critique_model`, `create_agent_persona` and the workflow tools need a signed-in account (see **Auth** above); the rest
 need no key. `/api/mcp-chatgpt` lists eight of them: the
 six generation tools, `check_job` and `look_at_model`, without `get_job`, the
-catalog reads, `search_docs`, `critique_model` or the persona tools.
+catalog reads, `search_docs`, `critique_model`, the persona tools or the workflow tools.
 
 The six generation tools run operator-funded on the platform's own generation
 pipeline. Annotations: `readOnlyHint:false`, `destructiveHint:false`,

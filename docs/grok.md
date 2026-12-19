@@ -448,6 +448,7 @@ handler. A renamed tool fails the build rather than shipping a file that names i
 | `search_catalog`, `get_catalog_item`, `get_item_source` | Thousands of ready-made CC0 props, rigged characters and motion clips, plus paste-ready embed code. |
 | `search_docs` | Plain-words search of the three.ws documentation, for how-to questions about the platform itself. Free, never counts against the generation quota. |
 | `create_agent_persona`, `get_agent_persona`, `persona_say` | Save a rigged model as a named body, bring it back later, and make it speak a reply with lip-sync and emotion. |
+| `list_workflows`, `run_workflow`, `workflow_run_status` | Signed in only: run a workflow saved at /forge/workflows (prompt to model to rig to export, say) in one call, then poll until it is done and share the output links. See [Run from MCP](./forge-workflows.md#run-from-mcp). |
 | `pano_capture_start`, `pano_capture_status`, `pano_capture_list`, `pano_scene_create`, `pano_scene_status` | Signed in only: turn 360 footage or one 360 photo, from a public URL, into a 3D scene (splat, GLB, viewer link) and follow the job. See [360 capture](./mcp-studio.md#360-capture). |
 
 Every finished model comes back with a `viewer_url` (an interactive viewer that

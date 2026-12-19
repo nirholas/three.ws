@@ -2263,6 +2263,26 @@ labeled with the prompt.
 | `502`  | `generation_failed`              | The lane could not start the job; retry is free                      |
 | `503`  | `not_configured` / `lane_timeout`| Lane unavailable on this deployment, or slow to accept; retry later  |
 
+### Saved Forge workflows and headless runs: `/api/workflows`
+
+A workflow built at [/forge/workflows](https://three.ws/forge/workflows) and saved to the account runs on the server by id, with the page's own steps, preflight and allowance. Session or API key (`Authorization: Bearer sk_live_...`); reads need `avatars:read`, saving and running need `avatars:write`. Full guide with every field: [Forge Workflows: Run by API](./forge-workflows.md#run-by-api).
+
+| Request | Answers |
+|---|---|
+| `GET /api/workflows?mine=1` | `{ workflows: [...] }`, newest change first |
+| `GET /api/workflows?id=<id>` | `{ workflow }` with `graph`, `mine` and `inputs` (the input nodes and what each accepts); someone else's only when unlisted or public |
+| `POST /api/workflows` `{ graph, name?, visibility?, id? }` | `201` new or `200` replaced; `400 invalid_workflow`, `409 too_many_workflows` (200 per account) |
+| `DELETE /api/workflows?id=<id>` | `{ deleted: true, id }` |
+| `POST /api/workflows/<id>/run` `{ inputs? }` | `202` with the run (`run_id`, `status`, `steps`, `outputs`, `poll_url`, `cancel_url`, `next_poll_seconds`); `422 preflight_failed` with `issues`; `429 too_many_runs`; `404` when not yours |
+| `GET /api/workflows/runs/<run_id>` | The run, moved forward first when the key may write |
+| `POST /api/workflows/runs/<run_id>/cancel` | The cancelled run |
+
+```bash
+curl -X POST https://three.ws/api/workflows/<workflow_id>/run \
+  -H "Authorization: Bearer $THREE_WS_API_KEY" -H "Content-Type: application/json" \
+  -d '{"inputs":{"t_prompt":{"text":"a brass lantern"}}}'
+```
+
 ### Forge reference photos: `POST /api/forge-upload`
 
 The page uploads reference photos in two steps: presign here, then `PUT` the bytes straight to object storage. Signed in only; rate limited per account.

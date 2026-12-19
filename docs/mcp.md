@@ -1107,6 +1107,14 @@ Served by the free 3D Studio server (`/api/mcp-studio` and `/api/mcp-grok`, see 
 { "name": "critique_model", "arguments": { "glb_url": "https://three.ws/avatars/default.glb", "prompt": "a friendly cartoon avatar" } }
 ```
 
+### `list_workflows`, `run_workflow`, `workflow_run_status` (3D Studio servers)
+
+Served by the free 3D Studio servers (`/api/mcp-studio`, `/api/mcp-grok`) and the 3D MCP server (`/api/mcp-3d`), all from one implementation, not by this one. They run a Forge workflow the account saved at [/forge/workflows](https://three.ws/forge/workflows) headless: `list_workflows` returns the saved ids and their input nodes, `run_workflow` starts a run (optionally replacing the saved prompt, photo or model) and moves it as far as it gets in about 20 seconds, and `workflow_run_status` moves it on until it is done, then every answer carries the output links. Signed-in account or API key; free, while each step counts against the account's own allowance exactly as on the page. Full reference: [Run from MCP](./forge-workflows.md#run-from-mcp).
+
+```json
+{ "name": "run_workflow", "arguments": { "workflow_id": "<workflow_id>", "inputs": { "t_prompt": { "text": "a brass lantern" } } } }
+```
+
 ### `mint_3d_asset`
 
 Mint a generated or owned GLB as a **Metaplex Core NFT on Solana whose media is a live, interactive 3D viewer** — the rigged glTF model is stored under `animation_url`, not a static image. The tool promotes the GLB and a freshly-rendered thumbnail to durable storage (R2, plus IPFS when configured), builds Metaplex-compliant metadata with baked provenance (creator, prompt, generation model, parent lineage, timestamp), and mints a Core asset with an enforced Royalties plugin to the recipient. **Devnet by default**; pass `network: "mainnet"` for a real mainnet mint.

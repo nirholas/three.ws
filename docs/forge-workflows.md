@@ -153,6 +153,7 @@ For Each follows the loop semantics of Modly's workflow runner. Everything downs
 
 - **Autosave.** The current graph is saved in this browser as you edit (`localStorage`, key `forge-workflows:v1:current`). If storage is blocked, the editor still works and the header says the graph is not being saved.
 - **Export** downloads the graph as a `.json` file. **Import** loads one. Run results are not part of the file.
+- **Save to account** stores the graph on your three.ws account so it opens on any device and runs headless by id. See [Save to your account](#save-to-your-account).
 
 The file format:
 
@@ -176,6 +177,91 @@ The file format:
 Import validates the file: it must have this `kind`, a `version` no newer than the page understands, unique node ids of at most 80 characters, known node types, and at most 200 nodes and 600 links. Links to nodes that are not in the file are dropped, and preflight flags any link to a port a node does not have. Settings missing from a node take their defaults, so an older file keeps loading.
 
 A file is data, never code. Fields the format does not define are dropped (on the file, on each node, on each link), settings outside a node's declared list are dropped, every setting is coerced to its declared type and range (a bad choice falls back to the default, a photo URL must be `https:`), positions are clamped, the name is cut to 120 characters, and a link id that is oversized or not a string is replaced with a fresh one.
+
+## Save to your account
+
+Press **Save to account** in the toolbar. Signed out, the panel offers **Sign in** and **Create a free account**, and your graph stays saved in this browser meanwhile. Signed in, it saves the canvas and shows the workflow id.
+
+- **Who can open it.** Private (only you, the default), Unlisted (anyone with the link can open a copy) or Public. Only the owner can run a saved workflow or change it, whatever the setting.
+- **Unsaved changes.** The toolbar button gets a green dot when the canvas matches the saved copy and an amber one when it has edits that are only in this browser. **Save changes** updates the same workflow; runs always use the saved version.
+- **Your saved workflows.** The panel lists them, newest change first, with **Open** (loads it onto the canvas, undoable) and **Delete** (asks once more). An account holds up to 200; a save past that is refused with a message that says to delete one.
+- **Link to one.** `/forge/workflows?workflow=<id>` opens a saved workflow. For its owner it opens linked, so the next save updates it; anyone else gets a copy they can save to their own account.
+- **When a save fails** the panel says why and how to recover: an ended session offers Sign in, a full account says to delete one, anything else offers **Try again**. The graph is never lost, because it is still saved in the browser.
+
+Loading a template, importing a file or clearing the canvas unlinks it, so the next save makes a new workflow instead of overwriting the old one.
+
+The endpoint behind the panel is `/api/workflows` (session or an API key; writes need `avatars:write`):
+
+| Request | Does |
+|---|---|
+| `GET /api/workflows?mine=1` | Your saved workflows, newest change first. |
+| `GET /api/workflows?id=<id>` | One workflow: yours, or anyone's that is unlisted or public. Includes `mine` and `inputs` (its input nodes). |
+| `POST /api/workflows` `{ "graph", "name", "visibility", "id"? }` | Save (201) or, with your own `id`, replace (200). The graph is screened exactly like an imported file. |
+| `DELETE /api/workflows?id=<id>` | Delete one of yours. |
+
+## Run by API
+
+A saved workflow runs on the server with no browser open. The panel's **Run by API** section shows these commands with the real id and your saved inputs filled in, each with a copy button. Use an API key from [Account, API keys](https://three.ws/dashboard/api-keys); new keys carry `avatars:write`, which running needs.
+
+```bash
+curl -X POST https://three.ws/api/workflows/<workflow_id>/run \
+  -H "Authorization: Bearer $THREE_WS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"inputs":{"t_prompt":{"text":"a brass lantern"}}}'
+```
+
+`inputs` is optional. Keys are input node ids (the panel and `GET /api/workflows?id=` list them): `{ "text" }` for a Text prompt, `{ "image_urls": [...] }` for an Image (https links), `{ "glb_url" }` for Load 3D, and `{ "text" }` (one prompt per line) or `{ "image_urls" }` for For Each. Each value is screened like a typed setting; anything left out uses what is saved.
+
+Answers:
+
+- **202** with the run: `run_id`, `status` (`running`, `done`, `failed`, `cancelled`), `steps` (each with `node`, `label`, `state`, `progress`, `message`, `outputs`, and on failure `error` with its `code`, `message` and `actions`), `outputs` (every result link: `kind` `glb`, `file` or `link`, `url`, `filename` or `title`), `poll_url`, `cancel_url` and `next_poll_seconds`. A short workflow can already be `done` here.
+- **422** `preflight_failed` with `issues`: the same sentences the page shows on the canvas, such as a step whose worker this site does not have.
+- **429** `too_many_runs` when three of your runs are still going. **404** when the workflow is not yours.
+
+Then poll until the status is final:
+
+```bash
+curl https://three.ws/api/workflows/runs/<run_id> \
+  -H "Authorization: Bearer $THREE_WS_API_KEY"
+```
+
+Each check moves the run forward for a few seconds: it collects finished GPU jobs and starts the next steps, and answers with the same shape. A read-only key sees the run without moving it. `POST /api/workflows/runs/<run_id>/cancel` stops it.
+
+How a headless run behaves:
+
+- **Same steps, checks and allowance as the page.** It replays the page's own runner and preflight, calls the same endpoints, and each step that makes or edits a model counts against your account's allowance exactly as on the page.
+- **Nothing is done twice.** A finished step is kept by its settings and inputs, a submitted job is collected rather than resubmitted (each submit carries an idempotency key), and a run that stops halfway (a deploy, a crash) resumes from the last finished step on the next check. Two checks at once cannot both work on the same run.
+- **A failed step is not retried on its own.** Its message says why and what to change; run the workflow again after the fix and only what is left runs.
+- **Not on the server:** "Your GPU (Modly)" runs only in a browser next to Modly, and the Video node's own engine renders on your device (its Grok engine runs headless). Preflight names either one instead of starting.
+
+Live check (no generation, no edit call): `node scripts/workflow-run-live-check.mjs` saves Load 3D (the live sample fox), Preview and Export, runs it through the real handler on a throwaway database with every step call going to three.ws, checks the output link, and shows the live catalog's refusal of a Remesh step. With a deployed endpoint and a key: `THREE_WS_API_KEY=sk_live_... node scripts/workflow-run-live-check.mjs --base https://three.ws --workflow <id>`.
+
+## Run from MCP
+
+Three tools run saved workflows on the free 3D Studio servers (`/api/mcp-studio`, `/api/mcp-grok`) and the 3D MCP server (`/api/mcp-3d`, no per-call price). All three need a signed-in account; one implementation serves every server.
+
+| Tool | Does |
+|---|---|
+| `list_workflows` | Your saved workflows with their ids, step counts and input nodes. |
+| `run_workflow` | `{ "workflow_id", "inputs"? }`: starts a run and moves it as far as it gets in about 20 seconds. Answers with the run (as above) and a text summary with every output link, or the preflight issues. |
+| `workflow_run_status` | `{ "run_id" }`: moves the run forward and answers with its state. Call it after `next_poll_seconds` until it is done. |
+
+```json
+{ "name": "run_workflow", "arguments": { "workflow_id": "<workflow_id>", "inputs": { "t_prompt": { "text": "a brass lantern" } } } }
+```
+
+**From Grok.** With three.ws connected to Grok (see [Grok](./grok.md)), ask: "Run my saved three.ws workflow `<workflow_id>` and give me the output links when it is done." Grok calls `run_workflow`, then `workflow_run_status` until the run is done, and answers with the links. Over the xAI Responses API the same thing is one request with a remote MCP tool pointed at `https://three.ws/api/mcp-grok`, the three.ws key in its `headers` as `Authorization: Bearer <key>`, and `allowed_tools` set to the three tools:
+
+```bash
+THREE_WS_API_KEY=sk_live_... npm run e2e:xai-mcp -- --workflow <workflow_id> --inputs '{"t_prompt":{"text":"a brass lantern"}}'
+```
+
+It passes when Grok called `run_workflow`, the run reached `done`, and the answer repeats an output link the server returned. Without an xAI key it sends the exact request with no credentials (and without the three.ws key) and stops at xAI's documented answer, recorded 2026-12-19:
+
+```
+xAI answered HTTP 401: {"code":"unauthenticated:no-credentials","error":"No credentials presented."}
+PASSED (no key): the endpoint, the auth header slot and the body shape reach xAI and stop at its documented 401.
+```
 
 ## Keyboard
 
@@ -211,6 +297,10 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 |---|---|
 | `pages/forge-workflows.html` | The page shell. |
 | `src/forge-workflows/main.js` | Boot, toolbar, autosave, keyboard, phone layout. |
+| `src/forge-workflows/account.js` | Save to account, the Run by API examples, the saved list and `?workflow=<id>`. |
+| `api/workflows.js`, `api/_lib/forge-workflows-store.js` | Saved workflows (list, read, save, delete) and the run routes; tables `forge_workflows` and `forge_workflow_runs`. |
+| `api/_lib/workflow-runner/runs.js`, `advance.js`, `server-executors.js` | Headless runs: input overrides, server preflight, the leased advance that replays the page runner, and each node's server-side calls. |
+| `api/_lib/workflow-runner/agent-tools.js` | `list_workflows`, `run_workflow` and `workflow_run_status`, shared by every MCP server that lists them. |
 | `src/forge-workflows/graph.js` | Pure graph model: preflight, topological order, For Each plan, serialization. |
 | `src/forge-workflows/runner.js` | Scheduler: states, progress, cancel, cache, re-run from a node. |
 | `src/forge-workflows/node-types.js` | The node registry (ports, settings, checks). |
@@ -231,6 +321,8 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `tests/forge-workflows-video.test.js`, `tests/forge-reel-presets.test.js` | The Video node's settings, Grok mapping and request body, the 503 and 401 fallbacks, the deferred upload, and the camera paths. |
 | `tests/forge-workflows-image-nodes.test.js`, `tests/api/forge-image.test.js`, `tests/api/forge-image-edit.test.js` | The Image nodes' requests, outputs, cards and headless runs; every image op on real pixels, including the unmasked-pixels-identical inpaint check. |
 | `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js`, `tests/forge-workflows-line.test.js`, `tests/forge-workflows-gameready.test.js`, `tests/forge-workflows-save-auth.test.js` | Unit tests for the graph, preflight (including steps the server cannot run) and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, pinch zoom, keeping a place in line, the Game-ready engine package, and sign-in on a signed-out save. |
+| `tests/api/workflows-store.test.js`, `tests/api/workflow-runs.test.js`, `tests/mcp-workflows.test.js` | Saving and visibility, headless runs (preflight, inputs, resume after a crash, leases, cancel, owner-only), and the MCP tools on every server. |
+| `scripts/forge-workflows-account-check.mjs`, `scripts/workflow-run-live-check.mjs` | Browser check of the account panel against a dev server, and the live run check above. |
 | `tests/e2e/forge-workflows-phone.spec.js` | Browser check of the phone step list (`E2E_PORT=4149 npx playwright test tests/e2e/forge-workflows-phone.spec.js` against a running dev server). |
 
 Related: [Forge](./forge.md), [Workbench](./workbench.md), [Modly](./modly.md), [How Forge works](./how-forge-works.md).

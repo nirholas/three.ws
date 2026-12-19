@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Save a Forge workflow to your account and run it by API, MCP or Grok",
+			"summary": "Forge Workflows has a Save to account button. A saved workflow opens on any device and runs on the server by its id: one POST /api/workflows/<id>/run starts the whole chain (prompt to model to rig to export, say) with your new prompt, photo or model, and polling the run follows it to the output links. Agents get the same through list_workflows, run_workflow and workflow_run_status on the 3D Studio MCP servers, so Grok can run your pipeline in one ask. Runs use the page's own checks and your own allowance, never redo a finished step, and pick up where they left off after an interruption. The panel shows the workflow id with copyable curl, MCP and Grok examples.",
+			"tags": [
+				"feature"
+			],
+			"link": "/forge/workflows"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Avatars walk around obstacles: click, ask an agent, call MCP, or tell Grok where to go",
 			"summary": "Avatars now plan a path around walls, props and pillars instead of walking into them. In Scene Studio, the new Navigation tab bakes a navmesh from your scene (and saves it with the scene), shows it as an overlay, and lets you mark any object as floor, obstacle or left out; press Play and click the floor to walk your avatar there. The Agent tab can bake and walk too. On /walk, every world is baked when it loads, so tapping the map walks around things. The new Talk button lets you say or type \"walk to the old shade tree\" to Grok once Grok voice is switched on for the site (it tells you plainly while it is not), and Grok only says you arrived once you really did. Agents get walk_session_open, walk_to and walk_state on the main MCP server to drive an avatar you own.",
 			"tags": [
