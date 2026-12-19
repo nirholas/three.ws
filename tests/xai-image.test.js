@@ -186,6 +186,15 @@ describe('generateXaiImage', () => {
 		expect(ledger[0]).toMatchObject({ lane: 'image', model: XAI_IMAGINE_IMAGE_MODEL, units: 1 });
 	});
 
+	it('books the platform spend to the account in track.userId', async () => {
+		// The ledger is how the team reads who spent the platform key during
+		// internal testing; a row without its account cannot answer that.
+		fetchMock.mockResolvedValueOnce(json(200, { data: [{ b64_json: PNG_1PX.toString('base64'), mime_type: 'image/png' }], usage: { cost_in_usd_ticks: FOUR_CENTS_TICKS } }));
+		await generateXaiImage('a red armchair', { track: { userId: 'acct-42', tool: 'forge_workflow_image' } });
+		await vi.waitFor(() => expect(ledger).toHaveLength(1));
+		expect(ledger[0]).toMatchObject({ lane: 'image', accountId: 'acct-42', meta: { tool: 'forge_workflow_image' } });
+	});
+
 	it('downloads the image when xAI answers with the documented url shape', async () => {
 		fetchMock
 			.mockResolvedValueOnce(json(200, REST_RESPONSE_EXAMPLE))

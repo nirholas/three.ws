@@ -121,6 +121,14 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		expect(anonymous.provider).not.toBe('xai');
 	});
 
+	it('books the platform spend to the internal account that asked', async () => {
+		// The ledger is how the team reads who spent the platform key during
+		// internal testing; a row without its account cannot answer that.
+		const recordUsage = vi.fn();
+		await buildMaterialGraph({ prompt: 'brushed steel', userId: 'admin-1', env: KEY, fetchImpl: xaiFetch(GOOD), complete: chain(GOOD), recordUsage, loadUserKey: async () => null, hostAllowed: async () => true });
+		expect(recordUsage).toHaveBeenCalledWith(expect.objectContaining({ lane: 'other', accountId: 'admin-1' }));
+	});
+
 	it("says when xAI refused the caller's own key, and builds with the free chain", async () => {
 		const fetchImpl = async () => new Response(JSON.stringify({ code: 'invalid-argument', error: 'Incorrect API key provided.' }), { status: 400 });
 		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey: async () => 'xai-stale' });

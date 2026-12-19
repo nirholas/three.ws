@@ -187,7 +187,7 @@ class GrokLaneError extends Error {
 	}
 }
 
-async function grokRound({ key, request, fetchImpl, recordUsage }) {
+async function grokRound({ key, request, fetchImpl, recordUsage, accountId = null }) {
 	let res;
 	try {
 		res = await fetchImpl(
@@ -217,18 +217,18 @@ async function grokRound({ key, request, fetchImpl, recordUsage }) {
 	} catch {
 		throw new GrokLaneError('bad_body', 'xAI answered with a body that is not JSON');
 	}
-	recordUsage({ lane: 'other', model: request.model, response: body, meta: { tool: 'material_graph' } });
+	recordUsage({ lane: 'other', model: request.model, response: body, accountId, meta: { tool: 'material_graph' } });
 	if (body?.status && body.status !== 'completed') throw new GrokLaneError('incomplete', `xAI answered with status "${body.status}"`);
 	const text = responsesText(body);
 	if (!text) throw new GrokLaneError('empty', 'xAI answered with no output text');
 	return text;
 }
 
-async function viaGrok({ prompt, baseGraph, key, fetchImpl, recordUsage }) {
-	const text = await grokRound({ key, request: buildGrokRequest({ prompt, baseGraph }), fetchImpl, recordUsage });
+async function viaGrok({ prompt, baseGraph, key, fetchImpl, recordUsage, accountId = null }) {
+	const text = await grokRound({ key, request: buildGrokRequest({ prompt, baseGraph }), fetchImpl, recordUsage, accountId });
 	let checked = checkModelGraph(extractJson(text));
 	if (checked.graph) return { graph: checked.graph, repaired: false };
-	const repairText = await grokRound({ key, request: buildGrokRequest({ prompt, baseGraph, repair: { previousText: text, errors: checked.errors } }), fetchImpl, recordUsage });
+	const repairText = await grokRound({ key, request: buildGrokRequest({ prompt, baseGraph, repair: { previousText: text, errors: checked.errors } }), fetchImpl, recordUsage, accountId });
 	checked = checkModelGraph(extractJson(repairText));
 	return checked.graph ? { graph: checked.graph, repaired: true } : { errors: checked.errors };
 }
@@ -280,7 +280,7 @@ export async function buildMaterialGraph({ prompt, baseGraph = null, userId = nu
 	const keySource = userKey ? 'user' : 'platform';
 	if (key) {
 		try {
-			const out = await viaGrok({ prompt: text, baseGraph, key, fetchImpl, recordUsage: userKey ? () => {} : recordUsage });
+			const out = await viaGrok({ prompt: text, baseGraph, key, fetchImpl, recordUsage: userKey ? () => {} : recordUsage, accountId: userId });
 			if (out.graph) return { graph: out.graph, provider: 'xai', model: MATERIAL_GRAPH_GROK_MODEL, repaired: out.repaired, key_source: keySource };
 			throw new MaterialGraphError('Grok answered twice, but neither graph passed the checks. Try a more concrete description.', { status: 422, code: 'invalid_graph', errors: out.errors });
 		} catch (err) {

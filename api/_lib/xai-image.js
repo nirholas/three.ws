@@ -171,9 +171,11 @@ function recordCall({ status, model, latencyMs, costMicroUsd, track, meta }) {
 // The xAI credit ledger (order 878) is optional: when its module is deployed a
 // generated image is metered against the startups grant; when it is not, the
 // usage_events row above is the record.
-function recordLedger(model, usage) {
+// `track` books the row to the account that asked, so the ledger answers who
+// spent the platform key.
+function recordLedger(model, usage, track = null) {
 	import('./xai-usage.js')
-		.then((m) => m.recordXaiUsage?.({ lane: 'image', model, usage, units: 1, meta: { client: XAI_IMAGINE_CLIENT_ID } }))
+		.then((m) => m.recordXaiUsage?.({ lane: 'image', model, usage, units: 1, accountId: track?.userId ?? null, meta: { client: XAI_IMAGINE_CLIENT_ID, ...(track?.tool ? { tool: track.tool } : {}) } }))
 		.catch(() => {});
 }
 
@@ -248,7 +250,7 @@ async function requestXaiImage(endpoint, body, opts, extraMeta) {
 		track: opts.track,
 		meta: { ...meta, revised_prompt: Boolean(parsed.revisedPrompt), bytes: parsed.bytes.length },
 	});
-	if (!byok) recordLedger(model, parsed.usage);
+	if (!byok) recordLedger(model, parsed.usage, opts.track);
 	return {
 		bytes: parsed.bytes,
 		b64: parsed.bytes.toString('base64'),
