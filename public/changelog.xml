@@ -191,6 +191,14 @@
 			<description>The Grok voice list in the TTS catalog now shows each of the 28 voices as male or female, as xAI reports it. The Python Grok MCP and MetaGPT examples were being refused with a Cloudflare 1010 error before they reached three.ws; they now identify themselves and connect.</description>
 		</item>
 		<item>
+			<title>Reel and Video clips frame the model to fill the shot</title>
+			<link>https://three.ws/docs/forge-workflows#video</link>
+			<guid isPermaLink="false">2026-12-19:Reel and Video clips frame the model to fill the shot</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Forge Reel and the Video node in Forge Workflows now measure your model's real outline across the whole camera move and pull the camera in until it fills the frame at its widest angle. Turntables keep one steady distance, push-ins still push, and long or flat models no longer sit small in the middle of an empty frame.</description>
+		</item>
+		<item>
 			<title>Remesh in Forge Workflows works again while the remesh worker is down</title>
 			<link>https://three.ws/forge/workflows</link>
 			<guid isPermaLink="false">2026-12-19:Remesh in Forge Workflows works again while the remesh worker is down</guid>

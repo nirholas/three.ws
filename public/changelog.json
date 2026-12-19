@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T21:52:53.629Z",
+	"generated_at": "2026-12-19T22:05:50.280Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -237,6 +237,16 @@
 			"link": null,
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Reel and Video clips frame the model to fill the shot",
+			"summary": "Forge Reel and the Video node in Forge Workflows now measure your model's real outline across the whole camera move and pull the camera in until it fills the frame at its widest angle. Turntables keep one steady distance, push-ins still push, and long or flat models no longer sit small in the middle of an empty frame.",
+			"link": "/docs/forge-workflows#video",
+			"tags": [
+				"improvement"
 			]
 		},
 		{

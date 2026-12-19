@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T21:52:53.675Z",
+	"generated_at": "2026-12-19T22:05:50.345Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5214,
+	"total": 5215,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -240,6 +240,16 @@
 			"link": null,
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Reel and Video clips frame the model to fill the shot",
+			"summary": "Forge Reel and the Video node in Forge Workflows now measure your model's real outline across the whole camera move and pull the camera in until it fills the frame at its widest angle. Turntables keep one steady distance, push-ins still push, and long or flat models no longer sit small in the middle of an empty frame.",
+			"link": "/docs/forge-workflows#video",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1533,16 +1543,6 @@
 			"title": "Docs · Scene kit",
 			"summary": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
 			"link": "/docs/scene-kit",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "launch",
-			"title": "Docs · three.ws in NVIDIA NemoClaw",
-			"summary": "Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.",
-			"link": "/docs/nemoclaw",
 			"tags": [
 				"launch"
 			]
