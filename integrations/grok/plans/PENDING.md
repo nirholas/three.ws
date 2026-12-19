@@ -16,6 +16,13 @@ and updates its README/LEDGER. Full checklists: [pending/](pending/). The same l
 | sperax (SPX) | SPX-1: live check of Grok web/X search citations with an xAI key |
 | three.ws on Grokipedia (GKP) | GKP-1: sign in at https://grokipedia.com/suggest?q=three.ws and submit the brief in [docs/grokipedia.md](../../../docs/grokipedia.md#the-suggestion-paste-ready); reply "done: GKP-1" with the article URL once live |
 
+## Status (2026-12-19)
+
+- SDK-1 done: the 5 xai-sdk-python branches are signed and Verified. The 4 PRs (py-03, py-05, py-02, py-01) are ready; py-04 is held, because no current model returns logprobs.
+- Live runs in progress on the owner's xAI key, each with a hard cap: TK $2, PTP $10, P3A $15, XCF $15, V2M $3, STU $5.
+- Going public = one clean single-commit release per repo (no ledgers, pending lists, drafts or pitches), with the full history kept in a private backup. Check first with `scripts/public-dryrun.sh <repo>`.
+- forge-xchat is archived (superseded by xchat-forge).
+
 ## By account (do once, unlocks many)
 
 - **xAI API key** (on the build box since 2026-12-19): P3A-1, PTP-1, XCF-2, TK (Grok Build run), SPX-1
