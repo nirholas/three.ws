@@ -21,6 +21,7 @@ const SECTIONS = [
 // Releases whose tags sort in the platform line (v1.5.2, v2026.11.03). Product
 // releases such as forge-v0.5.0 or desktop builds are not weekly windows.
 const PLATFORM_TAG = /^v\d/;
+const DATED_TAG = /^v(\d{4})\.(\d{2})\.(\d{2})$/;
 
 /** Accepts the bare array or the { entries } wrapper data/changelog.json uses. */
 export function entriesOf(feed) {
@@ -152,12 +153,23 @@ function makeClient(token, fetchImpl) {
 	};
 }
 
-/** Newest published platform release (v* tag), or null when there is none. */
+/**
+ * The last day a platform release covers. A dated tag (v2026.12.14) names it,
+ * so a release published late, such as a backfill of a week the cron missed,
+ * still ends on its own week. Any other v* tag ends on the day it was published.
+ */
+export function releaseCoveredTo(release) {
+	const m = DATED_TAG.exec(release?.tag_name || '');
+	if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+	return release.published_at.slice(0, 10);
+}
+
+/** Newest published platform release (v* tag) by the day it covers, or null when there is none. */
 export async function latestPlatformRelease(gh) {
 	const r = await gh(`/repos/${REPO}/releases?per_page=100`);
 	if (!r.ok) throw new Error(`GitHub list releases -> ${r.status}: ${r.data?.message || ''}`);
 	const published = (Array.isArray(r.data) ? r.data : []).filter((x) => !x.draft && !x.prerelease && PLATFORM_TAG.test(x.tag_name) && x.published_at);
-	published.sort((a, b) => b.published_at.localeCompare(a.published_at));
+	published.sort((a, b) => releaseCoveredTo(b).localeCompare(releaseCoveredTo(a)) || b.published_at.localeCompare(a.published_at));
 	return published[0] || null;
 }
 
@@ -177,7 +189,7 @@ export async function runWeeklyRelease({ token, now = new Date(), entries, filte
 	if (existing.status !== 404) throw new Error(`GitHub get release ${tag} -> ${existing.status}: ${existing.data?.message || ''}`);
 
 	const last = await latestPlatformRelease(gh);
-	const from = last ? addDays(last.published_at.slice(0, 10), 1) : addDays(day, -7);
+	const from = last ? addDays(releaseCoveredTo(last), 1) : addDays(day, -7);
 	const opts = { from, to: day, title, terms, filter };
 	if (sectionedCount(entries, opts) === 0) {
 		return { ok: true, skipped: 'no_entries', from, to: day, since: last?.tag_name || null };

@@ -109,6 +109,23 @@ describe('runWeeklyRelease', () => {
 		expect(post.body.body).not.toContain('Too early');
 		expect(post.headers.Authorization).toBe('Bearer tok');
 	});
+	it('windows from the week a dated tag names, not the day a late backfill was published', async () => {
+		const now = new Date('2026-12-21T15:00:05Z');
+		const releases = [
+			{ tag_name: 'agent-3d-v1.5.3', published_at: '2026-12-18T08:41:39Z' },
+			{ tag_name: 'v2026.12.14', published_at: '2026-12-19T08:37:10Z' },
+			{ tag_name: 'v2026.12.07', published_at: '2026-12-19T08:37:08Z' },
+			{ tag_name: 'v2026.11.30', published_at: '2026-11-30T15:00:01Z' },
+		];
+		const { fetchImpl, calls } = fakeGithub({ releases });
+		const entries = [e({ title: 'Backfilled already', date: '2026-12-14' }), e({ title: 'Monday after', date: '2026-12-15' }), e({ title: 'Friday', date: '2026-12-19' })];
+		const r = await runWeeklyRelease({ token: 't', now, entries, sha: SHA, fetchImpl, filter });
+		expect(r).toMatchObject({ created: true, tag: 'v2026.12.21', from: '2026-12-15', to: '2026-12-21', since: 'v2026.12.14' });
+		const body = calls.find((c) => c.method === 'POST').body.body;
+		expect(body).toContain('Monday after');
+		expect(body).toContain('Friday');
+		expect(body).not.toContain('Backfilled already');
+	});
 	it('targets main when no deployed sha is known', async () => {
 		const { fetchImpl, calls } = fakeGithub();
 		await runWeeklyRelease({ token: 't', now: NOW, entries: [e()], fetchImpl, filter });
