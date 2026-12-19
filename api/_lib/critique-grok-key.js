@@ -4,8 +4,8 @@
 // team has tested every Grok feature itself. So, in order:
 //
 //   1. the caller's own Grok key, saved at PATCH /api/user/provider-keys (BYOK)
-//   2. the platform key (GROK_API_KEY), for internal accounts only: an admin by
-//      wallet or the is_admin flag (api/_lib/admin.js), who test the features
+//   2. the platform key (GROK_API_KEY), for internal accounts only, as the
+//      shared rule in api/_lib/xai-access.js (hostXaiAllowed) defines them
 //   3. none: the platform vision chain reviews instead
 //
 // A caller with no account (the platform-secret path, a script without a user)
@@ -13,16 +13,13 @@
 // it to critiqueModel itself (scripts/critique-model.mjs does).
 
 import { env } from './env.js';
-import { sql } from './db.js';
 import { loadOwnerGrokKey } from './agent-grok-key.js';
-import { isAdminUser } from './admin.js';
+import { hostXaiAllowed } from './xai-access.js';
 
-/** True when the account is internal (an admin). Any lookup failure is "no". */
+/** True when the account is internal (api/_lib/xai-access.js). A failed lookup is "no". */
 export async function isInternalAccount(userId) {
-	if (!userId) return false;
 	try {
-		const [user] = await sql`select id, wallet_address, is_admin from users where id = ${userId}`;
-		return await isAdminUser(user || null);
+		return await hostXaiAllowed(userId);
 	} catch (err) {
 		console.warn('[critique-grok-key] could not read the account:', err?.message || err);
 		return false;
