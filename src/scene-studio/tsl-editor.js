@@ -20,7 +20,7 @@
 
 import {
 	Color, TextureLoader, SRGBColorSpace,
-	Scene, PerspectiveCamera, AmbientLight, DirectionalLight, Mesh, SphereGeometry, MeshStandardMaterial,
+	Scene, PerspectiveCamera, DirectionalLight, Mesh, SphereGeometry, MeshStandardMaterial,
 } from 'three';
 import { UIElement } from './vendor/js/libs/ui.js';
 import { SetMaterialCommand } from './vendor/js/commands/SetMaterialCommand.js';
@@ -321,21 +321,37 @@ export async function requestMaterialGraph(prompt, baseGraph) {
 
 // ── Preview ─────────────────────────────────────────────────────────────
 
+/**
+ * The preview stage: a sphere in a neutral studio room. The room is an
+ * environment map (RoomEnvironment through PMREMGenerator, as the editor's own
+ * viewport does), so metals and glossy surfaces show reflections instead of
+ * going black away from the one key light. Shared with
+ * scripts/material-graph-render.mjs so the evaluation renders match the panel.
+ */
+export async function createPreviewStage(renderer) {
+	const { PMREMGenerator } = await import('three/webgpu');
+	const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+	const scene = new Scene();
+	const pmrem = new PMREMGenerator(renderer);
+	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+	pmrem.dispose();
+	const camera = new PerspectiveCamera(45, 1, 0.1, 10);
+	camera.position.set(0, 0, 2.4);
+	const key = new DirectionalLight(0xffffff, 1.4);
+	key.position.set(2, 3, 4);
+	scene.add(key);
+	const mesh = new Mesh(new SphereGeometry(0.85, 64, 64), new MeshStandardMaterial());
+	scene.add(mesh);
+	return { scene, camera, mesh };
+}
+
 /** One lit sphere wearing the live material. capture() returns a PNG of the next frame. */
 async function startPreview(canvas) {
 	const { WebGPURenderer } = await import('three/webgpu');
 	const renderer = new WebGPURenderer({ canvas, antialias: true, alpha: true });
 	await renderer.init();
 	renderer.setSize(canvas.width, canvas.height, false);
-	const scene = new Scene();
-	const camera = new PerspectiveCamera(45, 1, 0.1, 10);
-	camera.position.set(0, 0, 2.4);
-	scene.add(new AmbientLight(0xffffff, 0.6));
-	const key = new DirectionalLight(0xffffff, 2.2);
-	key.position.set(2, 3, 4);
-	scene.add(key);
-	const mesh = new Mesh(new SphereGeometry(0.85, 64, 64), new MeshStandardMaterial());
-	scene.add(mesh);
+	const { scene, camera, mesh } = await createPreviewStage(renderer);
 	const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 	let stopped = false;
 	let waiters = [];
