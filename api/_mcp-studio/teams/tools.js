@@ -1124,7 +1124,7 @@ const DEFS = [
 		name: 'get_job',
 		title: 'Check a 3D job',
 		description:
-			'Status of a job that create_model, edit_model, restyle_model or rig_and_animate returned as pending. When done it returns the GLB link, ' +
+			'Use this when create_model, edit_model, restyle_model, rig_and_animate or make_turntable returned a pending job_id. When done it returns the GLB link, ' +
 			'the 3D viewer and AR links, a turntable video (MP4 and GIF), a preview image and the model stats. Call it as often as needed; it never starts new work.',
 		inputSchema: { type: 'object', additionalProperties: false, required: ['job_id'], properties: { job_id: { type: 'string', minLength: 10, maxLength: 8192, description: 'The job_id exactly as a pending result returned it.' } } },
 		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -1134,7 +1134,7 @@ const DEFS = [
 		name: 'edit_model',
 		title: 'Edit a 3D model in plain words',
 		description:
-			'Change a model by describing the change ("make the lid red", "add a handle", "make it taller"). Makes a new version anchored to the previous one; ' +
+			'Use this when someone asks to change a model already made in the thread. Change a model by describing the change ("make the lid red", "add a handle", "make it taller"). Makes a new version anchored to the previous one; ' +
 			'the original stays unchanged. Pass the glb_url of the model and, when known, the prompt that made it. Returns done or a pending job_id for get_job.',
 		inputSchema: {
 			type: 'object',
@@ -1154,7 +1154,7 @@ const DEFS = [
 		name: 'restyle_model',
 		title: 'Restyle a 3D model',
 		description:
-			'Give a model a new look. low_poly makes a faceted low-polygon version (fast, keeps textures); voxel, brick and voronoi are geometric filters; ' +
+			'Use this when someone wants an existing model in a different style or material. Give a model a new look. low_poly makes a faceted low-polygon version (fast, keeps textures); voxel, brick and voronoi are geometric filters; ' +
 			'clay, toon, plush, metallic, wood, marble, glass and gold re-make it in that material; custom takes a described look in custom_style. Returns done or a pending job_id for get_job.',
 		inputSchema: {
 			type: 'object',
@@ -1175,7 +1175,7 @@ const DEFS = [
 		name: 'make_game_ready',
 		title: 'Make a game-ready version',
 		description:
-			'Prepare a model for a game engine: reduce it to a polygon budget, make up to three levels of detail (100%, 50% and 25% of the budget), resize textures, ' +
+			'Use this when a model is headed for a game or real-time app and needs a polygon budget or levels of detail. Prepare a model for a game engine: reduce it to a polygon budget, make up to three levels of detail (100%, 50% and 25% of the budget), resize textures, ' +
 			'and return before-and-after stats plus import steps for Unity, Unreal, Godot or three.js. Textures, materials and any skeleton are kept.',
 		inputSchema: {
 			type: 'object',
@@ -1196,7 +1196,7 @@ const DEFS = [
 		name: 'rig_and_animate',
 		title: 'Rig and animate a character',
 		description:
-			'Give a character a skeleton (auto-rig) and, with motion, bake a motion into it: idle, walk, jog, wave, nod, point, think, celebrate, dance, bow and about 100 more from the three.ws motion library. ' +
+			'Use this when someone wants a character model to move, or needs a rigged version for animation. Give a character a skeleton (auto-rig) and, with motion, bake a motion into it: idle, walk, jog, wave, nod, point, think, celebrate, dance, bow and about 100 more from the three.ws motion library. ' +
 			'A model that already has a skeleton is animated directly. Returns an animated GLB, or a pending job_id for get_job while rigging runs.',
 		inputSchema: {
 			type: 'object',
@@ -1216,7 +1216,7 @@ const DEFS = [
 		name: 'make_printable',
 		title: 'Make a 3D-printable file',
 		description:
-			'Turn a model into a closed, watertight solid at a real height in millimetres and return an STL (any slicer), a colour 3MF and a printability report ' +
+			'Use this when someone wants to 3D-print a model. Turn a model into a closed, watertight solid at a real height in millimetres and return an STL (any slicer), a colour 3MF and a printability report ' +
 			'(watertight, volume, score, what was repaired). Real weapons and weapon parts are refused.',
 		inputSchema: {
 			type: 'object',
@@ -1235,7 +1235,7 @@ const DEFS = [
 		name: 'make_poster',
 		title: 'Make marketing posters',
 		description:
-			`Render a model as PNG posters at the sizes each channel uses: ${Object.entries(POSTER_FORMATS).map(([k, v]) => `${k} (${v.width}x${v.height})`).join(', ')}. ` +
+			`Use this when someone needs still images of a model for a post, a channel or a product page. Render a model as PNG posters at the sizes each channel uses: ${Object.entries(POSTER_FORMATS).map(([k, v]) => `${k} (${v.width}x${v.height})`).join(', ')}. ` +
 			'Default: slack, x, instagram_square and product_page (on white).',
 		inputSchema: {
 			type: 'object',
@@ -1254,7 +1254,7 @@ const DEFS = [
 		name: 'make_turntable',
 		title: 'Make a turntable video',
 		description:
-			`Render a seamless 360 degree turntable of a model as an MP4 video plus a GIF. It renders in the background: the result gives the file URLs and a job_id for get_job. Aspects: ${Object.entries(TURNTABLE_ASPECTS).map(([k, v]) => `${k} (${v.width}x${v.height})`).join(', ')}. ` +
+			`Use this when someone wants a video of a model spinning, to share or post. Render a seamless 360 degree turntable of a model as an MP4 video plus a GIF. It renders in the background: the result gives the file URLs and a job_id for get_job. Aspects: ${Object.entries(TURNTABLE_ASPECTS).map(([k, v]) => `${k} (${v.width}x${v.height})`).join(', ')}. ` +
 			`Length ${TURNTABLE_SECONDS.min} to ${TURNTABLE_SECONDS.max} seconds.`,
 		inputSchema: {
 			type: 'object',
@@ -1274,7 +1274,7 @@ const DEFS = [
 		name: 'ar_link',
 		title: 'Get an AR link',
 		description:
-			'One link that opens the model in augmented reality: iOS Quick Look on iPhone and iPad, Android Scene Viewer on Android, and the 3D viewer on a computer. ' +
+			'Use this when someone wants to see a model in their own space on a phone, or to put a View in AR button on a product page. One link that opens the model in augmented reality: iOS Quick Look on iPhone and iPad, Android Scene Viewer on Android, and the 3D viewer on a computer. ' +
 			'Also returns a paste-ready model-viewer snippet with a "View in your space" button for product pages.',
 		inputSchema: { type: 'object', additionalProperties: false, required: ['glb_url'], properties: { glb_url: GLB_URL, title: { type: 'string', maxLength: 80 } } },
 		annotations: READ,
@@ -1283,7 +1283,7 @@ const DEFS = [
 	{
 		name: 'list_my_models',
 		title: 'List this workspace\'s models',
-		description: 'The workspace\'s most recent finished models, newest first, each with its viewer, AR and GLB links. Only this workspace\'s own models are listed.',
+		description: 'Use this when someone asks for a model made earlier, or what the workspace has made so far. The workspace\'s most recent finished models, newest first, each with its viewer, AR and GLB links. Only this workspace\'s own models are listed.',
 		inputSchema: { type: 'object', additionalProperties: false, properties: { limit: { type: 'integer', minimum: 1, maximum: 48, description: 'Default 12.' } } },
 		annotations: READ,
 		handler: listMyModels,
@@ -1292,7 +1292,7 @@ const DEFS = [
 		name: 'get_photo_upload_url',
 		title: 'Get a photo upload link',
 		description:
-			'Turn a photo attached in the thread into a public link create_model can use: returns a one-time upload URL (PUT the bytes within 5 minutes) and the public_url to pass in photo_urls. ' +
+			'Use this before create_model when the photos are attachments in the thread rather than public https links. Turn a photo attached in the thread into a public link create_model can use: returns a one-time upload URL (PUT the bytes within 5 minutes) and the public_url to pass in photo_urls. ' +
 			'Uploaded photos are deleted once the model is made.',
 		inputSchema: {
 			type: 'object',

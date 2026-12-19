@@ -51,7 +51,7 @@ describe('grokFacingTargets', () => {
 	it('derives the Grok-facing servers from the manifest, sign-in URL included', () => {
 		const targets = probe.grokFacingTargets(manifest);
 		const paths = targets.map((t) => t.path).sort();
-		expect(paths).toEqual(['/api/mcp-grok', '/api/mcp-studio']);
+		expect(paths).toEqual(['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams']);
 		for (const t of targets) expect(t.signIn).toBe(`https://three.ws${t.path}?auth=oauth`);
 	});
 

@@ -78,6 +78,7 @@ export const HOSTED_ENDPOINTS = Object.freeze([
 	{ id: 'mcp-studio', title: '3D Studio (free)', endpoint: '/api/mcp-studio', policy: 'threews-3d-studio-free', surface: 'full', promptServer: 'mcp-studio' },
 	{ id: 'mcp-chatgpt', title: '3D Studio for ChatGPT', endpoint: '/api/mcp-chatgpt', policy: 'threews-3d-studio-free', surface: 'chatgpt' },
 	{ id: 'mcp-grok', title: '3D Studio for Grok', endpoint: '/api/mcp-grok', policy: 'threews-3d-studio-free', surface: 'grok', promptServer: 'mcp-grok' },
+	{ id: 'mcp-studio-teams', title: '3D Studio for teams', endpoint: '/api/mcp-studio/teams' },
 	{ id: 'pump-fun-mcp', title: 'pump.fun data', endpoint: '/api/pump-fun-mcp', policy: 'threews-pumpfun' },
 	{ id: 'chat-mcp', title: 'Viewer Control', endpoint: '/api/chat/mcp' },
 ]);
@@ -92,11 +93,16 @@ const STATIC_CATALOGS = {
 	'chat-mcp': VIEWER_TOOLS,
 };
 
-// The studio surfaces and pump.fun server pull heavier graphs (widget HTML,
-// the pump.fun handler table), so they load on first census, not at import.
+// The studio surfaces, the teams server and the pump.fun server pull heavier
+// graphs (widget HTML, render and storage helpers, the pump.fun handler
+// table), so they load on first census, not at import.
 async function loadDynamicCatalogs() {
-	const [studio, pump] = await Promise.all([import('../_mcp-studio/dispatch.js'), import('../pump-fun-mcp.js')]);
-	return { studio, pump };
+	const [studio, teams, pump] = await Promise.all([
+		import('../_mcp-studio/dispatch.js'),
+		import('../_mcp-studio/teams/dispatch.js'),
+		import('../pump-fun-mcp.js'),
+	]);
+	return { studio, teams, pump };
 }
 
 function isDefaultOn(policyRows, name) {
@@ -110,7 +116,7 @@ function isDefaultOn(policyRows, name) {
  * @returns {Promise<Array<{id,title,endpoint,url,policy,tools,resources,templates,prompts,indexerTools?}>>}
  */
 export async function hostedServers() {
-	const { studio, pump } = await loadDynamicCatalogs();
+	const { studio, teams, pump } = await loadDynamicCatalogs();
 	return HOSTED_ENDPOINTS.map((ep) => {
 		let tools;
 		let resources = [];
@@ -119,6 +125,10 @@ export async function hostedServers() {
 		if (ep.surface) {
 			tools = studio.toolCatalogFor(ep.surface);
 			resources = studio.resourcesForSurface(ep.surface);
+		} else if (ep.id === 'mcp-studio-teams') {
+			// tools/list is the same signed in or not; the server lists no
+			// resources or prompts.
+			tools = teams.teamsToolList();
 		} else if (ep.id === 'pump-fun-mcp') {
 			const all = pump.listAllPumpFunTools();
 			tools = all.map((t) => t.tool);
