@@ -47,11 +47,14 @@ export const STEPS = Object.freeze([
 // /api/mcp-grok: search_docs is the cheapest tool it lists (readOnlyHint and
 // openWorldHint:false; an in-process index read with no object-storage or
 // database round trip). /api/mcp-studio: the catalog search the marketplace
-// reviewers try first. A server not named here gets the first of SAFE_CALLS
-// that it lists.
+// reviewers try first. /api/mcp-studio/teams: every tool needs an account, so
+// a keyless connector's call must come back as the sign-in answer for this
+// server (`expect: 'sign_in'`); list_my_models is its read-only tool. A server
+// not named here gets the first of SAFE_CALLS that it lists.
 export const PREFERRED_CALLS = Object.freeze({
 	'/api/mcp-grok': { name: 'search_docs', arguments: { query: 'connect Grok to three.ws', limit: 1 } },
 	'/api/mcp-studio': { name: 'search_catalog', arguments: { q: 'chair', limit: 1 } },
+	'/api/mcp-studio/teams': { name: 'list_my_models', arguments: { limit: 1 }, expect: 'sign_in' },
 });
 const SAFE_CALLS = Object.freeze([
 	{ name: 'search_docs', arguments: { query: 'getting started', limit: 1 } },
@@ -201,6 +204,29 @@ function xaiRefusals(tools) {
 	return [...byTool].map(([tool, message]) => `${tool} (${message})`);
 }
 
+/**
+ * An account-only server answers a keyless tools/call with the sign-in result
+ * (api/_mcp/creator-gate.js signInToolResult). Pass only on that answer, and
+ * only when its sign-in URL is this server's own, the one the manifest
+ * publishes.
+ */
+function expectSignIn(tool, result, target) {
+	const sc = result?.structuredContent;
+	if (result?.isError !== true || sc?.status !== 'sign_in_required') {
+		throw new StepError(`${tool} answered without the sign-in result a keyless call must get: ${clip(result?.content?.[0]?.text, 160)}`);
+	}
+	const want = target.signIn ? new URL(target.signIn) : null;
+	let got = null;
+	try {
+		got = new URL(sc.sign_in_url);
+	} catch {
+		throw new StepError(`${tool} answered sign_in_required with no sign-in URL`);
+	}
+	if (want && got.pathname + got.search !== want.pathname + want.search) {
+		throw new StepError(`${tool} answered with sign-in URL ${got.href}, which is not this server's (${want.pathname}${want.search})`);
+	}
+}
+
 // ---------------------------------------------------------------------------
 // Probe
 // ---------------------------------------------------------------------------
@@ -316,7 +342,8 @@ export async function probeServer(target, { fetchImpl = fetch, stepTimeoutMs = S
 			const call = chooseProbeCall(path, tools);
 			if (!call) throw new StepError('the server lists no side-effect-free tool the probe may call');
 			detail.tool = call.name;
-			const result = expectResult('tools/call', await rpc(target.server, 'tools/call', call));
+			const result = expectResult('tools/call', await rpc(target.server, 'tools/call', { name: call.name, arguments: call.arguments }));
+			if (call.expect === 'sign_in') return expectSignIn(call.name, result, target);
 			if (result.isError) throw new StepError(`${call.name} returned isError: ${clip(result.content?.[0]?.text, 160)}`);
 			if (!Array.isArray(result.content) || result.content.length === 0) throw new StepError(`${call.name} returned no content`);
 		});

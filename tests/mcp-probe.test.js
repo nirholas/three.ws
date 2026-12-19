@@ -1,6 +1,6 @@
 // The synthetic MCP connector probe (api/_lib/mcp-probe.js) against the real
 // handlers, served over a real node:http server in this process
-// (tests/_helpers/mcp-loopback.js): /api/mcp-grok, /api/mcp-studio and
+// (tests/_helpers/mcp-loopback.js): /api/mcp-grok, /api/mcp-studio, /api/mcp-studio/teams and
 // /api/mcp, plus the protected-resource metadata route (api/wk.js) the OAuth
 // challenge points at. The probe speaks Streamable HTTP over the loopback
 // socket exactly as it does against production. The only substitution is the
@@ -82,6 +82,12 @@ describe('chooseProbeCall', () => {
 		expect(probe.chooseProbeCall('/api/other', [{ name: 'getting_started' }]).name).toBe('getting_started');
 	});
 
+	it('calls a read on the account-only teams server and expects its sign-in answer', () => {
+		const call = probe.chooseProbeCall('/api/mcp-studio/teams', [{ name: 'create_model' }, { name: 'list_my_models' }]);
+		expect(call.name).toBe('list_my_models');
+		expect(call.expect).toBe('sign_in');
+	});
+
 	it('never picks a tool that writes or generates', () => {
 		expect(probe.chooseProbeCall('/api/mcp-grok', [{ name: 'forge_free' }, { name: 'rig_mesh' }])).toBeNull();
 	});
@@ -93,6 +99,7 @@ describe('probeServer against the real handlers', () => {
 	for (const [path, tool] of [
 		['/api/mcp-grok', 'search_docs'],
 		['/api/mcp-studio', 'search_catalog'],
+		['/api/mcp-studio/teams', 'list_my_models'],
 	]) {
 		it(`${path}: every connector step passes with timings and no conformance warning`, async () => {
 			const r = await probe.probeServer(target(path), { stepTimeoutMs: 60_000 });
@@ -123,6 +130,40 @@ describe('probeServer against the real handlers', () => {
 		expect(r.ok).toBe(false);
 		expect(r.failedStep).toBe('oauth_challenge');
 		expect(r.error).toMatch(/answered HTTP 200, expected 401/);
+	}, 120_000);
+
+	// Every tool on the teams server needs an account, so a keyless connector's
+	// tools/call must come back as the sign-in answer for this server. Any other
+	// answer (a result, or a sign-in pointing somewhere else) fails the step.
+	it('names tools/call when the teams server answers a keyless call with anything but its sign-in', async () => {
+		const rewrite = (edit) => async (url, init) => {
+			const res = await fetch(url, init);
+			if (JSON.parse(init?.body || '{}').method !== 'tools/call') return res;
+			const msg = probe.parseRpcBody(await res.text(), res.headers.get('content-type'));
+			edit(msg.result);
+			return new Response(JSON.stringify(msg), { status: 200, headers: { 'content-type': 'application/json' } });
+		};
+		const teams = target('/api/mcp-studio/teams');
+		const answered = await probe.probeServer(teams, {
+			stepTimeoutMs: 60_000,
+			fetchImpl: rewrite((result) => {
+				result.isError = false;
+				result.structuredContent = { models: [] };
+			}),
+		});
+		expect(answered.ok).toBe(false);
+		expect(answered.failedStep).toBe('tools/call');
+		expect(answered.error).toMatch(/list_my_models answered without the sign-in result/);
+
+		const elsewhere = await probe.probeServer(teams, {
+			stepTimeoutMs: 60_000,
+			fetchImpl: rewrite((result) => {
+				result.structuredContent.sign_in_url = 'https://example.invalid/sign-in';
+			}),
+		});
+		expect(elsewhere.ok).toBe(false);
+		expect(elsewhere.failedStep).toBe('tools/call');
+		expect(elsewhere.error).toMatch(/sign-in URL .* is not this server's/);
 	}, 120_000);
 
 	// xAI refuses every tool on a server when one tool's root schema is a union

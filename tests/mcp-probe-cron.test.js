@@ -1,6 +1,7 @@
 // The five-minute probe cron (api/cron/mcp-probe.js) and the public uptime feed
 // it fills (api/status/mcp.js), end to end in this process: the cron probes the
-// real /api/mcp-grok and /api/mcp-studio handlers over a loopback HTTP server
+// real /api/mcp-grok, /api/mcp-studio and /api/mcp-studio/teams handlers over a
+// loopback HTTP server
 // (tests/_helpers/mcp-loopback.js), stores real rows in mcp_probe_results on
 // PGlite (production schema plus every migration), prunes past 90 days, and
 // the feed computes its rates from those rows over real HTTP.
@@ -60,9 +61,9 @@ describe('runMcpProbe', () => {
 	it('writes one real row per Grok-facing server, every step timed', async () => {
 		const out = await cron.runMcpProbe({ base: origin, stepTimeoutMs: 60_000, alert });
 		expect(out.ok).toBe(true);
-		expect(out.results.map((r) => new URL(r.server).pathname).sort()).toEqual(['/api/mcp-grok', '/api/mcp-studio']);
+		expect(out.results.map((r) => new URL(r.server).pathname).sort()).toEqual(['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams']);
 		const stored = await holder.db.sql`select * from mcp_probe_results order by server`;
-		expect(stored).toHaveLength(2);
+		expect(stored).toHaveLength(3);
 		for (const r of stored) {
 			expect(r.server.startsWith(origin)).toBe(true);
 			expect(r.ok).toBe(true);
@@ -95,10 +96,10 @@ describe('runMcpProbe', () => {
 		expect(alerts).toEqual([]);
 
 		await cron.runMcpProbe({ base: DEAD, stepTimeoutMs: 2_000, alert });
-		expect(alerts.map((a) => a.title).sort()).toEqual(['DOWN: MCP connector /api/mcp-grok', 'DOWN: MCP connector /api/mcp-studio']);
+		expect(alerts.map((a) => a.title).sort()).toEqual(['DOWN: MCP connector /api/mcp-grok', 'DOWN: MCP connector /api/mcp-studio', 'DOWN: MCP connector /api/mcp-studio/teams']);
 		expect(alerts[0].detail).toMatch(/two consecutive probe failures; initialize failed:/);
 
-		// The same server URLs answering again: copy the two failures onto the live origin.
+		// The same server URLs answering again: copy the failures onto the live origin.
 		await holder.db.sql`
 			insert into mcp_probe_results (checked_at, server, ok, failed_step, error)
 			select checked_at, replace(server, ${DEAD}, ${origin}), ok, failed_step, error
@@ -106,7 +107,7 @@ describe('runMcpProbe', () => {
 		`;
 		alerts.length = 0;
 		await cron.runMcpProbe({ base: origin, stepTimeoutMs: 60_000, alert });
-		expect(alerts.map((a) => a.title).sort()).toEqual(['RECOVERED: MCP connector /api/mcp-grok', 'RECOVERED: MCP connector /api/mcp-studio']);
+		expect(alerts.map((a) => a.title).sort()).toEqual(['RECOVERED: MCP connector /api/mcp-grok', 'RECOVERED: MCP connector /api/mcp-studio', 'RECOVERED: MCP connector /api/mcp-studio/teams']);
 	}, 180_000);
 });
 
@@ -120,7 +121,7 @@ describe('the cron route', () => {
 		const res = await fetch(`${origin}/api/cron/mcp-probe`, { headers: { authorization: 'Bearer vitest-cron-secret' } });
 		expect(res.status).toBe(200);
 		const body = await res.json();
-		expect(body.results).toHaveLength(2);
+		expect(body.results).toHaveLength(3);
 		for (const r of body.results) expect(Number.isInteger(r.handshakeMs)).toBe(true);
 	}, 180_000);
 });
