@@ -43,6 +43,7 @@ import {
 } from '../api/_lib/xai-video.js';
 import { presetPrompt, heroClipPreset, DEFAULT_PRESET, DEFAULT_DURATION, clipPagePath } from '../api/_lib/hero-clip.js';
 import { serviceEnvValue } from './lib/service-env.mjs';
+import { clipSavePlan } from './lib/hero-clip-save.mjs';
 
 const STORAGE_VARS = ['S3_ENDPOINT', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'S3_BUCKET', 'APP_ORIGIN'];
 
@@ -86,14 +87,14 @@ function resolveKey() {
 	return { key: null, source: null };
 }
 
-function ensureStorageEnv() {
+/** Load what storage needs from the service env, and name what is still missing. */
+function missingStorageEnv() {
 	for (const name of STORAGE_VARS) {
 		if (process.env[name]) continue;
 		const v = serviceValue(name);
 		if (v) process.env[name] = v;
 	}
-	const missing = STORAGE_VARS.filter((n) => !process.env[n]);
-	if (missing.length) throw new Error(`storage is not configured here (missing ${missing.join(', ')})`);
+	return STORAGE_VARS.filter((n) => !process.env[n]);
 }
 
 async function writeRenders(outDir, glbUrl, frame, refs, totalMs) {
@@ -142,6 +143,9 @@ async function main() {
 		loop: heroClipPreset(a.preset).loop,
 	});
 	const { key, source } = resolveKey();
+	// Decide where the clip goes before paying for it.
+	const plan = key ? clipSavePlan({ missing: missingStorageEnv(), outDir: a.out ? resolve(a.out) : null }) : null;
+	if (plan?.action === 'refuse') throw new Error(plan.message);
 	console.log(`create: model ${body.model}, ${body.duration} s, ${body.resolution}, references ${body.reference_images?.length || 0}, key ${source || 'none (sending no credentials)'}`);
 
 	let requestId;
@@ -158,7 +162,14 @@ async function main() {
 
 	const done = await pollVideoJob(requestId, { apiKey: key });
 	console.log(`done: ${done.duration ?? body.duration} s clip after ${Math.round((Date.now() - started) / 1000)} s`);
-	ensureStorageEnv();
+	if (plan.action === 'local') {
+		const res = await fetch(done.videoUrl);
+		if (!res.ok) throw new Error(`could not download the finished clip (HTTP ${res.status}); job ${requestId} still holds it at xAI`);
+		const bytes = Buffer.from(await res.arrayBuffer());
+		await writeFile(plan.file, bytes);
+		console.log(`saved: ${plan.file} (${bytes.length} bytes, ${res.headers.get('content-type') || 'video'}); storage is not configured here, so nothing was uploaded`);
+		return;
+	}
 	const stored = await storeVideo({
 		requestId,
 		videoUrl: done.videoUrl,
