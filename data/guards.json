@@ -1,5 +1,5 @@
 {
-	"updated": "2026-12-10",
+	"updated": "2026-12-19",
 	"summary": "Every mechanical guard that protects this repository, and the stage each one runs in. This file is the single source of truth: scripts/audit-guards.mjs proves every entry is real and every stage claim is true, docs/guards.md explains them, and /guards renders them.",
 	"stages": [
 		{
@@ -70,6 +70,22 @@
 			"proof": {
 				"kind": "live",
 				"reason": "Runs axe in real Chromium against a running dev server whose API is live, so pages render real agents and data. Contrast, landmarks and accessible names depend on the rendered DOM in each theme, which a static fixture cannot reproduce."
+			}
+		},
+		{
+			"id": "audit-privacy-signals",
+			"script": "scripts/audit-privacy-signals.mjs",
+			"npm": "audit:privacy",
+			"title": "Tracking consent and GPC sweep",
+			"protects": "Nothing tracks a visitor before they choose, after they press Reject, or while Global Privacy Control is on, and a live GPC signal still wins over an Accept stored earlier.",
+			"why": "The cookie banner and /legal/privacy promise these four outcomes, and California (11 CCR 7025) requires the GPC signal to beat a site setting. Analytics loaders are added in many places, so a single new script tag can break the promise silently while every unit test still passes.",
+			"stages": [
+				"manual"
+			],
+			"needs": "browser",
+			"proof": {
+				"kind": "live",
+				"reason": "Loads real pages in Chromium under each consent state, counts and blocks every tracking request, and reads cookies and storage for tracker keys. It first accepts analytics as a control, so a page where nothing fires even then is reported as not proven rather than passed. Whether a tracker fires depends on the served markup at run time, which a static fixture cannot reproduce."
 			}
 		},
 		{
@@ -2302,6 +2318,14 @@
 		}
 	],
 	"exempt": [
+		{
+			"pattern": "scripts/check-billing.mjs",
+			"reason": "An operator readout that prints who pays for each AI model under the AI_CHARGES rules in force (docs/ai-charges.md). It answers a question and rejects nothing, so it is not a guard."
+		},
+		{
+			"pattern": "scripts/check-coinbase-business.mjs",
+			"reason": "A credential check an operator runs before switching a payment provider's checkouts on (docs/coinbase-business.md). It proves an external key works rather than guarding the repository, the same class as scripts/verify-*.mjs."
+		},
 		{
 			"pattern": "scripts/verify-*.mjs",
 			"reason": "One-off integration verifiers for a specific vendor surface or world build, not repository guards. They prove an external service works, so they belong with that feature rather than in a guard stage."
