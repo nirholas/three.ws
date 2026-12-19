@@ -2,7 +2,7 @@
 
 **How to run:** these are owner actions under the owner's own GitHub account, in order, and each waits on the one before. An agent may prepare each step (fork, copy, catalog check, filled-in body) but the owner posts the comment and opens each pull request.
 
-**Gates:** (1) order 996 has landed, so `media/demo.mp4` in `nirholas/prompt-to-3d-animation` is a live recording; (2) Eric Zakariasson has said a 3D example is welcome in the xAI cookbook. Until both are true, nothing here is shared.
+**Gates:** (1) order [996](../archive/996-owner-prompt-to-3d-animation-live-demo.md) has landed (done 2026-12-19), so `media/demo.mp4` in `nirholas/prompt-to-3d-animation` is a live recording; (2) Eric Zakariasson has said a 3D example is welcome in the xAI cookbook. Until both are true, nothing here is shared.
 
 **Priority:** P2. **Area:** integrations/grok. **Written:** 2026-12-19. **Source:** `PENDING.md` P3A-5, P3A-6, P3A-7 in the private working repo.
 

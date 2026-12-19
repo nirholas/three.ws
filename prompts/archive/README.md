@@ -86,6 +86,7 @@ Grok campaign orders below (`grok-startups-` 871 to 886, and the `x-grok-` owner
 | 930 launch announcement | `bbce29792` | drafts queued in `data/x-content/queue.json`; posting is the owner's |
 | 931 X player card | `bbce29792` | `docs/partners/x-player-card-submission.md`; production `/forge/embed` sends `frame-ancestors *` |
 | 941 xAI remote MCP e2e | `150c5c4ec` | dry run matches the xAI remote MCP docs; the live run comes with the key (owner step 2) |
+| 996 prompt-to-3d-animation live demo | `nirholas/prompt-to-3d-animation` `a305d74`, `32d4823`; three.ws `dfdf19d2fd` | 2026-12-19: `media/demo.mp4` is a live run (a zombie walk, 68/100, $1.17, 47.4 s), the saved-files path blurred; screenshots from the same run; the fixture demo removed; README and both drafts updated; mirror refreshed |
 
 Orders below were archived on 2026-11-27 by the [queue audit](../finish/_context/queue-audit-2026-11-27.md), which checked each definition of done against the committed code, the tests and production (`f0eed584f`). Every commit listed is live in production.
 
