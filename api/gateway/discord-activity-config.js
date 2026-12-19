@@ -6,15 +6,17 @@
 // reading them from the Cloud Run service's env lets the owner wire a real
 // Discord application without touching code.
 
-import { cors, json, method, error, wrap } from '../_lib/http.js';
+import { cors, json, method, wrap } from '../_lib/http.js';
 import { env } from '../_lib/env.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
 	if (!method(req, res, ['GET'])) return;
 
+	// Not wired yet is a normal state the page renders, not a failure: a 503
+	// here showed up as a failed request in every visitor's console.
 	const clientId = process.env.DISCORD_CLIENT_ID;
-	if (!clientId) return error(res, 503, 'not_configured', 'the Discord Activity is not configured');
+	if (!clientId) return json(res, 200, { configured: false }, { 'cache-control': 'public, max-age=60' });
 
 	let cdnHost = null;
 	try {
@@ -23,5 +25,5 @@ export default wrap(async (req, res) => {
 		cdnHost = null;
 	}
 
-	return json(res, 200, { client_id: clientId, cdn_host: cdnHost }, { 'cache-control': 'public, max-age=60' });
+	return json(res, 200, { configured: true, client_id: clientId, cdn_host: cdnHost }, { 'cache-control': 'public, max-age=60' });
 });

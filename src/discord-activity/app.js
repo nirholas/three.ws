@@ -76,7 +76,8 @@ async function fetchConfig() {
 	const res = await fetch('/api/gateway/discord-activity-config');
 	if (res.status === 503) return null;
 	if (!res.ok) throw new Error('Could not load the Activity configuration.');
-	return res.json();
+	const config = await res.json();
+	return config.configured === false ? null : config;
 }
 
 async function exchangeCode(clientId, code) {

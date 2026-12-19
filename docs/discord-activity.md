@@ -69,7 +69,8 @@ Forge preview images and GLBs. (Forge reads now normalize stored media URLs to
 the same-origin `/cdn/` proxy form, so the mapping only matters for legacy
 rows or payloads that still carry the raw bucket domain. The client gets the
 host from `GET /api/gateway/discord-activity-config`, derived from
-`S3_PUBLIC_DOMAIN`.) The client calls
+`S3_PUBLIC_DOMAIN`. Until `DISCORD_CLIENT_ID` is set that endpoint answers
+`200 { configured: false }` and the page shows its not-configured state.) The client calls
 `patchUrlMappings([{ prefix: 'cdn', target: cdnHost }], { patchFetch: true, patchXhr: true, patchSrcAttributes: true })`
 once at startup (`src/discord-activity/app.js`), which transparently rewrites
 any request to that host through Discord's proxy. The matching Developer
