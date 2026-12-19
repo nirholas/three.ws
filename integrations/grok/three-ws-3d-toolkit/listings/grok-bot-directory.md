@@ -13,7 +13,7 @@ Grok Bot runs the local `npx` server in its own sandbox; rendering there needs C
 
 ## Optional: the hosted server as a "server" app
 
-Use only after `https://3d-toolkit.three.ws/mcp` is deployed and passes the runbook checks (`deploy/RUNBOOK.md`), and only if you accept that the directory's scan may flag it as a duplicate of the repo listing.
+The hosted server is live (checked 2026-12-19 against the checks below; re-run the runbook checks in `deploy/RUNBOOK.md` before submitting). Use it only if you accept that the directory's scan may flag it as a duplicate of the repo listing.
 
 Submit at https://grok-bot.directory/submit?kind=app:
 

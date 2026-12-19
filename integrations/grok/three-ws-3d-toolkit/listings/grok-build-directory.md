@@ -29,7 +29,7 @@ Longer description, if the form offers a details field:
 
 ## MCP server (optional; probable duplicate flag)
 
-Only if you want a separate listing for the hosted server, and accept that the directory's scan may flag it as a duplicate of the plugin. Submit after `https://3d-toolkit.three.ws/mcp` is live.
+Only if you want a separate listing for the hosted server, and accept that the directory's scan may flag it as a duplicate of the plugin. The hosted server is live (checked 2026-12-19: initialize answers in 0.35 s, `tools/list` returns 8 tools, landing page present), so it does not wait for npm; still submit it after the plugin listing above, so the plugin is the primary entry.
 
 | Field | Value |
 |---|---|
