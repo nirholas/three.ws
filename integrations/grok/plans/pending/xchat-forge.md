@@ -19,7 +19,7 @@ All repos at once: `integrations/grok/plans/PENDING.md` in nirholas/three.ws.
   - Claude then: record deployed SHA
 - [ ] **XCF-7 Re-record demo live**: with live keys
   - Claude then: replace demo
-- [ ] **XCF-8 Make public + launch post**: https://github.com/nirholas/xchat-forge/settings; post the launch (not from @nichxbt)
+- [ ] **XCF-8 Make public + launch post**: https://github.com/nirholas/xchat-forge/settings; post the launch from the bot account
   - Claude then: record post URL
 
 - [ ] **XCF-END** Delete this file before the repo goes public (Claude does it when told the repo is going public).

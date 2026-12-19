@@ -42,7 +42,7 @@ Why this one:
   - making repos public, and any posting.
 
   Do everything up to that line, then list it under **Owner actions** at the very end.
-- The owner's personal X account @nichxbt is suspended. The bot needs its own new account, and nothing may reference @nichxbt.
+- The bot needs its own new X account.
 
 ## Working in nirholas/three.ws (read before touching it)
 
