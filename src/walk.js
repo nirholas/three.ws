@@ -89,6 +89,8 @@ import {
 } from './shared/frame-governor.js';
 import { resolveClip, PLATFORM_DEFAULTS } from './avatar-animation-identity.js';
 import { Minimap } from './game/hud/minimap.js';
+import { createWalkNavmeshCache, WalkNavigator, listWalkPlaces, resolveWalkPlace, planWalk } from './walk-navmesh.js';
+import { mountWalkTalk } from './walk-voice-walk.js';
 import './game/hud/world-hud.css';
 import { createRenderer } from './webgl-support.js';
 import { EXPOSURE } from './render/standards.js';
@@ -2193,12 +2195,12 @@ function readMoveInput() {
 		ix = input.joy.x;
 		iy = input.joy.y;
 		// User input cancels waypoint
-		if (waypointTarget) waypointTarget = null;
+		if (waypointTarget) cancelWaypoint();
 	} else if (input.keys.forward || input.keys.back || input.keys.left || input.keys.right) {
 		ix = input.keys.right - input.keys.left;
 		iy = input.keys.forward - input.keys.back;
 		// User input cancels waypoint
-		if (waypointTarget) waypointTarget = null;
+		if (waypointTarget) cancelWaypoint();
 	} else if (waypointTarget) {
 		// Auto-walk toward waypoint, compute direction in world space,
 		// then project to camera-relative input so the existing movement
@@ -2207,7 +2209,8 @@ function readMoveInput() {
 		const dz = waypointTarget.z - avatarRig.position.z;
 		const dist = Math.hypot(dx, dz);
 		if (dist < WAYPOINT_ARRIVE_DIST) {
-			waypointTarget = null;
+			// A planned path hands over its next corner; its last one arrives.
+			waypointTarget = walkNavigator.active ? walkNavigator.reached() : null;
 			ix = 0;
 			iy = 0;
 		} else {
@@ -2228,8 +2231,9 @@ function readMoveInput() {
 				ix /= m;
 				iy /= m;
 			}
-			// Slow down near target
-			const speed = Math.min(1, dist / 1.5);
+			// Slow down near the goal: the path's end, not each corner of it.
+			const left = walkNavigator.active ? walkNavigator.remaining(avatarRig.position) : dist;
+			const speed = Math.min(1, left / 1.5) * (walkNavigator.active ? walkNavigator.speed : 1);
 			ix *= speed * 0.7;
 			iy *= speed * 0.7;
 		}
@@ -2289,6 +2293,12 @@ function tick(frameNow) {
 
 	// 1. Resolve move input in camera-relative XZ space.
 	const { ix, iy } = readMoveInput();
+	// A planned walk that stopped making progress (a prop rolled into the way)
+	// ends as "stuck" rather than pushing into it forever.
+	if (walkNavigator.active) {
+		walkNavigator.tick(avatarRig.position, dt);
+		if (!walkNavigator.active) waypointTarget = null;
+	}
 	const mag = Math.min(1, Math.hypot(ix, iy));
 
 	const wantRun = mag > 0.9 || input.keys.run;
@@ -3798,6 +3808,12 @@ let envHdr = null; // { texture, dispose }, the current pre-filtered IBL
 let worldObstacles = [];
 let worldDynamicProps = [];
 
+// Navmesh navigation (src/walk-navmesh.js): each environment is baked once in
+// a worker when it first loads, and a move / voice "walk to" / minimap click
+// walks a planned path around its obstacles through the waypoint locomotion.
+const walkNavCache = createWalkNavmeshCache();
+const walkNavigator = new WalkNavigator();
+
 // Regenerate the heightfield terrain for an environment: flat indoors, gently
 // rolling outdoors. Swaps the render mesh and re-points the physics ground at
 // the new surface so collider and visual never drift apart.
@@ -3921,6 +3937,9 @@ function applyEnvironmentMeta(meta) {
 	contentBillboard?.placeOnTerrain();
 	buildDynamicProps(meta);
 	rebuildPhysicsWorld();
+	// A path planned in the old world means nothing in this one.
+	if (walkNavigator.active) cancelWaypoint('environment changed');
+	prepareEnvNavmesh(meta.name);
 	try {
 		localStorage.setItem(ENV_KEY, meta.name);
 	} catch {}
@@ -4463,12 +4482,108 @@ minimapContainer.addEventListener('click', (e) => {
 	if (!rect.width) return;
 	const k = minimap.size / rect.width; // CSS may scale the map (phone breakpoint)
 	const w = minimap.worldFromScreen((e.clientX - rect.left) * k, (e.clientY - rect.top) * k);
-	// Clamp to the walkable disc.
-	const r = Math.hypot(w.x, w.z);
-	const max = GROUND_RADIUS - 0.5;
-	waypointTarget = r > max ? { x: (w.x / r) * max, z: (w.z / r) * max } : { x: w.x, z: w.z };
 	setStatus('Waypoint set: avatar walking to target');
+	navigateTo({ x: w.x, z: w.z }).catch((err) => {
+		if (err.code === 'unreachable') setStatus("There's no way to walk there from here", { sticky: false });
+	});
 });
+
+function cancelWaypoint(reason = 'input') {
+	waypointTarget = null;
+	walkNavigator.cancel(reason);
+}
+
+// Bake (or reuse) this environment's navmesh from the live terrain and the
+// collider set applyEnvironmentMeta just built. Runs in a worker; cached by
+// environment name for the rest of the visit.
+function prepareEnvNavmesh(name) {
+	if (arActive) return null;
+	return walkNavCache.prepare(name, {
+		heightAt: (x, z) => terrain.heightAt(x, z),
+		radius: GROUND_RADIUS - 0.5,
+		obstacles: worldObstacles.slice(),
+	});
+}
+
+// Named places in the current world: its landmarks and the NPCs in it.
+function currentWalkPlaces() {
+	return listWalkPlaces({
+		landmarks: envLandmarks,
+		npcs: walkNpcs ? walkNpcs.positions() : [],
+		avatar: { x: avatarRig.position.x, z: avatarRig.position.z },
+		radius: GROUND_RADIUS - 0.5,
+	});
+}
+
+function navError(code, message, extra = {}) {
+	const err = new Error(message);
+	err.code = code;
+	return Object.assign(err, extra);
+}
+
+/**
+ * Start walking the avatar to { x, z } or to a named place. With this world's
+ * navmesh the path goes around obstacles; without one (AR, or a bake that
+ * failed) it is the straight waypoint walk the page always had. Resolves {
+ * place, target, path_m, eta_s, planned, done } once the walk has started,
+ * where `done` resolves { status: 'arrived', place, distance_m, ms } and
+ * rejects with err.code cancelled or stuck. Throws err.code unreachable
+ * (err.reason unknown_place when no place matches the name).
+ */
+async function startWalk({ x, z, place = null, speed = 1 }) {
+	let target = Number.isFinite(x) && Number.isFinite(z) ? { x, z } : null;
+	let placeName = null;
+	if (place) {
+		const hit = resolveWalkPlace(place, currentWalkPlaces());
+		if (!hit) {
+			walkNavigator.fail('unreachable', { place, reason: 'unknown_place' });
+			throw navError('unreachable', `There is no place called "${place}" here.`, { reason: 'unknown_place' });
+		}
+		target = { x: hit.x, z: hit.z };
+		placeName = hit.name;
+	}
+	if (!target) throw navError('unreachable', 'No target was given.', { reason: 'no_target' });
+	const r = Math.hypot(target.x, target.z);
+	const max = GROUND_RADIUS - 0.5;
+	if (r > max) target = { x: (target.x / r) * max, z: (target.z / r) * max };
+	const envName = currentEnvName;
+	const navmesh = arActive ? null : walkNavCache.get(envName) || (await walkNavCache.pending(envName));
+	if (envName !== currentEnvName) throw navError('cancelled', 'The world changed before the walk started.');
+	const from = { x: avatarRig.position.x, z: avatarRig.position.z };
+	let path = [from, target];
+	if (navmesh) {
+		const plan = planWalk(navmesh, from, target, { named: !!placeName });
+		if (!Array.isArray(plan)) {
+			walkNavigator.fail('unreachable', { place: placeName, target, reason: plan.reason });
+			throw navError('unreachable', 'There is no way to walk there from here.', { reason: plan.reason, nearest: plan.nearest });
+		}
+		path = plan;
+	}
+	const pace = Math.min(1, Math.max(0.1, speed));
+	const done = walkNavigator.begin(path, { place: placeName, target, speed: pace });
+	waypointTarget = walkNavigator.current();
+	const pathM = walkNavigator.remaining(from);
+	return {
+		place: placeName,
+		target,
+		path_m: Math.round(pathM * 10) / 10,
+		// The waypoint walk moves at 70% of WALK_SPEED, scaled by the pace.
+		eta_s: Math.max(1, Math.round(pathM / (WALK_SPEED * 0.7 * pace))),
+		planned: !!navmesh,
+		done,
+	};
+}
+
+/** startWalk(), resolving when the walk ends (see startWalk for the outcomes). */
+async function navigateTo(opts) {
+	return (await startWalk(opts)).done;
+}
+
+function stopWalking() {
+	if (!walkNavigator.active) return false;
+	cancelWaypoint('stopped');
+	return true;
+}
 
 function toggleMinimap() {
 	minimapVisible = !minimapVisible;
@@ -4522,7 +4637,8 @@ function updateMinimapFrame() {
 			color: '#' + (rp._color ?? 0xff8844).toString(16).padStart(6, '0'),
 		});
 	}
-	if (waypointTarget) blips.push({ x: waypointTarget.x, z: waypointTarget.z, kind: 'waypoint' });
+	const goal = walkNavigator.active ? walkNavigator.target : waypointTarget;
+	if (goal) blips.push({ x: goal.x, z: goal.z, kind: 'waypoint' });
 
 	minimap.setBlips(blips);
 	minimap.tick();
@@ -4674,6 +4790,21 @@ loadAvatar()
 // headless browser. Stripped from production builds (import.meta.env.DEV is
 // statically false there, so the whole block is dead-code-eliminated).
 if (import.meta.env?.DEV) {
+	// Navigation: the current world's navmesh (once baked) and the last move.
+	window.__walkNav = () => ({
+		env: currentEnvName,
+		navmesh: walkNavCache.get(currentEnvName)?.stats || null,
+		bakeError: walkNavCache.error(currentEnvName)?.message || null,
+		status: walkNavigator.status,
+		seq: walkNavigator.seq,
+		place: walkNavigator.place,
+		reason: walkNavigator.reason,
+		target: walkNavigator.target,
+		path: walkNavigator.path ? walkNavigator.path.map((p) => ({ x: p.x, z: p.z })) : null,
+		obstacles: worldObstacles.map((o) => ({ type: o.type, x: o.position.x, z: o.position.z, r: o.radius, hx: o.halfExtents?.x, hz: o.halfExtents?.z, rot: o.rotationY || 0 })),
+		places: currentWalkPlaces(),
+		pos: { x: avatarRig.position.x, z: avatarRig.position.z },
+	});
 	window.__walkPhysics = () => ({
 		ready: physicsReady,
 		grounded: characterGrounded,
@@ -5586,16 +5717,33 @@ if (import.meta.env?.DEV) {
 	} catch {}
 })();
 
+// ── Talk: ask Grok to walk you somewhere (src/walk-voice-walk.js) ─────────────
+// Grok Voice function tools run here against the same navigation the control
+// channel and the minimap use. Not in the marketplace gallery, whose avatar is
+// on a treadmill.
+if (!GALLERY_MODE) {
+	mountWalkTalk({
+		startWalk,
+		stopWalking,
+		listPlaces: currentWalkPlaces,
+		position: () => ({ x: avatarRig.position.x, z: avatarRig.position.z }),
+		worldName: () => currentEnvName,
+	});
+}
+
 // ── Programmatic control mode (REST) ─────────────────────────────────────────
-// When the page is opened as /walk?control=<sessionId>&ck=<controlToken>, an
+// When the page is opened as /temporary?control=<sessionId>&ck=<controlToken>, an
 // external system (another agent, a CI bot, a webhook) is driving this avatar
 // over the control API (api/walk/control/[action].js). We short-poll the
 // session every second, fold our live position into the same request, and apply
 // each drained command to the real scene:
 //
-//   move    → set the existing waypointTarget; the locomotion pipeline walks
-//             (and faces, and animates) the avatar there, exactly as a minimap
-//             click does.
+//   move    → navigateTo(): plan a path around obstacles on this world's
+//             navmesh (or a straight line without one) and feed its corners
+//             to the waypoint locomotion, which walks, faces and animates the
+//             avatar exactly as a minimap click does. A `place` names a
+//             landmark or NPC. The outcome (walking, arrived, unreachable,
+//             cancelled, stuck) rides the next poll as ?nav=…
 //   gesture → gestures.play(name), the same call the wheel / quick keys use.
 //   say     → a speech bubble above the avatar + the talking overlay, with
 //             optional browser TTS when the command requested voice.
@@ -5637,18 +5785,22 @@ if (import.meta.env?.DEV) {
 	function applyControlCommand(cmd) {
 		switch (cmd.kind) {
 			case 'move': {
-				if (Number.isFinite(cmd.x) && Number.isFinite(cmd.z)) {
-					// Clamp to just inside the playable disc, mirroring the server.
-					let { x, z } = cmd;
-					const r = Math.hypot(x, z);
-					if (r > GROUND_RADIUS - 0.5) {
-						const k = (GROUND_RADIUS - 0.5) / r;
-						x *= k;
-						z *= k;
-					}
-					waypointTarget = { x, z };
-					setStatus('Remote control: walking to target');
-				}
+				const hasPoint = Number.isFinite(cmd.x) && Number.isFinite(cmd.z);
+				if (!hasPoint && !cmd.place) break;
+				// navigateTo clamps to the playable disc (mirroring the server),
+				// resolves a place name, and plans around obstacles when this
+				// world's navmesh is baked. The outcome rides the next poll.
+				setStatus(cmd.place ? `Remote control: walking to ${cmd.place}` : 'Remote control: walking to target');
+				navigateTo({ x: cmd.x, z: cmd.z, place: cmd.place || null, speed: Number.isFinite(cmd.speed) ? cmd.speed : 1 }).then(
+					(res) => setStatus(`Remote control: arrived${res.place ? ` at ${res.place}` : ''}`, { sticky: false }),
+					(err) => {
+						if (err.code === 'unreachable') {
+							setStatus(err.reason === 'unknown_place' ? `Remote control: no place called "${cmd.place}" here` : "Remote control: there's no way to walk there", { sticky: false });
+						} else if (err.code === 'stuck') {
+							setStatus('Remote control: something is in the way', { sticky: false });
+						}
+					},
+				);
 				break;
 			}
 			case 'gesture': {
@@ -5687,6 +5839,8 @@ if (import.meta.env?.DEV) {
 			q.set('motion', currentMotion);
 			q.set('cenv', currentEnvName);
 		}
+		const navReport = walkNavigator.report();
+		if (navReport) for (const [k, v] of Object.entries(navReport)) q.set(k, v);
 		try {
 			const res = await fetch(`/api/walk/control/session?${q.toString()}`, {
 				headers: { accept: 'application/json' },
