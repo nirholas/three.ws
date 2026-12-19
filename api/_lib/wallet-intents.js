@@ -558,7 +558,10 @@ const COMPILE_TOOL = {
 			needs_clarification: { type: 'boolean' },
 			clarifying_question: { type: 'string', description: 'When needs_clarification, the single short question to ask.' },
 		},
-		required: ['trigger_type', 'action_type', 'readback'],
+		// Both config objects are required ({} when a trigger or action takes none):
+		// every amount lives in them, and grok-4.7 dropped action_config from "tip
+		// back half" in 4 of 6 live runs on 2026-12-19 while its readback said half.
+		required: ['trigger_type', 'trigger_config', 'action_type', 'action_config', 'readback'],
 	},
 };
 

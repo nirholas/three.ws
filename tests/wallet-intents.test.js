@@ -234,6 +234,17 @@ describe('compileIntentFromText: Grok spend on the platform key is in the ledger
 		expect(ledger[0]).toMatchObject({ lane: 'chat', accountId: 'acct-7', meta: { tool: 'wallet_intent' } });
 	});
 
+	it('makes the model send trigger_config and action_config, where every amount lives', async () => {
+		// Live 2026-12-19 on grok-4.7: "tip back half of what they sent" came back
+		// with no action_config in 4 of 6 runs (the readback still said "half"), so
+		// the 50% never reached the rule and it failed with needs_amount.
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		await compileIntentFromText('tip back half', { userId: 'acct-7' });
+		const body = JSON.parse(fetch.mock.calls[0][1].body);
+		const required = body.tools[0].function.parameters.required;
+		expect(required).toEqual(expect.arrayContaining(['trigger_type', 'trigger_config', 'action_type', 'action_config']));
+	});
+
 	it("books nothing when the owner's own key paid", async () => {
 		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
 		await compileIntentFromText('tip back half', { userId: 'acct-7', grokKey: 'xai-owners-key' });

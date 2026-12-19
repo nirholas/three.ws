@@ -1,7 +1,8 @@
 // Live check of the Grok lanes that run on the platform xAI key, for internal
 // testing only (docs/ops/grok-internal-testing.md).
 //
-//   ( set -a; . ~/.config/xai/env; set +a; GROK_API_KEY="$XAI_API_KEY" npm run grok:internal-check )
+//   ( set -a; . ~/.config/xai/env; set +a; npm run grok:internal-check )
+//   (the key under XAI_INTERNAL_KEY, or XAI_API_KEY / GROK_API_KEY as the env file sets it)
 //   ... node scripts/grok-internal-live-check.mjs --image public/3d.png --out /tmp/grok-check
 //
 // What it proves, on real xAI calls:
@@ -32,7 +33,7 @@ const { values: args } = parseArgs({
 	},
 });
 
-if (!process.env.GROK_API_KEY && !process.env.XAI_API_KEY) {
+if (!process.env.XAI_INTERNAL_KEY && !process.env.GROK_API_KEY && !process.env.XAI_API_KEY) {
 	console.error('grok-internal-live-check: load the internal xAI key into this process first (see the header).');
 	process.exit(2);
 }
@@ -61,6 +62,9 @@ const { buildMaterialGraph } = await import('../api/_lib/material-graph-llm.js')
 const { editXaiImage } = await import('../api/_lib/xai-image.js');
 const { imageStepAvailability } = await import('../api/_lib/forge-image-steps.js');
 
+// Hold the key the way the API server does: under its internal name only
+// (api/_lib/xai-key-gate.js), so the request-level gate below is the real one.
+process.env.XAI_INTERNAL_KEY ||= process.env.GROK_API_KEY || process.env.XAI_API_KEY;
 holdPlatformXaiKey();
 
 const results = [];
