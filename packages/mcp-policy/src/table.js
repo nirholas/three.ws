@@ -123,6 +123,11 @@ export const POLICY = {
 		list_garment_catalog: r('assets'),
 		list_my_agents: r('agents'),
 		list_my_avatars: r('assets'),
+		// Walk an avatar through /walk over the remote-control queue
+		// (api/_mcp/tools/walk.js): opens a session or queues a move, no spend.
+		walk_session_open: w('assets'),
+		walk_to: w('assets'),
+		walk_state: r('assets'),
 		list_sign_vocabulary: r('assets'),
 		mint_3d_asset: w('assets'),
 		oracle_arm_watch: f('trading', 'confirm_spend', 'oracle_watch_status', ['agent_id']),

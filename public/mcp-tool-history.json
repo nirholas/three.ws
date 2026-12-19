@@ -1455,13 +1455,18 @@
 				],
 				"mcp-studio": [
 					"critique_model"
+				],
+				"mcp": [
+					"walk_session_open",
+					"walk_state",
+					"walk_to"
 				]
 			},
 			"removed": {},
 			"counts": {
-				"added": 4,
+				"added": 7,
 				"removed": 0,
-				"total": 870
+				"total": 873
 			}
 		}
 	]

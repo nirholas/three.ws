@@ -4,6 +4,7 @@ import addFormats from 'ajv-formats';
 import { buildGettingStartedTool } from '../_lib/mcp-getting-started.js';
 import { priceFor } from '../_lib/pump-pricing.js';
 import { toolDefs as avatarDefs } from './tools/avatars.js';
+import { toolDefs as walkDefs } from './tools/walk.js';
 import { toolDefs as modelDefs } from './tools/models.js';
 import { toolDefs as printDefs } from './tools/print.js';
 import { toolDefs as solanaDefs } from './tools/solana.js';
@@ -44,6 +45,7 @@ import { toolDefs as publicDataDefs } from './tools/public-data.js';
 const baseDefs = [
 	...libraryDefs,
 	...avatarDefs,
+	...walkDefs,
 	...embedDefs,
 	...modelDefs,
 	...printDefs,

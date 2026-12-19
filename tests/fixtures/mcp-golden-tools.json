@@ -40,6 +40,19 @@
 			"schemaHash": "5ec2056d2880"
 		},
 		{
+			"name": "critique_model",
+			"title": "Review a 3D model and fix what is wrong",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "6be831c35de5"
+		},
+		{
 			"name": "forge_avatar",
 			"title": "Generate a rigged, animation-ready avatar",
 			"descHead": "dynamic",
@@ -1601,6 +1614,47 @@
 			"descHash": "dc203c4cf2f1",
 			"annotations": "ref:READ",
 			"schemaHash": "aece30722ba6"
+		}
+	],
+	"api/_mcp/tools/walk.js": [
+		{
+			"name": "walk_session_open",
+			"title": "Open a walk session",
+			"descHead": "Use this to let an agent drive one of your avatars around the /walk worl",
+			"descHash": "5efe946a693a",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "344f3c3574b8"
+		},
+		{
+			"name": "walk_state",
+			"title": "Walk session state",
+			"descHead": "Read where a walk session's avatar is, whether the page is connected, an",
+			"descHash": "2628b71704d6",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "a4f0c3d33e3d"
+		},
+		{
+			"name": "walk_to",
+			"title": "Walk an avatar to a point or place",
+			"descHead": "Use this to move the avatar of an open walk session to a point (x and z ",
+			"descHash": "f191c0960c93",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "5e025428423c"
 		}
 	],
 	"api/_mcp/tools/whitelist.js": [
