@@ -112,6 +112,11 @@ async function streamToolCall(res, msg, auth, req, { surface, caller, token, acc
 
 // Does the (possibly batched) body invoke any generation tool? Used to apply the
 // cost-bearing generation quota only to calls that actually generate.
+function generationCalls(body) {
+	const batch = Array.isArray(body) ? body : [body];
+	return batch.filter((m) => m && m.method === 'tools/call' && isGenerationTool(m?.params?.name)).length;
+}
+
 function callsGenerationTool(body) {
 	const batch = Array.isArray(body) ? body : [body];
 	return batch.some((m) => m && m.method === 'tools/call' && isGenerationTool(m?.params?.name));
@@ -420,8 +425,13 @@ export function studioHandler({ surface = 'full' } = {}) {
 		if (account && callsGenerationTool(body) && !(await onlyRepeats(body, caller.key))) {
 			const deny = (bucket, result, multiplier = 1) =>
 				rpcDenial(res, body, studioDenial({ bucket, kind: caller.kind, result, surfacePath, multiplier }), result);
-			// A Grok Voice world session's token carries tighter caps of its own.
+			// A Grok Voice world session's token carries tighter caps of its own,
+			// charged per request, so a request may carry one generation only (a
+			// batch of 16 would otherwise cost one unit of each cap).
 			if (account.clientId === GROK_WORLD_CLIENT_ID) {
+				if (generationCalls(body) > 1) {
+					return rpcError(res, 400, -32600, 'The world builder makes one model at a time: send one generation per request.');
+				}
 				const perSession = await limits.grokWorldMakeSession(account.tokenId || account.userId);
 				if (!perSession.success) return rpcDenial(res, body, worldDenial('session', perSession), perSession);
 				const daily = await limits.grokWorldMakeUserDaily(account.userId);

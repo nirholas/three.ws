@@ -63,8 +63,8 @@ const { mcpResourceFor } = await import('../api/_lib/mcp-resources.js');
 const { WORLD_LIMITS } = await import('../src/voice/world-tools.js');
 const { default: handler } = await import('../api/mcp-studio.js');
 
-async function call(token, name = 'forge_free', args = { prompt: 'a glowing crystal dragon', tier: 'draft' }) {
-	const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
+async function call(token, name = 'forge_free', args = { prompt: 'a glowing crystal dragon', tier: 'draft' }, rawBody = null) {
+	const body = rawBody ? JSON.stringify(rawBody) : JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
 	const req = {
 		method: 'POST',
 		url: '/api/mcp-studio',
@@ -102,7 +102,7 @@ async function call(token, name = 'forge_free', args = { prompt: 'a glowing crys
 		off: () => res,
 	};
 	await handler(req, res);
-	const line = text.startsWith('{') ? text : text.split('\n').find((l) => l.startsWith('data: '))?.slice(6);
+	const line = /^[[{]/.test(text) ? text : text.split('\n').find((l) => l.startsWith('data: '))?.slice(6);
 	return { status: res.statusCode, headers, answer: JSON.parse(line) };
 }
 
@@ -166,6 +166,31 @@ describe('world session caps on the studio', () => {
 		await call(token, 'search_catalog', { q: 'wooden table', kind: 'object', limit: 5 });
 		expect(state.session).toEqual([]);
 		expect(state.daily).toEqual([]);
+	});
+
+	it('refuses a batch carrying more than one generation for a world token, charging nothing', async () => {
+		// Regression (review 2026-12-19): the world caps were charged once per
+		// HTTP request, so one batch of 16 forge_free calls cost one unit.
+		const { token } = await mintGrokWorldToken({ userId: USER.id });
+		const forge = (id) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'forge_free', arguments: { prompt: `a lamp ${id}`, tier: 'draft' } } });
+		const { status, answer } = await call(token, null, null, [forge(1), forge(2)]);
+		expect(state.session).toEqual([]);
+		expect(state.daily).toEqual([]);
+		expect(state.hourly).toEqual([]);
+		const errors = (Array.isArray(answer) ? answer : [answer]).map((a) => a.error);
+		expect(errors.length).toBeGreaterThan(0);
+		expect(errors.every((e) => /one model at a time/.test(e.message))).toBe(true);
+		expect(status).toBeLessThan(500);
+	});
+
+	it('still lets a world token batch one generation with lookups', async () => {
+		const { token } = await mintGrokWorldToken({ userId: USER.id });
+		await call(token, null, null, [
+			{ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_catalog', arguments: { q: 'lamp' } } },
+			{ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'forge_free', arguments: { prompt: 'a lamp', tier: 'draft' } } },
+		]);
+		expect(state.session).toHaveLength(1);
+		expect(state.daily).toHaveLength(1);
 	});
 
 	it('leaves every other client on the plain studio quota', async () => {
