@@ -90,6 +90,42 @@ describe('citedPostIds', () => {
 	it('is empty when nothing cites a post', () => {
 		expect(xs.citedPostIds({}).size).toBe(0);
 	});
+
+	// The shape xAI really returned on 2026-12-19 (internal live test, grok-4.7,
+	// trimmed): the x_keyword_search record carries only the query, the tool
+	// results come back encrypted inside reasoning items, there is no top-level
+	// citations list, and the only place the post ids appear is url_citation
+	// annotations in the /i/status/<id> form. A post the model adds on its own
+	// has no annotation and must be dropped.
+	it('reads the live x_search shape: /i/status/ annotations are the only citations', () => {
+		const posts = [
+			{ id: '2134245778080006193', username: 'TreytuAi', text: `Trending on Solana ${MINT}`, created_at: '2026-12-19T11:13:40Z', likes: 0, reposts: 0, replies: 0, quotes: 0 },
+			{ id: '2134096331434275252', username: 'Sami_Web3X', text: `CA: ${MINT}`, created_at: '2026-12-19T01:19:49Z', likes: 0, reposts: 0, replies: 0, quotes: 0 },
+			{ id: '2134000000000000001', username: 'invented', text: `made up ${MINT}`, created_at: null, likes: 0, reposts: 0, replies: 0, quotes: 0 },
+		];
+		const body = {
+			status: 'completed',
+			output: [
+				{ type: 'reasoning', summary: [], encrypted_content: 'opaque' },
+				{ type: 'custom_tool_call', name: 'x_keyword_search', input: `{"query":"\\"${MINT}\\" -filter:retweets","limit":"10","mode":"Latest"}`, status: 'completed' },
+				{ type: 'reasoning', id: 'tco_x', summary: [], encrypted_content: 'tco_x_opaque' },
+				{
+					type: 'message',
+					content: [{
+						type: 'output_text',
+						text: postsJson(posts),
+						annotations: [
+							{ type: 'url_citation', url: 'https://x.com/i/status/2134096331434275252', start_index: 0, end_index: 0 },
+							{ type: 'url_citation', url: 'https://x.com/i/status/2134245778080006193', start_index: 0, end_index: 0 },
+						],
+					}],
+				},
+			],
+		};
+		expect([...xs.citedPostIds(body)].sort()).toEqual(['2134096331434275252', '2134245778080006193']);
+		const kept = xs.parseXaiSearchResponse(body, { mint: MINT });
+		expect(kept.map((p) => p.id).sort()).toEqual(['2134096331434275252', '2134245778080006193']);
+	});
 });
 
 // --- parseXaiSearchResponse ---------------------------------------------------
