@@ -467,7 +467,7 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		const description = clean(args.description).slice(0, 400);
 		if (description.length < 3) return { error: 'Describe the object in a few words.' };
 		if (!mcp.signedIn) {
-			throw new WorldToolError('Making a new model needs a signed-in three.ws account, and this visitor is not signed in. Offer a ready-made object with find_object instead.', 'sign_in_required');
+			throw new WorldToolError('Making a new model needs a three.ws account signed in on this page, and this session does not have one. Offer a ready-made object with find_object instead.', 'sign_in_required');
 		}
 		if (state.makes >= makesPerSession) {
 			throw new WorldToolError(`This session already made ${makesPerSession} models, the most one session can. Use find_object for ready-made objects.`, 'make_limit');

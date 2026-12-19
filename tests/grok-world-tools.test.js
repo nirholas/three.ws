@@ -280,7 +280,7 @@ describe('make_object', () => {
 	it('needs a signed-in session (no studio token) and says so plainly', async () => {
 		const { tools, fetchImpl } = setup();
 		const out = await tools.run('make_object', { description: 'a glowing crystal dragon' });
-		expect(out.error).toMatch(/signed-in three\.ws account/);
+		expect(out.error).toMatch(/three\.ws account signed in on this page/);
 		expect(fetchImpl).not.toHaveBeenCalled();
 	});
 
