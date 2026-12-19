@@ -45,7 +45,7 @@ vi.mock('../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => account.user,
 }));
 
-const { default: handler } = await import('../api/3d/critique.js');
+const { default: handler, routeBudgetMs } = await import('../api/3d/critique.js');
 
 const REVIEW = {
 	verdict: 'fixable',
@@ -120,6 +120,20 @@ describe('GET /api/3d/critique', () => {
 		expect(Object.keys(body.views)).toEqual(VIEWS);
 		expect(body.mcp_equivalent.tool).toBe('critique_model');
 		expect(body.rubric.length).toBe(6);
+	});
+});
+
+describe('routeBudgetMs', () => {
+	// Production sits behind a Cloudflare Tunnel, and Cloudflare answers 524 when
+	// the origin has not responded in 100 s. A live Grok review took 155 to 226 s
+	// end to end on 2026-12-19, so a request through the edge must finish sooner.
+	it('keeps a request that came through Cloudflare inside its 100 s origin timeout', () => {
+		expect(routeBudgetMs({ 'cf-ray': '8f1d2c3b4a5e6f70-SJC' })).toBeLessThan(100_000);
+		expect(routeBudgetMs({ 'cf-ray': '8f1d2c3b4a5e6f70-SJC' })).toBeGreaterThanOrEqual(80_000);
+	});
+	it('gives a direct or local call the full 270 s', () => {
+		expect(routeBudgetMs({ host: 'localhost:5020' })).toBe(270_000);
+		expect(routeBudgetMs()).toBe(270_000);
 	});
 });
 

@@ -232,6 +232,38 @@ describe('Grok critic (Responses API)', () => {
 		expect(ledger).toHaveLength(0);
 	});
 
+	// Measured live 2026-12-19 on six 512 px frames: full reasoning answered in
+	// 75.6 s ($0.037), effort "low" in 12.9 s ($0.010) with fewer, coarser issues.
+	it('reasons fully when the call has room, with a timeout past the measured 76 s', async () => {
+		process.env.GROK_API_KEY = 'xai-host-key';
+		let body;
+		let signal;
+		fetchMock.mockImplementationOnce(async (url, init) => ((body = JSON.parse(init.body)), (signal = init.signal), json(200, critiqueResponse(ANSWER))));
+		const out = await critiqueModel({ frames: FRAMES, stats: null, accountId: 'staff-1', deadline: Date.now() + 270_000, deps: keyFor({ internal: true }) });
+		expect(out.critic).toBe('grok');
+		expect(body.reasoning).toBeUndefined();
+		expect(out.grok_reasoning).toBe('full');
+		expect(signal).toBeTruthy();
+	});
+
+	it('asks for low reasoning effort when the deadline is tight, so an MCP call still gets Grok', async () => {
+		process.env.GROK_API_KEY = 'xai-host-key';
+		let body;
+		fetchMock.mockImplementationOnce(async (url, init) => ((body = JSON.parse(init.body)), json(200, critiqueResponse(ANSWER))));
+		const out = await critiqueModel({ frames: FRAMES, stats: null, accountId: 'staff-1', deadline: Date.now() + 35_000, deps: keyFor({ internal: true }) });
+		expect(out.critic).toBe('grok');
+		expect(body.reasoning).toEqual({ effort: 'low' });
+		expect(out.grok_reasoning).toBe('low');
+	});
+
+	it('skips Grok when not even a low-effort answer fits', async () => {
+		process.env.GROK_API_KEY = 'xai-host-key';
+		fetchMock.mockImplementation(async (url) => (url === XAI_RESPONSES_URL ? json(500, '{}') : chatReply(JSON.stringify(ANSWER))));
+		const out = await critiqueModel({ frames: FRAMES, stats: null, accountId: 'staff-1', deadline: Date.now() + 15_000, deps: keyFor({ internal: true }) });
+		expect(fetchMock.mock.calls.some(([u]) => u === XAI_RESPONSES_URL)).toBe(false);
+		expect(out.critic).toBe('platform-vision');
+	});
+
 	it('falls back to the platform chain when xAI refuses the key', async () => {
 		process.env.GROK_API_KEY = 'xai-dummy';
 		fetchMock.mockImplementation(async (url) =>

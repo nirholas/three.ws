@@ -47,6 +47,17 @@ Severity: **1** cosmetic, **2** visible to anyone, **3** breaks the model. The v
 
 `critic: "grok" | "platform-vision"` pins one; the default `auto` follows the order above. Every answer names its critic (`critic`, `critic_model`), and a Grok review says whose key paid (`grok_key`: `own` or `platform`). The key rule lives in [`api/_lib/critique-grok-key.js`](../api/_lib/critique-grok-key.js).
 
+### How long Grok takes
+
+`GROK_DEFAULT_MODEL` is a reasoning model, and it spends most of its time reasoning about a faulty model. Measured on 2026-12-19 with six 512 px frames of a generated screwdriver with a melted handle (internal test, platform key, localhost only):
+
+| Reasoning | Grok answer | Whole review | Cost | What came back |
+| --- | --- | --- | --- | --- |
+| full (default) | 75.6 s on one call, about 150 s on the next | 221 s | $0.037 | `fixable`, 4 issues: a spur and a melted butt on the handle (`refine_model`), brown smears on the plastic (`retexture_region` with a box on the back view) |
+| `low` | 12.9 s | | $0.010 | `fixable`, 3 coarser issues, all `refine_model` |
+
+Rendering the six frames takes about 60 s of the whole review. So the critic sizes the request to the time it has: full reasoning (up to 200 s) when at least 180 s are left, low effort when less is left, and no Grok call below 20 s. The answer says which ran (`grok_reasoning`: `full` or `low`). The HTTP route has 270 s for a direct call. A request through Cloudflare (production sits behind its tunnel, which answers 524 after 100 s) gets 90 s, so it is reviewed with low effort, and a fix still generating comes back `pending` with its `job_id`. An MCP call gets its host's deadline, usually 40 to 60 s, so Grok runs with low effort there too.
+
 Every reply is validated into one shape before anyone sees it ([`validateCritique`](../api/_lib/model-critique.js)): an issue on a view that was not rendered is dropped, severity is clamped to 1..3, and the verdict is reconciled with the issues.
 
 ---
@@ -133,7 +144,7 @@ Prove the Grok request without a key or any spend. It renders the six views, bui
 node scripts/critique-model.mjs https://three.ws/avatars/default.glb --grok-probe
 ```
 
-Observed 2026-12-19: `request: POST https://api.x.ai/v1/responses, 6 input_image parts, 386 KB`; with no credentials xAI answers `HTTP 401 {"code":"unauthenticated:no-credentials","error":"No credentials presented."}`; with a dummy bearer `HTTP 400 {"code":"invalid-argument","error":"Incorrect API key provided. ..."}`. With the platform key installed, the same request returns the critique.
+Observed 2026-12-19: `request: POST https://api.x.ai/v1/responses, 6 input_image parts, 386 KB`; with no credentials xAI answers `HTTP 401 {"code":"unauthenticated:no-credentials","error":"No credentials presented."}`; with a dummy bearer `HTTP 400 {"code":"invalid-argument","error":"Incorrect API key provided. ..."}`. With the platform key installed, the same request returns the critique. With the key on an internal machine (`GROK_API_KEY`), `node scripts/critique-model.mjs <glb> --prompt "..." --frames <dir>` returned the Grok review in the table above.
 
 ---
 

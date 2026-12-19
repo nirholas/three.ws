@@ -34,6 +34,17 @@ const MAX_BODY_BYTES = 8_000;
 // The platform allows this route 300 s; the fix loop stops starting work well
 // before that so the answer always gets out.
 const LOOP_BUDGET_MS = 270_000;
+// Production sits behind a Cloudflare Tunnel, and Cloudflare answers 524 when
+// the origin has not responded in 100 s. A request that came through it (it
+// carries cf-ray) gets a budget that answers inside that: the critic then asks
+// Grok for low reasoning effort (about 13 s), and a fix still generating comes
+// back pending with its job_id. Direct and local calls keep the full budget.
+const EDGE_BUDGET_MS = 90_000;
+
+/** Time this request may spend, from where it came in. PURE. */
+export function routeBudgetMs(headers = {}) {
+	return headers['cf-ray'] ? EDGE_BUDGET_MS : LOOP_BUDGET_MS;
+}
 
 function limited(res, rl, error, message) {
 	const retryAfter = Math.max(1, Math.ceil((rl.reset - Date.now()) / 1000));
@@ -89,7 +100,7 @@ export default wrap(async (req, res) => {
 			base,
 			account: who.user ? { userId: who.user.id } : null,
 			auth: forwardCreatorAuth(req),
-			deadline: started + LOOP_BUDGET_MS,
+			deadline: started + routeBudgetMs(req.headers),
 		});
 	} catch (err) {
 		// A model that could not be drawn, or a URL that is private or points

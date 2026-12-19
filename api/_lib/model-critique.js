@@ -44,11 +44,18 @@ export const CRITICS = Object.freeze(['grok', 'platform-vision', 'unavailable'])
 export const VERDICTS = Object.freeze(['clean', 'fixable', 'regenerate']);
 export const MAX_ISSUES = 8;
 
-const GROK_TIMEOUT_MS = 90_000;
+// Measured live 2026-12-19 (grok-4.7, six 512 px frames of a faulty
+// screwdriver): full reasoning answered in 75.6 s ($0.037) on one call and
+// about 150 s on the next; reasoning effort "low" answered in 12.9 s ($0.010)
+// with fewer, coarser issues. Full reasoning runs only when the call has room
+// for its slow case, low effort when the deadline is tight (an MCP host drops
+// a call at 40 to 60 s), and below MIN_GROK_MS Grok is not asked at all.
+const GROK_TIMEOUT_MS = 200_000;
+const GROK_FULL_MS = 180_000;
 const PLATFORM_TIMEOUT_MS = 30_000;
 const PLATFORM_DEADLINE_MS = 60_000;
 // Below this much time left a critic cannot answer, so it is not asked.
-const MIN_GROK_MS = 15_000;
+const MIN_GROK_MS = 20_000;
 const MIN_PLATFORM_MS = 6_000;
 const SHEET_TILE = 384;
 const SHEET_GAP = 6;
@@ -305,7 +312,7 @@ export function selectCritic({ critic = 'auto', grokKey = env.GROK_API_KEY } = {
 // ── Grok ────────────────────────────────────────────────────────────────────
 
 /** The Responses API request for one critique. PURE. */
-export function buildGrokRequest({ frames, prompt = '', notes = [], model = GROK_DEFAULT_MODEL }) {
+export function buildGrokRequest({ frames, prompt = '', notes = [], model = GROK_DEFAULT_MODEL, effort = null }) {
 	const views = frames.map((f) => f.view);
 	const content = [{ type: 'input_text', text: grokPrompt({ prompt, views, notes }) }];
 	for (const f of frames) {
@@ -320,6 +327,7 @@ export function buildGrokRequest({ frames, prompt = '', notes = [], model = GROK
 			{ role: 'user', content },
 		],
 		text: { format: { type: 'json_schema', name: 'model_critique', schema: critiqueSchema(views), strict: true } },
+		...(effort ? { reasoning: { effort } } : {}),
 	};
 }
 
@@ -348,8 +356,8 @@ export function parseGrokResponse(body, { views = ALL_VIEWS } = {}) {
 	return validateCritique(raw, { views });
 }
 
-async function grokCritique({ frames, prompt, notes, key, fetchImpl, accountId, timeoutMs = GROK_TIMEOUT_MS }) {
-	const request = buildGrokRequest({ frames, prompt, notes });
+async function grokCritique({ frames, prompt, notes, key, fetchImpl, accountId, timeoutMs = GROK_TIMEOUT_MS, effort = null }) {
+	const request = buildGrokRequest({ frames, prompt, notes, effort });
 	const res = await fetchImpl(XAI_RESPONSES_URL, {
 		method: 'POST',
 		headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json' },
@@ -503,8 +511,10 @@ export async function critiqueModel({
 	let grokError = null;
 	if (chosen === 'grok' && left() >= MIN_GROK_MS) {
 		try {
-			const out = await grokCritique({ frames: shot, prompt: cleanPrompt, notes, key: grokKey, fetchImpl, accountId, timeoutMs: Math.min(GROK_TIMEOUT_MS, left() - 2_000) });
-			return { critic: 'grok', grok_key: grokKeySource, ...out, ...common };
+			const budget = left();
+			const effort = budget >= GROK_FULL_MS ? null : 'low';
+			const out = await grokCritique({ frames: shot, prompt: cleanPrompt, notes, key: grokKey, fetchImpl, accountId, effort, timeoutMs: Math.min(GROK_TIMEOUT_MS, budget - 2_000) });
+			return { critic: 'grok', grok_key: grokKeySource, grok_reasoning: effort || 'full', ...out, ...common };
 		} catch (err) {
 			grokError = String(err?.message || err).slice(0, 240);
 			console.warn('[model-critique] Grok critic failed, asking the platform vision chain:', grokError);
