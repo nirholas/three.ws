@@ -11,7 +11,7 @@ All repos at once: `integrations/grok/plans/PENDING.md` in nirholas/three.ws.
   - Claude then: live min/median/max cost and time in README; Imagine clips added to the Phase 1 feasibility table
 - [ ] **P3A-3 Re-record demo live**: `scripts/record-demo.ts` + `media/cut-demo.py` with the key set (or have Claude run it once a key is on the machine)
   - Claude then: replace `media/demo-fixture.mp4`, drop the fixture banner
-- [ ] **P3A-4 Security review**: run `/security-review` in a Claude Code session started inside a checkout of this repo
+- [x] **P3A-4 Security review**: run `/security-review` in a Claude Code session started inside a checkout of this repo (done 2026-12-19: no HIGH/MEDIUM findings at 58c8a8a; recorded in the repo's LEDGER and SECURITY-REVIEW.md, commit 300e4fb)
   - Claude then: record result in LEDGER
 - [ ] **P3A-5 Eric's answer**: wait for Eric Zakariasson on https://github.com/nirholas/three.ws/pull/883; when he says yes and the demo is real, post `drafts/pr-883-comment.md` there
   - Claude then: note the reply in LEDGER
