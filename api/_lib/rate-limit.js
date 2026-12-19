@@ -1408,6 +1408,10 @@ export const limits = {
 	// its own generation gates; this bounds the composition/lineage wrapper
 	// itself. Non-critical: a Redis blip must never block an iteration.
 	forgeIterate: (key) => getLimiter('forge:iterate', { limit: 60, window: '1 h' }).limit(key),
+	// Grok image edits (api/forge-image-edit.js), per signed-in account. Each call
+	// is one paid xAI image request, so the ceiling is a working session's worth
+	// of edits, not a script's. Non-critical: a Redis blip must never block one.
+	forgeImageEdit: (key) => getLimiter('forge:image-edit', { limit: 40, window: '1 h' }).limit(key),
 	// Forge-Off upvotes (api/forge-vote) — one cheap DB write per tap from an
 	// anonymous browser. Generous so a visitor can toggle and browse a full
 	// board without hitting a wall, tight enough to blunt a single IP carpeting
