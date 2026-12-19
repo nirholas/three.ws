@@ -2,7 +2,7 @@
 
 **How to run:** paste this whole file into a fresh Claude Code chat on a machine where the xAI key for this project is available (the workstation that ran the live tests on 2026-12-19), or say "run prompts/awaiting-owner/996-owner-prompt-to-3d-animation-live-demo.md". **Pasting this file is the owner's approval for exactly: one live recording run against the xAI API (one plan, one or two Grok Imagine clips, one or two checks: $0.86 to $1.71, never more than $2.47), and pushing the result to `main` of `nirholas/prompt-to-3d-animation`, plus the mirror refresh in three.ws.** It depends on no other order and can run in parallel with every other order except 997, which waits for it.
 
-**Priority:** P2. **Area:** integrations/grok. **Written:** 2026-12-19. **Source:** `PENDING.md` P3A-3 in the private working repo `nirholas/prompt-to-3d-animation1`. The first attempt on 2026-12-19 left a truncated `media/demo.mp4` (no `moov` box) that was removed; `media/cut-demo.py` now writes to a `.part` file and only moves a file that decodes.
+**Priority:** P2. **Area:** integrations/grok. **Written:** 2026-12-19. **Source:** `PENDING.md` P3A-3 in the private working repo. The first attempt on 2026-12-19 left a truncated `media/demo.mp4` (no `moov` box) that was removed; `media/cut-demo.py` now writes to a `.part` file and only moves a file that decodes.
 
 ## Operating clause (binding)
 
