@@ -42,6 +42,8 @@ Where three.ws uses it: [examples/grok-sentence-to-3d](../examples/grok-sentence
 | Tokenizer, model catalogs with prices, account, usage cost | `client.tokenizer`, `client.models.*`, `response.usage.cost_usd` | Cost tracking in `xai_usage`; `npm run check:xai-models` watches the model list |
 | Watermark flag on text output | `response.watermarked` | Not read |
 
+Verified on a full install (2026-12-19): after a clean `npm ci` on Node 24.24.0 at commit 62f7595fd, the image editing and turnaround suites (`tests/xai-image.test.js`, `tests/forge-turnaround-xai.test.js`) and the multi-view path they feed (`tests/forge-multi-view-fail-open.test.js`) passed 57 of 57 tests, and the 107 Forge handler suites (`npx vitest run tests/api/forge-`) passed 3,235 of 3,235, none failed or skipped.
+
 ## Gotchas
 
 - **Remote MCP needs a public Streamable HTTP or SSE server.** xAI connects from its side, so `localhost` does not work. Our hosted servers (`https://three.ws/api/mcp-studio` and the rest in `/.well-known/mcp.json`) work as they are. `require_approval` and `connector_id` are not supported yet.

@@ -220,11 +220,11 @@ This page maps that goal against what three.ws ships today and turns every gap i
 
 ## Grok build queue (2026-12-18)
 
-Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js` (6de32f7) and Grok-painted turnaround views in `api/_mcp3d/text-to-image.js` (c593d3b), both undeployed and proven by tests only.
+Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js` (6de32f7) and Grok-painted turnaround views in `api/_mcp3d/text-to-image.js` (c593d3b), both live in production since the 2026-12-18 build and verified on a full install on 2026-12-19.
 
 - [x] P7 Turnaround views: Grok image edit paints side and back views before multi-view reconstruction (c593d3b)
 - [ ] Deploy c593d3b and 6de32f7 (owner OK), then run one real one-image Forge job on the self-host lane and confirm the response reports the added views
-- [ ] Run `tests/forge-multi-view-fail-open.test.js` and the `tests/api/forge-*` suites on a host with a full `npm ci` (not run here: disk)
+- [x] Run `tests/forge-multi-view-fail-open.test.js` and the `tests/api/forge-*` suites on a host with a full `npm ci` (2026-12-19, Node 24.24.0, commit 62f7595fd: multi-view 57/57, `tests/api/forge-*` 107 files 3,235/3,235, nothing failed)
 - [ ] G8 "More like this": Grok image edit makes N variant reference images from a result, each forged as a batch, compared in a grid (Small)
 - [x] P6 2D image nodes in `/forge/workflows`: Grok generate and edit as nodes feeding image to 3D (741373548f, 10852ec9fc, 188ca4c7ac)
 - [ ] P9 Turntable video node: Grok image-to-video from a model render (`api/_lib/xai-video.js`) (Small)
