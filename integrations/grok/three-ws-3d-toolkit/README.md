@@ -1,5 +1,6 @@
 # three.ws 3D Toolkit: MCP Server for glTF/GLB Models, three.js and React Three Fiber
 
+[![npm](https://img.shields.io/npm/v/@three-ws/3d-toolkit?color=cb3837&logo=npm)](https://www.npmjs.com/package/@three-ws/3d-toolkit)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Node.js 20.19+](https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=node.js&logoColor=white)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](src)
