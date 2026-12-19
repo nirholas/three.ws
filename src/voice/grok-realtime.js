@@ -147,6 +147,7 @@ export class GrokRealtime extends EventTarget {
 		this._idleQueue = [];
 		this._outbox = []; // tool outputs waiting for a reconnected socket
 		this._configPending = false; // a session.update with server-side tools awaits session.updated
+		this._userSpeaking = false; // between server VAD's speech_started and speech_stopped
 		this._serverToolsRefused = false;
 		this._typedSeq = 0;
 	}
@@ -177,10 +178,16 @@ export class GrokRealtime extends EventTarget {
 		this._setState('connecting');
 		try {
 			this.session = await this._mint();
+			// close() can land during any await here; carrying on would build a
+			// player, a socket and a live microphone for a session nobody holds.
+			this._assertOpen();
 			this._ensurePlayer();
 			await this._openSocket();
+			this._assertOpen();
 			if (this.microphone) await this._startMic();
+			this._assertOpen();
 		} catch (err) {
+			if (this._closed) throw closedError();
 			const e = err instanceof GrokVoiceClientError ? err : new GrokVoiceClientError(err?.code || 'connect_failed', err?.message || String(err));
 			this._fail(e);
 			throw e;
@@ -211,7 +218,9 @@ export class GrokRealtime extends EventTarget {
 		this._resetTurnMarks();
 		this._turnMarks.speechEnd = this._clock();
 		this._send({ type: 'input_audio_buffer.commit' });
-		this._send({ type: 'response.create' });
+		// This reply covers anything injected while the button was held.
+		this._needsResponse = false;
+		this._request({ type: 'response.create' });
 		this._setState('thinking');
 	}
 
@@ -239,6 +248,8 @@ export class GrokRealtime extends EventTarget {
 				ws.close(1000, 'client closed');
 			} catch {}
 		}
+		this._abortOpen?.();
+		this._abortOpen = null;
 		this._mic?.dispose();
 		this._mic = null;
 		this.player?.dispose();
@@ -375,8 +386,11 @@ export class GrokRealtime extends EventTarget {
 	// no instructions at all. When the refused update carried server-side
 	// search tools, send it again without them once, so the world builder keeps
 	// working and only live search is lost.
-	_onSessionError() {
+	_onSessionError(err = {}) {
 		if (!this._configPending || this._serverToolsRefused) return false;
+		// Only a refusal of the tool config itself: other early errors (an item
+		// flushed right behind the update after a reconnect) are ordinary ones.
+		if (!/tool|x_search|web_search/i.test(`${err.message || ''} ${err.param || ''} ${err.code || ''}`)) return false;
 		this._configPending = false;
 		this._serverToolsRefused = true;
 		this._sendSessionUpdate();
@@ -395,9 +409,18 @@ export class GrokRealtime extends EventTarget {
 			let settled = false;
 			const ws = new this._WS(this._socketUrl(), [`xai-client-secret.${this.session.client_secret}`]);
 			this._ws = ws;
+			// close() before the socket opens settles this promise as closed.
+			this._abortOpen = () => {
+				if (settled) return;
+				settled = true;
+				reject(closedError());
+			};
 			ws.onopen = () => {
 				this._sendSessionUpdate();
 				this._flushOutbox();
+				// Whatever was owed while the socket was down goes out now.
+				this._drainIdle();
+				this._continue();
 				settled = true;
 				this._openedAt = Date.now();
 				resolve();
@@ -446,11 +469,18 @@ export class GrokRealtime extends EventTarget {
 		if (this._closed) return;
 		try {
 			if (!this._secretValid()) this.session = await this._mint();
+			this._assertOpen();
 			await this._openSocket();
+			this._assertOpen();
 			this._setState(this.mode === 'ptt' && !this._talking ? 'idle' : 'listening');
 		} catch (err) {
+			if (this._closed) return;
 			this._onUnexpectedClose({ code: err?.code || 'reconnect_failed' });
 		}
+	}
+
+	_assertOpen() {
+		if (this._closed) throw closedError();
 	}
 
 	_send(msg) {
@@ -463,13 +493,20 @@ export class GrokRealtime extends EventTarget {
 	// ── microphone ────────────────────────────────────────────────────────
 
 	async _startMic() {
-		this._mic = new this._Mic({ retain: false, onFrame: (f) => this._onMicFrame(f) });
+		const mic = new this._Mic({ retain: false, onFrame: (f) => this._onMicFrame(f) });
+		this._mic = mic;
 		try {
-			await this._mic.start();
+			await mic.start();
 		} catch (err) {
+			if (this._closed) throw closedError();
 			throw new GrokVoiceClientError(err?.code || 'capture-failed', err?.message || 'Could not start the microphone.');
 		}
-		this._down = new PcmDownsampler(this._mic.sampleRate);
+		// Closed while the browser asked for the microphone: give it back.
+		if (this._closed) {
+			mic.dispose();
+			throw closedError();
+		}
+		this._down = new PcmDownsampler(mic.sampleRate);
 	}
 
 	_onMicFrame(frame) {
@@ -613,6 +650,7 @@ export class GrokRealtime extends EventTarget {
 				this._configPending = false;
 				break;
 			case 'input_audio_buffer.speech_started':
+				this._userSpeaking = true;
 				if (this._item && this.player?.speaking) this._bargeIn();
 				// A new turn: tool calls still running belong to the old one, and a
 				// queued continuation would talk over what the visitor is saying.
@@ -622,6 +660,10 @@ export class GrokRealtime extends EventTarget {
 				if (this.mode === 'open') this._setState('listening');
 				break;
 			case 'input_audio_buffer.speech_stopped':
+				// Server VAD answers this turn itself, and that reply sees any
+				// item injected while the visitor spoke.
+				this._userSpeaking = false;
+				this._needsResponse = false;
 				this._turnMarks.speechEnd = this._clock();
 				this._setState('thinking');
 				break;
@@ -668,7 +710,7 @@ export class GrokRealtime extends EventTarget {
 				break;
 			case 'error': {
 				const err = msg.error || {};
-				if (this._onSessionError()) break;
+				if (this._onSessionError(err)) break;
 				// A response.create the server rejected never starts a response.
 				if (this._awaitingCreated) {
 					this._awaitingCreated = false;
@@ -739,10 +781,13 @@ export class GrokRealtime extends EventTarget {
 	// no reply is being generated (parallel calls answer together).
 	_continue() {
 		if (!this._needsResponse || this._closed) return;
+		// Never answer over a visitor who is talking: their turn's own reply
+		// (server VAD, or the push-to-talk release) covers whatever is pending.
+		if (this._userSpeaking || this._talking) return;
 		for (const epoch of this._pendingCalls.values()) if (epoch === this._turnEpoch) return;
 		if (this._responseActive) return this._whenIdle(() => this._continue());
-		this._needsResponse = false;
-		this._request({ type: 'response.create' });
+		// Owed until it is actually sent: a socket that is down gets it on reopen.
+		if (this._request({ type: 'response.create' })) this._needsResponse = false;
 	}
 
 	// Send something that starts a response, and treat a response as active
@@ -805,4 +850,8 @@ export class GrokRealtime extends EventTarget {
 	_emit(type, detail) {
 		this.dispatchEvent(new CustomEvent(type, { detail }));
 	}
+}
+
+function closedError() {
+	return new GrokVoiceClientError('closed', 'This voice session was closed. Start a new one.');
 }

@@ -185,6 +185,20 @@ describe('session setup', () => {
 		expect(ws.of('session.update').at(-1).session.tools.every((t) => t.type === 'function')).toBe(true);
 	});
 
+	it('treats an early error that is not about tools as an ordinary error, and keeps search', async () => {
+		// Regression (review 2026-12-19): any error before session.updated turned
+		// search off and was swallowed.
+		const session = brokerSession({ session: { instructions: 'x', voice: 'eve', tools: [...WORLD_TOOL_SCHEMAS, { type: 'x_search' }] } });
+		const { voice, ws } = await make({ fetchImpl: makeFetch(session), ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => ({}) } });
+		const errors = [];
+		voice.addEventListener('error', (e) => errors.push(e.detail));
+		ws.server({ type: 'error', error: { code: 'invalid_value', message: 'Item content too long' } });
+		expect(ws.of('session.update')).toHaveLength(1);
+		expect(errors).toEqual([expect.objectContaining({ code: 'invalid_value' })]);
+		ws.server({ type: 'error', error: { type: 'invalid_request_error', message: 'Unsupported tool type x_search' } });
+		expect(ws.of('session.update')).toHaveLength(2);
+	});
+
 	it('treats an error after an accepted config as an ordinary error', async () => {
 		const session = brokerSession({ session: { instructions: 'x', voice: 'eve', tools: [...WORLD_TOOL_SCHEMAS, { type: 'x_search' }] } });
 		const { voice, ws } = await make({ fetchImpl: makeFetch(session), ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => ({}) } });
@@ -351,6 +365,39 @@ describe('typed turns, context and fixed lines', () => {
 		expect(ws.of('response.create')).toHaveLength(0);
 		ws.server(DOC.server['response.done']);
 		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('does not start a reply over a visitor who is speaking (open mic); their own turn covers the item', async () => {
+		// Regression (review 2026-12-19): a model finishing mid-sentence made Grok
+		// start answering while the visitor was still talking.
+		const { voice, ws } = await make();
+		ws.server({ type: 'input_audio_buffer.speech_started' });
+		voice.injectContext('The dragon is ready.');
+		expect(ws.of('conversation.item.create').at(-1).item.role).toBe('system');
+		expect(ws.of('response.create')).toHaveLength(0);
+		ws.server({ type: 'input_audio_buffer.speech_stopped' });
+		expect(ws.of('response.create')).toHaveLength(0);
+	});
+
+	it('does not start a reply while push to talk is held', async () => {
+		const { voice, ws } = await make({ ctor: { mode: 'ptt' } });
+		voice.pressTalk();
+		voice.injectContext('The dragon is ready.');
+		expect(ws.of('response.create')).toHaveLength(0);
+		voice.releaseTalk();
+		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('asks for the reply it owes once a dropped socket is back', async () => {
+		// Regression (review 2026-12-19): a reply asked for while the socket was
+		// down was forgotten, so Grok never said the model was ready.
+		const { voice, ws } = await make();
+		ws.onclose?.({ code: 1006 });
+		voice.injectContext('The dragon is ready.');
+		await vi.waitFor(() => expect(FakeWS.all.length).toBe(2), { timeout: 3000 });
+		const again = FakeWS.all.at(-1);
+		await vi.waitFor(() => expect(again.of('response.create')).toHaveLength(1), { timeout: 3000 });
+		expect(again.of('conversation.item.create').some((m) => m.item.role === 'system')).toBe(true);
 	});
 
 	it('drops the spoken follow-up when the visitor starts talking first; the item stays in context', async () => {

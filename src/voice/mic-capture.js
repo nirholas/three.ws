@@ -133,12 +133,15 @@ export class MicCapture {
 			throw codedError(`Could not start the microphone: ${err?.message || name || 'unknown error'}`, 'capture-failed');
 		}
 		this._stream = stream;
+		// dispose() while the permission prompt was open: hand the mic straight back.
+		this._abortIfDisposed();
 
 		const AC = window.AudioContext || window.webkitAudioContext;
 		const ctx = new AC();
 		this._ctx = ctx;
 		this._sourceRate = ctx.sampleRate || TARGET_RATE;
 		if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+		this._abortIfDisposed();
 
 		this._source = ctx.createMediaStreamSource(stream);
 
@@ -195,7 +198,17 @@ export class MicCapture {
 			this._node = node;
 		}
 
+		this._abortIfDisposed();
 		this._started = true;
+	}
+
+	// start() awaits the permission prompt and the worklet; a dispose() that
+	// lands in between has already run, so release what start() made since.
+	_abortIfDisposed() {
+		if (!this._disposed) return;
+		this._disposed = false;
+		this.dispose();
+		throw codedError('The microphone was released before capture started.', 'aborted');
 	}
 
 	/** Live capture level, 0..1 RMS. Returns 0 before start / after stop. */
