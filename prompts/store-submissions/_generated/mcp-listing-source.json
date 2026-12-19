@@ -23,8 +23,8 @@
     "icon": "Card/avatar image on all directories."
   },
   "counts": {
-    "total": 58,
-    "remote": 9,
+    "total": 59,
+    "remote": 10,
     "stdio": 49
   },
   "servers": [
@@ -1529,6 +1529,35 @@
       "websiteUrl": "https://three.ws",
       "repository": "https://github.com/nirholas/three.ws",
       "registryUrl": "https://registry.modelcontextprotocol.io/?q=io.github.nirholas%2Fthreews-pumpfun",
+      "icon": "https://three.ws/three-ws-mcp-icon.svg"
+    },
+    {
+      "name": "io.github.nirholas/threews-studio-teams",
+      "title": "three.ws 3D Studio for teams",
+      "type": "remote",
+      "transport": "streamable-http",
+      "connect": "https://three.ws/api/mcp-studio/teams",
+      "npmPackage": null,
+      "version": "1.0.0",
+      "description": "3D production for business teams in Grok Bot, Slack and Teams. Free account, no payments.",
+      "tagline": "3D production for business teams in Grok Bot, Slack and Teams: prompt, photo or sketch to GLB, edits, LODs, rigging, posters and AR links. No payments.",
+      "category": "3d",
+      "tags": [
+        "grok",
+        "slack",
+        "teams",
+        "text-to-3d",
+        "business"
+      ],
+      "examplePrompts": [
+        "Turn this product photo into a 3D model and give me an AR link for the sales deck.",
+        "Make a game-ready version of this GLB with three LODs.",
+        "Render a turntable video of our new chair model for the launch post."
+      ],
+      "requiredEnv": [],
+      "websiteUrl": "https://three.ws/docs/grok-bot-3d-studio",
+      "repository": "https://github.com/nirholas/three.ws",
+      "registryUrl": "https://registry.modelcontextprotocol.io/?q=io.github.nirholas%2Fthreews-studio-teams",
       "icon": "https://three.ws/three-ws-mcp-icon.svg"
     },
     {

@@ -184,6 +184,16 @@ const OVERLAY = {
 			"Remember for my support agent that our office hours are 9 to 5 UTC.",
 		],
 	},
+	"io.github.nirholas/threews-studio-teams": {
+		tagline: "3D production for business teams in Grok Bot, Slack and Teams: prompt, photo or sketch to GLB, edits, LODs, rigging, posters and AR links. No payments.",
+		category: "3d",
+		tags: ["grok","slack","teams","text-to-3d","business"],
+		examplePrompts: [
+			"Turn this product photo into a 3D model and give me an AR link for the sales deck.",
+			"Make a game-ready version of this GLB with three LODs.",
+			"Render a turntable video of our new chair model for the launch post.",
+		],
+	},
 	"io.github.nirholas/threews-agent": {
 		tagline: "Give your agent an x402 wallet: discover, pay for, and earn from services in USDC, bounded by spend caps.",
 		category: "payments",

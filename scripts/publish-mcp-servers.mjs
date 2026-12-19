@@ -147,6 +147,8 @@ const SERVERS = [
 	{ key: 'remote-studio', manifest: 'server-studio.json' },
 	// The free studio plus signed-in agent tools for Grok Bot (api/mcp-grok.js).
 	{ key: 'remote-grok', manifest: 'server-grok.json' },
+	// 3D Studio for teams (api/mcp-studio/teams.js): Grok Bot in Slack and Teams, crypto-free.
+	{ key: 'remote-teams', manifest: 'server-teams.json' },
 ];
 
 // Registry names we no longer stand behind: the source is lost, or the repository
