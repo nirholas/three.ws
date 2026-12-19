@@ -7,13 +7,19 @@
 // never moves on a guess); amounts and slippage are clamped. The LLM HTTP path and
 // DB/auth are not exercised here — only the deterministic normalization.
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const THREE = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 
 // Stub the heavy server-only imports so importing the handler module is cheap and
 // side-effect-free. The pure functions under test don't call any of them.
-vi.mock('../api/_lib/db.js', () => ({ sql: vi.fn(async () => []), isDbUnavailableError: () => false, isDbCapacityError: () => false }));
+const sqlQueue = [];
+const ledger = [];
+vi.mock('../api/_lib/db.js', () => ({ sql: vi.fn(async () => (sqlQueue.length ? sqlQueue.shift() : [])), isDbUnavailableError: () => false, isDbCapacityError: () => false }));
+vi.mock('../api/_lib/xai-usage.js', () => ({
+	isHostXaiKey: (key) => Boolean(key) && key === process.env.GROK_API_KEY,
+	recordXaiUsage: (row) => ledger.push(row),
+}));
 vi.mock('../api/_lib/auth.js', () => ({
 	getSessionUser: vi.fn(), authenticateBearer: vi.fn(), extractBearer: vi.fn(),
 }));
@@ -28,7 +34,7 @@ vi.mock('../api/_lib/agent-trade-guards.js', () => ({
 	getSpendLimits: vi.fn(() => ({})), getTradeLimits: vi.fn(() => ({})),
 }));
 
-const { resolveAssetToken, normalizeWalletIntent } = await import('../api/agents/solana-intent.js');
+const { resolveAssetToken, normalizeWalletIntent, handleIntent } = await import('../api/agents/solana-intent.js');
 
 describe('resolveAssetToken', () => {
 	it('resolves $THREE / three by name to the canonical mint', () => {
@@ -125,5 +131,58 @@ describe('normalizeWalletIntent', () => {
 		expect(normalizeWalletIntent(null).action).toBe('none');
 		expect(normalizeWalletIntent({}).action).toBe('none');
 		expect(normalizeWalletIntent('nope').action).toBe('none');
+	});
+});
+
+// The platform xAI key is spent only for internal accounts while Grok is in
+// internal testing (api/_lib/xai-key-gate.js); every such call has to land in
+// the xai_usage ledger under the account, or the team cannot see who spent it.
+describe('handleIntent: Grok spend on the platform key is in the ledger', () => {
+	const OWNER = 'owner-1';
+	const AGENT = '11111111-1111-4111-8111-111111111111';
+	const ENV_NAMES = ['GROK_API_KEY', 'XAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY'];
+	let saved;
+	beforeEach(async () => {
+		saved = Object.fromEntries(ENV_NAMES.map((n) => [n, process.env[n]]));
+		for (const n of ENV_NAMES) delete process.env[n];
+		process.env.GROK_API_KEY = 'xai-platform-key';
+		ledger.length = 0;
+		sqlQueue.length = 0;
+		const auth = await import('../api/_lib/auth.js');
+		auth.getSessionUser.mockResolvedValue({ id: OWNER });
+		const http = await import('../api/_lib/http.js');
+		http.cors.mockReturnValue(false);
+		http.method.mockReturnValue(true);
+		http.readJson.mockResolvedValue({ utterance: 'buy 0.1 SOL of $THREE', network: 'devnet' });
+		const rl = await import('../api/_lib/rate-limit.js');
+		rl.limits.chatUser.mockResolvedValue({ success: true });
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+			choices: [{ message: { tool_calls: [{ function: { name: 'record_wallet_intent', arguments: JSON.stringify({ action: 'buy', asset: '$THREE', amount_sol: 0.1, readback: 'Buy 0.1 SOL of $THREE.' }) } }] } }],
+			usage: { prompt_tokens: 900, completion_tokens: 40, cost_in_usd_ticks: 12_000_000 },
+		}), { status: 200, headers: { 'content-type': 'application/json' } })));
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		for (const n of ENV_NAMES) {
+			if (saved[n] === undefined) delete process.env[n];
+			else process.env[n] = saved[n];
+		}
+	});
+
+	it('books a platform-key parse to the owner', async () => {
+		sqlQueue.push([{ id: AGENT, user_id: OWNER, name: 'Agent', meta: {} }], [{ provider_keys: null }]);
+		await handleIntent({ headers: {} }, {}, AGENT);
+		expect(ledger).toHaveLength(1);
+		expect(ledger[0]).toMatchObject({ lane: 'chat', accountId: OWNER, meta: { tool: 'solana_intent' } });
+		expect(ledger[0].response.usage.cost_in_usd_ticks).toBe(12_000_000);
+	});
+
+	it("books nothing when the owner's own key paid", async () => {
+		const keys = await import('../api/_lib/provider-keys.js');
+		keys.loadUserProviderKeys.mockResolvedValueOnce({ grok: 'xai-owners-key' });
+		sqlQueue.push([{ id: AGENT, user_id: OWNER, name: 'Agent', meta: {} }], [{ provider_keys: {} }]);
+		await handleIntent({ headers: {} }, {}, AGENT);
+		expect(fetch).toHaveBeenCalled();
+		expect(ledger).toHaveLength(0);
 	});
 });

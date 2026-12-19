@@ -31,6 +31,7 @@ import { THREE_MINT } from '../_lib/networth-model.js';
 import { XAI_CHAT_COMPLETIONS_URL, GROK_BUDGET_MODEL, GROK_BUDGET_EXTRA_BODY } from '../_lib/chat-models.js';
 import { getSpendLimits, getTradeLimits } from '../_lib/agent-trade-guards.js';
 import { platformXaiKey } from '../_lib/xai-key-gate.js';
+import { isHostXaiKey, recordXaiUsage } from '../_lib/xai-usage.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_MODEL = 'claude-opus-4-8';
@@ -299,7 +300,7 @@ async function callOpenRouter({ apiKey, system, messages }) {
 	return JSON.parse(call.function.arguments);
 }
 
-async function callGrok({ apiKey, system, messages }) {
+async function callGrok({ apiKey, system, messages, accountId = null }) {
 	const resp = await fetchWithTimeout(XAI_CHAT_COMPLETIONS_URL, {
 		method: 'POST',
 		headers: withGrokConvId(
@@ -320,6 +321,8 @@ async function callGrok({ apiKey, system, messages }) {
 	});
 	if (!resp.ok) throw new Error(`grok ${resp.status}`);
 	const j = await resp.json();
+	// The platform key is ours to account for; an owner's own key is theirs.
+	if (isHostXaiKey(apiKey)) recordXaiUsage({ lane: 'chat', model: GROK_BUDGET_MODEL, response: j, accountId, meta: { tool: 'solana_intent' } });
 	const call = j.choices?.[0]?.message?.tool_calls?.[0];
 	if (!call?.function?.arguments) throw new Error('grok: no tool_call');
 	return JSON.parse(call.function.arguments);
@@ -398,7 +401,7 @@ export async function handleIntent(req, res, id) {
 	}
 	if (!rawIntent && grokKey) {
 		try {
-			rawIntent = await callGrok({ apiKey: grokKey, system, messages });
+			rawIntent = await callGrok({ apiKey: grokKey, system, messages, accountId: auth.userId });
 			provider = 'grok';
 		} catch (e) {
 			tried.push(`grok:${e.message}`);

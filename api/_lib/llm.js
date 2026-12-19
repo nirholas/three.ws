@@ -601,7 +601,7 @@ function vertexGeminiProvider() {
 }
 
 function openaiCompatProvider({ name, key = null, url, model, extraHeaders = {}, extraBody = null, extractCostUsd = null, timeoutMs = null }) {
-	return {
+	const provider = {
 		name,
 		model,
 		url,
@@ -638,6 +638,10 @@ function openaiCompatProvider({ name, key = null, url, model, extraHeaders = {},
 		extractText: (r) => r.choices?.[0]?.message?.content || '',
 		extractUsage: (r) => ({ input: r.usage?.prompt_tokens ?? 0, output: r.usage?.completion_tokens ?? 0 }),
 	};
+	// The key, for recordLlmSpend to tell the platform's xAI key from an owner's
+	// own. Not enumerable, so logging or serializing a provider never prints it.
+	Object.defineProperty(provider, 'key', { value: key, enumerable: false });
+	return provider;
 }
 
 // Per-task routing by evidence. `LLM_ROUTE_<TASK>` (the task tag upper-cased,

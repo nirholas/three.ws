@@ -53,6 +53,7 @@ import { createApprovalRequest, runApproved, TTL_MS } from './approvals.js';
 import { getCreditAccount } from './credits.js';
 import { topupFromIntent, normalizeTopupAmount, TopupError } from './inference-topup.js';
 import { platformXaiKey } from './xai-key-gate.js';
+import { isHostXaiKey, recordXaiUsage } from './xai-usage.js';
 
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 const JUPITER_BASE = 'https://lite-api.jup.ag/swap/v1';
@@ -626,7 +627,7 @@ async function callOpenRouterCompile({ apiKey, system, messages }) {
 	return JSON.parse(call.function.arguments);
 }
 
-async function callGrokCompile({ apiKey, system, messages }) {
+async function callGrokCompile({ apiKey, system, messages, accountId = null }) {
 	const resp = await fetchWithTimeout(XAI_CHAT_COMPLETIONS_URL, {
 		method: 'POST',
 		headers: withGrokConvId(
@@ -647,6 +648,8 @@ async function callGrokCompile({ apiKey, system, messages }) {
 	});
 	if (!resp.ok) throw new Error(`grok ${resp.status}`);
 	const j = await resp.json();
+	// The platform key is ours to account for; an owner's own key is theirs.
+	if (isHostXaiKey(apiKey)) recordXaiUsage({ lane: 'chat', model: GROK_BUDGET_MODEL, response: j, accountId, meta: { tool: 'wallet_intent' } });
 	const call = j.choices?.[0]?.message?.tool_calls?.[0];
 	if (!call?.function?.arguments) throw new Error('grok: no tool_call');
 	return JSON.parse(call.function.arguments);
@@ -691,7 +694,7 @@ export async function compileIntentFromText(text, ctx = {}) {
 		catch (e) { tried.push(`anthropic:${e.message}`); }
 	}
 	if (!raw && grokKey) {
-		try { raw = await callGrokCompile({ apiKey: grokKey, system, messages }); provider = 'grok'; }
+		try { raw = await callGrokCompile({ apiKey: grokKey, system, messages, accountId: ctx.userId ?? null }); provider = 'grok'; }
 		catch (e) { tried.push(`grok:${e.message}`); }
 	}
 	if (!raw && openrouterKey) {

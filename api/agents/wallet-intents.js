@@ -178,6 +178,7 @@ async function compileContext(req, owned, network) {
 		userKeys = await loadUserProviderKeys(u?.provider_keys);
 	} catch { userKeys = {}; }
 	return {
+		userId: owned.auth.userId,
 		agentName: owned.row.name,
 		network,
 		balanceSol,

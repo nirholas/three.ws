@@ -13,7 +13,7 @@
 // deterministic validation. The heavy server-only deps are stubbed so the import
 // is cheap and side-effect-free.
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const THREE = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 const ADDR = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU';
@@ -36,6 +36,11 @@ vi.mock('../api/_lib/networth-model.js', () => ({ THREE_MINT: THREE }));
 vi.mock('../src/solana/sns.js', () => ({ resolveSolanaRecipient: vi.fn(async () => ({ address: null })) }));
 vi.mock('../api/_lib/pump-launch-feed.js', () => ({ recentPumpLaunches: vi.fn(async () => []), enrichCreatorStats: vi.fn(async (l) => l) }));
 vi.mock('../api/_lib/audit.js', () => ({ logAudit: vi.fn() }));
+const ledger = [];
+vi.mock('../api/_lib/xai-usage.js', () => ({
+	isHostXaiKey: (key) => Boolean(key) && key === process.env.GROK_API_KEY,
+	recordXaiUsage: (row) => ledger.push(row),
+}));
 
 const { normalizeIntent, resolveAssetToken, describeIntent, INTENT_TRIGGERS, INTENT_ACTIONS } =
 	await import('../api/_lib/wallet-intents.js');
@@ -194,5 +199,45 @@ describe('on_mail_received authentication gate', () => {
 		const out = await onMailReceived('agent-1', { message_id: 'm1', from: 'a@acme.example', subject: 's', authenticated: false });
 		expect(out).toMatchObject({ fired: 0 });
 		expect(sql).not.toHaveBeenCalled();
+	});
+});
+
+// The platform xAI key is spent only for internal accounts while Grok is in
+// internal testing (api/_lib/xai-key-gate.js); every such call has to land in
+// the xai_usage ledger under the account, or the team cannot see who spent it.
+describe('compileIntentFromText: Grok spend on the platform key is in the ledger', () => {
+	const ENV_NAMES = ['GROK_API_KEY', 'XAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY'];
+	let saved;
+	beforeEach(() => {
+		saved = Object.fromEntries(ENV_NAMES.map((n) => [n, process.env[n]]));
+		for (const n of ENV_NAMES) delete process.env[n];
+		process.env.GROK_API_KEY = 'xai-platform-key';
+		ledger.length = 0;
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+			choices: [{ message: { tool_calls: [{ function: { name: 'record_wallet_intent', arguments: JSON.stringify({ needs_clarification: true, clarifying_question: 'How much?' }) } }] } }],
+			usage: { prompt_tokens: 1200, completion_tokens: 30, cost_in_usd_ticks: 15_000_000 },
+		}), { status: 200, headers: { 'content-type': 'application/json' } })));
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		for (const n of ENV_NAMES) {
+			if (saved[n] === undefined) delete process.env[n];
+			else process.env[n] = saved[n];
+		}
+	});
+
+	it('books a platform-key compile to the account', async () => {
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		const out = await compileIntentFromText('tip back half', { userId: 'acct-7' });
+		expect(out).toMatchObject({ error: 'clarify', provider: 'grok' });
+		expect(ledger).toHaveLength(1);
+		expect(ledger[0]).toMatchObject({ lane: 'chat', accountId: 'acct-7', meta: { tool: 'wallet_intent' } });
+	});
+
+	it("books nothing when the owner's own key paid", async () => {
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		await compileIntentFromText('tip back half', { userId: 'acct-7', grokKey: 'xai-owners-key' });
+		expect(fetch).toHaveBeenCalled();
+		expect(ledger).toHaveLength(0);
 	});
 });
