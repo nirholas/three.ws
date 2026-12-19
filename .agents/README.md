@@ -28,7 +28,7 @@ The full, always-current index with every trigger is
 | Build on three.ws | `create-a-three-ws-agent`, `build-an-agent-skill`, `sell-an-agent-skill`, `hire-an-agent`, `connect-three-ws-mcp` |
 | 3D creation | `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`, `embed-three-ws-avatar` |
 | Production ops (maintainers) | `gcp-triage` |
-| Vendored partner packs | wallet, identity, and market-data skills kept byte-identical to their publishers' drops |
+| Vendored third-party packs | wallet, identity, and market-data skills kept byte-identical to their publishers' drops |
 
 Skills are model-invoked: Claude selects the right one from the task. You can also call
 any of them explicitly, e.g. `/three-ws-core:send-usdc`.
