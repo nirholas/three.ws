@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T20:47:46.310Z",
+	"generated_at": "2026-12-19T20:51:47.507Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -122,7 +122,7 @@
 			"date": "2026-12-19",
 			"type": "update",
 			"title": "Avatars walk around obstacles: click, ask an agent, call MCP, or tell Grok where to go",
-			"summary": "Avatars now plan a path around walls, props and pillars instead of walking into them. In Scene Studio, the new Navigation tab bakes a navmesh from your scene (and saves it with the scene), shows it as an overlay, and lets you mark any object as floor, obstacle or left out; press Play and click the floor to walk your avatar there. The Agent tab can bake and walk too. On /walk, every world is baked when it loads, so tapping the map walks around things. The new Talk button lets you say or type \"walk to the old shade tree\" to Grok once Grok voice is switched on for the site (it tells you plainly while it is not), and Grok only says you arrived once you really did. Agents get walk_session_open, walk_to and walk_state on the main MCP server to drive an avatar you own.",
+			"summary": "Avatars now plan a path around walls, props and pillars instead of walking into them. In Scene Studio, the new Navigation tab bakes a navmesh from your scene (and saves it with the scene), shows it as an overlay, and lets you mark any object as floor, obstacle or left out; press Play and click the floor to walk your avatar there. The Agent tab can bake and walk too. On /walk, every world is baked when it loads, so tapping the map walks around things. The new Talk button lets you say or type \"walk to the old shade tree\" to Grok, running on your own xAI key (save it under Provider keys in account settings; the panel tells you plainly when there is none), and Grok only says you arrived once you really did. Agents get walk_session_open, walk_to and walk_state on the main MCP server to drive an avatar you own.",
 			"link": "/docs/navmesh",
 			"tags": [
 				"feature"

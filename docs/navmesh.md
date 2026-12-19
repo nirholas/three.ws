@@ -220,9 +220,11 @@ arrived until the walk really resolved: the page then adds a system note
 for a reply. **Type instead** sends the same text as a typed user turn, for
 when you cannot or would rather not speak.
 
-Without a key the broker answers `503 grok_voice_not_configured`, and the
-Talk panel says so in plain words and points to the minimap and the control
-API. Nothing pretends to listen.
+Talk goes through the same session broker as `/voice/grok`
+(`api/voice/grok/session.js`), which runs a signed-in visitor's session on
+their own saved xAI key (Provider keys in account settings). Without one it
+answers `503 grok_voice_not_configured`, and the Talk panel says how to add a
+key and points to the minimap and the control API. Nothing pretends to listen.
 
 ### Prove it live without a key
 
