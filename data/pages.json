@@ -5270,7 +5270,7 @@
 				{
 					"path": "/docs/x402-arbitrage",
 					"title": "Docs · x402 Arbitrage, Bazaar and Provider pages",
-					"description": "How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.",
+					"description": "How three.ws merges every configured x402 facilitator's catalog into one market and derives /bazaar, /providers and /arbitrage from it: the free GET APIs, how a listing is priced in verified USDC, how listings are grouped by capability, and where the same capability sells at different prices.",
 					"priority": 0.5,
 					"changefreq": "monthly",
 					"added": "2026-12-19"
@@ -5303,13 +5303,6 @@
 					"title": "Docs · x402 batch-settlement on Solana",
 					"description": "One deposit, many paid calls, one claim: off-chain vouchers stored in Postgres and redeemed on chain every 5 minutes. Env flags, tables, the redeem cron, the grace floor, the devnet proof and limits.",
 					"priority": 0.6,
-					"changefreq": "monthly"
-				},
-				{
-					"path": "/docs/x402-arbitrage",
-					"title": "Docs · x402 Arbitrage, Bazaar and Provider pages",
-					"description": "How three.ws merges every configured x402 facilitator's catalog into one market and derives /bazaar, /providers and /arbitrage from it: the free GET APIs, how a listing is priced in verified USDC, how listings are grouped by capability, and where the same capability sells at different prices.",
-					"priority": 0.5,
 					"changefreq": "monthly"
 				},
 				{

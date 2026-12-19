@@ -3887,7 +3887,7 @@ How three.ws implements x402 HTTP 402 paid agent skills: the challenge, verify, 
 
 URL: https://three.ws/docs/x402-arbitrage
 
-How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.
+How three.ws merges every configured x402 facilitator's catalog into one market and derives /bazaar, /providers and /arbitrage from it: the free GET APIs, how a listing is priced in verified USDC, how listings are grouped by capability, and where the same capability sells at different prices.
 
 ### Docs · AI charges
 
@@ -3912,12 +3912,6 @@ Pay for what the call used: the buyer authorizes a cap, the seller settles the m
 URL: https://three.ws/docs/x402-batch-settlement
 
 One deposit, many paid calls, one claim: off-chain vouchers stored in Postgres and redeemed on chain every 5 minutes. Env flags, tables, the redeem cron, the grace floor, the devnet proof and limits.
-
-### Docs · x402 Arbitrage, Bazaar and Provider pages
-
-URL: https://three.ws/docs/x402-arbitrage
-
-How three.ws merges every configured x402 facilitator's catalog into one market and derives /bazaar, /providers and /arbitrage from it: the free GET APIs, how a listing is priced in verified USDC, how listings are grouped by capability, and where the same capability sells at different prices.
 
 ### Docs · x402 for VS Code
 

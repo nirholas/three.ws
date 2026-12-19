@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T21:01:11.392Z",
+	"generated_at": "2026-12-19T21:02:58.960Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -83,7 +83,7 @@
 			"date": "2026-12-19",
 			"type": "launch",
 			"title": "Docs · x402 Arbitrage, Bazaar and Provider pages",
-			"summary": "How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.",
+			"summary": "How three.ws merges every configured x402 facilitator's catalog into one market and derives /bazaar, /providers and /arbitrage from it: the free GET APIs, how a listing is priced in verified USDC, how listings are grouped by capability, and where the same capability sells at different prices.",
 			"link": "/docs/x402-arbitrage",
 			"tags": [
 				"launch"

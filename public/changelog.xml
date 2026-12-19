@@ -68,7 +68,7 @@
 			<guid isPermaLink="false">2026-12-19:Docs · x402 Arbitrage, Bazaar and Provider pages</guid>
 			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.</description>
+			<description>How three.ws merges every configured x402 facilitator's catalog into one market and derives /bazaar, /providers and /arbitrage from it: the free GET APIs, how a listing is priced in verified USDC, how listings are grouped by capability, and where the same capability sells at different prices.</description>
 		</item>
 		<item>
 			<title>Talk a 3D world into existence with Grok voice</title>
