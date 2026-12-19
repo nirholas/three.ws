@@ -670,6 +670,7 @@
 	background: none;
 	cursor: pointer;
 }
+.fs-row input[type='color']:hover { border-color: var(--hairline-strong); }
 
 .fs-row input[type='checkbox'] {
 	justify-self: start;
@@ -678,6 +679,8 @@
 	height: 16px;
 	cursor: pointer;
 }
+.fs-row input[type='checkbox']:hover,
+.fs-pal-item input[type='checkbox']:hover { filter: brightness(1.15); }
 
 .fs-app input[type='range'] {
 	width: 100%;
@@ -685,6 +688,7 @@
 	cursor: pointer;
 	margin: 0;
 }
+.fs-app input[type='range']:hover { filter: brightness(1.15); }
 
 .fs-actions {
 	display: flex;
