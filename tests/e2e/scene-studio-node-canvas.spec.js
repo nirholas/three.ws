@@ -43,6 +43,8 @@ test.describe('Scene Studio node canvas', () => {
 	}
 
 	test('wire a colour into base color, apply it, undo it', async ({ page }) => {
+		// Boots the editor twice (the reload step), each up to about 160 s on a cold dev server.
+		test.setTimeout(600_000);
 		const problems = [];
 		page.on('pageerror', (e) => problems.push(e.message));
 		await openNodes(page);
@@ -85,7 +87,7 @@ test.describe('Scene Studio node canvas', () => {
 
 		// Redo, let autosave store the scene, reload: the node material comes back live.
 		await page.locator('#menubar .option', { hasText: /^Redo/ }).first().dispatchEvent('click');
-		await page.waitForFunction(() => window.editor.selected.material.isNodeMaterial);
+		await page.waitForFunction(() => window.editor.selected.material.isNodeMaterial, null, { timeout: 30_000 });
 		await page.waitForTimeout(2500);
 		await page.reload();
 		await page.waitForFunction(() => window.editor?.scene.children.find((c) => c.isMesh)?.material?.isNodeMaterial, null, { timeout: 180_000 });
