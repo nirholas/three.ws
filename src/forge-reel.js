@@ -31,8 +31,10 @@
  * behind /irl and the avatar viewers.
  *
  * The pure pieces (shot tracks, the sampler, framing maths, codec choice,
- * filenames) are exported and covered by tests/forge-reel.test.js. The mount is
- * DOM guarded so importing this file in Node is safe.
+ * filenames) are exported and covered by tests/forge-reel.test.js and
+ * tests/forge-reel-presets.test.js. renderReelVideo renders one camera move to
+ * a video with no dialog, for callers with their own UI (the Forge Workflows
+ * Video node). The mount is DOM guarded so importing this file in Node is safe.
  */
 
 import { createModelStage, sampleTrack, fitRadius } from './shared/model-stage.js';
@@ -131,6 +133,28 @@ export const REEL_PRESETS = [
 			{ t: 0, theta: 200, phi: 104, radius: 1.4, fov: 1.1, ease: 'linear' },
 			{ t: 0.55, theta: 300, phi: 84, radius: 1.08, fov: 1, ease: 'out' },
 			{ t: 1, theta: 382, phi: 70, radius: 1, fov: 0.96, ease: 'inout' },
+		],
+	},
+	{
+		id: 'orbit_rise',
+		label: 'Orbit and rise',
+		blurb: 'One full orbit that climbs from eye level to a high three-quarter view.',
+		// Constant speed like the turntable: an eased full turn in 4 s peaks at
+		// three times that rate mid-shot, which reads as a whip, not an orbit.
+		heroT: 1,
+		track: [
+			{ t: 0, theta: 0, phi: 88, radius: 1.06, fov: 1, ease: 'linear' },
+			{ t: 1, theta: 360, phi: 54, radius: 1.02, fov: 0.98, ease: 'linear' },
+		],
+	},
+	{
+		id: 'push_in',
+		label: 'Push in',
+		blurb: 'A straight dolly from a wide establishing frame to a close three-quarter view.',
+		heroT: 1,
+		track: [
+			{ t: 0, theta: 28, phi: 80, radius: 1.7, fov: 1.08, ease: 'linear' },
+			{ t: 1, theta: 28, phi: 77, radius: 0.9, fov: 0.96, ease: 'inout' },
 		],
 	},
 ];
@@ -316,6 +340,191 @@ export function formatBytes(bytes) {
 	if (n < 1024) return `${n} B`;
 	if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
 	return `${(n / (1024 * 1024)).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+}
+
+// ---------------------------------------------------------------------------
+// Encoding, shared by the Reel dialog and the headless render below
+// ---------------------------------------------------------------------------
+
+/**
+ * Frame-exact encode through WebCodecs (mediabunny drives VideoEncoder and
+ * writes the container). Every frame carries the timestamp the shot gives it,
+ * so the file is the chosen length at exactly REEL_FPS no matter how fast the
+ * machine renders, and the MP4 index goes up front so phones and upload forms
+ * can read it without downloading the whole file first.
+ *
+ * `draw(i)` puts frame i on `canvas`. Resolves the file as a Blob, or null when
+ * `isCancelled` turned true part way.
+ */
+async function encodeWebCodecs({ canvas, plan, frames, draw, isCancelled = () => false, onFrame, onFinishing }) {
+	const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, QUALITY_HIGH } = await import('mediabunny');
+	const output = new Output({
+		format: plan.container === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
+		target: new BufferTarget(),
+	});
+	const source = new CanvasSource(canvas, {
+		codec: plan.codec,
+		bitrate: QUALITY_HIGH,
+		keyFrameInterval: 2,
+		latencyMode: 'quality',
+	});
+	output.addVideoTrack(source, { frameRate: REEL_FPS });
+
+	const dt = 1 / REEL_FPS;
+	try {
+		await output.start();
+		for (let i = 0; i < frames && !isCancelled(); i++) {
+			draw(i);
+			await source.add(i * dt, dt);
+			onFrame?.(i + 1, frames);
+			await yieldToPage();
+		}
+		if (isCancelled()) {
+			await output.cancel();
+			return null;
+		}
+		onFinishing?.();
+		await output.finalize();
+	} catch (err) {
+		await output.cancel().catch(() => {});
+		throw err;
+	}
+	const mime = (await output.getMimeType()).split(';')[0];
+	return new Blob([output.target.buffer], { type: mime });
+}
+
+/**
+ * Real-time fallback for browsers without WebCodecs (Safari before 16.4,
+ * Firefox before 130): stream the canvas into MediaRecorder, timed by the wall
+ * clock through runPacedFrames so the take keeps its length. Resolves a Blob,
+ * or null when cancelled or when the recorder handed over nothing.
+ */
+async function encodeRecorder({ canvas, plan, frames, width, height, draw, isCancelled = () => false, onFrame }) {
+	const stream = canvas.captureStream(0);
+	const track = stream.getVideoTracks()[0];
+	const recorder = new MediaRecorder(stream, {
+		mimeType: plan.mime,
+		videoBitsPerSecond: recorderBitrate(width, height),
+	});
+	const chunks = [];
+	recorder.ondataavailable = (event) => {
+		if (event.data && event.data.size > 0) chunks.push(event.data);
+	};
+	const finished = new Promise((resolve) => {
+		recorder.onstop = () => resolve();
+	});
+
+	// The opening frame is on the canvas before the recorder starts, so the
+	// first frame of the file is the shot, never a blank canvas.
+	draw(0);
+	await nextFrame();
+
+	recorder.start(250);
+	await runPacedFrames({
+		frames,
+		now: () => performance.now(),
+		waitFrame: nextFrame,
+		isCancelled,
+		draw: (_t, i) => {
+			draw(i);
+			track.requestFrame?.();
+		},
+		onFrame: (i) => onFrame?.(i + 1, frames),
+	});
+
+	// Flush before tearing the stream down. Killing the tracks first drops
+	// whatever the encoder had not handed over yet, which reads as a
+	// successful recording that produced no file.
+	recorder.stop();
+	await finished;
+	for (const t of stream.getTracks()) t.stop();
+
+	if (isCancelled() || chunks.length === 0) return null;
+	return new Blob(chunks, { type: plan.mime.split(';')[0] });
+}
+
+/** A Reel render that could not produce a video, with a code the caller can act on. */
+export class ReelRenderError extends Error {
+	constructor(code, message, options) {
+		super(message, options);
+		this.name = 'ReelRenderError';
+		this.code = code;
+	}
+}
+
+/**
+ * Render one camera move of a model to a video file in this browser, with no
+ * dialog: the same stage, encoder choice and frame-exact pacing as the Reel
+ * dialog, for callers that own their own UI (the Forge Workflows Video node).
+ *
+ * @param {object} opts
+ * @param {string} opts.modelUrl   GLB URL the browser can read (https, same-origin or blob:)
+ * @param {string} [opts.presetId] a REEL_PRESETS id without an overlay
+ * @param {number} [opts.seconds]  clip length; any whole number of seconds renders
+ * @param {string} [opts.aspectId] a REEL_ASPECTS id
+ * @param {AbortSignal} [opts.signal]
+ * @param {(p: { phase: 'stage'|'frames'|'finishing', frame?: number, frames?: number }) => void} [opts.onProgress]
+ * @returns {Promise<{ blob: Blob, mime: string, ext: string, label: string, path: string, fellBack: boolean, frames: number, seconds: number, width: number, height: number }>}
+ */
+export async function renderReelVideo({ modelUrl, presetId = 'turntable', seconds = REEL_DURATIONS[0], aspectId = 'wide', signal, onProgress } = {}) {
+	const preset = REEL_PRESETS.find((p) => p.id === presetId && !p.overlay);
+	if (!preset) throw new ReelRenderError('preset', `There is no "${presetId}" camera move.`);
+	const aspect = REEL_ASPECTS.find((a) => a.id === aspectId) || REEL_ASPECTS[0];
+	const cancelled = () => Boolean(signal?.aborted);
+	const abortError = () => new DOMException('Cancelled', 'AbortError');
+
+	onProgress?.({ phase: 'stage' });
+	const planned = probeEncodableCodecs(aspect).then((encodable) => chooseReelEncoder({ encodable, recorderSupports: recorderSupport() }));
+	let stage;
+	try {
+		stage = await createModelStage(modelUrl, aspect);
+	} catch (err) {
+		throw new ReelRenderError('load', `The model could not be loaded for rendering: ${err?.message || 'unreadable GLB'}.`, { cause: err });
+	}
+	try {
+		const plan = await planned;
+		if (cancelled()) throw abortError();
+		if (plan.path === 'stills') {
+			throw new ReelRenderError('no_encoder', 'This browser cannot encode video. Open the workflow in a current Chrome, Edge, Safari or Firefox to render the clip.');
+		}
+		const length = durationFor(preset, seconds);
+		const frames = reelFrameCount(length);
+		stage.setBackdrop(true);
+		const draw = (i) => {
+			stage.setCamera(sampleTrack(preset.track, reelFrameT(preset, i, frames)));
+			stage.render();
+		};
+		const onFrame = (frame) => onProgress?.({ phase: 'frames', frame, frames });
+		const recordWith = (recorderPlan) =>
+			encodeRecorder({ canvas: stage.canvas, plan: recorderPlan, frames, width: aspect.width, height: aspect.height, draw, isCancelled: cancelled, onFrame });
+
+		let used = plan;
+		let fellBack = false;
+		let blob;
+		if (plan.path === 'webcodecs') {
+			try {
+				blob = await encodeWebCodecs({ canvas: stage.canvas, plan, frames, draw, isCancelled: cancelled, onFrame, onFinishing: () => onProgress?.({ phase: 'finishing' }) });
+			} catch (err) {
+				if (cancelled()) throw abortError();
+				const fallback = chooseReelEncoder({ recorderSupports: recorderSupport() });
+				if (fallback.path !== 'recorder') {
+					throw new ReelRenderError('encode', `The video encoder failed on this machine: ${err?.message || 'unknown error'}.`, { cause: err });
+				}
+				used = fallback;
+				fellBack = true;
+				blob = await recordWith(fallback);
+			}
+		} else {
+			blob = await recordWith(plan);
+		}
+		if (cancelled()) throw abortError();
+		if (!blob || blob.size === 0) {
+			throw new ReelRenderError('encode', 'The video encoder produced no frames on this machine. A current Chrome, Edge, Safari or Firefox records the video reliably.');
+		}
+		return { blob, mime: blob.type, ext: used.ext, label: used.label, path: used.path, fellBack, frames, seconds: length, width: aspect.width, height: aspect.height };
+	} finally {
+		stage.dispose();
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -721,109 +930,39 @@ function mountForgeReel() {
 		});
 	}
 
-	/**
-	 * Frame-exact encode through WebCodecs (mediabunny drives VideoEncoder and
-	 * writes the container). Every frame carries the timestamp the shot gives
-	 * it, so the file is the chosen length at exactly REEL_FPS no matter how
-	 * fast the machine renders, and the MP4 index goes up front so phones and
-	 * upload forms can read it without downloading the whole file first.
-	 */
+	/** The dialog's frame-exact take (encodeWebCodecs), with its progress bar. */
 	async function renderWebCodecs(plan) {
-		const { Output, BufferTarget, CanvasSource, Mp4OutputFormat, WebMOutputFormat, QUALITY_HIGH } =
-			await import('mediabunny');
 		setPhase('Rendering the reel', false);
-		const output = new Output({
-			format: plan.container === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
-			target: new BufferTarget(),
-		});
-		const source = new CanvasSource(outputCanvas(), {
-			codec: plan.codec,
-			bitrate: QUALITY_HIGH,
-			keyFrameInterval: 2,
-			latencyMode: 'quality',
-		});
-		output.addVideoTrack(source, { frameRate: REEL_FPS });
-
 		const frames = reelFrameCount(durationFor(choice.preset, choice.duration));
-		const dt = 1 / REEL_FPS;
-		try {
-			await output.start();
-			for (let i = 0; i < frames && !cancelled; i++) {
-				drawFrame(reelFrameT(choice.preset, i, frames));
-				await source.add(i * dt, dt);
-				setProgress((i + 1) / frames, `frame ${i + 1} of ${frames}`);
-				await yieldToPage();
-			}
-			if (cancelled) {
-				await output.cancel();
-				return null;
-			}
-			setPhase('Finishing the file', true);
-			await output.finalize();
-		} catch (err) {
-			await output.cancel().catch(() => {});
-			throw err;
-		}
-		const mime = (await output.getMimeType()).split(';')[0];
-		return {
-			blob: new Blob([output.target.buffer], { type: mime }),
-			filename: reelFilename(baseName(), choice.preset.id, aspectTag(choice.aspect), plan.ext),
-		};
+		const blob = await encodeWebCodecs({
+			canvas: outputCanvas(),
+			plan,
+			frames,
+			draw: (i) => drawFrame(reelFrameT(choice.preset, i, frames)),
+			isCancelled: () => cancelled,
+			onFrame: (n, total) => setProgress(n / total, `frame ${n} of ${total}`),
+			onFinishing: () => setPhase('Finishing the file', true),
+		});
+		if (!blob) return null;
+		return { blob, filename: reelFilename(baseName(), choice.preset.id, aspectTag(choice.aspect), plan.ext) };
 	}
 
-	/**
-	 * Real-time fallback for browsers without WebCodecs (Safari before 16.4,
-	 * Firefox before 130): stream the canvas into MediaRecorder, timed by the
-	 * wall clock through runPacedFrames so the take keeps its length.
-	 */
+	/** The dialog's real-time take (encodeRecorder) for browsers without WebCodecs. */
 	async function renderRecorder(plan) {
 		setPhase('Recording the reel', false);
-		const { width, height } = choice.aspect;
-		const stream = outputCanvas().captureStream(0);
-		const track = stream.getVideoTracks()[0];
-		const recorder = new MediaRecorder(stream, {
-			mimeType: plan.mime,
-			videoBitsPerSecond: recorderBitrate(width, height),
-		});
-		const chunks = [];
-		recorder.ondataavailable = (event) => {
-			if (event.data && event.data.size > 0) chunks.push(event.data);
-		};
-		const finished = new Promise((resolve) => {
-			recorder.onstop = () => resolve();
-		});
-
 		const frames = reelFrameCount(durationFor(choice.preset, choice.duration));
-		// The opening frame is on the canvas before the recorder starts, so the
-		// first frame of the file is the shot, never a blank canvas.
-		drawFrame(0);
-		await nextFrame();
-
-		recorder.start(250);
-		await runPacedFrames({
+		const blob = await encodeRecorder({
+			canvas: outputCanvas(),
+			plan,
 			frames,
-			now: () => performance.now(),
-			waitFrame: nextFrame,
+			width: choice.aspect.width,
+			height: choice.aspect.height,
+			draw: (i) => drawFrame(reelFrameT(choice.preset, i, frames)),
 			isCancelled: () => cancelled,
-			draw: (_t, i) => {
-				drawFrame(reelFrameT(choice.preset, i, frames));
-				track.requestFrame?.();
-			},
-			onFrame: (i) => setProgress((i + 1) / frames, `frame ${i + 1} of ${frames}`),
+			onFrame: (n, total) => setProgress(n / total, `frame ${n} of ${total}`),
 		});
-
-		// Flush before tearing the stream down. Killing the tracks first drops
-		// whatever the encoder had not handed over yet, which reads as a
-		// successful recording that produced no file.
-		recorder.stop();
-		await finished;
-		for (const t of stream.getTracks()) t.stop();
-
-		if (cancelled || chunks.length === 0) return null;
-		return {
-			blob: new Blob(chunks, { type: plan.mime.split(';')[0] }),
-			filename: reelFilename(baseName(), choice.preset.id, aspectTag(choice.aspect), plan.ext),
-		};
+		if (!blob) return null;
+		return { blob, filename: reelFilename(baseName(), choice.preset.id, aspectTag(choice.aspect), plan.ext) };
 	}
 
 	/**

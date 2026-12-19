@@ -105,6 +105,21 @@ export const TEMPLATES = [
 				],
 			),
 	},
+	{
+		id: 'model-turntable-video',
+		title: 'Model to turntable video',
+		description: 'Load a GLB (the sample fox, or your own) and render a looping turntable video of it on your device: frame exact, free, and nothing uploaded until you press Save.',
+		needs: 'Nothing (swap in your own GLB)',
+		build: () =>
+			workflow(
+				'Model to turntable video',
+				[
+					node('v_load', 'loadMesh', 40, 120, { url: 'https://three.ws/avatars/fox.glb', name: 'Fox' }),
+					node('v_video', 'video', 320, 120, { engine: 'own', move: 'turntable', seconds: 4, aspect: 'wide', filename: 'turntable' }),
+				],
+				[edge('v_e1', 'v_load', 'mesh', 'v_video', 'mesh')],
+			),
+	},
 ];
 
 /** A fresh, independent copy of a template's graph. */

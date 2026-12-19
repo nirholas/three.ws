@@ -12,6 +12,8 @@
 //   POST /api/scene-glb-upload           presigned PUT for a GLB
 //   POST /api/avatars/from-forge         save to the signed-in library
 //   POST /api/creations {op:'publish'}   publish to the public gallery
+//   POST /api/v1/models/hero-clip        Grok cinematic video        GET ?job=  poll
+//   POST /api/scene-upload               presigned PUT for a rendered video (Save)
 
 import { StepError } from './runner.js';
 import { errorFromResponse as mapErrorFromResponse, jobFailedMessage } from './errors.js';
@@ -19,6 +21,16 @@ import { submitHoldingPlace } from './line.js';
 import { fetchCheckIn, sendLeave, wakeableSleep } from '../forge-line-wait.js';
 import { attachTierPass, getAccess, getTierPass } from '../three-access.js';
 import { generateWithModly, MODLY_INSTALL_URL } from '../modly-local.js';
+import {
+	videoPlan,
+	heroClipRequest,
+	grokUnavailable,
+	videoFilename,
+	videoStats,
+	GROK_FALLBACK_NOTE,
+	GROK_SIGNED_OUT_NOTE,
+	HERO_CLIP_ENDPOINT,
+} from './video.js';
 
 const POLL_MS = 2500;
 const POLL_MAX_BACKOFF_MS = 15000;
@@ -122,7 +134,7 @@ function estimateProgress(elapsedSec, etaSec) {
 
 /**
  * Poll a job until it finishes. `read(data)` maps a poll answer to
- * { done: value } | { failed: message } | { pending: 'queued'|'running' }.
+ * { done: value } | { failed: message } | { pending: 'queued'|'running', label? }.
  * Transport hiccups back off and keep going; the server owns the job.
  */
 async function pollJob(url, { signal, progress, what, etaSeconds, read }) {
@@ -159,7 +171,7 @@ async function pollJob(url, { signal, progress, what, etaSeconds, read }) {
 		const eta = Number(data.eta_seconds) || etaSeconds || 0;
 		const pct = estimateProgress(elapsed, eta);
 		progress({
-			label: step.pending === 'queued' ? 'Queued for a GPU' : 'Working',
+			label: step.label || (step.pending === 'queued' ? 'Queued for a GPU' : 'Working'),
 			pct,
 			estimate: pct != null,
 			elapsed: Math.round(elapsed),
@@ -505,6 +517,142 @@ function triggerDownload(href, filename) {
 	a.remove();
 }
 
+// ── Video ────────────────────────────────────────────────────────────────────
+
+const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
+
+/**
+ * Store a clip rendered on this device in three.ws storage (POST
+ * /api/scene-upload, then a presigned PUT). Runs only when the person presses
+ * Save on the card; a signed-out visitor is asked to sign in.
+ */
+export async function uploadVideo(blob, filename, { signal } = {}) {
+	if (blob.size > VIDEO_MAX_BYTES) throw new StepError('That video is over the 500 MB upload limit. Render a shorter clip.', { code: 'too_large' });
+	const type = blob.type === 'video/webm' ? 'video/webm' : 'video/mp4';
+	const { res, data } = await request('/api/scene-upload', {
+		method: 'POST',
+		credentials: 'include',
+		body: { content_type: type, size_bytes: blob.size, filename },
+		signal,
+	});
+	if (res.status === 401) throw new StepError('Sign in to save videos to three.ws, then press Save again.', { code: 'auth', action: { label: 'Sign in', href: signInHref() } });
+	if (!res.ok || !data.upload_url) throw errorFromResponse(res, data, 'The video upload');
+	let put;
+	try {
+		put = await fetch(data.upload_url, { method: data.method || 'PUT', headers: data.headers || { 'content-type': type }, body: blob, signal });
+	} catch (err) {
+		if (signal?.aborted) throw err;
+		throw new StepError('The video upload could not reach storage. Check your connection and press Save again.', { code: 'network' });
+	}
+	if (!put.ok) throw new StepError(`The video upload was rejected by storage (HTTP ${put.status}). Press Save again.`, { code: 'upload_failed' });
+	return data.public_url;
+}
+
+// A model made on the user's GPU lives in a Blob; the renderer reads it by URL.
+const meshBlobUrls = new WeakMap();
+function blobModelUrl(blob) {
+	let url = meshBlobUrls.get(blob);
+	if (!url) {
+		url = URL.createObjectURL(blob);
+		meshBlobUrls.set(blob, url);
+	}
+	return url;
+}
+
+/** The own engine: Forge Reel renders the move in this browser. Nothing leaves the device. */
+async function renderVideoOnDevice({ mesh, plan, params, iter, signal, progress, note = '', links = [] }) {
+	const modelUrl = mesh.blob ? blobModelUrl(mesh.blob) : mesh.url;
+	if (!modelUrl) throw new StepError('The previous step produced no model.', { code: 'no_input' });
+	progress({ label: 'Loading the model', pct: null });
+	const { renderReelVideo } = await import('../forge-reel.js');
+	let clip;
+	try {
+		clip = await renderReelVideo({
+			modelUrl,
+			presetId: plan.reelPreset,
+			seconds: plan.seconds,
+			aspectId: plan.aspect,
+			signal,
+			onProgress: ({ phase, frame, frames }) => {
+				if (phase === 'frames') progress({ label: `Rendering frame ${frame} of ${frames}`, pct: Math.round((frame / frames) * 100), estimate: false });
+				else if (phase === 'finishing') progress({ label: 'Finishing the file', pct: null });
+			},
+		});
+	} catch (err) {
+		if (signal.aborted || err?.name === 'AbortError') throw err;
+		const message = err?.code === 'load' ? 'Could not load the model to render it. Check that the GLB opens in Preview, then retry.' : err?.message || 'The video could not be rendered on this device.';
+		throw new StepError(message, { code: `render_${err?.code || 'failed'}` });
+	}
+	const filename = videoFilename(params.filename, plan.move, clip.ext, iter);
+	const url = URL.createObjectURL(clip.blob);
+	const lines = [note, clip.fellBack ? 'The frame-exact encoder failed here, so the clip was recorded in real time.' : ''].filter(Boolean);
+	return {
+		result: {
+			video: { url, engine: 'own', mime: clip.mime },
+			download: { href: url, filename, objectUrl: url },
+			stats: videoStats({ seconds: clip.seconds, frames: clip.frames, width: clip.width, height: clip.height, label: clip.label, bytes: clip.blob.size }),
+			note: lines.join(' '),
+			links,
+			actions: [
+				{
+					id: 'save-video',
+					label: 'Save to three.ws',
+					busyLabel: 'Saving',
+					run: async ({ signal: saveSignal } = {}) => {
+						const href = await uploadVideo(clip.blob, filename, { signal: saveSignal });
+						return { links: [{ label: 'Open saved video', href }] };
+					},
+				},
+			],
+		},
+	};
+}
+
+/**
+ * The Grok engine: a real render of the model is the first frame of a Grok
+ * Imagine Video clip (POST /api/v1/models/hero-clip, then GET ?job=). When
+ * Grok cannot make the clip here, the device renders the same move instead.
+ */
+async function renderVideoWithGrok({ mesh, plan, params, iter, signal, progress }) {
+	const glbUrl = await publicMeshUrl(mesh, { signal, progress });
+	const body = heroClipRequest({ glbUrl, plan, title: mesh.prompt || params.filename });
+	progress({ label: 'Rendering the first frame for Grok', pct: null });
+	const { res, data } = await request(HERO_CLIP_ENDPOINT, { method: 'POST', credentials: 'include', body, signal });
+	const unavailable = grokUnavailable(res, data);
+	if (unavailable) {
+		const own = { ...plan, aspect: 'wide' };
+		if (unavailable === 'signed_out') {
+			return renderVideoOnDevice({ mesh, plan: own, params, iter, signal, progress, note: GROK_SIGNED_OUT_NOTE, links: [{ label: 'Sign in', href: signInHref() }] });
+		}
+		return renderVideoOnDevice({ mesh, plan: own, params, iter, signal, progress, note: GROK_FALLBACK_NOTE });
+	}
+	if (!res.ok || !data?.data?.poll_url) throw errorFromResponse(res, data, 'Grok video');
+	const job = data.data;
+	const done = await pollJob(job.poll_url, {
+		signal,
+		progress,
+		what: 'Grok video',
+		etaSeconds: 90,
+		read: (d) => {
+			const s = d?.data;
+			if (s?.status === 'done' && s.clip_url) return { done: s };
+			return { pending: 'running', label: 'Grok is making the clip' };
+		},
+	});
+	const filename = videoFilename(params.filename, plan.move, 'mp4', iter);
+	return {
+		result: {
+			video: { url: done.clip_url, poster: done.poster || job.poster || null, engine: 'grok' },
+			stats: `Grok Imagine Video · ${done.duration ?? job.seconds ?? plan.seconds} s`,
+			note: plan.grokNote,
+			links: [
+				{ label: 'Download MP4', href: done.clip_url, download: filename },
+				...(done.page_url ? [{ label: 'Open clip page', href: done.page_url }] : []),
+			],
+		},
+	};
+}
+
 // ── Executors ────────────────────────────────────────────────────────────────
 
 export const EXECUTORS = {
@@ -640,6 +788,14 @@ export const EXECUTORS = {
 		}
 		if (params.autoDownload !== false) triggerDownload(href, filename);
 		return { result: { download: { href, filename, objectUrl } } };
+	},
+
+	async video({ params, inputs, iter, signal, progress }) {
+		const mesh = inputs.mesh;
+		if (!mesh) throw new StepError('No model arrived to film.', { code: 'no_input' });
+		const plan = videoPlan(params);
+		const ctx = { mesh, plan, params, iter: iter ?? null, signal, progress };
+		return plan.engine === 'grok' ? renderVideoWithGrok(ctx) : renderVideoOnDevice(ctx);
 	},
 
 	async save({ params, inputs, signal, progress }) {

@@ -21,6 +21,11 @@ export function blobUrl(blob) {
 
 const exportUrls = new Set();
 
+// What a card action (Save on a rendered video) has done so far, kept by the
+// action itself so the canvas card and the phone layout show the same state
+// and a repaint never forgets a save that already happened.
+const actionStates = new WeakMap();
+
 /** Free every object URL the page made. Called when cached results are dropped. */
 export function releaseObjectUrls() {
 	for (const url of blobUrls.values()) URL.revokeObjectURL(url);
@@ -61,7 +66,7 @@ export function createResults({ getNode, stepsFor, onRetry, onFocus, types }) {
 		const s = steps[idx];
 		if (!s) return 'none';
 		const r = s.result || {};
-		return [steps.length, idx, s.status, meshSrc(r.mesh) || '', r.download?.href || '', s.error?.message || '', s.reason ? `${s.reason.nodeId}#${s.reason.iter ?? ''}:${s.reason.status}` : '', (r.links || []).map((l) => l.href).join(','), r.stats || '', r.note || '', s.reused ? 1 : 0].join('|');
+		return [steps.length, idx, s.status, meshSrc(r.mesh) || '', r.download?.href || '', s.error?.message || '', s.reason ? `${s.reason.nodeId}#${s.reason.iter ?? ''}:${s.reason.status}` : '', (r.links || []).map((l) => l.href).join(','), r.stats || '', r.note || '', r.video?.url || '', (r.actions || []).map((a) => actionStates.get(a)?.status || 'idle').join(','), s.reused ? 1 : 0].join('|');
 	}
 
 	function pickIndex(nodeId, steps) {
@@ -158,6 +163,22 @@ export function createResults({ getNode, stepsFor, onRetry, onFocus, types }) {
 				alt: `3D preview from ${def?.label || 'the workflow'}`,
 			});
 			out.push(viewer);
+		} else if (r.video?.url) {
+			const video = h('video', {
+				class: 'fw-video',
+				src: r.video.url,
+				poster: r.video.poster || null,
+				controls: true,
+				loop: true,
+				playsinline: true,
+				preload: 'metadata',
+				'aria-label': `Video from ${def?.label || 'the workflow'}`,
+			});
+			// Muted by property: autoplay is only allowed muted, and the content
+			// attribute alone does not mute an element made after page load.
+			video.muted = true;
+			video.autoplay = true;
+			out.push(video);
 		} else if (node.type === 'image' && r.image?.url) {
 			out.push(h('img', { class: 'fw-thumb', src: r.image.url, alt: r.image.name || 'Uploaded photo', loading: 'lazy' }));
 		} else if (r.mesh?.previewImageUrl && node.type === 'generate') {
@@ -175,29 +196,79 @@ export function createResults({ getNode, stepsFor, onRetry, onFocus, types }) {
 			if (r.download.objectUrl) exportUrls.add(r.download.objectUrl);
 			links.unshift({ label: `Download ${r.download.filename}`, href: r.download.href, download: r.download.filename });
 		}
-		if (links.length) {
-			out.push(
+		if (links.length) out.push(linkRow(links));
+		for (const action of r.actions || []) out.push(actionBlock(action));
+		return out;
+	}
+
+	function linkRow(links) {
+		return h(
+			'div',
+			{ class: 'fw-result-links' },
+			links.map((l) =>
 				h(
-					'div',
-					{ class: 'fw-result-links' },
-					links.map((l) =>
-						h(
-							'a',
-							{
-								class: 'fw-btn is-sm is-ghost',
-								href: l.href,
-								download: l.download === true ? '' : l.download || null,
-								target: !l.download && /^https?:/.test(l.href) ? '_blank' : null,
-								rel: /^https?:/.test(l.href) ? 'noopener' : null,
-							},
-							l.download ? icon(ICONS.download, 13) : icon(ICONS.link, 13),
-							l.label,
-						),
-					),
+					'a',
+					{
+						class: 'fw-btn is-sm is-ghost',
+						href: l.href,
+						download: l.download === true ? '' : l.download || null,
+						target: !l.download && /^https?:/.test(l.href) ? '_blank' : null,
+						rel: /^https?:/.test(l.href) ? 'noopener' : null,
+					},
+					l.download ? icon(ICONS.download, 13) : icon(ICONS.link, 13),
+					l.label,
+				),
+			),
+		);
+	}
+
+	// A one-shot card action (Save a rendered video): a button while idle, its
+	// real busy state while it runs, the links it produced once done, and the
+	// reason plus the same button to try again when it fails.
+	function actionBlock(action) {
+		const box = h('div', { class: 'fw-result-action' });
+		const draw = () => {
+			const st = actionStates.get(action) || { status: 'idle' };
+			box.textContent = '';
+			if (st.status === 'done') {
+				box.append(h('div', { class: 'fw-result-meta' }, icon(ICONS.check, 12), 'Saved'));
+				if (st.links.length) box.append(linkRow(st.links));
+				return;
+			}
+			const busy = st.status === 'busy';
+			box.append(
+				h(
+					'button',
+					{ type: 'button', class: 'fw-btn is-sm', disabled: busy, 'aria-busy': busy ? 'true' : null, on: { click: go } },
+					icon(ICONS.upload, 13),
+					busy ? `${action.busyLabel || 'Working'}...` : action.label,
 				),
 			);
+			if (st.status === 'failed') {
+				box.append(
+					h(
+						'div',
+						{ class: 'fw-error', role: 'alert' },
+						h('div', { class: 'fw-error-msg' }, icon(ICONS.alert, 14), h('span', {}, st.message)),
+						st.actions.length ? h('div', { class: 'fw-error-actions' }, st.actions.map((a) => h('a', { class: 'fw-btn is-sm is-ghost', href: a.href }, a.label))) : null,
+					),
+				);
+			}
+		};
+		async function go() {
+			if (actionStates.get(action)?.status === 'busy') return;
+			actionStates.set(action, { status: 'busy' });
+			draw();
+			try {
+				const res = await action.run({});
+				actionStates.set(action, { status: 'done', links: Array.isArray(res?.links) ? res.links : [] });
+			} catch (err) {
+				actionStates.set(action, { status: 'failed', message: err?.message || 'That did not work. Try again.', actions: Array.isArray(err?.actions) ? err.actions : [] });
+			}
+			draw();
 		}
-		return out;
+		draw();
+		return box;
 	}
 
 	function paintAll(nodeIds, surface) {

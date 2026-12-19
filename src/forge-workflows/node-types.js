@@ -20,6 +20,7 @@
 
 import { ENGINE_IDS, DEFAULT_ENGINE, presetSummary } from '../../api/_lib/gameready-presets.js';
 import { toolUnavailable } from '../forge-tool-availability.js';
+import { VIDEO_ENGINES, VIDEO_MOVES, VIDEO_ASPECTS, OWN_SECONDS, GROK_SECONDS, videoPlan } from './video.js';
 
 /** Engines the workflow can drive, read from the live /api/forge catalog. */
 export function engineOptions(ctx, mode) {
@@ -430,6 +431,62 @@ export const NODE_TYPES = {
 		},
 	},
 
+	video: {
+		label: 'Video',
+		category: 'output',
+		blurb: 'Renders a camera move around the model to a video: on your device by default (frame exact, free, nothing uploaded until you press Save), or as a Grok cinematic clip from a real render of the model.',
+		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
+		outputs: [],
+		params: [
+			{ id: 'engine', label: 'Engine', kind: 'select', default: 'own', options: VIDEO_ENGINES.map(({ value, label }) => ({ value, label })) },
+			{ id: 'move', label: 'Camera move', kind: 'select', default: 'turntable', options: VIDEO_MOVES.map(({ value, label }) => ({ value, label })) },
+			{
+				id: 'seconds',
+				label: 'Length',
+				kind: 'select',
+				default: 4,
+				options: OWN_SECONDS.map((s) => ({ value: s, label: `${s} seconds` })),
+				showIf: (p) => p.engine !== 'grok',
+			},
+			{
+				id: 'grokSeconds',
+				label: 'Length',
+				kind: 'select',
+				default: 6,
+				options: GROK_SECONDS.map((s) => ({ value: s, label: `${s} seconds` })),
+				showIf: (p) => p.engine === 'grok',
+				hint: 'If Grok cannot take the clip here, your device renders the same move at this length.',
+			},
+			{
+				id: 'aspect',
+				label: 'Aspect',
+				kind: 'select',
+				default: 'wide',
+				options: VIDEO_ASPECTS.map(({ value, label }) => ({ value, label })),
+				showIf: (p) => p.engine !== 'grok',
+			},
+			{ id: 'filename', label: 'File name', kind: 'text', default: 'forge-video', signatureExclude: true },
+		],
+		validate(node, ctx = {}) {
+			const p = node.params;
+			const out = [];
+			const name = String(p.filename || '').trim();
+			if (!name) out.push('give the video a file name.');
+			else if (/[\\/:*?"<>|]/.test(name)) out.push('the file name cannot contain \\ / : * ? " < > |.');
+			if (p.engine === 'grok') {
+				const plan = videoPlan(p);
+				if (ctx.signedIn === false) out.push({ level: 'warning', message: 'Grok cinematic needs a sign-in. Signed out, this clip renders on your device instead.' });
+				if (plan.grokNote) out.push({ level: 'warning', message: plan.grokNote });
+			}
+			return out;
+		},
+		summary(params) {
+			const plan = videoPlan(params);
+			const where = plan.engine === 'grok' ? 'Grok' : VIDEO_ASPECTS.find((a) => a.value === plan.aspect)?.label.split(' ')[0];
+			return `${plan.moveLabel} · ${plan.seconds} s · ${where}`;
+		},
+	},
+
 	save: {
 		label: 'Save',
 		category: 'output',
@@ -481,7 +538,7 @@ export const PALETTE = [
 	{ id: 'input', label: 'Inputs', types: ['prompt', 'image', 'loadMesh', 'forEach'] },
 	{ id: 'generate', label: 'Generate', types: ['generate'] },
 	{ id: 'process', label: 'Process', types: ['remesh', 'rig', 'segment', 'stylize', 'gameready'] },
-	{ id: 'output', label: 'Outputs', types: ['preview', 'export', 'save'] },
+	{ id: 'output', label: 'Outputs', types: ['preview', 'export', 'video', 'save'] },
 ];
 
 /** True when the live catalog says this node's editing tool has no worker on the server. */
