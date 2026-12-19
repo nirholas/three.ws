@@ -285,6 +285,14 @@ on 50 real inputs per task (`npm run grok:eval-llm`). Each task has its own
 `LLM_ROUTE_<TASK>` flag, off by default; it is set only where that report
 recommends it, and an xAI error always falls through to the existing chain.
 
+An owner who saves their own xAI key gets that key first in the chain, ahead of
+the platform providers. When the call names no model, it runs on the fast
+budget lane (grok-4.3 with reasoning off, `GROK_BUDGET_MODEL` in
+`api/_lib/llm.js`), which answers in under a second; a call that names a Grok
+model keeps it. Before 2026-12-19 an unnamed call went to grok-4.7, whose
+reasoning outran the 30 second budget, so the reply was dropped after the owner's
+key had already paid for it.
+
 Scene Studio's materials by prompt (`POST /api/material-graph`, the Nodes tab's Describe box, the Agent tab and the `build_material_graph` MCP tool) work with Grok through Responses API structured output and fall back to the free chain without a key; see [Scene Studio: materials by prompt](./scene-studio.md#materials-by-prompt-works-with-grok).
 
 <a id="grok-imagine-reference-images"></a>

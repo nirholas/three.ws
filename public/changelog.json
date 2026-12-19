@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T21:02:58.711Z",
+	"generated_at": "2026-12-19T21:25:23.556Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -212,6 +212,16 @@
 		{
 			"date": "2026-12-19",
 			"type": "update",
+			"title": "Grok voices show their gender, and the Python Grok examples connect again",
+			"summary": "The Grok voice list in the TTS catalog now shows each of the 28 voices as male or female, as xAI reports it. The Python Grok MCP and MetaGPT examples were being refused with a Cloudflare 1010 error before they reached three.ws; they now identify themselves and connect.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
 			"title": "Remesh in Forge Workflows works again while the remesh worker is down",
 			"summary": "A Remesh step set to Triangles with Repair and simplify or Simplify only runs on the API server itself, so Forge Workflows no longer marks it Offline or blocks a run that contains it when the remesh worker is unavailable. Quads, low-poly, Repair only and Convert only still need the worker, and the step now says so and which settings run without it. Saved workflows run by API, MCP or Grok follow the same rule.",
 			"link": "/forge/workflows",
@@ -254,6 +264,16 @@
 			"type": "update",
 			"title": "x402 batch-settlement vouchers are redeemed again",
 			"summary": "Since the x402 Solana library update on 2026-12-14 the five-minute redeem pass refused every claim as bound to another network, so batch-settlement vouchers sat unclaimed, and a channel that reached its forced close would have returned that value to the buyer. The redeemer now passes its network the way the updated library expects, and the next pass claims and pays out every open channel.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Your own xAI key answers in under a second",
+			"summary": "If you saved your own xAI key, the agent's everyday replies ran on Grok's slowest reasoning model. A short answer could take over a minute, run out of time, and be thrown away after your xAI account had already paid for it. Those replies now run on Grok's fast lane and come back in under a second. Asking for a specific Grok model still uses that model.",
 			"link": null,
 			"tags": [
 				"fix"

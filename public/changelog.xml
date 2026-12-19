@@ -167,6 +167,14 @@
 			<description>Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when you bring your own xAI key, the platform vision chain otherwise.</description>
 		</item>
 		<item>
+			<title>Grok voices show their gender, and the Python Grok examples connect again</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-19:Grok voices show their gender, and the Python Grok examples connect again</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The Grok voice list in the TTS catalog now shows each of the 28 voices as male or female, as xAI reports it. The Python Grok MCP and MetaGPT examples were being refused with a Cloudflare 1010 error before they reached three.ws; they now identify themselves and connect.</description>
+		</item>
+		<item>
 			<title>Remesh in Forge Workflows works again while the remesh worker is down</title>
 			<link>https://three.ws/forge/workflows</link>
 			<guid isPermaLink="false">2026-12-19:Remesh in Forge Workflows works again while the remesh worker is down</guid>
@@ -205,6 +213,14 @@
 			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Since the x402 Solana library update on 2026-12-14 the five-minute redeem pass refused every claim as bound to another network, so batch-settlement vouchers sat unclaimed, and a channel that reached its forced close would have returned that value to the buyer. The redeemer now passes its network the way the updated library expects, and the next pass claims and pays out every open channel.</description>
+		</item>
+		<item>
+			<title>Your own xAI key answers in under a second</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-19:Your own xAI key answers in under a second</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>If you saved your own xAI key, the agent's everyday replies ran on Grok's slowest reasoning model. A short answer could take over a minute, run out of time, and be thrown away after your xAI account had already paid for it. Those replies now run on Grok's fast lane and come back in under a second. Asking for a specific Grok model still uses that model.</description>
 		</item>
 		<item>
 			<title>Docs · three.ws 3D Studio for teams (Grok Bot)</title>

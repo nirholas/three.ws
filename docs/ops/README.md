@@ -31,6 +31,7 @@ Start with [oracle-production.md](oracle-production.md): production runs on an O
 | [security-exceptions.md](security-exceptions.md) | Accepted `npm audit` findings with no upstream patch (bigint-buffer, lodash.set, node-forge): reachability analysis and why the root `@solana/pay` stays on 0.2.6. |
 | [agent-index.md](agent-index.md) | The agent index crawls end to end: the cursor stall both chain legs share, the error-class table, the recovery script, and how the freshness sensor scores each leg. |
 | [solana-rpc-lanes.md](solana-rpc-lanes.md) | The Solana RPC tier end to end: one-sweep diagnosis, per-lane method capability, what must rotate vs fail, config traps, recovery. |
+| [grok-internal-testing.md](grok-internal-testing.md) | Grok internal test log: the internal-only key rule, every Grok feature's live status with dated results, and the fixes those runs produced. |
 | [llm-lanes.md](llm-lanes.md) | The LLM provider chain end to end: which rungs serve, why the paid ones are dead, how spend is metered, the one-command Claude rollout, and per-lane probes. |
 | [evolve.md](evolve.md) | `npm run evolve:start`: the unattended loop that runs the work queue, refills it, and sweeps production on the signed-in Claude subscription, with every owner gate denied. |
 | [work-orders.md](work-orders.md) | `npm run orders:start`: clears the open work-order queue with several unattended sessions at once in the shared tree, the 900 band included, with every owner gate denied. |

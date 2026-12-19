@@ -1,0 +1,57 @@
+# Grok internal test log
+
+Live checks of every Grok feature in three.ws, run by the team on the internal
+xAI key before any user gets Grok on the platform key.
+
+## The rule for these runs (owner decision 2026-12-19)
+
+- The platform xAI key is for internal testing only. It does not go on
+  production, staging, a tunnel, or any server someone outside the team can
+  reach, until every feature below has passed here.
+- Users run Grok on their own key (BYOK, saved under Provider keys) only. The
+  code path that decides which key serves a caller is `xaiKeyFor` in
+  `api/_lib/xai-access.js`.
+- The key lives in `~/.config/xai/env` on the devbox and in Cloud Shell. It is
+  never printed, committed, or written anywhere else. Load it into a single
+  process environment:
+
+  ```bash
+  ( set -a; . ~/.config/xai/env; set +a; GROK_API_KEY="$XAI_API_KEY" <command> )
+  ```
+
+- Any local server started with the key binds to `127.0.0.1` (Vite listens on
+  every interface by default, so pass `--host 127.0.0.1`).
+
+## Status (as of 2026-12-19)
+
+| # | Feature | Status | Proof and result |
+|---|---|---|---|
+| 1 | Grok TTS with exact lip sync (`POST /api/tts/grok`, `/lipsync`, `<agent-3d voice-provider="grok">`) | Pass | `synthesizeXaiSpeech` returned 4.79 s of audio with 59 timed characters for $0.000885 in 1.1 s. The viseme timeline held the mouth closed through `[pause]`. Local route answered 200 with exact timing; `/lipsync` in a browser showed "Speaking on Grok" with the mouth following the audio. Command and details: [voice-grok.md](../voice-grok.md#prove-it-live-with-a-key-internal-runs-only). |
+| 2 | Grok realtime voice (`/voice/grok`) | Partial | Client secret minted in 296 ms; a realtime session returned audio and a transcript in 1.27 s. Still to run: the full signed-in browser pass with `scripts/verify-voice-grok.mjs`. |
+| 3 | Voice roster (`/api/tts/catalog?provider=grok`) | Pass after fix | xAI reports 28 voices (19 male, 9 female). The gender was being dropped; fixed in 07e9a98d71 with a test against the live response shape. |
+| 4 | Platform LLM chain with an owner's own key | Pass after fix | With no model named, a BYOK Grok key defaulted to grok-4.7, which took about 93 s and $0.03 for a five-word answer, ran past the 30 s rung budget, and billed the owner for a reply that was thrown away. Fixed in bd5048583d: the BYOK rung now uses the budget lane (grok-4.3, `reasoning_effort: none`) unless a model is named. Live answer: 730 ms. |
+| 5 | Grok Imagine image lane | Partial | Text to image on grok-imagine-image-2.0: 10.5 s, $0.04. Still to run: image edit (`editXaiImage`) and the Forge workflow image steps (`api/_lib/forge-image-steps.js`). |
+| 6 | xAI video clip (`api/_lib/xai-video.js`) | Not run | One clip only, since it costs more than the other checks. |
+| 7 | Model critique, anatomy narration, material graph, wallet intents | Not run live | Parallel work on 2026-12-19 gated these behind the internal-only rule (96618a98ca, a9c0f1c19f) and sized the critique call to its time budget. Each still needs one keyed call. |
+| 8 | Grok driving three.ws over MCP | Pass | `npm run e2e:xai-mcp`: grok-4.7 called `search_catalog` and returned a working link. |
+| 9 | Grok examples (`examples/grok-*`, `litellm-grok-gateway`, `metagpt-3d-studio`) | Pass after fix | All 9 pass (`npm run grok:examples-smoke -- --all` with the key loaded). The two Python MCP examples were refused by Cloudflare with Error 1010 because urllib's default user agent is blocked; fixed in 5ee0d6ca30 by sending a named user agent. |
+| 10 | Model catalog sync | Pass | `npm run check:xai-models`: 7 models, in sync. |
+| 11 | Usage ledger (`api/_lib/xai-usage.js`, `npm run grok:usage`) | Not run | Run against an isolated database (`scripts/lib/isolated-db.mjs`), never production. |
+| 12 | BYOK precedence | Pass | A caller's own key leads the chain and the platform key is not used for them. |
+
+## Fixes from these runs
+
+| Commit | What it fixed |
+|---|---|
+| 07e9a98d71 | Voice roster keeps the gender xAI reports for each voice. |
+| 2b204556d0 | `/lipsync` intro described OpenAI as the only timed lane; it now describes the Grok exact-timing lane (and the 84 other locales drop the stale strings). |
+| 0e172763e9 | `voice-grok.md` records the keyed proof and the internal-only key decision. |
+| bd5048583d | BYOK Grok on the LLM chain runs on the fast budget lane when no model is named. |
+| 5ee0d6ca30 | Python Grok examples send a named user agent so Cloudflare stops refusing them. |
+
+## Found, outside the Grok scope
+
+About 17 other Python integrations (Blender, ComfyUI, Modly, Poe, Hugging Face
+and others) call three.ws with urllib's default user agent and will likely hit
+the same Cloudflare Error 1010. Fix per integration (send a named
+`User-Agent`) or with one Cloudflare rule for `/api/*`. Not changed here.

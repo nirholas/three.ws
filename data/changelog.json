@@ -3,6 +3,22 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Your own xAI key answers in under a second",
+			"summary": "If you saved your own xAI key, the agent's everyday replies ran on Grok's slowest reasoning model. A short answer could take over a minute, run out of time, and be thrown away after your xAI account had already paid for it. Those replies now run on Grok's fast lane and come back in under a second. Asking for a specific Grok model still uses that model.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"title": "Grok voices show their gender, and the Python Grok examples connect again",
+			"summary": "The Grok voice list in the TTS catalog now shows each of the 28 voices as male or female, as xAI reports it. The Python Grok MCP and MetaGPT examples were being refused with a Cloudflare 1010 error before they reached three.ws; they now identify themselves and connect.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
 			"title": "3D Toolkit: give your coding agent eyes for web 3D",
 			"summary": "The three.ws 3D Toolkit is now on npm and open source (Apache-2.0). Add it to Claude Code, Cursor, Grok Build or any MCP client with one line, npx -y @three-ws/3d-toolkit, and your coding agent can render a GLB, glTF, OBJ, STL or PLY model to images it can look at, check triangles, textures and GPU memory, validate it with the Khronos glTF validator, shrink it with a before and after render that proves nothing visible changed, write working three.js, React Three Fiber or model-viewer code for it, and find out why a three.js canvas is blank by screenshotting your running dev server. No account needed. A hosted version for model URLs runs at 3d-toolkit.three.ws/mcp, and the source is at github.com/nirholas/three-ws-3d-toolkit.",
 			"tags": [
