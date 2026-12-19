@@ -32,7 +32,7 @@ xAI key before any user gets Grok on the platform key.
 | 4 | Platform LLM chain with an owner's own key | Pass after fix | With no model named, a BYOK Grok key defaulted to grok-4.7, which took about 93 s and $0.03 for a five-word answer, ran past the 30 s rung budget, and billed the owner for a reply that was thrown away. Fixed in bd5048583d: the BYOK rung now uses the budget lane (grok-4.3, `reasoning_effort: none`) unless a model is named. Live answer: 730 ms. |
 | 5 | Grok Imagine image lane | Partial | Text to image on grok-imagine-image-2.0: 10.5 s, $0.04. Still to run: image edit (`editXaiImage`) and the Forge workflow image steps (`api/_lib/forge-image-steps.js`). |
 | 6 | xAI video clip (`api/_lib/xai-video.js`) | Not run | One clip only, since it costs more than the other checks. |
-| 7 | Model critique, anatomy narration, material graph, wallet intents | Not run live | Parallel work on 2026-12-19 gated these behind the internal-only rule (96618a98ca, a9c0f1c19f) and sized the critique call to its time budget. Each still needs one keyed call. |
+| 7 | Model critique, anatomy narration, material graph, wallet intents | Not run live | Material graph (96618a98ca) and model critique are behind the internal-only rule, and a9c0f1c19f sized the critique call to its time budget. Anatomy narration (`api/_lib/anatomy/narrate.js`) and wallet intents (`api/_lib/wallet-intents.js`) still fall back to the platform key for any caller; see the gating section below. Each still needs one keyed call. |
 | 8 | Grok driving three.ws over MCP | Pass | `npm run e2e:xai-mcp`: grok-4.7 called `search_catalog` and returned a working link. |
 | 9 | Grok examples (`examples/grok-*`, `litellm-grok-gateway`, `metagpt-3d-studio`) | Pass after fix | All 9 pass (`npm run grok:examples-smoke -- --all` with the key loaded). The two Python MCP examples were refused by Cloudflare with Error 1010 because urllib's default user agent is blocked; fixed in 5ee0d6ca30 by sending a named user agent. |
 | 10 | Model catalog sync | Pass | `npm run check:xai-models`: 7 models, in sync. |
@@ -48,6 +48,34 @@ xAI key before any user gets Grok on the platform key.
 | 0e172763e9 | `voice-grok.md` records the keyed proof and the internal-only key decision. |
 | bd5048583d | BYOK Grok on the LLM chain runs on the fast budget lane when no model is named. |
 | 5ee0d6ca30 | Python Grok examples send a named user agent so Cloudflare stops refusing them. |
+
+## Which code paths may spend the platform key
+
+`npm run check:xai-gate` lists every server file that can spend `GROK_API_KEY`
+(it reads the key, or calls `generateXaiImage`, `editXaiImage`,
+`createVideoJob` or `synthesizeXaiSpeech`) and whether it decides the caller
+first through `xaiKeyFor`, `hostXaiAllowed` or a helper built on them. Pass
+`--strict` to fail while any file is ungated. The key is not ready for a
+server users can reach until that list is empty.
+
+Gated on 2026-12-19, each with tests that a non-internal account never reaches
+xAI on the platform key and that a saved key is sent as the caller's own:
+
+| Commit | Path |
+|---|---|
+| f7b7566e30 | Forge Edit a part (`api/_lib/region-edit-job.js`) |
+| 4780c7ff60 | `xaiKeyFor` and `xaiCallKey`; Grok image edit (`api/forge-image-edit.js`) |
+| 23e2857364 | Workflows image steps (`api/forge-image.js`, `api/_lib/forge-image-steps.js`); a refused saved key answers `422 xai_key_refused` |
+| f10297d512 | Grok Imagine reference lane for prompt-to-avatar (`api/_lib/forge-reference-image.js`) |
+| 5bfa54ee25 | Turnaround views on the Forge main path (`api/_mcp3d/text-to-image.js`) |
+| c14ba63bf9 | Workflows palette, preflight and headless runs judge Grok for the caller (`GET /api/forge-image?access=1`) |
+
+Still ungated on 2026-12-19 (13 files): the chat and LLM provider chains
+(`api/chat.js`, `api/brain/chat.js`, `api/llm/anthropic.js`,
+`api/_lib/llm.js`, `api/_lib/llm-tool-chain.js`, `api/widgets/[id]/[action].js`),
+speech (`api/tts/grok.js`, `api/_lib/voice-providers.js`), anatomy narration,
+X search, wallet intents, Solana intents and the marketplace. The script prints
+the current list with line numbers.
 
 ## Found, outside the Grok scope
 

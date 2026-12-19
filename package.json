@@ -281,6 +281,7 @@
 		"i18n:repair": "node scripts/i18n-translate.mjs --repair",
 		"i18n:backfill": "node scripts/i18n-backfill.mjs",
 		"check:i18n": "node scripts/check-i18n-parity.mjs",
+		"check:xai-gate": "node scripts/check-xai-gate.mjs",
 		"changelog:gaps": "node scripts/changelog-gaps.mjs",
 		"announce:rank": "node scripts/announce-rank.mjs",
 		"announce:plan": "node scripts/announce-plan.mjs",
