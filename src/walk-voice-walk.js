@@ -11,7 +11,8 @@
 // Honesty rules: walk_to answers "walking" with an eta and nothing more; the
 // arrival (or why it did not happen) reaches Grok as a system note only once
 // the walk really ended. Without a configured xAI key the session broker
-// answers 503 grok_voice_not_configured and the panel says so; nothing is
+// answers 503 grok_voice_not_configured (no key of the visitor's own, see
+// api/voice/grok/session.js) and the panel says how to bring one; nothing is
 // faked.
 
 import { createWalkTools, walkSettledNote, WALK_VOICE_INSTRUCTIONS } from './voice/walk-tools.js';
@@ -81,7 +82,9 @@ const STATE_LABEL = {
  * Mount the Talk control. `deps` is { startWalk, stopWalking, listPlaces,
  * position, worldName } from src/walk.js (see createWalkTools).
  */
-export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-actions'), beforeEl = document.getElementById('walk-help-toggle') } = {}) {
+// Talk goes first in the actions column: on narrow and touch screens the
+// on-screen action cluster covers the lower end of that column.
+export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-actions'), beforeEl = actionsEl?.firstElementChild || null } = {}) {
 	if (!actionsEl) return null;
 	ensureStyles();
 
@@ -194,7 +197,7 @@ export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-
 		if (code === 'grok_voice_not_configured' || status === 503) {
 			return {
 				html: true,
-				text: "Grok voice is not switched on for this site yet, so there is no one to talk to. You can still walk anywhere: tap the map (M), or drive the avatar from your own code with the <a href=\"/docs/navmesh\">walk control API</a>.",
+				text: "Grok voice is not switched on for everyone here yet, but it runs on your own xAI key: sign in, save it under Provider keys in <a href=\"/dashboard/account\">account settings</a>, then press Talk again. Sessions are billed to your xAI account and the key never reaches the browser. You can still walk anywhere: tap the map (M), or drive the avatar from your own code with the <a href=\"/docs/navmesh\">walk control API</a>.",
 			};
 		}
 		if (code === 'unauthorized' || status === 401) {
