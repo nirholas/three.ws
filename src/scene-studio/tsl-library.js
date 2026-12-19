@@ -109,6 +109,12 @@ export function createTslLibrary(root, opts) {
 		return data;
 	}
 
+	/** A listed material's graph: the list leaves graphs out, so fetch it once by id. */
+	async function graphOf(m) {
+		if (!m.graph) m.graph = (await request('GET', { query: { id: m.id } })).material.graph;
+		return migrateGraph(m.graph);
+	}
+
 	function classify(err) {
 		if (err.status === 401) return ['signed-out', ''];
 		if (err.status === 404) return ['unavailable', 'The material library is not available on this server yet. Copy JSON keeps a graph for now.'];
@@ -291,12 +297,21 @@ export function createTslLibrary(root, opts) {
 		const m = materials.find((x) => x.id === id);
 		if (!m) return;
 		if (act === 'load') {
-			opts.loadGraph(migrateGraph(m.graph), `Load "${m.name}"`);
-			opts.notify(`Loaded "${m.name}" onto the canvas.`, 'ok');
+			btn.disabled = true;
+			try {
+				opts.loadGraph(await graphOf(m), `Load "${m.name}"`);
+				opts.notify(`Loaded "${m.name}" onto the canvas.`, 'ok');
+			} catch (err) {
+				opts.notify(`Could not load "${m.name}": ${err.message}`, 'error');
+			} finally {
+				btn.disabled = false;
+			}
 		} else if (act === 'apply') {
 			btn.disabled = true;
 			try {
-				await opts.applyGraph(migrateGraph(m.graph), m.name);
+				await opts.applyGraph(await graphOf(m), m.name);
+			} catch (err) {
+				opts.notify(`Could not apply "${m.name}": ${err.message}`, 'error');
 			} finally {
 				btn.disabled = !opts.canApply();
 			}
@@ -306,7 +321,7 @@ export function createTslLibrary(root, opts) {
 			render();
 		} else if (act === 'copy') {
 			try {
-				await copyText(graphToJson(migrateGraph(m.graph)));
+				await copyText(graphToJson(await graphOf(m)));
 				opts.notify(`Copied "${m.name}" as JSON.`, 'ok');
 			} catch (err) {
 				opts.notify(`Could not copy: ${err.message}`, 'error');

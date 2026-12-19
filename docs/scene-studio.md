@@ -37,7 +37,7 @@ Every prompt that changes the scene pushes a numbered **version**: a snapshot of
 
 The sixth sibling module is the **Nodes** tab: a node-based material editor for [TSL](https://github.com/mrdoob/three.js/wiki/Three.js-Shading-Language) (Three.js Shading Language), the node system behind three.js's `WebGPURenderer` and `MeshStandardNodeMaterial`. A graph of typed nodes (UV, time, world and local position, normals, constants, colours, textures, math, noise, fractal noise and triplanar noise) feeds five outputs: Base color, Emissive, Roughness, Metalness and Opacity. **Apply to selected object** compiles it into a real `MeshStandardNodeMaterial` and puts it on the object through the editor's `SetMaterialCommand`, so Edit > Undo puts the old material back, like any other material edit. Node materials draw only on three.js's `WebGPURenderer` (WebGPU, or its WebGL 2 backend where WebGPU is missing), so the first apply switches Project > Renderer to WebGPU and says so. A node material saves into the scene (autosave, scene files, co-editing) as a plain PBR material that carries its graph, and is compiled back into the live node material when the scene loads. Export and Share write that same plain material into the GLB (the graph's nearest colours, plus Roughness and Metalness when wired to a number), since glTF has no node graphs.
 
-- **Canvas.** Pan by dragging the background or scrolling, zoom with Ctrl+scroll, a pinch or the +/- buttons, and drag nodes by their header. Drag from an output dot to an input dot to wire them; the wire is type-checked while you drag, and a wire that cannot fit (a colour into Metalness, say) is refused with the reason. Shift-drag box-selects, Delete removes the selection, **Tidy** lays the graph out left to right, **Fit** (or F) frames it and **Expand** gives the canvas the whole window until Esc. The zoom, fit and wire maths is shared with [Forge Workflows](./forge-workflows.md) (`src/shared/node-canvas/view.js`).
+- **Canvas.** Pan by dragging the background or scrolling, zoom with Ctrl+scroll, a pinch or the +/- buttons, and drag nodes by their header. Drag from an output dot to an input dot to wire them; the wire is type-checked while you drag, and a wire that cannot fit (a colour into Metalness, say) is refused with the reason. Shift-drag box-selects, Delete removes the selection, a node of a kind this build does not know (from a newer scene file, say) shows as a dashed Unknown card you can delete, **Tidy** lays the graph out left to right, **Fit** (or F) frames it and **Expand** gives the canvas the whole window until Esc. The zoom, fit and wire maths is shared with [Forge Workflows](./forge-workflows.md) (`src/shared/node-canvas/view.js`).
 - **List view.** The same graph as a column of cards whose inputs are dropdowns, filtered to the nodes whose type fits. It is the keyboard and screen reader path: every edit the canvas makes can be made here with Tab and the arrow keys.
 - **Empty state and presets.** A new graph offers three starting points that each compile and animate: brushed metal, glowing stripes and triplanar ground.
 - **Live preview.** A lit sphere wearing the material, redrawn as you edit; an invalid graph says what is wrong instead of drawing.
@@ -54,7 +54,8 @@ The graph document, its node kinds, port types and limits live in one file, [src
 
 1. When the platform's xAI key is set, the prompt goes to the xAI Responses API (`https://api.x.ai/v1/responses`) with `text.format` set to a strict `json_schema` built from `toJsonSchema()`, on the budget model from `GROK_MODELS` (`api/_lib/chat-models.js`). Token use is recorded like every other xAI call.
 2. Without a key, or when xAI fails (bad key, rate limit, outage, a cut-off answer), the same prompt goes to the free LLM chain ([docs/free-llm-providers.md](./free-llm-providers.md)) and the answer reports `provider` as the free rung that served it.
-3. Either way the graph is validated. An invalid graph gets one repair round with the validator's errors; if it is still invalid the call fails with `422 invalid_graph` and the errors, never a preset in its place. No model reachable is `503 llm_unavailable`.
+3. Either way the graph is validated. An invalid graph gets one repair round with the validator's errors; if it is still invalid the call fails with `422 invalid_graph` and the errors, never a preset in its place. No model reachable is `503 llm_unavailable`. A model may only use the procedural nodes: a Texture node in its answer is refused (`not_allowed_kind`), because it would name an image URL for the browser to fetch.
+4. A `base_graph` is checked before any model sees it: an invalid one is `400 invalid_base_graph`, and one with texture nodes is `400 unsupported_base_graph` (their images stay in your browser and are never pasted into a prompt).
 
 The core is [api/_lib/material-graph-llm.js](../api/_lib/material-graph-llm.js). Proof of the Grok path without a key: this sends the exact request the route builds (about 26 KB with the schema) to xAI with a fake key.
 
@@ -81,12 +82,13 @@ xAI checked the request and refused only the key (it answers a bad key with 400 
 
 `/api/material-library` keeps graphs per signed-in user in the `material_graphs` table (migration `api/_lib/migrations/20261219152245_material_graphs.sql`).
 
-- `GET` lists your materials, newest first: `{ materials: [{ id, name, tags, graph, thumbnail, node_count, created_at, updated_at }] }`.
-- `POST { name, tags?, graph, thumbnail? }` saves one (the graph must validate; the thumbnail is a PNG data URL up to 120 KB).
+- `GET` lists your materials, newest first, without their graphs (a graph with texture images can be megabytes): `{ materials: [{ id, name, tags, thumbnail, node_count, created_at, updated_at }] }`. `?q=` matches a name or tag.
+- `GET ?id=` returns one of yours with its graph: `{ material: { ..., graph } }`. The panel fetches it when you Load, Apply or Copy JSON, once per material.
+- `POST { name, tags?, graph, thumbnail? }` saves one (the graph must validate; the thumbnail is a PNG data URL up to 120 KB). An account holds up to 500 materials and 50 MB in all; past either, the answer is `409 library_full`.
 - `PATCH { id, name?, tags?, graph?, thumbnail? }` updates one of yours.
 - `DELETE ?id=` removes one of yours.
 
-Signed out is `401`; a server without the table answers `503 library_unavailable`, and the panel says the library is not available yet rather than showing an empty list.
+Reads are limited to 600 an hour and changes to 120 an hour per account (`429` past either). Signed out is `401`; a server without the table answers `503 library_unavailable`, and the panel says the library is not available yet rather than showing an empty list.
 
 ### Navigation tab and click-to-walk
 

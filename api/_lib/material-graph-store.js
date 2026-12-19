@@ -12,6 +12,9 @@ import { migrateGraph, validateGraph } from '../../src/scene-studio/tsl-graph-sc
 
 export const MAX_MATERIALS_PER_USER = 500;
 export const MAX_THUMBNAIL_CHARS = 120_000;
+// Graphs can hold texture images as data URLs (up to 2 MB each), so the count
+// cap alone would allow about 1 GB per account. This bounds the total.
+export const MAX_LIBRARY_BYTES = 50_000_000;
 const MAX_NAME = 80;
 const MAX_TAGS = 8;
 const MAX_TAG = 24;
@@ -91,20 +94,23 @@ function row(r) {
 	};
 }
 
-/** The user's materials, newest edit first. `q` matches the name or a tag. Graphs included. */
+/**
+ * The user's materials, newest edit first. `q` matches the name or a tag.
+ * Graphs are left out (each can be megabytes); getMaterial returns one.
+ */
 export async function listMaterials(userId, { q = '', limit = 100 } = {}) {
 	const lim = Math.min(200, Math.max(1, Number(limit) || 100));
 	const term = typeof q === 'string' ? q.trim().toLowerCase().slice(0, 60) : '';
 	const rows = await run(() =>
 		term
 			? sql`
-				select id, name, tags, graph, thumbnail, node_count, created_at, updated_at
+				select id, name, tags, thumbnail, node_count, created_at, updated_at
 				from material_graphs
 				where user_id = ${userId}
 				  and (lower(name) like ${`%${term}%`} or exists (select 1 from unnest(tags) t where t like ${`%${term}%`}))
 				order by updated_at desc limit ${lim}`
 			: sql`
-				select id, name, tags, graph, thumbnail, node_count, created_at, updated_at
+				select id, name, tags, thumbnail, node_count, created_at, updated_at
 				from material_graphs
 				where user_id = ${userId}
 				order by updated_at desc limit ${lim}`,
@@ -112,12 +118,43 @@ export async function listMaterials(userId, { q = '', limit = 100 } = {}) {
 	return rows.map(row);
 }
 
+/** One of the user's materials, graph included. */
+export async function getMaterial(userId, id) {
+	if (!isUuid(id)) throw new MaterialLibraryError('Unknown material.', { status: 404, code: 'not_found' });
+	const [r] = await run(
+		() => sql`
+			select id, name, tags, graph, thumbnail, node_count, created_at, updated_at
+			from material_graphs
+			where id = ${id} and user_id = ${userId}`,
+	);
+	if (!r) throw new MaterialLibraryError('Unknown material.', { status: 404, code: 'not_found' });
+	return row(r);
+}
+
+const sizeOf = (graph, thumbnail) => (graph ? JSON.stringify(graph).length : 0) + (thumbnail ? thumbnail.length : 0);
+const usage = (userId, exceptId = null) =>
+	run(
+		() => sql`
+			select count(*)::int as count,
+				coalesce(sum(octet_length(graph::text) + coalesce(octet_length(thumbnail), 0)), 0)::bigint as bytes
+			from material_graphs
+			where user_id = ${userId} and (${exceptId}::uuid is null or id <> ${exceptId}::uuid)`,
+	).then(([u]) => ({ count: Number(u.count), bytes: Number(u.bytes) }));
+
+function overBudget() {
+	return new MaterialLibraryError(
+		`Your library is full (${Math.round(MAX_LIBRARY_BYTES / 1e6)} MB, mostly texture images). Delete some materials to save more.`,
+		{ status: 409, code: 'library_full' },
+	);
+}
+
 export async function saveMaterial(userId, { name, tags, graph, thumbnail }) {
 	const clean = { name: cleanName(name), tags: cleanTags(tags), graph: cleanGraph(graph), thumbnail: cleanThumbnail(thumbnail) };
-	const [{ count }] = await run(() => sql`select count(*)::int as count from material_graphs where user_id = ${userId}`);
+	const { count, bytes } = await usage(userId);
 	if (count >= MAX_MATERIALS_PER_USER) {
 		throw new MaterialLibraryError(`Your library holds ${MAX_MATERIALS_PER_USER} materials. Delete some to save more.`, { status: 409, code: 'library_full' });
 	}
+	if (bytes + sizeOf(clean.graph, clean.thumbnail) > MAX_LIBRARY_BYTES) throw overBudget();
 	const [r] = await run(
 		() => sql`
 			insert into material_graphs (user_id, name, tags, graph, thumbnail, node_count)
@@ -136,6 +173,11 @@ export async function updateMaterial(userId, id, { name, tags, graph, thumbnail 
 		graph: graph === undefined ? null : cleanGraph(graph),
 		thumbnail: thumbnail === undefined ? undefined : cleanThumbnail(thumbnail),
 	};
+	if (patch.graph || patch.thumbnail) {
+		// Counted without this row, so replacing a graph only charges its new size.
+		const { bytes } = await usage(userId, id);
+		if (bytes + sizeOf(patch.graph, patch.thumbnail) > MAX_LIBRARY_BYTES) throw overBudget();
+	}
 	const [r] = await run(
 		() => sql`
 			update material_graphs set

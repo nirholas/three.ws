@@ -15,8 +15,12 @@ vi.mock('../../api/_lib/auth.js', () => ({
 	getSessionUser: async () => currentUser,
 	getRequestUser: async () => currentUser,
 }));
+let readAllowed = true;
 vi.mock('../../api/_lib/rate-limit.js', () => ({
-	limits: { materialLibraryWrite: async () => ({ success: true, limit: 120, remaining: 119, reset: 0 }) },
+	limits: {
+		materialLibraryWrite: async () => ({ success: true, limit: 120, remaining: 119, reset: 0 }),
+		materialLibraryRead: async () => ({ success: readAllowed, limit: 600, remaining: readAllowed ? 599 : 0, reset: Date.now() + 60_000 }),
+	},
 	clientIp: () => '127.0.0.1',
 }));
 vi.mock('../../api/_lib/db.js', () => ({
@@ -66,6 +70,7 @@ beforeEach(() => {
 	queries.length = 0;
 	nextResult = [];
 	nextError = null;
+	readAllowed = true;
 });
 
 describe('/api/material-library', () => {
@@ -78,18 +83,51 @@ describe('/api/material-library', () => {
 		expect(queries).toHaveLength(0);
 	});
 
-	it('lists only the caller\'s materials and searches name or tag', async () => {
+	it('lists only the caller\'s materials and searches name or tag, without the graphs', async () => {
 		currentUser = { id: 'u-1' };
-		nextResult = [{ ...ROW, graph: presetGraph('brushed-metal') }];
+		nextResult = [ROW];
 		const r = await call('GET', { url: '/api/material-library?q=Metal' });
 		expect(r.status).toBe(200);
-		expect(r.body.materials[0]).toMatchObject({ name: 'Brushed', graph: { version: 2 } });
+		expect(r.body.materials[0]).toMatchObject({ name: 'Brushed' });
+		expect(r.body.materials[0].graph).toBeUndefined();
 		expect(queries[0].values).toEqual(['u-1', '%metal%', '%metal%', 100]);
+		// Review finding 2026-12-19: the list carried every full graph (up to 2 MB each).
+		expect(queries[0].text).not.toMatch(/\bgraph\b,/);
+	});
+
+	it('returns one material with its graph by id, only the caller\'s', async () => {
+		currentUser = { id: 'u-1' };
+		nextResult = [{ ...ROW, graph: presetGraph('brushed-metal') }];
+		const r = await call('GET', { url: `/api/material-library?id=${ROW.id}` });
+		expect(r.status).toBe(200);
+		expect(r.body.material).toMatchObject({ id: ROW.id, graph: { version: 2 } });
+		expect(queries[0].values).toEqual([ROW.id, 'u-1']);
+		nextResult = [];
+		expect((await call('GET', { url: `/api/material-library?id=${ROW.id}` })).status).toBe(404);
+		expect((await call('GET', { url: '/api/material-library?id=nope' })).status).toBe(404);
+	});
+
+	it('rate limits reads', async () => {
+		currentUser = { id: 'u-1' };
+		readAllowed = false;
+		const r = await call('GET');
+		expect(r.status).toBe(429);
+		expect(queries).toHaveLength(0);
+	});
+
+	it('refuses a save past the per-account storage budget, and a null body', async () => {
+		currentUser = { id: 'u-1' };
+		nextResult = (text) => (text.includes('count(*)') ? [{ count: 3, bytes: store.MAX_LIBRARY_BYTES }] : [ROW]);
+		const r = await call('POST', { body: { name: 'x', graph: presetGraph('brushed-metal') } });
+		expect(r.status).toBe(409);
+		expect(r.body.error).toBe('library_full');
+		expect((await call('POST', { body: null })).status).toBe(400);
+		expect((await call('PATCH', { body: null })).status).toBe(400);
 	});
 
 	it('saves a valid graph with clean name and tags', async () => {
 		currentUser = { id: 'u-1' };
-		nextResult = (text) => (text.includes('count(*)') ? [{ count: 3 }] : [ROW]);
+		nextResult = (text) => (text.includes('count(*)') ? [{ count: 3, bytes: 1000 }] : [ROW]);
 		const r = await call('POST', { body: { name: '  Brushed   steel ', tags: 'Metal, metal, Shiny!', graph: presetGraph('brushed-metal'), thumbnail: 'data:image/png;base64,iVBORw0KGgo=' } });
 		expect(r.status).toBe(201);
 		const insert = queries[1].values;
@@ -107,7 +145,7 @@ describe('/api/material-library', () => {
 		const r = await call('POST', { body: { name: 'x', graph: bad } });
 		expect(r.status).toBe(400);
 		expect(r.body.error).toBe('invalid_graph');
-		nextResult = [{ count: store.MAX_MATERIALS_PER_USER }];
+		nextResult = [{ count: store.MAX_MATERIALS_PER_USER, bytes: 0 }];
 		const full = await call('POST', { body: { name: 'x', graph: presetGraph('brushed-metal') } });
 		expect(full.status).toBe(409);
 	});

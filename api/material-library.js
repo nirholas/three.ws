@@ -12,7 +12,7 @@ import { cors, json, method, wrap, readJson, rateLimited } from './_lib/http.js'
 import { limits } from './_lib/rate-limit.js';
 import { getRequestUser } from './_lib/auth.js';
 import { signInRequired } from './_lib/creator-account.js';
-import { listMaterials, saveMaterial, updateMaterial, deleteMaterial, MaterialLibraryError } from './_lib/material-graph-store.js';
+import { listMaterials, getMaterial, saveMaterial, updateMaterial, deleteMaterial, MaterialLibraryError } from './_lib/material-graph-store.js';
 
 const BODY_LIMIT = 2_400_000; // a graph with texture images (validated to 2 MB) plus a thumbnail
 
@@ -26,6 +26,10 @@ export default wrap(async (req, res) => {
 
 	try {
 		if (req.method === 'GET') {
+			const read = await limits.materialLibraryRead(`user:${user.id}`);
+			if (!read.success) return rateLimited(res, read, 'Too many library requests. Try again shortly.');
+			const id = url.searchParams.get('id');
+			if (id !== null) return json(res, 200, { material: await getMaterial(user.id, id) });
 			const materials = await listMaterials(user.id, { q: url.searchParams.get('q') || '' });
 			return json(res, 200, { materials });
 		}
@@ -35,6 +39,9 @@ export default wrap(async (req, res) => {
 			return json(res, 200, { ok: true, ...(await deleteMaterial(user.id, url.searchParams.get('id'))) });
 		}
 		const body = await readJson(req, BODY_LIMIT);
+		if (!body || typeof body !== 'object' || Array.isArray(body)) {
+			return json(res, 400, { error: 'bad_request', message: 'Send a JSON object with the material.' });
+		}
 		if (req.method === 'POST') {
 			return json(res, 201, { ok: true, material: await saveMaterial(user.id, body) });
 		}
