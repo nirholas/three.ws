@@ -661,8 +661,8 @@
 			"category": "press",
 			"status": "live",
 			"url": "https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents",
-			"evidence": "Profile of three.ws, score 781",
-			"checked": "2026-10-11"
+			"evidence": "Profile of three.ws, Proof of Usefulness score 78.1 (published 2026-05-28; the URL slug reads 781)",
+			"checked": "2026-12-19"
 		},
 		{
 			"id": "runtimewire",
@@ -2013,8 +2013,8 @@
 			"category": "ai-directory",
 			"status": "prerequisites",
 			"url": null,
-			"evidence": "No article: search, typeahead and /page/Three.ws all empty on 2026-12-19. Suggestions need a signed-in xAI account; paste-ready topic and brief in docs/grokipedia.md",
-			"next": "Owner signs in at the suggest page and submits the brief in docs/grokipedia.md; when live, set url to the article page (not search, which echoes the query)",
+			"evidence": "No article and no mention: search, typeahead, full-text search and /page/Three.ws all empty on 2026-12-19. Suggestions need a signed-in xAI account; topic and sourced brief in docs/grokipedia.md",
+			"next": "Owner makes the two decisions in docs/grokipedia.md, signs in at the suggest page and submits; when live, set url to the article page (not search, which echoes the query)",
 			"checked": "2026-12-19",
 			"submit_url": "https://grokipedia.com/suggest?q=three.ws"
 		}
