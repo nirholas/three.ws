@@ -1,0 +1,100 @@
+From eb9eab8093e8a6948aa0b2a433b10947f90399dc Mon Sep 17 00:00:00 2001
+From: nirholas <22895867+nirholas@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 04:45:10 +0000
+Subject: [PATCH] Add three-ws-3d-toolkit (three.ws 3D Toolkit)
+
+---
+ .grok-plugin/marketplace.json  | 13 +++++++++
+ .grok-plugin/plugin-index.json | 52 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 65 insertions(+)
+
+diff --git a/.grok-plugin/marketplace.json b/.grok-plugin/marketplace.json
+index c2aef90..e063ad5 100644
+--- a/.grok-plugin/marketplace.json
++++ b/.grok-plugin/marketplace.json
+@@ -505,6 +505,19 @@
+         "name": "Salesforce, Inc.",
+         "url": "https://www.tableau.com"
+       }
++    },
++    {
++      "name": "three-ws-3d-toolkit",
++      "description": "three.ws 3D Toolkit: render, inspect, validate and optimize glTF/GLB models with visual before/after proof, generate three.js, React Three Fiber and model-viewer embeds, and diagnose blank three.js canvases on a running dev server.",
++      "category": "development",
++      "source": {
++        "source": "url",
++        "url": "https://github.com/nirholas/three-ws-3d-toolkit.git",
++        "sha": "10aa4ef164757b1a7ff99ff8ce16b8800070de5a"
++      },
++      "homepage": "https://github.com/nirholas/three-ws-3d-toolkit",
++      "keywords": ["three.ws", "three.ws 3d toolkit", "glb optimizer", "gltf validator", "three.js blank canvas", "render glb"],
++      "domains": ["three.ws", "3d-toolkit.three.ws"]
+     }
+   ]
+ }
+diff --git a/.grok-plugin/plugin-index.json b/.grok-plugin/plugin-index.json
+index 9e6bd23..a5e1ebc 100644
+--- a/.grok-plugin/plugin-index.json
++++ b/.grok-plugin/plugin-index.json
+@@ -1526,6 +1526,58 @@
+         ]
+       }
+     },
++    "three-ws-3d-toolkit": {
++      "sha": "10aa4ef164757b1a7ff99ff8ce16b8800070de5a",
++      "version": "0.1.0",
++      "components": {
++        "commands": [
++          {
++            "name": "3d-embed",
++            "description": "Write working code to show a model on a web page - three.js, React Three Fiber, or model-viewer - with the camera frame…"
++          },
++          {
++            "name": "3d-inspect",
++            "description": "Inspect and validate a 3D model - scene graph, triangles, materials, textures, GPU memory, animations, scale, up axis a…"
++          },
++          {
++            "name": "3d-optimize",
++            "description": "Optimize a glTF/GLB for the web with visual proof that nothing changed - meshopt, WebP, resize, dedupe - and report bef…"
++          },
++          {
++            "name": "3d-see",
++            "description": "Render a 3D model (GLB, glTF, OBJ, STL, PLY) from six angles and describe what it looks like."
++          },
++          {
++            "name": "3d-why-blank",
++            "description": "Find out why a three.js or React Three Fiber canvas is blank, black or wrong - screenshot the running page and run the…"
++          }
++        ],
++        "mcpServers": [
++          {
++            "name": "threews",
++            "description": "stdio"
++          }
++        ],
++        "skills": [
++          {
++            "name": "3d-performance-budgets",
++            "description": "Concrete performance budgets for 3D models on mobile web, desktop web, Apple AR Quick Look, Google Scene Viewer and Met…"
++          },
++          {
++            "name": "gltf-asset-pipeline",
++            "description": "Get a 3D model from Blender, a CAD tool or a download to web-ready glTF - units, axes, textures, compression, LODs and…"
++          },
++          {
++            "name": "threejs-r3f-best-practices",
++            "description": "Current patterns for three.js r187, React Three Fiber 9 and drei 10 (December 2026) - imports, renderer setup, color ma…"
++          },
++          {
++            "name": "web-3d-debugging",
++            "description": "Decision tree for broken web 3D in three.js or React Three Fiber - blank or black canvas, invisible, tiny, sideways or…"
++          }
++        ]
++      }
++    },
+     "tinyfish": {
+       "sha": "576b285dddc33b56fd11ce304570645735500660",
+       "version": "2.0.0",
+-- 
+2.43.0
+

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>three.ws Video to Motion: turn a video of a person into 3D animation</title>
+<meta name="description" content="Give it a video of a person moving; get back an animated 3D character (GLB), BVH motion data, a seamless loop and a side-by-side preview. Free MCP server for AI agents.">
+<meta property="og:title" content="three.ws Video to Motion">
+<meta property="og:description" content="Video of a person in, animated 3D character (GLB), BVH and seamless loops out. A free MCP server for AI agents.">
+<meta property="og:image" content="{{PUBLIC_URL}}/static/og.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="/static/icon-64.png">
+<link rel="apple-touch-icon" href="/static/icon-512.png">
+<link rel="stylesheet" href="/static/preview.css">
+</head>
+<body>
+<main class="message">
+  <h1>three.ws Video to Motion</h1>
+  <p>Give it a video of a person moving: a phone clip, a dance, a sports move, or a clip an AI video model just made.
+     You get back an animated 3D character as a GLB, motion data as BVH, a seamless game-ready loop, and a page that
+     plays the video and the character side by side.</p>
+  <h2>Use it from an AI agent</h2>
+  <p>Add this remote MCP server (Streamable HTTP). No account is needed for the free tier.</p>
+  <p><code>{{MCP_URL}}</code></p>
+  <p>Tools: <code>create_motion_from_video</code>, <code>get_motion_job</code>, <code>make_loop</code>,
+     <code>retarget_motion</code>, <code>list_rigs</code>, <code>list_sample_motions</code>, <code>create_upload_url</code>,
+     <code>cancel_motion_job</code>, <code>delete_motion</code>.</p>
+  <h2>What works best</h2>
+  <ul>
+    <li>One person, whole body in view, steady camera, plain background.</li>
+    <li>5 to 10 seconds; up to 30 seconds and 200 MB (MP4, MOV or WebM).</li>
+  </ul>
+  <h2>Privacy</h2>
+  <p>Input videos are deleted as soon as capture finishes. Results (including a small silent preview copy of the video)
+     are deleted after 24 hours, or immediately with <code>delete_motion</code>. No account, no tracking, no ads.
+     The capture worker runs without network access.</p>
+  <!--GPC-->
+  <p class="small">A three.ws product. Community app; not made by or affiliated with any AI platform it works with.</p>
+</main>
+</body>
+</html>

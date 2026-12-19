@@ -1,0 +1,87 @@
+{
+  "id": "2020-extrusion",
+  "title": "2020 aluminium extrusion offcut (B-type, slot 6)",
+  "photo_source": "synthetic",
+  "photos": [
+    {
+      "camera": {
+        "azimuth": 35,
+        "elevation": 30
+      },
+      "color": [
+        206,
+        209,
+        214
+      ]
+    },
+    {
+      "camera": {
+        "azimuth": 0,
+        "elevation": 88
+      },
+      "color": [
+        206,
+        209,
+        214
+      ]
+    }
+  ],
+  "known": [
+    "profile width = 20 mm"
+  ],
+  "purpose": "a 40 mm printed stand-in for a 2020 extrusion offcut, as a spacer",
+  "material": "PLA",
+  "features": [
+    {
+      "name": "profile width",
+      "truth_mm": 20.0,
+      "patterns": [
+        "profile",
+        "width",
+        "_w$",
+        "size"
+      ],
+      "standard": "20 x 20 series"
+    },
+    {
+      "name": "slot opening",
+      "truth_mm": 6.2,
+      "band_mm": [
+        6.0,
+        6.2
+      ],
+      "patterns": [
+        "slot",
+        "opening"
+      ],
+      "standard": "slot 6 (6.0 to 6.2 by maker)"
+    },
+    {
+      "name": "centre bore",
+      "truth_mm": 4.2,
+      "patterns": [
+        "center",
+        "centre",
+        "bore",
+        "core_hole",
+        "hole"
+      ],
+      "standard": "4.2 mm for M5 tapping"
+    },
+    {
+      "name": "length",
+      "truth_mm": 40.0,
+      "patterns": [
+        "length",
+        "_l$",
+        "height"
+      ],
+      "standard": "this object (synthetic CAD)"
+    }
+  ],
+  "bbox_mm": [
+    20.0,
+    20.0,
+    40.0
+  ]
+}

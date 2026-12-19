@@ -1,0 +1,274 @@
+"""Command line: make a part from photos, or rebuild one with new numbers.
+
+photo-to-part photos/*.jpg --known "hole diameter = 8 mm" --material PLA
+photo-to-part rebuild output/<name>/part.py --set hole_d=8.4
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from .grok import (
+    DEFAULT_MODEL,
+    Budget,
+    BudgetExceededError,
+    Model,
+    RecordingModel,
+    ReplayModel,
+    XaiModel,
+)
+from .materials import DEFAULT_BED_MM, DEFAULT_MATERIAL, MATERIALS, get_material
+from .params import find_parameters, format_number, parse_assignments, parse_known, set_parameters
+from .photos import PhotoError
+from .pipeline import DEFAULT_ROUNDS, PipelineError, Request, run
+from .printability import analyze
+from .render import load_mesh, render_photo_views, render_views
+from .sandbox import SandboxError, run_program
+
+KNOWN_HELP = (
+    "a real size you measured, like 'hole diameter = 8 mm' or 'width: 1.5 in'. Required, and "
+    "repeatable: a photo has no scale of its own, so without one true size every dimension "
+    "would be a guess."
+)
+
+
+def _bed(text: str) -> tuple[float, float, float]:
+    try:
+        x, y, z = (float(v) for v in text.lower().replace("mm", "").split("x"))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("use WxDxH in mm, like 220x220x250") from error
+    if min(x, y, z) <= 0:
+        raise argparse.ArgumentTypeError("bed sizes must be positive, like 220x220x250")
+    return (x, y, z)
+
+
+def make_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="photo-to-part",
+        description="Turn 1-4 photos of a part and one known measurement into parametric "
+        "build123d CAD, STEP, STL and 3MF files, and a printability report, with Grok.",
+        epilog="Rebuild with new numbers, without the model: "
+        "photo-to-part rebuild output/<name>/part.py --set hole_d=8.4",
+    )
+    parser.add_argument("photos", nargs="+", type=Path, help="1 to 4 photos of the same part")
+    parser.add_argument(
+        "--known", action="append", default=[], metavar="'WHAT = N mm'", help=KNOWN_HELP
+    )
+    parser.add_argument(
+        "--material",
+        default=DEFAULT_MATERIAL,
+        type=str.upper,
+        choices=sorted(MATERIALS),
+        help="what it will be printed in; sets clearances and minimum wall (default PLA)",
+    )
+    parser.add_argument("--purpose", default="", help="what the part is for, in a few words")
+    parser.add_argument(
+        "--bed",
+        type=_bed,
+        default=DEFAULT_BED_MM,
+        help="printer bed WxDxH in mm (default 220x220x250)",
+    )
+    parser.add_argument("--name", default="", help="output folder name (default: from the part)")
+    parser.add_argument(
+        "--out", type=Path, default=Path("output"), help="output root (default ./output)"
+    )
+    parser.add_argument(
+        "--rounds", type=int, default=DEFAULT_ROUNDS, help="review rounds, 1-6 (default 3)"
+    )
+    parser.add_argument(
+        "--model",
+        default=os.environ.get("XAI_MODEL", DEFAULT_MODEL),
+        help="xAI model (default grok-4.7, or XAI_MODEL)",
+    )
+    parser.add_argument(
+        "--max-usd",
+        type=float,
+        default=1.0,
+        help="stop before a call once this run has spent this much (default 1.00)",
+    )
+    parser.add_argument(
+        "--record", type=Path, help="save every model answer here as a JSON fixture"
+    )
+    parser.add_argument(
+        "--replay", type=Path, help="answer from fixtures in this folder instead of calling the API"
+    )
+    return parser
+
+
+def make_rebuild_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="photo-to-part rebuild",
+        description="Change parameters in a part.py and rebuild its files, "
+        "without calling the model.",
+    )
+    parser.add_argument("program", type=Path, help="the part.py to change")
+    parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="NAME=MM",
+        help="new value for a parameter; repeatable",
+    )
+    parser.add_argument(
+        "--material",
+        type=str.upper,
+        choices=sorted(MATERIALS),
+        help="default: from report.json, else PLA",
+    )
+    parser.add_argument("--bed", type=_bed, help="default: from report.json, else 220x220x250")
+    parser.add_argument("--list", action="store_true", help="list the parameters and exit")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "rebuild":
+        return rebuild(argv[1:])
+    args = make_parser().parse_args(argv)
+    if not args.known:
+        print(
+            "photo-to-part: give at least one --known measurement, for example\n"
+            "  --known 'hole diameter = 8 mm'\n"
+            "A photo has no scale: without one real size, the model can only guess how big "
+            "the part is.",
+            file=sys.stderr,
+        )
+        return 2
+    if not 1 <= args.rounds <= 6:
+        print("photo-to-part: --rounds must be between 1 and 6", file=sys.stderr)
+        return 2
+    try:
+        known = [parse_known(k) for k in args.known]
+    except ValueError as error:
+        print(f"photo-to-part: {error}", file=sys.stderr)
+        return 2
+
+    model: Model
+    if args.replay:
+        model = ReplayModel(args.replay, name=args.model)
+    else:
+        if not os.environ.get("XAI_API_KEY"):
+            print(
+                "photo-to-part: set XAI_API_KEY (create one at https://console.x.ai), "
+                "or use --replay.",
+                file=sys.stderr,
+            )
+            return 2
+        live = XaiModel(args.model, budget=Budget(cap_usd=args.max_usd))
+        model = RecordingModel(live, args.record) if args.record else live
+
+    request = Request(
+        photos=args.photos,
+        known=known,
+        material=get_material(args.material),
+        bed=args.bed,
+        purpose=args.purpose,
+        name=args.name,
+        rounds=args.rounds,
+        out_root=args.out,
+    )
+    try:
+        result = run(request, model)
+    except (PipelineError, PhotoError, BudgetExceededError, FileNotFoundError) as error:
+        print(f"photo-to-part: {error}", file=sys.stderr)
+        return 1
+    except (RuntimeError, ValidationError) as error:  # API failures, malformed fixtures
+        print(f"photo-to-part: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+    total = result.report["usage"]["total"]
+    label = "estimated" if total["cost_source"] != "api" else "API-reported"
+    print(f"Done: {result.out_dir / 'report.html'} ({label} cost ${total['cost_usd']:.4f})")
+    return 0
+
+
+def rebuild(argv: list[str]) -> int:
+    args = make_rebuild_parser().parse_args(argv)
+    program_path: Path = args.program
+    if not program_path.is_file():
+        print(f"photo-to-part rebuild: {program_path} not found", file=sys.stderr)
+        return 2
+    source = program_path.read_text(encoding="utf-8")
+    parameters = find_parameters(source)
+    if args.list or not args.set:
+        for p in parameters:
+            print(
+                f"{p.name} = {format_number(p.value)}" + (f"  # {p.comment}" if p.comment else "")
+            )
+        return 0
+    try:
+        changes = parse_assignments(args.set)
+        new_source = set_parameters(source, changes)
+    except (ValueError, KeyError) as error:
+        print(f"photo-to-part rebuild: {error}", file=sys.stderr)
+        return 2
+
+    out_dir = program_path.parent
+    report_path = out_dir / "report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {}
+    material = get_material(
+        args.material or report.get("material", {}).get("name", DEFAULT_MATERIAL)
+    )
+    bed = args.bed or tuple(report.get("bed_mm", DEFAULT_BED_MM))
+    stress_axes = report.get("spec", {}).get("stress_axes", [])
+
+    try:
+        result = run_program(new_source, out_dir)
+    except SandboxError as error:
+        print(f"photo-to-part rebuild: {error}", file=sys.stderr)
+        return 1
+    if not result.ok:
+        print(
+            f"photo-to-part rebuild: the build failed, part.py is unchanged:\n{result.error}",
+            file=sys.stderr,
+        )
+        return 1
+    program_path.write_text(new_source, encoding="utf-8")
+    old = {p.name: p.value for p in parameters}
+    for name, value in changes.items():
+        print(f"{name}: {format_number(old[name])} -> {format_number(value)}")
+    mesh = load_mesh(out_dir / "part.stl")
+    views = render_views(mesh, out_dir / "renders", size=800)
+    photo_views = render_photo_views(
+        mesh,
+        report.get("spec", {}).get("photo_views", []),
+        len(report.get("photos", [])),
+        out_dir / "renders",
+    )
+    printability = analyze(mesh, material, bed, stress_axes)
+    print(
+        f"Rebuilt in {result.seconds:.1f} s: "
+        f"{'printable' if printability.printable else 'needs attention'}, "
+        f"{printability.estimate['grams']} g, about {printability.estimate['minutes']} min."
+    )
+    if report:
+        report["parameters"] = [
+            {"name": p.name, "value": p.value, "comment": p.comment, "line": p.line}
+            for p in find_parameters(new_source)
+        ]
+        report["printability"] = printability.to_dict()
+        report["material"] = material.to_dict()
+        report["bed_mm"] = list(bed)
+        report["renders"] = {k: str(v.relative_to(out_dir)) for k, v in views.items()}
+        report["photo_renders"] = {k: str(v.relative_to(out_dir)) for k, v in photo_views.items()}
+        report.setdefault("rebuilds", []).append(
+            {"set": {k: v for k, v in changes.items()}, "seconds": round(result.seconds, 1)}
+        )
+        report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        if (
+            report.get("ok") is not False
+        ):  # a failed run's report lacks the rounds and usage the page shows
+            from .report import write_html
+
+            write_html(out_dir, report)
+    print(f"Updated {out_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

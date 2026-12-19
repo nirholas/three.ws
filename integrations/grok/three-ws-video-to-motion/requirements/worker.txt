@@ -1,0 +1,11 @@
+# Exact pins (the full dependency closure), generated from the tested environment on 2026-12-18.
+# The worker imports no HTTP or MCP code: it has no network in production.
+ai-edge-litert==2.4.1
+backports.strenum==1.2.8
+flatbuffers==25.12.19
+ml_dtypes==0.7.0
+numpy==2.5.5
+pillow==13.0.0
+protobuf==7.37.1
+tqdm==4.70.2
+typing_extensions==4.16.0

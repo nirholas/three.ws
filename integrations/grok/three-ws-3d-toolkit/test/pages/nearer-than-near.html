@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>nearer-than-near</title><style>html,body{margin:0;height:100%}canvas{display:block}</style><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head><body>
+
+<script type="module">
+import * as THREE from "three";
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(640, 400);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+const camera = new THREE.PerspectiveCamera(50, 640 / 400, 0.1, 100);
+camera.position.set(2, 1.5, 3);
+camera.lookAt(0, 0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 5, 2); scene.add(sun);
+const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xff6633 }));
+box.name = "Box";
+scene.add(box);
+box.scale.setScalar(0.001);
+camera.near = 5; camera.updateProjectionMatrix();
+camera.position.set(0, 0, 1); camera.lookAt(0, 0, 0);
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script></body></html>

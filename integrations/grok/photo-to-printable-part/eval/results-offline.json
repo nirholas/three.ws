@@ -1,0 +1,344 @@
+{
+  "label": "Offline replay of hand-authored fixtures (not Grok output; see eval/README.md)",
+  "scores": [
+    {
+      "object": "2020-extrusion",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0886,
+      "cost_source": "estimate",
+      "seconds": 41.4,
+      "details": [
+        {
+          "name": "profile width",
+          "truth_mm": 20.0,
+          "parameter": "profile_w",
+          "value_mm": 20.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "slot opening",
+          "truth_mm": 6.2,
+          "parameter": "slot_w",
+          "value_mm": 6.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "centre bore",
+          "truth_mm": 4.2,
+          "parameter": "center_bore_d",
+          "value_mm": 4.2,
+          "error_pct": 0.0
+        },
+        {
+          "name": "length",
+          "truth_mm": 40.0,
+          "parameter": "length",
+          "value_mm": 40.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "608-bearing",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 1.17,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0775,
+      "cost_source": "estimate",
+      "seconds": 43.5,
+      "details": [
+        {
+          "name": "bore",
+          "truth_mm": 8.0,
+          "parameter": "bore_d",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 22.0,
+          "parameter": "outer_d",
+          "value_mm": 22.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "width",
+          "truth_mm": 7.0,
+          "parameter": "width",
+          "value_mm": 7.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "6304-bearing",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 4.29,
+      "max_error_pct": 11.76,
+      "bbox_error_pct": 11.76,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0857,
+      "cost_source": "estimate",
+      "seconds": 39.4,
+      "details": [
+        {
+          "name": "bore",
+          "truth_mm": 18.0,
+          "parameter": "bore_d",
+          "value_mm": 17.8,
+          "error_pct": 1.11
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 52.0,
+          "parameter": "outer_d",
+          "value_mm": 52.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "width",
+          "truth_mm": 17.0,
+          "parameter": "width",
+          "value_mm": 15.0,
+          "error_pct": 11.76
+        }
+      ]
+    },
+    {
+      "object": "din-rail",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0794,
+      "cost_source": "estimate",
+      "seconds": 25.4,
+      "details": [
+        {
+          "name": "rail width",
+          "truth_mm": 35.0,
+          "parameter": "rail_w",
+          "value_mm": 35.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "depth",
+          "truth_mm": 7.5,
+          "parameter": "depth",
+          "value_mm": 7.5,
+          "error_pct": 0.0
+        },
+        {
+          "name": "sheet thickness",
+          "truth_mm": 1.0,
+          "parameter": "sheet_t",
+          "value_mm": 1.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "length",
+          "truth_mm": 100.0,
+          "parameter": "rail_l",
+          "value_mm": 100.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "m8-hex-nut",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.01,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0864,
+      "cost_source": "estimate",
+      "seconds": 29.4,
+      "details": [
+        {
+          "name": "across flats",
+          "truth_mm": 13.0,
+          "parameter": "across_flats",
+          "value_mm": 13.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "height",
+          "truth_mm": 6.8,
+          "parameter": "nut_h",
+          "value_mm": 6.8,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thread / hole",
+          "truth_mm": 8.0,
+          "parameter": "thread_d",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "m8-washer",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.03,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0745,
+      "cost_source": "estimate",
+      "seconds": 22.9,
+      "details": [
+        {
+          "name": "inner diameter",
+          "truth_mm": 8.4,
+          "parameter": "inner_d",
+          "value_mm": 8.4,
+          "error_pct": 0.0
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 16.0,
+          "parameter": "outer_d",
+          "value_mm": 16.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thickness",
+          "truth_mm": 1.6,
+          "parameter": "washer_t",
+          "value_mm": 1.6,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "nema17-plate",
+      "found": 5,
+      "features": 5,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0773,
+      "cost_source": "estimate",
+      "seconds": 28.5,
+      "details": [
+        {
+          "name": "plate width",
+          "truth_mm": 42.3,
+          "parameter": "plate_w",
+          "value_mm": 42.3,
+          "error_pct": 0.0
+        },
+        {
+          "name": "hole spacing",
+          "truth_mm": 31.0,
+          "parameter": "hole_spacing",
+          "value_mm": 31.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "screw hole",
+          "truth_mm": 3.4,
+          "parameter": "screw_hole_d",
+          "value_mm": 3.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pilot hole",
+          "truth_mm": 22.5,
+          "parameter": "pilot_d",
+          "value_mm": 22.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thickness",
+          "truth_mm": 4.0,
+          "parameter": "plate_t",
+          "value_mm": 4.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "shelf-pin",
+      "found": 5,
+      "features": 5,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.03,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.0878,
+      "cost_source": "estimate",
+      "seconds": 31.7,
+      "details": [
+        {
+          "name": "pin diameter",
+          "truth_mm": 5.0,
+          "parameter": "pin_d",
+          "value_mm": 5.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pin length",
+          "truth_mm": 8.0,
+          "parameter": "pin_l",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "collar diameter",
+          "truth_mm": 7.0,
+          "parameter": "collar_d",
+          "value_mm": 7.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "collar thickness",
+          "truth_mm": 1.0,
+          "parameter": "collar_t",
+          "value_mm": 1.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "rest length",
+          "truth_mm": 8.0,
+          "parameter": "rest_l",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        }
+      ]
+    }
+  ],
+  "failures": {}
+}

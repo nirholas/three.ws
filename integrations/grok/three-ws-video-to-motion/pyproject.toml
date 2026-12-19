@@ -1,0 +1,56 @@
+[project]
+name = "three-ws-video-to-motion"
+version = "0.1.0"
+description = "Turn a video of a person into an animated 3D character (GLB, BVH) and serve it as a remote MCP server."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "three.ws" }]
+dependencies = [
+  "numpy==2.5.5",
+  "ai-edge-litert==2.4.1",
+]
+
+[project.optional-dependencies]
+service = [
+  "mcp==2.3.0",
+  "starlette==1.10.0",
+  "uvicorn==0.55.0",
+  "httpx==0.29.0",
+  "pydantic==2.14.4",
+]
+dev = ["pytest", "ruff", "mypy", "pip-audit"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+v2m = ["py.typed", "service/static/**/*", "samples_data/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs ffmpeg, the pose models and real clips",
+  "e2e: runs the HTTP service",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "SIM"]
+ignore = ["S101", "S603", "S311", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B", "C408", "SIM115", "SIM117"]
+"scripts/**" = ["S", "SIM115", "SIM117"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true

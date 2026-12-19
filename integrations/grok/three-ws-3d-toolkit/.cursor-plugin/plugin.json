@@ -1,0 +1,37 @@
+{
+  "name": "three-ws-3d-toolkit",
+  "displayName": "three.ws 3D Toolkit",
+  "version": "0.1.0",
+  "description": "See and fix web 3D: render, inspect, validate and optimize glTF/GLB models with visual proof, write three.js, React Three Fiber and model-viewer embeds, and find out why a three.js canvas is blank.",
+  "author": {
+    "name": "three.ws"
+  },
+  "homepage": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "repository": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "license": "MIT",
+  "logo": "assets/logo.svg",
+  "keywords": [
+    "three.ws",
+    "three.ws 3d toolkit",
+    "gltf",
+    "glb",
+    "three.js",
+    "react-three-fiber",
+    "model-viewer",
+    "webgl",
+    "gltf validator",
+    "glb optimizer",
+    "three.js blank canvas",
+    "3d"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "3d",
+    "gltf",
+    "three.js",
+    "webgl",
+    "react-three-fiber",
+    "debugging"
+  ],
+  "mcpServers": "./.mcp.json"
+}

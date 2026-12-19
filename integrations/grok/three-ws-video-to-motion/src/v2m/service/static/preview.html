@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Motion preview · three.ws Video to Motion</title>
+<link rel="stylesheet" href="/static/preview.css">
+<link rel="icon" href="/static/icon-64.png">
+</head>
+<body>
+<a class="skip" href="#controls">Skip to playback controls</a>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><span>three.ws <strong>Video to Motion</strong></span></div>
+  <p class="meta" id="meta" aria-live="polite">Loading…</p>
+</header>
+<main>
+  <section class="stage" aria-label="Source video and 3D character, side by side">
+    <figure class="panel" id="video-panel">
+      <video id="video" muted playsinline preload="auto" aria-label="Source video (silent preview copy)"></video>
+      <figcaption>Source video</figcaption>
+      <p class="novideo" id="novideo" hidden>No preview video for this motion.</p>
+    </figure>
+    <figure class="panel">
+      <canvas id="view" aria-label="3D character playing the captured motion. Drag to orbit, scroll or pinch to zoom." tabindex="0"></canvas>
+      <figcaption id="char-caption">3D character</figcaption>
+    </figure>
+  </section>
+
+  <section class="controls" id="controls" aria-label="Playback">
+    <button type="button" id="play" class="btn primary" aria-keyshortcuts="Space k">Play</button>
+    <button type="button" id="prev" class="btn" aria-label="Previous frame" aria-keyshortcuts="ArrowLeft">◀︎ frame</button>
+    <button type="button" id="next" class="btn" aria-label="Next frame" aria-keyshortcuts="ArrowRight">frame ▶︎</button>
+    <label class="scrub">
+      <span class="sr">Position</span>
+      <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-valuetext="0.00 s">
+    </label>
+    <output id="time" for="scrub" aria-live="off">0.00 / 0.00 s</output>
+    <label class="inline">Speed
+      <select id="speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option>
+      </select>
+    </label>
+    <label class="inline check"><input type="checkbox" id="follow" checked> Follow</label>
+    <label class="inline check"><input type="checkbox" id="looping" checked> Repeat</label>
+  </section>
+  <p class="hint">Keys: Space play/pause · ←/→ one frame · Home/End · drag the 3D view to orbit.</p>
+
+  <div class="cols">
+    <section class="card" aria-labelledby="dl-h">
+      <h2 id="dl-h">Downloads</h2>
+      <ul class="downloads" id="downloads"></ul>
+      <p class="small">Files and this page are deleted 24 hours after the motion was made.</p>
+    </section>
+    <section class="card" aria-labelledby="q-h">
+      <h2 id="q-h">Quality report</h2>
+      <dl class="report" id="report"></dl>
+      <ul class="warnings" id="warnings"></ul>
+    </section>
+  </div>
+</main>
+<footer class="foot"><!--GPC--><p>three.ws Video to Motion · motion data is yours to use · <a href="/">About this service</a></p></footer>
+<script id="cfg" type="application/json">/*__CONFIG__*/null</script>
+<script type="module" src="/static/preview.js"></script>
+</body>
+</html>

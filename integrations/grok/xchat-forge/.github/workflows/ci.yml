@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libosmesa6 ffmpeg
+      - run: pip install -e '.[dev]' && pip install --no-deps PyOpenGL==3.1.9
+      - run: ruff check .
+      - run: mypy forge_bot sim scripts eval
+      - run: PYOPENGL_PLATFORM=osmesa pytest -q
+      - run: pip-audit --skip-editable

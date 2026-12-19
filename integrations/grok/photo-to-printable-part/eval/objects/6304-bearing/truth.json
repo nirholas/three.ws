@@ -1,0 +1,72 @@
+{
+  "id": "6304-bearing",
+  "title": "FAG 6304 RSR bearing (non-standard measured size)",
+  "photo_source": "wikimedia",
+  "photos": [
+    {
+      "source": "wikimedia",
+      "title": "File:1990s FAG 6304 RSR single row deep groove ball bearing made in Germany view 1.jpg",
+      "author": "R. Henrik Nilsson",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:1990s_FAG_6304_RSR_single_row_deep_groove_ball_bearing_made_in_Germany_view_1.jpg",
+      "changes": "resized to 1600 px, metadata removed",
+      "download_name": "1990s_FAG_6304_RSR_single_row_deep_groove_ball_bearing_made_in_Germany_view_1.jpg"
+    },
+    {
+      "source": "wikimedia",
+      "title": "File:1990s FAG 6304 RSR single row deep groove ball bearing made in Germany view 2.jpg",
+      "author": "R. Henrik Nilsson",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:1990s_FAG_6304_RSR_single_row_deep_groove_ball_bearing_made_in_Germany_view_2.jpg",
+      "changes": "resized to 1600 px, metadata removed",
+      "download_name": "1990s_FAG_6304_RSR_single_row_deep_groove_ball_bearing_made_in_Germany_view_2.jpg"
+    }
+  ],
+  "known": [
+    "outer diameter = 52 mm"
+  ],
+  "purpose": "a printed bushing the same size as this bearing",
+  "material": "PETG",
+  "truth_note": "The photographer measured this bearing at about 18 x 52 x 17 mm with calipers, not the ISO 15 size for 6304 (20 x 52 x 15). Truth is the measured object, so a model that only assumes the standard is off on bore and width.",
+  "features": [
+    {
+      "name": "bore",
+      "truth_mm": 18.0,
+      "patterns": [
+        "bore",
+        "inner",
+        "^id",
+        "hole"
+      ],
+      "standard": "caliper measurement of this object"
+    },
+    {
+      "name": "outer diameter",
+      "truth_mm": 52.0,
+      "patterns": [
+        "outer",
+        "^od"
+      ],
+      "standard": "caliper measurement of this object"
+    },
+    {
+      "name": "width",
+      "truth_mm": 17.0,
+      "patterns": [
+        "width",
+        "_w$",
+        "thick",
+        "_t$",
+        "height"
+      ],
+      "standard": "caliper measurement of this object"
+    }
+  ],
+  "bbox_mm": [
+    52.0,
+    52.0,
+    17.0
+  ]
+}

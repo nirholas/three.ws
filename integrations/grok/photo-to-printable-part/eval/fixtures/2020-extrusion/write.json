@@ -1,0 +1,11 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "notes": "The profile is sketched once, with the four T-slots and the bore cut out, then extruded to length.",
+    "code": "profile_w = 20.0  # measured: given\nlength = 40.0  # derived: 2.0 x the profile width in photo 1\nslot_w = 6.0  # derived: about 0.3 x the width in photo 2\nlip_t = 1.8  # derived: about 0.09 x the width\nundercut_w = 9.0  # derived: about 0.45 x the width\nundercut_d = 3.0  # derived: about 0.15 x the width\ncenter_bore_d = 4.2  # derived: about 0.21 x the width; M5 tap size\n\nwith BuildPart() as bar:\n    with BuildSketch():\n        Rectangle(profile_w, profile_w)\n        # One T-slot per face: a narrow opening through the lip, a wider undercut behind it.\n        for angle in (0, 90, 180, 270):\n            with Locations(Rotation(0, 0, angle)):\n                with Locations((profile_w / 2 - lip_t / 2, 0)):\n                    Rectangle(lip_t, slot_w + SLIDE_CLEARANCE * 2, mode=Mode.SUBTRACT)\n                with Locations((profile_w / 2 - lip_t - undercut_d / 2, 0)):\n                    Rectangle(undercut_d, undercut_w, mode=Mode.SUBTRACT)\n        Circle(center_bore_d / 2, mode=Mode.SUBTRACT)\n    extrude(amount=length)\n\nresult = bar.part\n"
+  },
+  "usage": {}
+}

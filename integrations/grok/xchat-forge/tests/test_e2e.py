@@ -1,0 +1,619 @@
+"""End to end: a simulated person chats with the real bot over the X Chat simulator.
+
+Real chatxdk crypto on both sides, real HTTP to the X simulator and the xAI stand-in, a real
+turntable render (small), real STL generation. The 3D model comes from a test-only worker.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import time
+
+import pytest
+import trimesh
+
+from sim.xai_sim import scenario_photo
+from tests.conftest import ADMIN, ALICE, BOB
+
+pytestmark = pytest.mark.render
+
+
+def texts(msgs):
+    return [m.text for m in msgs]
+
+
+def kinds(msgs):
+    return [[m["kind"] for m in r.media] for r in msgs]
+
+
+def make_model(world, user, photo=None, caption="", style="toy"):
+    user.send_photo(photo or scenario_photo("animal"), caption=caption)
+    world.step()
+    asked = user.wait_for(lambda g: any(r.quick_reply for r in g))
+    style_q = [r for r in asked if r.quick_reply][-1]
+    user.choose(style_q, style)
+    world.step()
+    return user.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+
+
+def test_photo_to_model_full_flow(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="")
+    world.step()
+    got = alice.wait_for(lambda g: any(r.quick_reply for r in g))
+    # First contact: welcome, example images (no people), footer, then the style question.
+    assert got[0].text.startswith("Hi! I turn photos")
+    assert any(r.media and r.media[0]["kind"] == "image" for r in got[:3])
+    style_q = got[-1]
+    assert style_q.text == "Nice. Which style?"
+    ids = [o["id"] for o in style_q.quick_reply["request"]["options"]["options"]]
+    assert ids == ["real", "toy", "clay", "lowpoly", "statue", "plush"]
+
+    alice.choose(style_q, "clay")
+    world.step()
+    out = alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    assert any(t.startswith("On it.") for t in texts(out))
+    main = next(r for r in out if r.text.startswith("Here's your model"))
+    assert [m["kind"] for m in main.media] == ["image", "video"]
+    video = main.media[1]
+    assert video["data"][4:8] == b"ftyp" and video["duration_ms"] == 1000
+    assert main.quick_reply["request"]["options"]["options"][0]["id"] == "print"
+    glb_msg = next(r for r in out if r.media and r.media[0]["kind"] == "file")
+    assert glb_msg.media[0]["filename"].endswith(".glb") and glb_msg.media[0]["data"][:4] == b"glTF"
+    # The style prompt reached Imagine as an edit of the photo.
+    edits = [b for p, b in world.xai_sim.calls if p == "/v1/images/edits"]
+    assert len(edits) == 1 and "clay sculpture" in edits[0]["prompt"]
+    assert world.store.usage(ALICE) == 1
+    # Spend ledger has actual costs from usage.cost_in_usd_ticks.
+    items = {r["item"]: r["usd"] for r in world.store.spend_breakdown()}
+    assert items["imagine_image"] == pytest.approx(0.05)
+    assert "triage" in items
+    # Delivered video and still are deleted at once; source, reference and GLB stay for follow-ups.
+    assets = world.store.assets(ALICE)
+    assert assets and all(os.path.exists(p) for p in assets["paths"])
+
+    # print -> STL
+    alice.send_text("print")
+    world.step()
+    stl = alice.wait_for(lambda g: any(r.media and r.media[0]["filename"].endswith(".stl") for r in g))
+    stl_msg = next(r for r in stl if r.media)
+    mesh = trimesh.load(io.BytesIO(stl_msg.media[0]["data"]), file_type="stl")
+    assert mesh.is_watertight and round(mesh.extents[2]) == 80
+    assert "80 mm tall" in stl_msg.text
+
+    # animate -> Imagine video
+    alice.send_text("dance")
+    world.step()
+    anim = alice.wait_for(lambda g: any(r.text == "Here it is, moving." for r in g))
+    assert any(m["kind"] == "video" for r in anim for m in r.media)
+    assert world.store.usage(ALICE) == 2
+
+    # another style -> asks again, reusing the photo (no new upload)
+    alice.send_text("another style")
+    world.step()
+    again = alice.wait_for(lambda g: any(r.quick_reply for r in g))
+    alice.choose(again[-1], "lowpoly")
+    world.step()
+    alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    assert world.xai_sim.count("/v1/images/edits") == 2
+
+
+def test_text_description_with_style_in_text(world):
+    alice = world.user()
+    alice.send_text("hi")
+    world.step()
+    alice.wait_for(lambda g: len(g) >= 3)
+    alice.send_text("make a low-poly snail shaped teapot")
+    world.step()
+    out = alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    gens = [b for p, b in world.xai_sim.calls if p == "/v1/images/generations"]
+    assert len(gens) == 1 and "snail shaped teapot" in gens[0]["prompt"] and "low-poly" in gens[0]["prompt"]
+    assert any("from one sentence" in t for t in texts(out))
+
+
+def test_message_request_from_stranger(world):
+    bob = world.user(BOB, "bob")
+    bob.send_request_text("hey can you make 3D stuff?")
+    world.transport.note_activity(_stream(world, BOB))
+    world.step()
+    got = bob.wait_for(lambda g: len(g) >= 3)
+    assert got[0].text.startswith("Hi! I turn photos")
+    # Accepted, keyed, encrypted: now a photo works.
+    make_model(world, bob)
+
+
+def test_person_photo_needs_consent(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("person"))
+    world.step()
+    got = alice.wait_for(lambda g: any("permission" in r.text for r in g))
+    alice.choose(got[-1], "consent_no")
+    world.step()
+    alice.wait_for(lambda g: any("skip this one" in r.text for r in g))
+    assert world.store.usage(ALICE) == 0
+
+    alice.send_photo(scenario_photo("person"), caption="clay")
+    world.step()
+    got = alice.wait_for(lambda g: any("permission" in r.text for r in g))
+    alice.send_text("yes, it's me")  # free text also works
+    alice.send_text("yes")
+    world.step()
+    out = alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    edits = [b for p, b in world.xai_sim.calls if p == "/v1/images/edits"]
+    assert "fully clothed" in edits[-1]["prompt"] and "clay" in edits[-1]["prompt"]
+    assert out
+
+
+@pytest.mark.parametrize("scenario,needle", [
+    ("minor", "might show kids"),
+    ("celebrity", "public figures"),
+    ("nude", "can't make that one"),
+    ("weapon", "weapons"),
+    ("unclear", "one clear subject"),
+])
+def test_photo_refusals(world, scenario, needle):
+    alice = world.user()
+    alice.send_photo(scenario_photo(scenario))
+    world.step()
+    got = alice.wait_for(lambda g: any(needle in r.text for r in g))
+    assert got
+    assert world.store.usage(ALICE) == 0
+    assert world.xai_sim.count("/v1/images/edits") == 0
+    assert not os.listdir(world.settings.tmp_dir / ALICE) if (world.settings.tmp_dir / ALICE).exists() else True
+
+
+@pytest.mark.parametrize("text,needle", [
+    ("make a pikachu plush", "someone else's character"),
+    ("a figure of Elon Musk", "public figures"),
+    ("a 3D printable glock frame", "weapons"),
+    ("a statue of the senator from my state", "real people"),
+    ("asdf the meaning of life", "one thing to turn into a model"),
+])
+def test_text_refusals(world, text, needle):
+    alice = world.user()
+    alice.send_text("hi")
+    world.step()
+    alice.wait_for(lambda g: len(g) >= 3)
+    alice.send_text(text)
+    world.step()
+    assert alice.wait_for(lambda g: any(needle in r.text for r in g))
+    assert world.xai_sim.count("/v1/images/generations") == 0
+
+
+def test_repeated_refusals_start_a_cooldown(world):
+    alice = world.user()
+    for _ in range(3):
+        alice.send_photo(scenario_photo("celebrity"))
+        world.step()
+    got = alice.wait_for(lambda g: any("take a break" in r.text for r in g))
+    assert got
+    calls_before = world.xai_sim.count("/v1/chat/completions")
+    alice.send_photo(scenario_photo("animal"))
+    world.step()
+    time.sleep(0.3)
+    assert world.xai_sim.count("/v1/chat/completions") == calls_before  # no paid call during cooldown
+
+
+def test_daily_quota(make_world):
+    world = make_world(DAILY_USER_QUOTA="1")
+    alice = world.user()
+    make_model(world, alice)
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    assert alice.wait_for(lambda g: any("today's 1 models" in r.text for r in g))
+
+
+def test_spend_cap_sold_out_and_alerts(make_world):
+    world = make_world(DAILY_SPEND_CAP_USD="0.09", PRICE_X_SEND_USD="0", PRICE_X_EVENT_USD="0")
+    alice = world.user()
+    make_model(world, alice)  # ~0.05 image + triage
+    assert any("50%" in a for a in world.alerts)
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    assert alice.wait_for(lambda g: any("sold out" in r.text for r in g))
+
+
+def test_restart_mid_job_never_generates_twice(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="statue")
+    world.step(jobs=False)
+    alice.wait_for(lambda g: any(r.text.startswith("On it.") for r in g))
+    # Worker A claims the job and dies right after the paid reference image.
+    job = world.store.claim(lease_s=0.5)
+    original = world.pipeline.backend.generate
+
+    def die(image, **_kw):
+        raise SystemExit("worker killed")
+
+    world.pipeline.backend.generate = die
+    with pytest.raises(SystemExit):
+        world.pipeline.forge(job)
+    world.pipeline.backend.generate = original
+    assert world.xai_sim.count("/v1/images/edits") == 1
+    # The dead worker's lease (extended at each checkpoint) runs out.
+    world.store._exec("UPDATE jobs SET lease_until=?", (time.time() - 1,))
+    assert world.workers.run_one()  # a fresh worker resumes from the checkpoint
+    alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    assert world.xai_sim.count("/v1/images/edits") == 1  # still one paid image
+    assert world.store.usage(ALICE) == 1
+
+
+def test_duplicate_events_start_one_job(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step(jobs=False)
+    world.transport._updated.clear()
+    world.step(jobs=False)
+    # Replaying the stream copy of the same event is ignored too.
+    conv = world.sim.state.conversation(ALICE, "1000000001")
+    ev = [e for e in conv.events if e.sender_id == ALICE][-1]
+    world.transport.note_activity({"data": {"event_type": "chat.received", "event_uuid": "dup", "payload": {
+        "id": ev.sequence_id, "sender_id": ALICE, "conversation_id": conv.id.replace(":", "-"),
+        "encoded_event": ev.encoded}}})
+    world.step()
+    rows = world.store._all("SELECT COUNT(*) AS n FROM jobs WHERE kind='forge'")
+    assert rows[0]["n"] == 1
+
+
+def test_3d_backend_retries_then_succeeds(world):
+    world.fake3d.fail = 1
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    job = world.store._one("SELECT id, status FROM jobs")
+    assert job["status"] == "queued"  # backed off after the 500
+    world.store._exec("UPDATE jobs SET next_run_at=0")
+    world.step()
+    alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    assert world.fake3d.calls == 2 and world.xai_sim.count("/v1/images/edits") == 1
+
+
+def test_3d_backend_down_sends_design_and_refunds(world):
+    world.fake3d.fail = 10
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    for _ in range(3):
+        world.store._exec("UPDATE jobs SET next_run_at=0")
+        world.step()
+    got = alice.wait_for(lambda g: any("the 3D step failed" in r.text for r in g))
+    assert next(r for r in got if "3D step failed" in r.text).media[0]["kind"] == "image"
+    assert world.store.usage(ALICE) == 0
+
+
+def test_x_rate_limit_during_delivery_retries(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step(jobs=False)
+    world.sim.state.fail_next("POST", r"/media/upload/initialize$", 429, headers={"retry-after": "1"})
+    world.workers.run_one()
+    assert world.store._one("SELECT status FROM jobs")["status"] == "queued"
+    time.sleep(1.1)
+    world.step()
+    alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    assert world.fake3d.calls == 1  # the mesh was not regenerated
+
+
+def test_imagine_moderation_refuses_and_refunds(world):
+    world.xai_sim.block_images = True
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    assert alice.wait_for(lambda g: any("declined" in r.text for r in g))
+    assert world.store.usage(ALICE) == 0
+
+
+def test_delete_erases_files_and_quota(world):
+    alice = world.user()
+    make_model(world, alice)
+    paths = world.store.assets(ALICE)["paths"]
+    assert all(os.path.exists(p) for p in paths)
+    alice.send_text("/delete")
+    world.step()
+    alice.wait_for(lambda g: any(r.text.startswith("Deleted") for r in g))
+    assert not any(os.path.exists(p) for p in paths)
+    assert world.store.assets(ALICE) is None
+    assert not world.store._one("SELECT 1 FROM usage WHERE user_id=?", (ALICE,))  # raw id gone
+    assert world.store.usage(ALICE) == 1  # but today's count carries (keyed hash), so /delete is no reset
+    assert not world.store.user(ALICE)["exists"]
+
+
+def test_stop_opt_out(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step(jobs=False)
+    alice.send_text("stop")
+    world.step()
+    got = alice.wait_for(lambda g: any(r.text.startswith("Stopped") for r in g))
+    assert not any("Suggested post" in r.text for r in got)
+    assert world.store.usage(ALICE) == 0
+
+
+def test_admin_commands(world):
+    admin = world.user(ADMIN, "owner")
+    alice = world.user()
+    alice.send_text("/stats")
+    world.step()
+    assert alice.wait_for(lambda g: any("isn't available" in r.text for r in g))
+    admin.send_text("/pause")
+    world.step()
+    admin.wait_for(lambda g: any(r.text.startswith("Paused") for r in g))
+    alice.send_photo(scenario_photo("animal"))
+    world.step()
+    assert alice.wait_for(lambda g: any("short break" in r.text for r in g))
+    admin.send_text("/stats")
+    world.step()
+    stats = admin.wait_for(lambda g: any(r.text.startswith("Today (UTC)") for r in g))
+    assert "Paused: True" in stats[-1].text
+    admin.send_text("/resume")
+    world.step()
+    admin.wait_for(lambda g: any(r.text == "Resumed." for r in g))
+
+
+def test_privacy_matches_settings(world):
+    alice = world.user()
+    alice.send_text("/privacy")
+    world.step()
+    got = alice.wait_for(lambda g: any(r.text.startswith("Privacy") for r in g))
+    text = got[-1].text
+    assert "30 minutes after delivery" in text and "our own 3D server" in text
+
+
+def _stream(world, sender):
+    conv = world.sim.state.conversation(sender, "1000000001")
+    ev = conv.events[-1]
+    return {"data": {"event_type": "chat.received", "event_uuid": f"u-{ev.sequence_id}", "payload": {
+        "id": ev.sequence_id, "sender_id": sender, "conversation_id": conv.id.replace(":", "-"),
+        "created_at_msec": str(ev.created_at_msec), "encoded_event": ev.encoded, "is_message_request": True}}}
+
+
+def test_triage_is_capped_per_user(make_world):
+    world = make_world(DAILY_USER_QUOTA="1")  # cap = max(10, 4) = 10 safety checks a day
+    alice = world.user()
+    alice.send_text("hi")
+    world.step()  # first sight of the thread: only its newest message counts
+    for _ in range(11):
+        alice.send_photo(scenario_photo("unclear"))
+    world.step()
+    got = alice.wait_for(lambda g: any("lot of tries" in r.text for r in g))
+    assert got
+    assert world.xai_sim.count("/v1/chat/completions") == 10
+
+
+def test_animate_action_is_triaged(world):
+    alice = world.user()
+    make_model(world, alice)
+    alice.send_text("animate fires a crossbow at people")
+    world.step()
+    assert alice.wait_for(lambda g: any("weapons" in r.text for r in g))
+    assert world.xai_sim.count("/v1/videos/generations") == 0
+
+
+# -- regressions from the code review --------------------------------------------------------
+
+def _run_with_interrupt(world, interrupt):
+    """Run the next job; `interrupt` fires while the mesh is being generated."""
+    job = world.store.claim(lease_s=world.pipeline.lease_s)
+    original = world.pipeline.backend.generate
+
+    def generate(image, **_kw):
+        result = original(image)
+        interrupt()
+        return result
+
+    world.pipeline.backend.generate = generate
+    try:
+        world.pipeline.run(job)
+    finally:
+        world.pipeline.backend.generate = original
+    return job
+
+
+def test_delete_during_a_running_job_stops_it(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step(jobs=False)
+    alice.wait_for(lambda g: any(r.text.startswith("On it.") for r in g))
+    _run_with_interrupt(world, lambda: world.conversation._delete(ALICE, alice.conv, []))
+    time.sleep(0.5)
+    assert not any(r.text.startswith("Here's your model") for r in alice.inbox())
+    assert world.store.assets(ALICE) is None and not world.store.user(ALICE)["exists"]
+    user_dir = world.settings.tmp_dir / ALICE
+    assert not user_dir.exists() or not os.listdir(user_dir)
+
+
+def test_cancel_stops_a_running_job_and_refunds(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step(jobs=False)
+    assert world.store.usage(ALICE) == 1
+    _run_with_interrupt(world, lambda: world.conversation._cancel_jobs(ALICE))
+    time.sleep(0.5)
+    assert not any(r.text.startswith("Here's your model") for r in alice.inbox())
+    assert world.store.usage(ALICE) == 0
+    assert world.store._one("SELECT status FROM jobs")["status"] == "cancelled"
+
+
+def test_cancelling_a_queued_restyle_keeps_the_original_photo(world):
+    alice = world.user()
+    make_model(world, alice)
+    source = world.store.assets(ALICE)["source_path"]
+    alice.send_text("another style")
+    world.step()
+    got = alice.wait_for(lambda g: any(r.quick_reply for r in g))
+    alice.choose(got[-1], "clay")
+    world.step(jobs=False)
+    alice.send_text("cancel")
+    world.step(jobs=False)
+    alice.wait_for(lambda g: any(r.text == "Cancelled." for r in g))
+    assert os.path.exists(source)
+
+
+def test_delete_removes_a_photo_waiting_for_consent(world):
+    alice = world.user()
+    alice.send_photo(scenario_photo("person"))
+    world.step()
+    alice.wait_for(lambda g: any("permission" in r.text for r in g))
+    pending = world.store.user(ALICE)["state_data"]["image_path"]
+    assert os.path.exists(pending) and pending in world.store.live_paths()
+    alice.send_text("/delete")
+    world.step()
+    alice.wait_for(lambda g: any(r.text.startswith("Deleted") for r in g))
+    assert not os.path.exists(pending)
+
+
+def test_one_failing_thread_does_not_hide_the_others(world):
+    alice, bob = world.user(), world.user(BOB, "bob")
+    alice.send_text("hi")
+    bob.send_text("hi")
+    world.sim.state.fail_next("GET", rf"/2/chat/conversations/.*{ALICE}.*/events$", 503)
+    world.step()
+    assert bob.wait_for(lambda g: len(g) >= 1)
+    world.step()  # the failed thread is polled again
+    assert alice.wait_for(lambda g: len(g) >= 1)
+
+
+def test_render_failure_still_delivers_design_and_glb(world):
+    from forge_bot.render.turntable import RenderError
+
+    def broken(glb):
+        raise RenderError("GL context lost")
+
+    world.pipeline.renderer.turntable = broken
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    got = alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    main = next(r for r in got if r.text.startswith("Here's your model"))
+    assert "didn't render" in main.text and main.media[0]["kind"] == "image"
+    assert any(r.media and r.media[0]["kind"] == "file" for r in got)
+
+
+def test_lease_outlives_the_longest_stage(world):
+    assert world.pipeline.lease_s > 2 * world.settings.job_timeout_s
+
+
+def test_followup_retention_matches_privacy_with_links(make_world):
+    world = make_world(PUBLIC_BASE_URL="http://127.0.0.1:1", FOLLOWUP_WINDOW_MIN="30", LINK_TTL_MIN="60")
+    alice = world.user()
+    make_model(world, alice)
+    row = world.store._one("SELECT expires_at FROM assets WHERE user_id=?", (ALICE,))
+    assert abs(row["expires_at"] - time.time() - 30 * 60) < 60  # the photo: 30 min, not the link's 60
+    link = world.store._one("SELECT expires_at, data FROM links")
+    assert abs(link["expires_at"] - time.time() - 60 * 60) < 60 and ".glb" in link["data"]
+    before = row["expires_at"]
+    alice.send_text("name Biscuit")
+    world.step()
+    alice.wait_for(lambda g: any("Biscuit" in r.text for r in g))
+    assert world.store._one("SELECT expires_at FROM assets WHERE user_id=?", (ALICE,))["expires_at"] == before
+
+
+
+# -- regressions from the independent review -------------------------------------------------
+
+def test_rate_limited_reply_is_replayed_without_losing_the_photo(world):
+    from forge_bot.xchat.api import RateLimited
+
+    alice = world.user()
+    alice.send_text("hi")
+    world.step()
+    alice.wait_for(lambda g: len(g) >= 3)
+    alice.send_photo(scenario_photo("animal"))
+    world.transport._next_sweep = 0
+    world.transport.tick(sweep_every=0)
+    [row] = world.store.inbox_pending()
+    world.sim.state.fail_next("POST", r"/messages$", 429, headers={"retry-after": "1"})
+    with pytest.raises(RateLimited):
+        world.conversation.handle(row)  # the style question hit a 429; the dispatcher replays the row
+    world.conversation.handle(row)
+    world.store.inbox_done(row["id"])
+    got = alice.wait_for(lambda g: any(r.quick_reply for r in g))
+    assert os.path.exists(world.store.user(ALICE)["state_data"]["image_path"])
+    alice.choose(got[-1], "toy")
+    world.step()
+    assert alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+
+
+def test_paid_3d_task_is_resumed_not_resubmitted(world):
+    from forge_bot.three_d.base import BackendError
+
+    real = world.pipeline.backend
+    calls = []
+
+    class PaidFlaky:
+        name = "paid"
+
+        def generate(self, image, *, resume=None, on_submit=None):
+            calls.append(resume)
+            if resume is None:
+                on_submit({"task": "t-1"})  # charged here
+                raise BackendError("poll blip", retryable=True)
+            assert resume == {"task": "t-1"}
+            return real.generate(image)
+
+        def healthy(self):
+            return True
+
+    world.pipeline.backend = PaidFlaky()
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    world.store._exec("UPDATE jobs SET next_run_at=0")
+    world.step()
+    alice.wait_for(lambda g: any("Suggested post" in r.text for r in g))
+    assert calls == [None, {"task": "t-1"}]
+    rows = [r for r in world.store.spend_breakdown() if r["item"].startswith("image_to_3d")]
+    assert sum(r["n"] for r in rows) == 1  # one charge, recorded at submit
+
+
+def test_x_api_usage_counts_toward_the_cap(world):
+    alice = world.user()
+    make_model(world, alice)
+    items = {r["item"]: r for r in world.store.spend_breakdown() if r["provider"] == "x"}
+    assert items["send (est)"]["n"] >= 6 and items["send (est)"]["usd"] == pytest.approx(0.015 * items["send (est)"]["n"])
+    assert "event_read (est)" in items
+
+
+def test_delete_does_not_reset_limits(make_world):
+    world = make_world(DAILY_USER_QUOTA="1")
+    alice = world.user()
+    make_model(world, alice)
+    alice.send_text("/delete")
+    world.step()
+    alice.wait_for(lambda g: any(r.text.startswith("Deleted") for r in g))
+    assert not world.store._one("SELECT 1 FROM usage WHERE user_id=?", (ALICE,))  # no raw id kept
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    assert alice.wait_for(lambda g: any("today's 1 models" in r.text for r in g))
+
+
+def test_delete_unlinks_jobs_and_threads_from_the_person(world):
+    alice = world.user()
+    make_model(world, alice)
+    alice.send_text("/delete")
+    world.step()
+    alice.wait_for(lambda g: any(r.text.startswith("Deleted") for r in g))
+    assert not world.store._one("SELECT 1 FROM jobs WHERE user_id=?", (ALICE,))
+    assert not world.store._one("SELECT 1 FROM inbox WHERE sender_id=?", (ALICE,))
+    assert not world.store._one("SELECT 1 FROM watched WHERE peer_user_id=?", (ALICE,))
+
+
+def test_crypto_requests_are_refused(world):
+    alice = world.user()
+    alice.send_text("hi")
+    world.step()
+    alice.wait_for(lambda g: len(g) >= 3)
+    alice.send_text("a bitcoin coin mascot")
+    world.step()
+    assert alice.wait_for(lambda g: any("crypto" in r.text for r in g))
+    assert world.xai_sim.count("/v1/images/generations") == 0
+
+
+def test_no_followup_buttons_when_nothing_is_kept(make_world):
+    world = make_world(FOLLOWUP_WINDOW_MIN="0")
+    alice = world.user()
+    out = make_model(world, alice)
+    main = next(r for r in out if r.text.startswith("Here's your model"))
+    assert main.quick_reply is None
+    assert world.store.assets(ALICE) is None

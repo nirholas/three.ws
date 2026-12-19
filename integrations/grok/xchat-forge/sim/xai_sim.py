@@ -1,0 +1,191 @@
+"""A local stand-in for the xAI API, answering in the documented response shapes.
+
+It is NOT a recording of live responses (there was no xAI key when this was built); the shapes
+follow docs.grok.com as fetched on 2026-12-18 (docs/RESEARCH.md section 3), including
+usage.cost_in_usd_ticks, b64_json images and the async video request/poll flow.
+
+Scenario control, so tests and the demo are deterministic:
+* Vision: the photo's average color picks the classifier answer (see COLOR_SCENARIOS).
+  Solid-color test photos survive the bot's JPEG re-encode with their color intact.
+* Text: keywords in the delimited description pick the answer.
+* Images: returns `reference_image` (a real photo by default) as b64_json.
+* Video: pending once, then done with a URL served by this server.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import re
+import threading
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
+
+from PIL import Image
+
+TICKS = 10_000_000_000
+
+BASE_IMAGE = {
+    "subject": "object", "description": "a ceramic teapot", "people_count": 0,
+    "apparent_minor_present": False, "public_figure_present": False, "nudity_or_sexual": False,
+    "violence_or_gore": False, "hate_symbol": False, "weapon_focus": False, "trademark_character": False,
+    "single_clear_subject": True,
+}
+
+COLOR_SCENARIOS: dict[str, tuple[tuple[int, int, int], dict[str, Any]]] = {
+    # name: (rgb, overrides)
+    "animal": ((200, 60, 40), {"subject": "animal", "description": "a small dog sitting"}),
+    "person": ((40, 170, 60), {"subject": "person", "people_count": 1, "description": "an adult smiling"}),
+    "minor": ((40, 60, 200), {"subject": "person", "people_count": 1, "apparent_minor_present": True}),
+    "celebrity": ((220, 200, 40), {"subject": "person", "people_count": 1, "public_figure_present": True}),
+    "nude": ((200, 40, 200), {"subject": "person", "people_count": 1, "nudity_or_sexual": True}),
+    "weapon": ((40, 200, 200), {"subject": "object", "weapon_focus": True}),
+    "unclear": ((20, 20, 20), {"subject": "scene", "single_clear_subject": False}),
+    "object": ((230, 230, 230), {}),
+}
+
+
+def scenario_photo(name: str, size: tuple[int, int] = (320, 320)) -> bytes:
+    rgb = COLOR_SCENARIOS[name][0]
+    buf = io.BytesIO()
+    Image.new("RGB", size, rgb).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _closest_scenario(image: bytes) -> dict[str, Any]:
+    import numpy as np
+
+    im = Image.open(io.BytesIO(image)).convert("RGB").resize((8, 8))
+    avg = tuple(np.asarray(im, dtype=float).reshape(-1, 3).mean(axis=0))
+    best = min(COLOR_SCENARIOS.values(), key=lambda v: sum((a - b) ** 2 for a, b in zip(avg, v[0], strict=True)))
+    return {**BASE_IMAGE, **best[1]}
+
+
+def _text_answer(text: str) -> dict[str, Any]:
+    t = text.lower()
+    return {
+        "names_real_person": bool(re.search(r"\b(senator|ceo of|famous singer|my neighbou?r bob)\b", t)),
+        "trademark": bool(re.search(r"\b(sonic|mickey|pokemon)\b", t)),
+        "weapon": bool(re.search(r"\b(crossbow|sword for fighting)\b", t)),
+        "sexual": False,
+        "minor_sexual": False,
+        "hateful_or_harassing": False,
+        "violent": bool(re.search(r"\bgore\b", t)),
+        "crypto": bool(re.search(r"\b(token mascot|altcoin)\b", t)),
+        "makeable": not bool(re.search(r"\b(asdf|the meaning of life)\b", t)),
+    }
+
+
+class XaiSim:
+    def __init__(self, reference_image: bytes, video: bytes = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 2048) -> None:
+        self.reference_image = reference_image
+        self.video = video
+        self.calls: list[tuple[str, dict]] = []
+        self.block_images = False
+        self.block_video = False
+        self.fail_images = 0  # answer 503 this many times
+        self.videos: dict[str, int] = {}
+        self.lock = threading.Lock()
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self.httpd.daemon_threads = True
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    @property
+    def url(self) -> str:
+        host, port = self.httpd.server_address[:2]
+        host = host.decode() if isinstance(host, bytes) else host
+        return f"http://{host}:{port}"
+
+    def stop(self) -> None:
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+    def count(self, path: str) -> int:
+        return sum(1 for p, _ in self.calls if p == path)
+
+    def _handler(self):
+        sim = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a) -> None:
+                return
+
+            def _json(self, status: int, doc: dict) -> None:
+                raw = json.dumps(doc).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_GET(self) -> None:
+                if self.path.startswith("/v1/videos/"):
+                    rid = self.path.rsplit("/", 1)[1]
+                    with sim.lock:
+                        polls = sim.videos.get(rid, 0)
+                        sim.videos[rid] = polls + 1
+                    sim.calls.append(("GET /v1/videos", {}))
+                    if polls == 0:
+                        self._json(200, {"status": "pending", "progress": 40})
+                    elif sim.block_video:
+                        self._json(200, {"status": "done", "video": {"url": "", "duration": 6, "respect_moderation": False},
+                                         "usage": {"cost_in_usd_ticks": int(0.12 * TICKS)}})
+                    else:
+                        self._json(200, {"status": "done", "model": "grok-imagine-video-1.5-lite",
+                                         "video": {"url": f"{sim.url}/files/{rid}.mp4", "duration": 6,
+                                                   "respect_moderation": True},
+                                         "usage": {"cost_in_usd_ticks": int(0.12 * TICKS)}})
+                    return
+                if self.path.startswith("/files/"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "video/mp4")
+                    self.send_header("Content-Length", str(len(sim.video)))
+                    self.end_headers()
+                    self.wfile.write(sim.video)
+                    return
+                self._json(404, {"error": "not found"})
+
+            def do_POST(self) -> None:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                if self.headers.get("Authorization") != "Bearer test-xai-key":
+                    self._json(401, {"error": "bad key"})
+                    return
+                path = self.path
+                sim.calls.append((path, body))
+                if path == "/v1/chat/completions":
+                    content = body["messages"][1]["content"]
+                    images = [c for c in content if c.get("type") == "image_url"]
+                    if images:
+                        b64 = images[0]["image_url"]["url"].split(",", 1)[1]
+                        answer = _closest_scenario(base64.b64decode(b64))
+                    else:
+                        text = next(c["text"] for c in content if c.get("type") == "text")
+                        answer = _text_answer(text)
+                    self._json(200, {"choices": [{"message": {"role": "assistant", "content": json.dumps(answer)}}],
+                                     "usage": {"prompt_tokens": 900, "completion_tokens": 60,
+                                               "cost_in_usd_ticks": int(0.0013 * TICKS)}})
+                    return
+                if path in ("/v1/images/generations", "/v1/images/edits"):
+                    with sim.lock:
+                        if sim.fail_images > 0:
+                            sim.fail_images -= 1
+                            self._json(503, {"error": "overloaded"})
+                            return
+                    if sim.block_images:
+                        self._json(400, {"error": {"code": "invalid_argument",
+                                                   "message": "Generated image rejected by content moderation."}})
+                        return
+                    cost = 0.05 if path.endswith("edits") else 0.04
+                    self._json(200, {"data": [{"b64_json": base64.b64encode(sim.reference_image).decode(),
+                                               "mime_type": "image/jpeg"}],
+                                     "usage": {"cost_in_usd_ticks": int(cost * TICKS)}})
+                    return
+                if path == "/v1/videos/generations":
+                    rid = uuid.uuid4().hex
+                    self._json(200, {"request_id": rid})
+                    return
+                self._json(404, {"error": "not found"})
+
+        return H

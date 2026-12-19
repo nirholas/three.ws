@@ -1,0 +1,240 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Quaternion, Vector3 } from "three";
+// @ts-ignore The motion code is plain JavaScript shared with the page.
+import { findContacts, footSlide, jitter, lockFeet, loopMotion, solePoints, trackFeet } from "../../public/motion/cleanup.js";
+// @ts-ignore
+import { LANDMARK as L, prepareTrack, wholeBodyInFrame } from "../../public/motion/landmarks.js";
+// @ts-ignore
+import { createMannequin } from "../../public/motion/mannequin.js";
+// @ts-ignore
+import { applyFrame, retarget } from "../../public/motion/retarget.js";
+// @ts-ignore
+import { describeRig } from "../../public/motion/rig.js";
+// @ts-ignore
+import { CaptureError, solveMotion } from "../../public/motion/solve.js";
+import { LEVEL, landmarks, pose, trackFrom } from "./pose-helpers.ts";
+
+// What MediaPipe would report for a world-space pose seen by a pinhole camera at the origin looking down
+// -z with the given vertical field of view: image landmarks from 0 to 1, and world landmarks around the
+// hips with x right, y down, z away from the camera.
+function project(points: Vector3[], vfov: number, aspect: number) {
+  const f = 0.5 / Math.tan(((vfov / 2) * Math.PI) / 180);
+  const hip = points[L.leftHip].clone().add(points[L.rightHip]).multiplyScalar(0.5);
+  return {
+    image: points.map((p) => [0.5 + (f * p.x) / -p.z / aspect, 0.5 - (f * p.y) / -p.z, 0, 0.99]),
+    world: points.map((p) => [p.x - hip.x, -(p.y - hip.y), -(p.z - hip.z), 0.99]),
+  };
+}
+
+function captureOf(frames: Vector3[][], fps = 30) {
+  return { fps, width: 1280, height: 720, duration: frames.length / fps, frames: frames.map((points, i) => ({ t: i / fps, ...project(points, 40, 16 / 9) })) };
+}
+
+test("prepareTrack() finds the hips' distance from the camera from the body's size", () => {
+  const body = createMannequin();
+  pose(body, {});
+  const frames = [3, 3.5, 4, 4.5, 5].flatMap((d) => Array.from({ length: 6 }, () => landmarks(body).map((p) => p.clone().add(new Vector3(0.4, -1.1, -d)))));
+  const track = prepareTrack(captureOf(frames), { depth: { minCutoff: 1e6, beta: 0, dCutoff: 1 }, screen: { minCutoff: 1e6, beta: 0, dCutoff: 1 }, joints: { minCutoff: 1e6, beta: 0, dCutoff: 1 } });
+  for (const i of [0, 12, 29]) {
+    const truth = frames[i][L.leftHip].clone().add(frames[i][L.rightHip]).multiplyScalar(0.5);
+    assert.ok(track.root[i].distanceTo(truth) < 0.02, `frame ${i}: ${track.root[i].toArray()} vs ${truth.toArray()}`);
+  }
+  // World landmarks come out with y up and z toward the camera.
+  assert.ok(track.joints[0][L.nose].y > 0.5 && track.joints[0][L.nose].z > 0);
+  assert.ok(track.fullBody.every(Boolean));
+});
+
+test("frames with no body are counted, and a mostly empty clip fails with a clear message", () => {
+  const body = createMannequin();
+  pose(body, {});
+  const frames = Array.from({ length: 30 }, () => landmarks(body).map((p) => p.clone().add(new Vector3(0, -1, -4))));
+  const capture = captureOf(frames);
+  capture.frames.forEach((frame, i) => {
+    if (i % 5 !== 0) Object.assign(frame, { image: null, world: null });
+  });
+  assert.throws(() => solveMotion(capture, createMannequin(), {}), (error: Error) => error instanceof CaptureError && /No full body found in 80% of frames/.test(error.message));
+});
+
+// A walk-like motion: the left foot planted while the body drifts, so it slides unless locked.
+function slidingMotion() {
+  const body = createMannequin();
+  const frames: Vector3[][] = [];
+  for (let i = 0; i < 40; i++) {
+    pose(body, { LeftUpperLeg: [-10, 0, 0], RightUpperLeg: [10, 0, 0], RightLowerLeg: [20, 0, 0] }, new Vector3(0, 0.93, 0));
+    frames.push(landmarks(body).map((p) => p.clone().add(new Vector3(i * 0.004, 0, 0))));
+  }
+  const model = createMannequin();
+  const rig = describeRig(model);
+  return { motion: retarget(trackFrom(frames), rig, LEVEL), rig, model };
+}
+
+test("a side view's hidden far leg still counts as a whole body; a body cut off by the frame doesn't", () => {
+  // Every joint clearly visible, in the middle of the picture.
+  const body = () => Array.from({ length: 33 }, (_, j) => [0.4 + (j % 2) * 0.05, 0.1 + j * 0.025, 0, 0.99]);
+  assert.ok(wholeBodyInFrame(body()));
+  // Side view: the far knee and ankle are behind the near leg, placed by the model with low visibility.
+  const side = body();
+  side[L.rightKnee][3] = 0.1;
+  side[L.rightAnkle][3] = 0.15;
+  assert.ok(wholeBodyInFrame(side), "one leg hidden behind the other");
+  // Both ankles hidden is not a side view, it's a body whose feet can't be seen.
+  const noFeet = body();
+  noFeet[L.leftAnkle][3] = 0.2;
+  noFeet[L.rightAnkle][3] = 0.2;
+  assert.ok(!wholeBodyInFrame(noFeet), "neither ankle visible");
+  // Feet below the bottom of the picture.
+  const cropped = body();
+  cropped[L.leftAnkle][1] = 1.1;
+  assert.ok(!wholeBodyInFrame(cropped), "an ankle outside the frame");
+  const noHead = body();
+  noHead[L.nose][1] = -0.1;
+  assert.ok(!wholeBodyInFrame(noHead), "the head above the frame");
+  // When the model reports presence, a joint it says isn't in the picture doesn't count.
+  const absent = body().map((p) => [...p, 0.99]);
+  absent[L.leftKnee][4] = 0.1;
+  assert.ok(!wholeBodyInFrame(absent), "a knee the model says isn't present");
+});
+
+test("a long stretch with nobody in view doesn't pull the frames beside it toward zero", () => {
+  const body = createMannequin();
+  pose(body, {});
+  const frames = Array.from({ length: 60 }, () => landmarks(body).map((p) => p.clone().add(new Vector3(0, -1, -4))));
+  const capture = captureOf(frames, 24);
+  // Half a second with no pose, longer than the gaps that get filled.
+  for (let i = 20; i < 32; i++) Object.assign(capture.frames[i], { image: null, world: null });
+  const track = prepareTrack(capture);
+  const nose = (i: number) => track.joints[i][L.nose].y;
+  for (const i of [19, 32, 33]) assert.ok(Math.abs(nose(i) - nose(0)) < 0.005, `frame ${i}: nose at ${nose(i)} vs ${nose(0)}`);
+  assert.equal(track.valid.filter((v: boolean) => !v).length, 12, "the empty frames stay invalid");
+});
+
+test("a planted foot is detected, and foot locking stops it sliding", () => {
+  const { motion, rig, model } = slidingMotion();
+  const feet = trackFeet(motion, rig, solePoints(rig, model));
+  const contacts = findContacts(feet, motion.fps);
+  assert.ok(contacts.left.filter(Boolean).length > 30, "the left foot is planted");
+  const before = footSlide(feet, contacts).cmPerFrame;
+  assert.ok(before > 0.3, `it slides ${before} cm a frame before`);
+  const result = lockFeet(motion, rig, model);
+  assert.ok(result.after.cmPerFrame < 0.05, `and ${result.after.cmPerFrame} cm a frame after`);
+  // Bones still only rotate.
+  for (const b of rig.all) if (b !== rig.bones.hips) assert.ok(b.position.distanceTo(rig.restPosition.get(b)) < 1e-9);
+});
+
+test("the feet's sole points come from the rest pose, whatever pose retargeting left the bones in", () => {
+  const model = createMannequin();
+  const rig = describeRig(model);
+  const atRest = solePoints(rig, model);
+  // Retargeting leaves the bones in the last frame's pose: here the body turned 90° with a knee bent.
+  pose(model, { Hips: [0, 90, 0], LeftUpperLeg: [-40, 0, 0], LeftLowerLeg: [70, 0, 0], RightFoot: [30, 0, 0] });
+  const afterPose = solePoints(rig, model);
+  for (const side of ["left", "right"] as const) {
+    for (const point of ["heel", "toe"] as const) {
+      const d = atRest[side][point].distanceTo(afterPose[side][point]);
+      assert.ok(d < 1e-6, `${side} ${point} moved ${d} m`);
+    }
+  }
+  assert.ok(Math.abs(atRest.floor - afterPose.floor) < 1e-6, "same floor");
+});
+
+test("loopMotion() cuts a repeating move so its last frame runs into its first", () => {
+  const body = createMannequin();
+  const frames: Vector3[][] = [];
+  for (let i = 0; i < 90; i++) {
+    const a = Math.sin((i / 30) * 2 * Math.PI) * 60;
+    pose(body, { LeftUpperArm: [0, 0, a], RightUpperArm: [0, 0, -a] });
+    frames.push(landmarks(body));
+  }
+  const model = createMannequin();
+  const rig = describeRig(model);
+  const motion = retarget(trackFrom(frames), rig, LEVEL);
+  const looped = loopMotion(motion, rig);
+  assert.equal((looped.to - looped.from) % 30, 0, `a whole number of cycles: ${looped.from} to ${looped.to}`);
+  const k = motion.bones.indexOf(rig.bones.leftUpperArm);
+  const track = looped.motion.rotations[k];
+  const frame = (i: number) => new Quaternion().fromArray(track, i * 4);
+  const n = looped.motion.n;
+  assert.equal(n, looped.to - looped.from + 1, "the clip ends on its first frame again");
+  // The last frame is the first one, so a player that wraps at the clip's duration doesn't jump.
+  assert.ok(frame(n - 1).angleTo(frame(0)) < 2e-3, `last frame is the first: ${frame(n - 1).angleTo(frame(0))}`);
+  // And the motion keeps its speed into the seam: each of the last frames moves about as far as the
+  // same frames of the source motion did, instead of slowing to a stop.
+  const source = motion.rotations[k];
+  const sourceFrame = (i: number) => new Quaternion().fromArray(source, i * 4);
+  for (let i = n - 6; i < n - 1; i++) {
+    const step = frame(i).angleTo(frame(i + 1));
+    const expected = sourceFrame(looped.from + i).angleTo(sourceFrame(looped.from + i + 1));
+    assert.ok(Math.abs(step - expected) <= expected * 0.35 + 1e-3, `frame ${i}: step ${step.toFixed(4)} vs ${expected.toFixed(4)}`);
+  }
+});
+
+test("loopMotion() keeps the speed at the seam when the best loop isn't exact", () => {
+  // A swing whose amplitude grows, so no two cycles match and the blend has a real gap to close.
+  const body = createMannequin();
+  const frames: Vector3[][] = [];
+  for (let i = 0; i < 90; i++) {
+    const a = Math.sin((i / 30) * 2 * Math.PI) * (40 + i * 0.3);
+    pose(body, { LeftUpperArm: [0, 0, a], RightUpperArm: [0, 0, -a] });
+    frames.push(landmarks(body));
+  }
+  const model = createMannequin();
+  const rig = describeRig(model);
+  const motion = retarget(trackFrom(frames), rig, LEVEL);
+  const looped = loopMotion(motion, rig);
+  const k = motion.bones.indexOf(rig.bones.leftUpperArm);
+  const frame = (i: number) => new Quaternion().fromArray(looped.motion.rotations[k], i * 4);
+  const n = looped.motion.n;
+  assert.ok(frame(n - 1).angleTo(frame(0)) < 2e-3, `lands on the first frame: ${frame(n - 1).angleTo(frame(0))}`);
+  const steps = Array.from({ length: n - 1 }, (_, i) => frame(i).angleTo(frame(i + 1)));
+  const typical = steps.slice().sort((a, b) => a - b)[Math.floor(steps.length / 2)];
+  const lastSteps = steps.slice(-4);
+  // No frame near the seam stands still or jumps.
+  for (const step of lastSteps) assert.ok(step > typical * 0.2 && step < typical * 3, `seam step ${step.toFixed(4)} vs typical ${typical.toFixed(4)}`);
+});
+
+test("jitter() measures turning speed and frame-to-frame noise separately", () => {
+  const n = 60;
+  const smooth = new Float32Array(n * 4);
+  const shaky = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (i / 30) * Math.PI).toArray(smooth, i * 4);
+    new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (i % 2) * 0.05).toArray(shaky, i * 4);
+  }
+  const a = jitter({ fps: 30, n, rotations: [smooth] });
+  assert.ok(Math.abs(a.degPerSecond - 180) < 1, `${a.degPerSecond}`);
+  assert.ok(a.noiseDegPerSecond < 0.5);
+  const b = jitter({ fps: 30, n, rotations: [shaky] });
+  assert.ok(b.noiseDegPerSecond > 40, `${b.noiseDegPerSecond}`);
+});
+
+test("solveMotion() runs the whole motion step and reports its numbers", () => {
+  const body = createMannequin();
+  const frames: Vector3[][] = [];
+  for (let i = 0; i < 60; i++) {
+    pose(body, { LeftUpperArm: [0, 0, Math.sin(i / 10) * 50], LeftLowerArm: [0, -40, 0] });
+    frames.push(landmarks(body).map((p) => p.clone().add(new Vector3(0, -1.1, -4))));
+  }
+  const model = createMannequin();
+  const solved = solveMotion(captureOf(frames), model, { loop: false });
+  assert.equal(solved.motion.n, 60);
+  assert.equal(solved.report.fullBody, 1);
+  assert.ok(solved.report.noiseDegPerSecond < 5, `noise ${solved.report.noiseDegPerSecond}`);
+  applyFrame(solved.motion, solved.rig, 30);
+  assert.ok(solved.rig.bones.hips.getWorldPosition(new Vector3()).y > 0.8, "hips above the floor");
+});
+
+test("a clip too short to loop is left as it is, reported as not looped, and a second character can follow", () => {
+  const body = createMannequin();
+  const frames: Vector3[][] = [];
+  for (let i = 0; i < 20; i++) {
+    pose(body, { LeftUpperArm: [0, 0, Math.sin(i / 4) * 40] });
+    frames.push(landmarks(body).map((p) => p.clone().add(new Vector3(0, -1.1, -4))));
+  }
+  const first = solveMotion(captureOf(frames), createMannequin(), { loop: true });
+  assert.equal(first.report.loop, null);
+  assert.equal(first.motion.n, 20);
+  // What the page does next for a custom character or in-place travel: pass the first loop window on.
+  const second = solveMotion(captureOf(frames), createMannequin(), { loop: true, loopWindow: first.report.loop, rootMotion: "in-place" });
+  assert.equal(second.motion.n, 20);
+});

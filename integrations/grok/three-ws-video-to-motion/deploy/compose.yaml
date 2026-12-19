@@ -1,0 +1,65 @@
+# Local full stack (and the reference for production limits).
+#
+#   docker compose -f deploy/compose.yaml up --build
+#   -> http://127.0.0.1:8080/mcp
+#
+# The worker has no network at all. The two services share only the /data volume
+# (SQLite queue + inputs + results). Limits match production on the 2-OCPU host:
+# the worker may use one CPU and 2.5 GB, the API half a CPU and 512 MB, so the
+# rest of the machine (three.ws) keeps its share.
+
+name: three-ws-motion
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp:size=64m]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "3" }
+
+services:
+  api:
+    <<: *hardening
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    image: three-ws-motion-api:local
+    container_name: motion-api
+    ports: ["127.0.0.1:${V2M_PORT_HOST:-8080}:8080"]
+    environment:
+      V2M_PUBLIC_URL: ${V2M_PUBLIC_URL:-http://127.0.0.1:8080}
+      V2M_ALLOWED_HOSTS: ${V2M_ALLOWED_HOSTS:-}
+      V2M_TRUST_PROXY: ${V2M_TRUST_PROXY:-0}
+      V2M_QUEUE_CAP: ${V2M_QUEUE_CAP:-20}
+      V2M_WORKERS: ${V2M_WORKERS:-1}
+      V2M_FETCH_ALLOW_HOSTS: ${V2M_FETCH_ALLOW_HOSTS:-}
+      V2M_API_KEYS_FILE: /data/api-keys.json
+    volumes: ["motion-data:/data"]
+    cpus: 0.5
+    mem_limit: 512m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *hardening
+    build: { context: .., dockerfile: deploy/worker.Dockerfile }
+    image: three-ws-motion-worker:local
+    container_name: motion-worker
+    network_mode: none
+    environment:
+      V2M_WORKERS: ${V2M_WORKERS:-1}
+      V2M_MODEL: ${V2M_MODEL:-full}
+      V2M_JOB_TIMEOUT_S: ${V2M_JOB_TIMEOUT_S:-900}
+      V2M_WORKER_MEM_MB: ${V2M_WORKER_MEM_MB:-2048}
+    volumes: ["motion-data:/data"]
+    cpus: ${V2M_WORKER_CPUS:-1.0}
+    mem_limit: ${V2M_WORKER_MEMORY:-2560m}
+    pids_limit: 256
+
+volumes:
+  motion-data:

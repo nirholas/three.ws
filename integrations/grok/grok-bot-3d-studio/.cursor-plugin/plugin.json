@@ -1,0 +1,14 @@
+{
+	"name": "three-ws-3d-studio",
+	"displayName": "three.ws 3D Studio",
+	"version": "1.0.0",
+	"description": "3D production for teams: turn text, product photos or a sketch into a 3D model, then edit it in plain words, restyle it, make game-ready LODs, rig and animate characters, export a printable STL, and get posters, turntable videos and AR links back in the chat.",
+	"author": { "name": "three.ws", "url": "https://three.ws" },
+	"homepage": "https://three.ws/docs/grok-bot-3d-studio",
+	"repository": "https://github.com/nirholas/grok-bot-3d-studio",
+	"license": "MIT",
+	"keywords": ["three-ws", "3d-studio", "three.ws 3d", "glb", "ar"],
+	"logo": "assets/logo.png",
+	"mcpServers": "./.mcp.json",
+	"skills": "./skills/"
+}

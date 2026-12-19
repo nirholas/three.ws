@@ -1,0 +1,23 @@
+{
+  "name": "three-ws-3d-toolkit",
+  "description": "three.ws 3D Toolkit: render, inspect, validate and optimize glTF/GLB models with visual before/after proof, generate three.js, React Three Fiber and model-viewer embeds, and diagnose blank three.js canvases on a running dev server.",
+  "category": "development",
+  "source": {
+    "source": "url",
+    "url": "https://github.com/nirholas/three-ws-3d-toolkit.git",
+    "sha": "SET_BY_make-patch.sh"
+  },
+  "homepage": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "keywords": [
+    "three.ws",
+    "three.ws 3d toolkit",
+    "glb optimizer",
+    "gltf validator",
+    "three.js blank canvas",
+    "render glb"
+  ],
+  "domains": [
+    "three.ws",
+    "3d-toolkit.three.ws"
+  ]
+}

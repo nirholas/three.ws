@@ -1,0 +1,92 @@
+{
+  "id": "nema17-plate",
+  "title": "NEMA 17 motor plate",
+  "photo_source": "synthetic",
+  "photos": [
+    {
+      "camera": {
+        "azimuth": 25,
+        "elevation": 45
+      },
+      "color": [
+        62,
+        63,
+        68
+      ]
+    }
+  ],
+  "known": [
+    "hole spacing = 31 mm"
+  ],
+  "purpose": "plate a NEMA 17 stepper motor bolts to",
+  "material": "PETG",
+  "features": [
+    {
+      "name": "plate width",
+      "truth_mm": 42.3,
+      "patterns": [
+        "plate_w",
+        "width",
+        "plate_size",
+        "_w$"
+      ],
+      "standard": "NEMA ICS 16 frame 42.3 mm"
+    },
+    {
+      "name": "hole spacing",
+      "truth_mm": 31.0,
+      "patterns": [
+        "spacing",
+        "pitch",
+        "pattern"
+      ],
+      "standard": "NEMA ICS 16"
+    },
+    {
+      "name": "screw hole",
+      "truth_mm": 3.4,
+      "band_mm": [
+        3.0,
+        3.4
+      ],
+      "patterns": [
+        "screw",
+        "bolt",
+        "mount.*hole",
+        "m3"
+      ],
+      "standard": "M3 (3.0 nominal to 3.4 clearance)"
+    },
+    {
+      "name": "pilot hole",
+      "truth_mm": 22.5,
+      "band_mm": [
+        22.0,
+        22.5
+      ],
+      "patterns": [
+        "pilot",
+        "boss",
+        "center",
+        "centre",
+        "bore"
+      ],
+      "standard": "22 mm pilot boss"
+    },
+    {
+      "name": "thickness",
+      "truth_mm": 4.0,
+      "patterns": [
+        "thick",
+        "plate_t",
+        "_t$"
+      ],
+      "standard": "this object (synthetic CAD)"
+    }
+  ],
+  "bbox_mm": [
+    42.3,
+    42.3,
+    4.0
+  ]
+}

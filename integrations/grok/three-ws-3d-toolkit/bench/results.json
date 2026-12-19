@@ -1,0 +1,172 @@
+{
+  "commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "host": "4× Intel(R) Xeon(R) CPU @ 2.20GHz, load average 4.8 at the end, Node v26.15.0, no GPU (SwiftShader)",
+  "coldRenderMs": 11088,
+  "results": [
+    {
+      "model": "ABeautifulGame",
+      "sha256": "bd7133b4b322aae97c589b8839dae8155ad2546acb35ae32a127e722a959d007",
+      "inspectMs": 3951,
+      "triangles": 573952,
+      "bytes": 42977928,
+      "textureGpu": 738197493,
+      "validateMs": 1913,
+      "validator": "0 errors, 0 warnings",
+      "budgetMs": 167,
+      "renderMs": 90837,
+      "embedMs": 180,
+      "web": {
+        "ms": 312235,
+        "bytesAfter": 13868260,
+        "reduction": 0.6773,
+        "trianglesAfter": 573952,
+        "textureGpuAfter": 738197493,
+        "minSsim": 0.9695,
+        "meanSsim": 0.9839,
+        "regressed": true
+      },
+      "mobile": {
+        "ms": 125355,
+        "bytesAfter": 6964580,
+        "reduction": 0.8379,
+        "trianglesAfter": 404932,
+        "textureGpuAfter": 184549365,
+        "minSsim": 0.9367,
+        "meanSsim": 0.9589,
+        "regressed": false
+      }
+    },
+    {
+      "model": "AntiqueCamera",
+      "sha256": "ae89695479ad997f09ebea8060a5ad01312ad8fe7ffb92f73b4e895109feecd2",
+      "inspectMs": 451,
+      "triangles": 20066,
+      "bytes": 17540348,
+      "textureGpu": 134217726,
+      "validateMs": 320,
+      "validator": "0 errors, 2 warnings",
+      "budgetMs": 69,
+      "renderMs": 7214,
+      "embedMs": 73,
+      "web": {
+        "ms": 20109,
+        "bytesAfter": 3881724,
+        "reduction": 0.7787,
+        "trianglesAfter": 20066,
+        "textureGpuAfter": 134217726,
+        "minSsim": 0.985,
+        "meanSsim": 0.9953,
+        "regressed": false
+      },
+      "mobile": {
+        "ms": 7144,
+        "bytesAfter": 982104,
+        "reduction": 0.944,
+        "trianglesAfter": 10032,
+        "textureGpuAfter": 33554430,
+        "minSsim": 0.8959,
+        "meanSsim": 0.9618,
+        "regressed": true
+      }
+    },
+    {
+      "model": "Corset",
+      "sha256": "9582c0dc0dee813be77f60e6ddf7213987c7e11497bf3cc66fd7b18957ae0d26",
+      "inspectMs": 177,
+      "triangles": 18324,
+      "bytes": 13491364,
+      "textureGpu": 67108863,
+      "validateMs": 166,
+      "validator": "0 errors, 0 warnings",
+      "budgetMs": 17,
+      "renderMs": 3938,
+      "embedMs": 17,
+      "web": {
+        "ms": 6880,
+        "bytesAfter": 1670068,
+        "reduction": 0.8762,
+        "trianglesAfter": 18324,
+        "textureGpuAfter": 67108863,
+        "minSsim": 0.9953,
+        "meanSsim": 0.9973,
+        "regressed": false
+      },
+      "mobile": {
+        "ms": 4990,
+        "bytesAfter": 501212,
+        "reduction": 0.9628,
+        "trianglesAfter": 9162,
+        "textureGpuAfter": 16777215,
+        "minSsim": 0.9765,
+        "meanSsim": 0.9819,
+        "regressed": false
+      }
+    },
+    {
+      "model": "BoomBox",
+      "sha256": "f8b918445ebdd006768232205a62f5182d2208ca57f84c6ccc084943c0bc8f15",
+      "inspectMs": 34,
+      "triangles": 6036,
+      "bytes": 10614184,
+      "textureGpu": 89478484,
+      "validateMs": 105,
+      "validator": "0 errors, 0 warnings",
+      "budgetMs": 12,
+      "renderMs": 2881,
+      "embedMs": 10,
+      "web": {
+        "ms": 7379,
+        "bytesAfter": 746640,
+        "reduction": 0.9297,
+        "trianglesAfter": 6036,
+        "textureGpuAfter": 89478484,
+        "minSsim": 0.9808,
+        "meanSsim": 0.9876,
+        "regressed": false
+      },
+      "mobile": {
+        "ms": 5100,
+        "bytesAfter": 209648,
+        "reduction": 0.9802,
+        "trianglesAfter": 3017,
+        "textureGpuAfter": 22369620,
+        "minSsim": 0.9299,
+        "meanSsim": 0.9353,
+        "regressed": true
+      }
+    },
+    {
+      "model": "Lantern",
+      "sha256": "a79458c4b02d695187a952f23a63b8bf278e7bc3d316a3c2a314f2d6974181f1",
+      "inspectMs": 37,
+      "triangles": 5394,
+      "bytes": 9564264,
+      "textureGpu": 89478484,
+      "validateMs": 122,
+      "validator": "0 errors, 0 warnings",
+      "budgetMs": 17,
+      "renderMs": 2287,
+      "embedMs": 10,
+      "web": {
+        "ms": 7161,
+        "bytesAfter": 1565996,
+        "reduction": 0.8363,
+        "trianglesAfter": 5394,
+        "textureGpuAfter": 89478484,
+        "minSsim": 0.9981,
+        "meanSsim": 0.9987,
+        "regressed": false
+      },
+      "mobile": {
+        "ms": 4569,
+        "bytesAfter": 406092,
+        "reduction": 0.9575,
+        "trianglesAfter": 2697,
+        "textureGpuAfter": 22369620,
+        "minSsim": 0.9397,
+        "meanSsim": 0.9557,
+        "regressed": false
+      }
+    }
+  ]
+}

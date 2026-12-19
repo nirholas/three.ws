@@ -1,0 +1,20 @@
+{
+  "source": "Wikimedia Commons; license re-checked through the Commons API (extmetadata.LicenseShortName) at download time by eval/fetch_subjects.py",
+  "allowed_licenses": ["CC0", "Public domain"],
+  "subjects": [
+    {"id": "dog-puppy", "category": "pet", "title": "File:Puppy Dog on White.jpg"},
+    {"id": "dog-white", "category": "pet", "title": "File:Little white dog on transparent background PNG.png"},
+    {"id": "cat-gray", "category": "pet", "title": "File:Gray cat with white background (cropped).jpg"},
+    {"id": "bush-dog", "category": "pet", "title": "File:Bush dog on a white background.png"},
+    {"id": "car-skyline", "category": "car", "title": "File:Prince-SkylineSport.JPG"},
+    {"id": "car-404", "category": "car", "title": "File:Ligth blue Peugeot 404, Dutch licence registration DL-56-15 p1.JPG"},
+    {"id": "car-wire-toy", "category": "car", "title": "File:Toy car made of wires.jpg"},
+    {"id": "teapot", "category": "object", "title": "File:Teapot MET ADA3393.jpg"},
+    {"id": "chair", "category": "object", "title": "File:Wooden chair (Setilo sa dikgole).jpg"},
+    {"id": "sneakers", "category": "object", "title": "File:Ash and orange sneakers.jpg"},
+    {"id": "teddy", "category": "object", "title": "File:Teddy-5119317.png"},
+    {"id": "toy-birds", "category": "object", "title": "File:Wooden toy birds.jpg"},
+    {"id": "drawing-rhino", "category": "drawing", "title": "File:6 years old kid drawings of crayon drawings of rhinoceros in the Safari Park.jpg"},
+    {"id": "drawing-jack", "category": "drawing", "title": "File:Drawing by Jack (8656526354).jpg"}
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "frames": 295,
+  "fps": 30.0,
+  "duration_s": 9.8,
+  "tracked_share": 1.0,
+  "low_confidence_share": 0.0,
+  "low_confidence_frames": [],
+  "filled_gap_share": 0.0,
+  "jitter_mm": 21.8,
+  "foot_contact_share": 0.0407,
+  "airborne_share": 0.5661,
+  "max_turn_speed_deg_s": 510.1,
+  "lr_flips_corrected": 0,
+  "tracker_reseeds": 9,
+  "depth_reliable": true,
+  "warnings": [
+    "3 people were found; person 1 (numbered left to right) was captured. Pass person to choose another."
+  ],
+  "people": [
+    {
+      "index": 0,
+      "coverage": 0.154,
+      "median_center": [
+        0.221,
+        0.535
+      ],
+      "median_height": 0.412
+    },
+    {
+      "index": 1,
+      "coverage": 0.718,
+      "median_center": [
+        0.459,
+        0.561
+      ],
+      "median_height": 0.429
+    },
+    {
+      "index": 2,
+      "coverage": 0.308,
+      "median_center": [
+        0.601,
+        0.606
+      ],
+      "median_height": 0.425
+    }
+  ],
+  "retarget": {
+    "rig": "blocky",
+    "scale": 0.997,
+    "foot_lock": true,
+    "ik_frames": 15,
+    "foot_slip_mm_s": 135.9
+  },
+  "foot_slip_mm_s": 129.7
+}

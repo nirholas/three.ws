@@ -1,0 +1,75 @@
+// Live runs against the real API: `npm run test:live`. Skipped unless XAI_API_KEY is set (and XAI_BASE_URL
+// isn't pointing at a mock). Every run's cost is added to a spend file, and no run starts if the worst case
+// for it would take the total past the cap, $15 unless LIVE_CAP_USD says otherwise.
+//
+//   LIVE_MOVES="a backflip,a zombie walk"  the moves to run (default: the five sample moves)
+//   LIVE_COMPARE=1                         also film each move in reference mode, to compare the two
+//   LIVE_SPEND_FILE=path                   where the running total is kept (default: test-results/live-spend.json)
+import assert from "node:assert/strict";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import { test } from "node:test";
+
+const live = Boolean(process.env.XAI_API_KEY) && !process.env.XAI_BASE_URL;
+const CAP = Number(process.env.LIVE_CAP_USD ?? 15);
+const SPEND_FILE = process.env.LIVE_SPEND_FILE ?? "test-results/live-spend.json";
+// The most one run can cost: a plan, two 8 s takes with reference images at $0.08 a second, two checks.
+const WORST_RUN_USD = 0.05 + 2 * (8 * 0.08 + 0.04) + 2 * 0.05;
+const MOVES = (process.env.LIVE_MOVES ?? "a backflip,a victory dance,a zombie walk,a jab-cross,sit down on a chair")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+
+type Run = { at: string; move: string; mode: string; usd: number; seconds: number; score: number | null; fullBody: number | null; noise: number | null; slide: number | null };
+type Spend = { totalUsd: number; runs: Run[] };
+
+async function readSpend(): Promise<Spend> {
+  try {
+    return JSON.parse(await readFile(SPEND_FILE, "utf8"));
+  } catch {
+    return { totalUsd: 0, runs: [] };
+  }
+}
+
+test("live runs on the real API, within the spend cap", { skip: !live && "set XAI_API_KEY to run against the real API", timeout: 4 * 60 * 60_000 }, async () => {
+  const { runMove } = await import("../src/pipeline.ts");
+  await mkdir(dirname(SPEND_FILE), { recursive: true });
+  const modes = process.env.LIVE_COMPARE ? (["text", "reference"] as const) : (["text"] as const);
+  const results: Run[] = [];
+  outer: for (const move of MOVES) {
+    for (const mode of modes) {
+      const spend = await readSpend();
+      if (spend.totalUsd + WORST_RUN_USD > CAP) {
+        console.log(`Stopping: $${spend.totalUsd.toFixed(2)} spent, and another run could take it past the $${CAP} cap.`);
+        break outer;
+      }
+      const started = Date.now();
+      let entry: Run;
+      try {
+        const run = await runMove(move, { mode, outputRoot: "output/live" });
+        const best = run.takes.find((t) => t.take === run.best);
+        assert.ok(run.files.some((f) => f.endsWith(".glb")));
+        assert.ok(run.totalUsd > 0, "the API reports what each call cost");
+        entry = { at: new Date().toISOString(), move, mode, usd: run.totalUsd, seconds: run.seconds, score: best?.verdict?.score ?? null, fullBody: best?.motion.fullBody ?? null, noise: best?.motion.noiseDegPerSecond ?? null, slide: best?.motion.footSlideAfterCm ?? null };
+      } catch (error) {
+        // A failed run still spent something before it failed, which isn't known here, so the worst case is counted.
+        console.log(`${move} (${mode}) failed: ${error instanceof Error ? error.message : error}`);
+        entry = { at: new Date().toISOString(), move, mode, usd: WORST_RUN_USD, seconds: (Date.now() - started) / 1000, score: null, fullBody: null, noise: null, slide: null };
+      }
+      spend.runs.push(entry);
+      spend.totalUsd += entry.usd;
+      await writeFile(SPEND_FILE, JSON.stringify(spend, null, 2));
+      results.push(entry);
+      console.log(`${move} (${mode}): $${entry.usd.toFixed(2)}, ${entry.seconds.toFixed(0)} s, score ${entry.score ?? "–"}. Total spent: $${spend.totalUsd.toFixed(2)}`);
+    }
+  }
+  const summary = (values: number[]) => {
+    const s = [...values].sort((a, b) => a - b);
+    return s.length ? { min: s[0], median: s[Math.floor(s.length / 2)], max: s[s.length - 1] } : null;
+  };
+  const finished = results.filter((r) => r.score !== null);
+  const report = { runs: results, cost: summary(finished.map((r) => r.usd)), seconds: summary(finished.map((r) => r.seconds)) };
+  await writeFile("test-results/live-summary.json", JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ cost: report.cost, seconds: report.seconds }, null, 2));
+  assert.ok(finished.length > 0, "at least one live run finished");
+});

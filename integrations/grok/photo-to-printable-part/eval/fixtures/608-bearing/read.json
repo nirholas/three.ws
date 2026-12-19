@@ -1,0 +1,93 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "608 bearing bushing",
+    "purpose": "A printed bushing with the same size as this 608 bearing.",
+    "overall_mm": {
+      "x": 22.0,
+      "y": 22.0,
+      "z": 7.0
+    },
+    "features": [
+      {
+        "id": "outer_ring",
+        "kind": "cylinder",
+        "description": "Outer ring; it presses into a housing.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "value_mm": 22.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "width",
+            "value_mm": 7.0,
+            "source": "assumed",
+            "confidence": 0.85,
+            "basis": "608 is marked on the shield; ISO 15 width is 7 mm. Width is not visible in a face-on photo."
+          }
+        ],
+        "position": "centred, from Z=0 up",
+        "fit": "shaft",
+        "mates_with": "22 mm housing"
+      },
+      {
+        "id": "bore",
+        "kind": "hole",
+        "description": "Bore for an 8 mm shaft.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "value_mm": 8.0,
+            "source": "assumed",
+            "confidence": 0.9,
+            "basis": "608 bore per ISO 15; the hole is about 0.34 x the OD in the photo, a little under 8 mm because of the inner chamfer"
+          }
+        ],
+        "position": "centre, through",
+        "fit": "hole",
+        "mates_with": "8 mm shaft"
+      },
+      {
+        "id": "shield_recess",
+        "kind": "pocket",
+        "description": "Shallow recess between the rings on each face (the metal shield).",
+        "dimensions": [
+          {
+            "name": "recess_d",
+            "value_mm": 1.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "shadow at the shield edge in the photo"
+          }
+        ],
+        "position": "both faces",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "rotational about Z",
+      "mirror across Z = 3.5"
+    ],
+    "load_axis": "none",
+    "load_note": "Radial load from the shaft, no clear main direction.",
+    "stress_axes": [],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0,
+        "elevation_deg": 90
+      }
+    ],
+    "questions": [
+      "The photo is face-on, so the 7 mm width is taken from the 608 standard: is that right?"
+    ]
+  },
+  "usage": {}
+}

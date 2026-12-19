@@ -1,0 +1,134 @@
+{
+  "checked_at": "2026-12-19T03:45:55.760Z",
+  "community_plugins_sha": "3fc94aabe4ff641fa1a76768f7f283cc65455bdb",
+  "mode": "local (127.0.0.1 allowed through the address guards only)",
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18931/api/mcp-studio/teams",
+      "ms": 523,
+      "ok": true,
+      "server": {
+        "name": "three-ws-3d-studio-teams",
+        "title": "three.ws 3D Studio",
+        "version": "1.0.0",
+        "websiteUrl": "https://three.ws/docs/grok-bot-3d-studio",
+        "icon": "https://three.ws/brand/three-ws-app-icon-512.png"
+      },
+      "tools": [
+        {
+          "name": "create_model",
+          "description": "Make a textured 3D model (GLB) from a text description, from 1 to 6 photos of one object, or from a sketch plus a description. Use it when someone in the thread asks for a 3D version of a product, prop, character or idea. Returns status \"done\" with the links, or status \"pending\" with a job_id: then "
+        },
+        {
+          "name": "get_job",
+          "description": "Status of a job that create_model, edit_model, restyle_model or rig_and_animate returned as pending. When done it returns the GLB link, the 3D viewer and AR links, a turntable video (MP4 and GIF), a preview image and the model stats. Call it as often as needed; it never starts new work."
+        },
+        {
+          "name": "edit_model",
+          "description": "Change a model by describing the change (\"make the lid red\", \"add a handle\", \"make it taller\"). Makes a new version anchored to the previous one; the original stays unchanged. Pass the glb_url of the model and, when known, the prompt that made it. Returns done or a pending job_id for get_job."
+        },
+        {
+          "name": "restyle_model",
+          "description": "Give a model a new look. low_poly makes a faceted low-polygon version (fast, keeps textures); voxel, brick and voronoi are geometric filters; clay, toon, plush, metallic, wood, marble, glass and gold re-make it in that material; custom takes a described look in custom_style. Returns done or a pendin"
+        },
+        {
+          "name": "make_game_ready",
+          "description": "Prepare a model for a game engine: reduce it to a polygon budget, make up to three levels of detail (100%, 50% and 25% of the budget), resize textures, and return before-and-after stats plus import steps for Unity, Unreal, Godot or three.js. Textures, materials and any skeleton are kept."
+        },
+        {
+          "name": "rig_and_animate",
+          "description": "Give a character a skeleton (auto-rig) and, with motion, bake a motion into it: idle, walk, jog, wave, nod, point, think, celebrate, dance, bow and about 100 more from the three.ws motion library. A model that already has a skeleton is animated directly. Returns an animated GLB, or a pending job_id "
+        },
+        {
+          "name": "make_printable",
+          "description": "Turn a model into a closed, watertight solid at a real height in millimetres and return an STL (any slicer), a colour 3MF and a printability report (watertight, volume, score, what was repaired). Real weapons and weapon parts are refused."
+        },
+        {
+          "name": "make_poster",
+          "description": "Render a model as PNG posters at the sizes each channel uses: slack (1200x675), x (1600x900), instagram_square (1080x1080), instagram_portrait (1080x1350), story (1080x1920), product_page (2000x2000), link_preview (1200x630). Default: slack, x, instagram_square and product_page (on white)."
+        },
+        {
+          "name": "make_turntable",
+          "description": "Render a seamless 360 degree turntable of a model as an MP4 video plus a GIF. It renders in the background: the result gives the file URLs and a job_id for get_job. Aspects: square (720x720), landscape (1280x720), portrait (720x1280). Length 3 to 8 seconds."
+        },
+        {
+          "name": "ar_link",
+          "description": "One link that opens the model in augmented reality: iOS Quick Look on iPhone and iPad, Android Scene Viewer on Android, and the 3D viewer on a computer. Also returns a paste-ready model-viewer snippet with a \"View in your space\" button for product pages."
+        },
+        {
+          "name": "list_my_models",
+          "description": "The workspace's most recent finished models, newest first, each with its viewer, AR and GLB links. Only this workspace's own models are listed."
+        },
+        {
+          "name": "get_photo_upload_url",
+          "description": "Turn a photo attached in the thread into a public link create_model can use: returns a one-time upload URL (PUT the bytes within 5 minutes) and the public_url to pass in photo_urls. Uploaded photos are deleted once the model is made."
+        }
+      ],
+      "auth": "none",
+      "website": null
+    },
+    {
+      "url": "http://127.0.0.1:18931/api/mcp-studio/teams?auth=oauth",
+      "ms": 18,
+      "ok": true,
+      "server": {
+        "name": null,
+        "title": null,
+        "version": null,
+        "websiteUrl": null,
+        "icon": null
+      },
+      "tools": null,
+      "auth": "oauth",
+      "website": null
+    }
+  ],
+  "github": {
+    "ok": null,
+    "status": "repo not public yet",
+    "detail": "parseGitHubPlugin reads the public repository; rerun after the repo is made public."
+  },
+  "local_preflight": {
+    "label": "local working tree, directory rules (not a GitHub read)",
+    "name": "three.ws 3D Studio",
+    "components": [
+      {
+        "type": "mcp_server",
+        "slug": "three-ws-3d-studio"
+      },
+      {
+        "type": "skill",
+        "slug": "3d-for-game-teams"
+      },
+      {
+        "type": "skill",
+        "slug": "3d-for-marketing-teams"
+      },
+      {
+        "type": "skill",
+        "slug": "3d-for-product-prototypes"
+      },
+      {
+        "type": "skill",
+        "slug": "three-ws-3d-studio"
+      }
+    ],
+    "mcp_setup_parse": [
+      {
+        "kind": "remote",
+        "url": "https://three.ws/api/mcp-studio/teams?auth=oauth",
+        "headers": []
+      }
+    ],
+    "usable": true,
+    "mcp_setups": [
+      {
+        "kind": "remote",
+        "url": "https://three.ws/api/mcp-studio/teams?auth=oauth",
+        "headers": []
+      }
+    ],
+    "add_to_grok_bot_url": "https://cursor.com/grok-bot/link/v1/prompt?text=Add%20the%20MCP%20server%20https%3A%2F%2Fthree.ws%2Fapi%2Fmcp-studio%2Fteams%3Fauth%3Doauth%20(call%20it%20%22three-ws-3d-studio%22).%20Add%20the%20skill%20%223d-for-game-teams%22%20from%20https%3A%2F%2Fgrok-bot.directory%2Fapps%2Fthreews-3d-studio%2Fskills%2F3d-for-game-teams%2FSKILL.md%20(fetch%20it%20and%20save%20it%20as%20a%20skill).%20Add%20the%20skill%20%223d-for-marketing-teams%22%20from%20https%3A%2F%2Fgrok-bot.directory%2Fapps%2Fthreews-3d-studio%2Fskills%2F3d-for-marketing-teams%2FSKILL.md%20(fetch%20it%20and%20save%20it%20as%20a%20skill).%20Add%20the%20skill%20%223d-for-product-prototypes%22%20from%20https%3A%2F%2Fgrok-bot.directory%2Fapps%2Fthreews-3d-studio%2Fskills%2F3d-for-product-prototypes%2FSKILL.md%20(fetch%20it%20and%20save%20it%20as%20a%20skill).%20Add%20the%20skill%20%22three-ws-3d-studio%22%20from%20https%3A%2F%2Fgrok-bot.directory%2Fapps%2Fthreews-3d-studio%2Fskills%2Fthree-ws-3d-studio%2FSKILL.md%20(fetch%20it%20and%20save%20it%20as%20a%20skill).",
+    "add_message_length": 759
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "frames": 240,
+  "fps": 30.0,
+  "duration_s": 7.967,
+  "tracked_share": 1.0,
+  "low_confidence_share": 0.0,
+  "low_confidence_frames": [],
+  "filled_gap_share": 0.0,
+  "jitter_mm": 17.9,
+  "foot_contact_share": 0.0625,
+  "airborne_share": 0.5333,
+  "max_turn_speed_deg_s": 268.7,
+  "lr_flips_corrected": 0,
+  "tracker_reseeds": 8,
+  "depth_reliable": true,
+  "warnings": [
+    "3 people were found; person 1 (numbered left to right) was captured. Pass person to choose another."
+  ],
+  "people": [
+    {
+      "index": 0,
+      "coverage": 0.188,
+      "median_center": [
+        0.221,
+        0.535
+      ],
+      "median_height": 0.412
+    },
+    {
+      "index": 1,
+      "coverage": 0.781,
+      "median_center": [
+        0.466,
+        0.558
+      ],
+      "median_height": 0.429
+    },
+    {
+      "index": 2,
+      "coverage": 0.156,
+      "median_center": [
+        0.601,
+        0.589
+      ],
+      "median_height": 0.414
+    }
+  ],
+  "loop": {
+    "pose_error_cm": 3.71,
+    "velocity_error_cm_s": 35.26,
+    "window": "searched",
+    "start_s": 6.833,
+    "end_s": 7.833,
+    "frames": 30,
+    "duration_s": 1.0,
+    "blend_frames": 8,
+    "blend_mode": "tail_to_lead_in",
+    "in_place": true,
+    "turn_per_cycle_deg": -0.2,
+    "travel_per_cycle_m": 0.499,
+    "seam_jump_deg": 9.82,
+    "typical_frame_step_deg": 6.35
+  },
+  "retarget": {
+    "rig": "mannequin",
+    "scale": 1.0989,
+    "foot_lock": true,
+    "ik_frames": 0,
+    "foot_slip_mm_s": 0.0
+  },
+  "foot_slip_mm_s": 0.0
+}

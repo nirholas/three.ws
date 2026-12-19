@@ -1,0 +1,11 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "notes": "Three coaxial cylinders along Y (pin, collar, rest); the rest is cut flat on top, then the part is lifted onto the bed.",
+    "code": "pin_d = 5.0  # measured: given\npin_l = 8.0  # derived: 1.6 x the pin diameter in photo 2\ncollar_d = 7.0  # derived: 1.4 x the pin diameter in photo 2\ncollar_t = 1.0  # derived: 0.2 x the pin diameter in photo 2\nrest_d = 5.0  # derived: same as the pin in photo 2\nrest_l = 8.0  # derived: 1.6 x the pin diameter in photo 2\n\nwith BuildPart() as pin:\n    # The pin fits into the cabinet's hole, so it is made smaller by the shaft clearance.\n    with Locations((0, -pin_l / 2, 0)):\n        Cylinder((pin_d - SHAFT_CLEARANCE) / 2, pin_l, rotation=(90, 0, 0))\n    with Locations((0, collar_t / 2, 0)):\n        Cylinder(collar_d / 2, collar_t, rotation=(90, 0, 0))\n    with Locations((0, collar_t + rest_l / 2, 0)):\n        Cylinder(rest_d / 2, rest_l, rotation=(90, 0, 0))\n    # Cut the top half of the rest flat, so the shelf sits on a face.\n    with Locations((0, collar_t + rest_l / 2, rest_d / 2)):\n        Box(collar_d, rest_l, rest_d / 2, mode=Mode.SUBTRACT)\n\n# Lift it so the collar's lowest point is on the bed.\nresult = Pos(0, 0, collar_d / 2) * pin.part\n"
+  },
+  "usage": {}
+}

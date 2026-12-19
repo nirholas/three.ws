@@ -1,0 +1,30 @@
+Photo to Printable Part
+Copyright (c) 2026 nirholas. Code under the MIT License (see LICENSE).
+
+Third-party photos in eval/objects/ (resized to 1600 px, metadata removed):
+
+eval/objects/608-bearing/photos/photo-1.jpg
+  "1990s NSK Nippon Seiko Kabushiki gaisha ball bearing 608Z made in Japan"
+  by R. Henrik Nilsson, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:1990s_NSK_Nippon_Seiko_Kabushiki_gaisha_ball_bearing_608Z_made_in_Japan.jpg
+
+eval/objects/6304-bearing/photos/photo-1.jpg
+  "1990s FAG 6304 RSR single row deep groove ball bearing made in Germany view 1"
+  by R. Henrik Nilsson, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:1990s_FAG_6304_RSR_single_row_deep_groove_ball_bearing_made_in_Germany_view_1.jpg
+
+eval/objects/6304-bearing/photos/photo-2.jpg
+  "1990s FAG 6304 RSR single row deep groove ball bearing made in Germany view 2"
+  by R. Henrik Nilsson, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  https://commons.wikimedia.org/wiki/File:1990s_FAG_6304_RSR_single_row_deep_groove_ball_bearing_made_in_Germany_view_2.jpg
+
+eval/objects/din-rail/photos/photo-1.jpg
+  "DIN rail" by Dmitry G, released into the public domain.
+  https://commons.wikimedia.org/wiki/File:DIN_rail.JPG
+
+Synthetic images (rendered by this project from its own CAD, not photographs):
+  eval/objects/{m8-hex-nut,m8-washer,2020-extrusion,nema17-plate,shelf-pin}/photos/*.jpg
+  tests/fixtures/bracket/photo-1.jpg
+
+Standards are cited by name for their published dimensions only (ISO 15, ISO 4032,
+ISO 7089, EN 60715, NEMA ICS 16); no standard text is reproduced.

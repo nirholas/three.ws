@@ -1,0 +1,57 @@
+# docker compose -f docker/compose.yaml --env-file /etc/xchat-forge/bot.env up -d
+# The env file holds secrets (mode 600, outside the repo). See docs/DEPLOY.md.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  bot:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: xchat-forge:latest
+    restart: unless-stopped
+    env_file: ${FORGE_ENV_FILE:-/etc/xchat-forge/bot.env}
+    environment:
+      LOCAL3D_URL: http://triposr:8090
+    ports:
+      - "127.0.0.1:8080:8080"   # put a TLS reverse proxy in front for PUBLIC_BASE_URL
+    volumes:
+      - forge-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 3g
+    logging: *logging
+    depends_on:
+      triposr:
+        condition: service_started
+        required: false   # fal/meshy deployments run without the local3d profile (Compose >= 2.20)
+
+  triposr:
+    profiles: ["local3d"]   # only when FORGE_3D_BACKEND=local: --profile local3d
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.triposr
+    image: xchat-forge-triposr:latest
+    restart: unless-stopped
+    environment:
+      LOCAL3D_TOKEN: ${LOCAL3D_TOKEN:-}
+      MC_RESOLUTION: ${MC_RESOLUTION:-160}
+    volumes:
+      - forge-models:/models
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 6g
+    logging: *logging
+
+volumes:
+  forge-data:
+  forge-models:

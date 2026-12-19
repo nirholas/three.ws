@@ -1,0 +1,11 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "notes": "A rounded square plate; the M3 holes and the pilot hole get the hole clearance.",
+    "code": "plate_w = 42.3  # assumed: NEMA 17 frame size\nplate_t = 4.0  # derived: about 0.095 x the width in photo 1\ncorner_r = 4.0  # derived: about 0.1 x the width\nhole_spacing = 31.0  # measured: given\nscrew_hole_d = 3.0  # assumed: M3, the NEMA 17 screw\npilot_d = 22.0  # assumed: NEMA 17 pilot boss\n\nwith BuildPart() as plate:\n    with BuildSketch():\n        RectangleRounded(plate_w, plate_w, corner_r)\n    extrude(amount=plate_t)\n    with Locations((0, 0, plate_t)):\n        with GridLocations(hole_spacing, hole_spacing, 2, 2):\n            Hole((screw_hole_d + HOLE_CLEARANCE) / 2)\n        Hole((pilot_d + HOLE_CLEARANCE) / 2)\n\nresult = plate.part\n"
+  },
+  "usage": {}
+}

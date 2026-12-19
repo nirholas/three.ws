@@ -1,0 +1,171 @@
+{
+ "recordedAt": "2026-12-19T07:36:48.087Z",
+ "server": "dist/cli.js (stdio)",
+ "client": "@modelcontextprotocol/sdk Client",
+ "model": "AntiqueCamera.glb",
+ "steps": [
+  {
+   "kind": "tools",
+   "tools": [
+    "inspect_model",
+    "validate_model",
+    "check_budget",
+    "render_model",
+    "compare_models",
+    "optimize_model",
+    "convert_model",
+    "screenshot_scene",
+    "audit_models",
+    "generate_embed"
+   ],
+   "at": 342
+  },
+  {
+   "kind": "user",
+   "text": "My product page at http://localhost:38261/ shows the model as a black shape. /3d-why-blank"
+  },
+  {
+   "kind": "call",
+   "name": "screenshot_scene",
+   "args": {
+    "url": "http://localhost:38261/",
+    "probe": true,
+    "viewport": {
+     "width": 960,
+     "height": 600
+    }
+   },
+   "ms": 5771,
+   "isError": false,
+   "content": [
+    {
+     "type": "text",
+     "text": "Opened http://localhost:38261/ in headless Chromium (960x600) in 4.9 s.\nCaptured canvas #viewer: drawing buffer 960x600, shown at 960x600 CSS px. 1 canvas(es), 1 WebGL context(s).\nPixels: 5 distinct colors, 0% transparent, dominant #181820 (92%).\nthree.js r187: 34 frames rendered; renderer.info: 2 draw calls, 20,066 triangles, 2 geometries, 7 textures, 1 shader programs; camera PerspectiveCamera fov 40 near 0.1 far 200 at (5.2, 6.6, 10.4).\n\nProbe: 1 problem(s) that can explain a blank or wrong canvas. Most likely cause first:\n- [error] no_lights: 2 lit material(s) (MeshStandardMaterial and similar) but the scene has no lights and no scene.environment: they render black.\n  Fix: Add lights (e.g. new THREE.HemisphereLight(0xffffff, 0x444444, 2) and a DirectionalLight), or an environment map: scene.environment = pmrem.fromScene(new RoomEnvironment()).texture. In React Three Fiber: <ambientLight /> <directionalLight /> or drei <Environment preset=\"city\" />."
+    },
+    {
+     "type": "image",
+     "mimeType": "image/png",
+     "file": "img-1.png"
+    }
+   ],
+   "at": 343
+  },
+  {
+   "kind": "edit",
+   "file": "index.html",
+   "before": "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>Antique camera</title>\n<style>html,body{margin:0;height:100%;background:#111}canvas{display:block;width:100%;height:100%}</style>\n<script type=\"importmap\">{\"imports\":{\"three\":\"/three/build/three.module.js\",\"three/addons/\":\"/three/examples/jsm/\"}}</script>\n</head><body><canvas id=\"viewer\"></canvas>\n<script type=\"module\">\nimport * as THREE from 'three';\nimport { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';\n\nconst canvas = document.getElementById('viewer');\nconst renderer = new THREE.WebGLRenderer({ canvas, antialias: true });\nrenderer.setSize(innerWidth, innerHeight, false);\nconst scene = new THREE.Scene();\nscene.background = new THREE.Color(0x1a1d22);\nconst camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);\ncamera.position.set(5.2, 6.6, 10.4);\ncamera.lookAt(-0.3, 3.5, -0.2);\nnew GLTFLoader().load('/models/camera.glb', (gltf) => scene.add(gltf.scene));\nrenderer.setAnimationLoop(() => renderer.render(scene, camera));\n</script></body></html>\n",
+   "after": "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>Antique camera</title>\n<style>html,body{margin:0;height:100%;background:#111}canvas{display:block;width:100%;height:100%}</style>\n<script type=\"importmap\">{\"imports\":{\"three\":\"/three/build/three.module.js\",\"three/addons/\":\"/three/examples/jsm/\"}}</script>\n</head><body><canvas id=\"viewer\"></canvas>\n<script type=\"module\">\nimport * as THREE from 'three';\nimport { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';\nimport { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';\n\nconst canvas = document.getElementById('viewer');\nconst renderer = new THREE.WebGLRenderer({ canvas, antialias: true });\nrenderer.setSize(innerWidth, innerHeight, false);\nconst scene = new THREE.Scene();\nscene.background = new THREE.Color(0x1a1d22);\n// Fix from the probe: PBR materials need light. Add an environment map and a key light.\nscene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;\nconst key = new THREE.DirectionalLight(0xffffff, 2);\nkey.position.set(1, 2, 1.5);\nscene.add(key);\nconst camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);\ncamera.position.set(5.2, 6.6, 10.4);\ncamera.lookAt(-0.3, 3.5, -0.2);\nnew GLTFLoader().load('/models/camera.glb', (gltf) => scene.add(gltf.scene));\nrenderer.setAnimationLoop(() => renderer.render(scene, camera));\n</script></body></html>\n",
+   "note": "The edit an agent makes after reading the probe (scripted in this recording)."
+  },
+  {
+   "kind": "call",
+   "name": "screenshot_scene",
+   "args": {
+    "url": "http://localhost:38261/",
+    "probe": true,
+    "viewport": {
+     "width": 960,
+     "height": 600
+    }
+   },
+   "ms": 8548,
+   "isError": false,
+   "content": [
+    {
+     "type": "text",
+     "text": "Opened http://localhost:38261/ in headless Chromium (960x600) in 8.5 s.\nCaptured canvas #viewer: drawing buffer 960x600, shown at 960x600 CSS px. 1 canvas(es), 1 WebGL context(s).\nPixels: 72 distinct colors, 0% transparent, dominant #181820 (92%).\nthree.js r187: 84 frames rendered; renderer.info: 2 draw calls, 20,066 triangles, 4 geometries, 9 textures, 7 shader programs; camera PerspectiveCamera fov 40 near 0.1 far 200 at (5.2, 6.6, 10.4).\n\nProbe: no problems found."
+    },
+    {
+     "type": "image",
+     "mimeType": "image/png",
+     "file": "img-2.png"
+    }
+   ],
+   "at": 6118
+  },
+  {
+   "kind": "user",
+   "text": "Now it shows. But the GLB is huge. /3d-optimize public/models/camera.glb"
+  },
+  {
+   "kind": "call",
+   "name": "optimize_model",
+   "args": {
+    "model": "public/models/camera.glb",
+    "preset": "web",
+    "size": 320
+   },
+   "ms": 14411,
+   "isError": false,
+   "content": [
+    {
+     "type": "text",
+     "text": "Optimized public/models/camera.glb with preset \"web\": 16.7 MB \u2192 3.7 MB (-77.9%), triangles 20,066 \u2192 20,066, texture GPU memory 128 MB \u2192 128 MB.\nNo visible regression: every view has SSIM \u2265 0.97 (worst: top 0.9850).\nSSIM per view, over the object's pixels (1 = identical): front 0.9964, right 0.9973, back 0.9952, left 0.9987, top 0.9850, three-quarter 0.9990.\nWrote public/models/camera.web.glb (the input was not modified).\nSteps: dedup (merge identical accessors, materials, meshes, textures); instance (GPU instancing for meshes repeated 5+ times); weld (merge identical vertices, add indices); prune (remove unused nodes, materials, textures, attributes); textures \u2192 webp, max 2048px, quality 85; meshopt compression (EXT_meshopt_compression + KHR_mesh_quantization).\nPipeline took 2.9 s.\n| metric | before | after | change |\n|---|---|---|---|\n| file size | 16.7 MB | 3.7 MB | -77.9% |\n| triangles | 20,066 | 20,066 | = |\n| vertices | 21,178 | 21,170 | -0.0% |\n| draw calls | 2 | 2 | = |\n| meshes | 2 | 2 | = |\n| materials | 2 | 2 | = |\n| textures | 6 | 6 | = |\n| texture bytes | 16.0 MB | 3.5 MB | -78.3% |\n| texture GPU memory | 128 MB | 128 MB | = |\n| geometry bytes | 779 KB | 448 KB | -42.5% |\n| animations | 0 | 0 | = |\n| joints | 0 | 0 | = |\n| morph targets | 0 | 0 | = |\n| bounds size | 2.597 x 7.209 x 3.395 | 2.598 x 7.209 x 3.394 | differs |\n| extensions | none | EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization | differs |\n\nThe output requires: EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization. Loaders must enable the matching decoders (generate_embed adds them)."
+    },
+    {
+     "type": "image",
+     "mimeType": "image/png",
+     "file": "img-3.png"
+    }
+   ],
+   "at": 14666
+  },
+  {
+   "kind": "call",
+   "name": "inspect_model",
+   "args": {
+    "model": "public/models/camera.web.glb",
+    "tree_limit": 0
+   },
+   "ms": 141,
+   "isError": false,
+   "content": [
+    {
+     "type": "text",
+     "text": "camera.web.glb (GLB, 3.7 MB) \u00b7 generator: glTF-Transform v4.5.1\nGeometry: 20,066 triangles, 21,170 vertices, 2 meshes / 2 primitives, ~2 draw calls\nMaterials: 2 \u00b7 Textures: 6 (3.5 MB on disk, ~128 MB GPU) \u00b7 Geometry data: 448 KB\nBounds: size 2.598 x 7.209 x 3.394 m, center (-0.3273, 3.604, -0.1977). Largest dimension is 7.209 m, a plausible real-world size.\nUp axis: y (high confidence: bottom of the model sits at y = 0)\nExtensions used: EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization \u00b7 required: EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization\nTopology: 206 open edges, 83 non-manifold edges, 0 degenerate and 0 duplicate triangles\n\nWarnings:\n- 83 non-manifold edges (shared by 3+ triangles). Fine for rendering, but breaks 3D printing, boolean ops and some simplifiers.\n\nScene graph:\nScene \"Scene\"\n  \u2026 2 more nodes not shown\n\nDetails (JSON):\n{\n \"materials\": [\n  {\n   \"name\": \"camera\",\n   \"alphaMode\": \"OPAQUE\",\n   \"doubleSided\": false,\n   \"baseColorFactor\": [\n    1,\n    1,\n    1,\n    1\n   ],\n   \"metallic\": 1,\n   \"roughness\": 1,\n   \"emissive\": [\n    0,\n    0,\n    0\n   ],\n   \"textures\": [\n    \"baseColorTexture\",\n    \"normalTexture\",\n    \"metallicRoughnessTexture\"\n   ],\n   \"extensions\": []\n  },\n  {\n   \"name\": \"tripod\",\n   \"alphaMode\": \"OPAQUE\",\n   \"doubleSided\": false,\n   \"baseColorFactor\": [\n    1,\n    1,\n    1,\n    1\n   ],\n   \"metallic\": 1,\n   \"roughness\": 1,\n   \"emissive\": [\n    0,\n    0,\n    0\n   ],\n   \"textures\": [\n    \"baseColorTexture\",\n    \"normalTexture\",\n    \"metallicRoughnessTexture\"\n   ],\n   \"extensions\": []\n  }\n ],\n \"textures\": [\n  {\n   \"index\": 0,\n   \"name\": \"camera_camera_Normal\",\n   \"uri\": null,\n   \"mime\": \"image/webp\",\n   \"width\": 2048,\n   \"height\": 2048,\n   \"bytes\": 1206176,\n   \"gpuBytes\": 22369621,\n   \"powerOfTwo\": true,\n   \"usedBy\": [\n    \"camera.normalTexture\"\n   ]\n  },\n  {\n   \"index\": 1,\n   \"name\": \"camera_camera_BaseColor\",\n   \"uri\": null,\n   \"mime\": \"image/webp\",\n   \"width\": 2048,\n   \"height\": 2048,\n   \"bytes\": 248196,\n   \"gpuBytes\": 22369621,\n   \"powerOfTwo\": true,\n   \"usedBy\": [\n    \"camera.baseColorTexture\"\n   ]\n  },\n  {\n   \"index\": 2,\n   \"name\": \"camera_tripod_BaseColor\",\n   \"uri\": null,\n   \"mime\": \"image/webp\",\n   \"width\": 2048,\n   \"height\": 2048,\n   \"bytes\": 539074,\n   \"gpuBytes\": 22369621,\n   \"powerOfTwo\": true,\n   \"usedBy\": [\n    \"tripod.baseColorTexture\"\n   ]\n  },\n  {\n   \"index\": 3,\n   \"name\": \"camera_tripod_Normal\",\n   \"uri\": null,\n   \"mime\": \"image/webp\",\n   \"width\": 2048,\n   \"height\": 2048,\n   \"bytes\": 624312,\n   \"gpuBytes\": 22369621,\n   \"powerOfTwo\": true,\n   \"usedBy\": [\n    \"tripod.normalTexture\"\n   ]\n  },\n  {\n   \"index\": 4,\n   \"name\": \"camera_camera_Roughness\",\n   \"uri\": null,\n   \"mime\": \"image/webp\",\n   \"width\": 2048,\n   \"height\": 2048,\n   \"bytes\": 586996,\n   \"gpuBytes\": 22369621,\n   \"powerOfTwo\": true,\n   \"usedBy\": [\n    \"camera.metallicRoughnessTexture\"\n   ]\n  },\n  {\n   \"index\": 5,\n   \"name\": \"camera_tripod_Roughness\",\n   \"uri\": null,\n   \"mime\": \"image/webp\",\n   \"width\": 2048,\n   \"height\": 2048,\n   \"bytes\": 427830,\n   \"gpuBytes\": 22369621,\n   \"powerOfTwo\": true,\n   \"usedBy\": [\n    \"tripod.metallicRoughnessTexture\"\n   ]\n  }\n ],\n \"meshes\": [\n  {\n   \"name\": \"tripod_uv\",\n   \"instances\": 1,\n   \"primitives\": [\n    {\n     \"mode\": \"TRIANGLES\",\n     \"triangles\": 6120,\n     \"vertices\": 6510,\n     \"attributes\": [\n      \"NORMAL\",\n      \"POSITION\",\n      \"TEXCOORD_0\"\n     ],\n     \"material\": \"tripod\",\n     \"morphTargets\": 0,\n     \"compression\": \"meshopt\"\n    }\n   ]\n  },\n  {\n   \"name\": \"camera_uv\",\n   \"instances\": 1,\n   \"primitives\": [\n    {\n     \"mode\": \"TRIANGLES\",\n     \"triangles\": 13946,\n     \"vertices\": 14660,\n     \"attributes\": [\n      \"NORMAL\",\n      \"POSITION\",\n      \"TEXCOORD_0\"\n     ],\n     \"material\": \"camera\",\n     \"morphTargets\": 0,\n     \"compression\": \"meshopt\"\n    }\n   ]\n  }\n ],\n \"animations\": []\n}"
+    }
+   ],
+   "at": 29079
+  },
+  {
+   "kind": "call",
+   "name": "render_model",
+   "args": {
+    "model": "public/models/camera.web.glb",
+    "size": 400
+   },
+   "ms": 2639,
+   "isError": false,
+   "content": [
+    {
+     "type": "text",
+     "text": "Rendered public/models/camera.web.glb: 6 views (front, right, back, left, top, three-quarter) at 400x400, mode shaded, three.js r187 in headless Chromium (SwiftShader), neutral studio environment, auto-framed.\nModel: 20,066 triangles, 2 materials, 6 textures, 3.7 MB. Bounds size 2.598 x 7.209 x 3.394.\nTook 2.6 s."
+    },
+    {
+     "type": "image",
+     "mimeType": "image/png",
+     "file": "img-4.png"
+    }
+   ],
+   "at": 29220
+  },
+  {
+   "kind": "call",
+   "name": "generate_embed",
+   "args": {
+    "model": "public/models/camera.web.glb",
+    "target": "r3f",
+    "model_url": "/models/camera.web.glb"
+   },
+   "ms": 15,
+   "isError": false,
+   "content": [
+    {
+     "type": "text",
+     "text": "r3f embed for public/models/camera.web.glb:\n\n```jsx\n// npm install three@0.187.0 @react-three/fiber@^9.8.2 @react-three/drei@^10.7.9 react@^19.3.1 react-dom@^19.3.1\nimport { Suspense, useEffect } from 'react';\nimport { Canvas, useThree } from '@react-three/fiber';\nimport { OrbitControls, useGLTF } from '@react-three/drei';\nimport { NeutralToneMapping, PMREMGenerator } from 'three';\nimport { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';\n\nconst MODEL_URL = \"/models/camera.web.glb\";\n\n// Neutral studio lighting from an environment map (no HDR download needed).\nfunction StudioEnvironment() {\n  const { gl, scene } = useThree();\n  useEffect(() => {\n    const pmrem = new PMREMGenerator(gl);\n    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;\n    scene.environment = env;\n    return () => {\n      scene.environment = null;\n      env.dispose();\n      pmrem.dispose();\n    };\n  }, [gl, scene]);\n  return null;\n}\n\nfunction Model(props) {\n  // useGLTF(url, draco, meshopt): drei wires the Draco and meshopt decoders.\n  const { scene } = useGLTF(MODEL_URL, false, true);\n  return <primitive object={scene} {...props} />;\n}\n\nexport default function ModelViewer() {\n  // The parent must have a height: <Canvas> fills its container.\n  return (\n    <div style={{ width: '100%', height: '100%', minHeight: 400 }}>\n      <Canvas\n        camera={{ position: [4.5798, 7.0386, 9.6164], fov: 45, near: 0.41904, far: 54.371 }}\n        onCreated={({ gl }) => {\n          gl.toneMapping = NeutralToneMapping;\n        }}\n      >\n        <StudioEnvironment />\n        <Suspense fallback={null}>\n          <Model />\n        </Suspense>\n        <OrbitControls makeDefault target={[-0.32727, 3.6036, -0.19766]} minDistance={5.0285} maxDistance={45.99} enableDamping />\n      </Canvas>\n    </div>\n  );\n}\n\nuseGLTF.preload(MODEL_URL, false, true);\n```\n\n- Framed from bounds: center (-0.32727, 3.6036, -0.19766), radius 4.1904; camera at (4.5798, 7.0386, 9.6164), fov 45, near 0.41904, far 54.371.\n- Decoders included because the model uses: meshopt.\n- The asset has no copyright field; check its licence before shipping.\n- Serve the model at /models/camera.web.glb (in Vite/Next/CRA put it in public/models/camera.web.glb)."
+    }
+   ],
+   "at": 31860
+  }
+ ]
+}

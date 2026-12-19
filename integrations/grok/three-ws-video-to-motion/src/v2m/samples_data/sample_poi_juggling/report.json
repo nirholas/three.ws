@@ -1,0 +1,49 @@
+{
+  "frames": 240,
+  "fps": 30.0,
+  "duration_s": 7.967,
+  "tracked_share": 1.0,
+  "low_confidence_share": 0.0292,
+  "low_confidence_frames": [
+    96,
+    97,
+    98,
+    198,
+    199,
+    200,
+    201
+  ],
+  "filled_gap_share": 0.0,
+  "jitter_mm": 32.2,
+  "foot_contact_share": 0.6,
+  "airborne_share": 0.0042,
+  "max_turn_speed_deg_s": 1859.0,
+  "lr_flips_corrected": 4,
+  "tracker_reseeds": 1,
+  "depth_reliable": true,
+  "warnings": [
+    "The legs were out of view or hidden in 88% of frames; leg motion there is a guess.",
+    "The clip has very fast turns; spins this fast can be smoothed or come out with the wrong direction.",
+    "Left and right were swapped by the tracker 4 time(s) and corrected; check those moments.",
+    "The motion is shaky (32 mm of frame-to-frame noise); a steadier, sharper clip helps."
+  ],
+  "people": [
+    {
+      "index": 0,
+      "coverage": 1.0,
+      "median_center": [
+        0.433,
+        0.748
+      ],
+      "median_height": 0.611
+    }
+  ],
+  "retarget": {
+    "rig": "mannequin",
+    "scale": 1.102,
+    "foot_lock": true,
+    "ik_frames": 203,
+    "foot_slip_mm_s": 65.1
+  },
+  "foot_slip_mm_s": 65.1
+}

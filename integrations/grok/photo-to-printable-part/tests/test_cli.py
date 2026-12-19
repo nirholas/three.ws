@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from photo_to_part.cli import main
+from photo_to_part.params import find_parameters
+
+BRACKET = Path(__file__).parent / "fixtures" / "bracket"
+PLATE = """\
+from build123d import *
+
+plate_w = 40.0  # measured: given
+hole_d = 8.0  # assumed
+
+with BuildPart() as plate:
+    Box(plate_w, 20, 5, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    Hole(hole_d / 2)
+result = plate.part
+"""
+
+
+def test_known_is_required_and_explained(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(BRACKET / "photo-1.jpg"), "--replay", str(BRACKET)]) == 2
+    err = capsys.readouterr().err
+    assert "--known" in err and "no scale" in err
+
+
+def test_bad_known(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(BRACKET / "photo-1.jpg"), "--known", "eight", "--replay", str(BRACKET)]) == 2
+    assert "what = number unit" in capsys.readouterr().err
+
+
+def test_needs_a_key_or_replay(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("XAI_API_KEY", raising=False)
+    assert main([str(BRACKET / "photo-1.jpg"), "--known", "hole = 5 mm"]) == 2
+    assert "XAI_API_KEY" in capsys.readouterr().err
+
+
+def test_unknown_material_is_refused() -> None:
+    with pytest.raises(SystemExit):
+        main([str(BRACKET / "photo-1.jpg"), "--known", "hole = 5 mm", "--material", "wood"])
+
+
+def test_rebuild_lists_parameters(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "part.py").write_text(PLATE)
+    assert main(["rebuild", str(tmp_path / "part.py")]) == 0
+    out = capsys.readouterr().out
+    assert "plate_w = 40.0  # measured: given" in out and "hole_d = 8.0" in out
+
+
+def test_rebuild_refuses_unknown_parameter(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "part.py").write_text(PLATE)
+    assert main(["rebuild", str(tmp_path / "part.py"), "--set", "width=3"]) == 2
+    assert "no parameter named width" in capsys.readouterr().err
+
+
+def test_rebuild_changes_the_number_and_the_files(tmp_path: Path) -> None:
+    part = tmp_path / "part.py"
+    part.write_text(PLATE)
+    assert main(["rebuild", str(part), "--set", "hole_d=10", "--material", "PETG"]) == 0
+    assert {p.name: p.value for p in find_parameters(part.read_text())}["hole_d"] == 10.0
+    assert "# assumed" in part.read_text()
+    for name in ("part.step", "part.stl", "part.3mf", "renders/iso.png"):
+        assert (tmp_path / name).exists()
+
+
+def test_rebuild_keeps_part_py_when_the_build_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    part = tmp_path / "part.py"
+    part.write_text(PLATE)
+    assert main(["rebuild", str(part), "--set", "hole_d=60"]) == 1  # hole wider than the plate
+    assert part.read_text() == PLATE
+
+
+def test_rebuild_updates_report(tmp_path: Path) -> None:
+    folder = tmp_path / "bracket"
+    folder.mkdir()
+    shutil.copy(BRACKET / "photo-1.jpg", folder)
+    (folder / "part.py").write_text(PLATE)
+    (folder / "report.json").write_text(
+        json.dumps(
+            minimal := {
+                "spec": json.loads((BRACKET / "read.json").read_text())["response"],
+                "material": {"name": "PLA"},
+                "bed_mm": [220, 220, 250],
+                "rounds": [],
+                "photos": [],
+                "known": [],
+                "model": "grok-4.7",
+                "seconds": 1.0,
+                "final_round": 1,
+                "usage": {
+                    "total": {
+                        "prompt_text_tokens": 0,
+                        "prompt_image_tokens": 0,
+                        "cached_prompt_tokens": 0,
+                        "completion_tokens": 0,
+                        "reasoning_tokens": 0,
+                        "cost_usd": 0.0,
+                        "cost_source": "api",
+                        "seconds": 0.0,
+                    },
+                    "steps": [],
+                },
+            }
+        )
+    )
+    assert minimal
+    assert (
+        main(["rebuild", str(folder / "part.py"), "--set", "plate_w=50", "--material", "PETG"]) == 0
+    )
+    report = json.loads((folder / "report.json").read_text())
+    assert report["material"]["name"] == "PETG"  # the override is saved for the page and next time
+    assert report["rebuilds"] == [
+        {"set": {"plate_w": 50.0}, "seconds": pytest.approx(report["rebuilds"][0]["seconds"])}
+    ]
+    assert report["printability"]["printable"] is True
+    assert (folder / "report.html").exists()

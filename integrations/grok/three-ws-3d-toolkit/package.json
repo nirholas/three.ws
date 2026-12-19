@@ -1,0 +1,105 @@
+{
+  "name": "@three-ws/3d-toolkit",
+  "version": "0.1.0",
+  "description": "Give coding agents eyes and hands for web 3D. An MCP server and plugin that renders, inspects, validates, optimizes and embeds glTF/GLB/OBJ/STL/PLY models, and explains why a three.js canvas is blank.",
+  "license": "MIT",
+  "author": "three.ws (https://three.ws)",
+  "homepage": "https://github.com/nirholas/three-ws-3d-toolkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nirholas/three-ws-3d-toolkit.git"
+  },
+  "bugs": "https://github.com/nirholas/three-ws-3d-toolkit/issues",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "gltf",
+    "glb",
+    "three.js",
+    "threejs",
+    "webgl",
+    "react-three-fiber",
+    "model-viewer",
+    "3d",
+    "gltf-validator",
+    "gltf-transform",
+    "cursor-plugin",
+    "grok-build",
+    "claude-code-plugin"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "bin": {
+    "three-ws-3d-toolkit": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "renderer",
+    "workers",
+    "assets",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/postbuild.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:render": "vitest run --project render",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "bench": "node scripts/bench.mjs",
+    "install-browser": "playwright-core install chromium-headless-shell",
+    "start": "node dist/cli.js",
+    "start:http": "node dist/cli.js --http",
+    "audit:licenses": "node scripts/license-audit.mjs --md docs/LICENSES.md"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "draco3dgltf": "^1.5.9",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@google/model-viewer": "^4.4.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@google/model-viewer": {
+      "three": "$three"
+    }
+  }
+}

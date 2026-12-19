@@ -1,0 +1,69 @@
+three.ws Video to Motion
+Copyright 2026 three.ws (nirholas). Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or is derived from the following third-party work.
+
+------------------------------------------------------------------------------
+MOV2RIG (https://github.com/dextune/mov2rig), MIT License,
+Copyright (c) 2026 DEXTUNE. Parts of its MIT core, as ported to JavaScript in
+three.ws src/group-mocap/, were ported again to Python here. Its GPL Blender
+adapter and its artwork are not used:
+
+  src/v2m/motion/stage.py       planted-foot detection (scripts/stage.py)
+  src/v2m/rigs/retarget.py      anchored root path and foot lock
+                                (scripts/solve.py, scripts/constraints.py)
+  src/v2m/motion/filters.py     clip clean-up helpers
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the "Software"),
+  to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+------------------------------------------------------------------------------
+three.js 0.187.0 (https://threejs.org), MIT License, Copyright 2010-2026
+three.js authors. Vendored unmodified (except bare 'three' import paths) in
+src/v2m/service/static/vendor/three/ with its LICENSE file.
+
+------------------------------------------------------------------------------
+BlazePose GHUM 3D pose models (pose_landmarker_lite/full/heavy, float16), by
+Google, Apache License 2.0. Downloaded at build time from the MediaPipe model
+bucket and verified by SHA-256 (scripts/fetch_models.py). Only the .tflite
+model files are used; the MediaPipe runtime is not.
+
+------------------------------------------------------------------------------
+FFmpeg 7.1.6 (https://ffmpeg.org), LGPL 2.1 or later. The worker image builds
+it from the release tarball (SHA-256 pinned in deploy/worker.Dockerfile)
+without any GPL or nonfree component, and runs it as a separate program.
+Source: https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz
+It links libvpx (BSD-3-Clause) and dav1d (BSD-2-Clause) from Debian bookworm.
+
+------------------------------------------------------------------------------
+Bundled characters "Mannequin", "Blocky" and the bone-proxy skeleton are
+generated from code in src/v2m/rigs/build.py by three.ws and dedicated to the
+public domain under CC0 1.0 Universal.
+
+------------------------------------------------------------------------------
+Sample motions (src/v2m/samples_data/) were captured by this software from
+videos on Wikimedia Commons that their authors released under CC0 1.0; each
+sample's sample.json names the source video, its author and its page. The
+captured motions are dedicated to the public domain under CC0 1.0.
+
+------------------------------------------------------------------------------
+Test and benchmark clips are NOT redistributed in this repository; they are
+downloaded by scripts/fetch_test_clips.py from Wikimedia Commons and verified by
+SHA-256. Their authors and licenses are listed in tests/clips.json.
+
+Nothing in this NOTICE modifies the terms of the Apache License, Version 2.0.

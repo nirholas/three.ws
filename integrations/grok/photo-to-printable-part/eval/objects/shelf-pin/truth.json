@@ -1,0 +1,101 @@
+{
+  "id": "shelf-pin",
+  "title": "Shelf support pin (32 mm system, 5 mm holes)",
+  "photo_source": "synthetic",
+  "photos": [
+    {
+      "camera": {
+        "azimuth": 40,
+        "elevation": 25
+      },
+      "color": [
+        196,
+        164,
+        92
+      ]
+    },
+    {
+      "camera": {
+        "azimuth": 90,
+        "elevation": 5
+      },
+      "color": [
+        196,
+        164,
+        92
+      ]
+    }
+  ],
+  "known": [
+    "pin diameter = 5 mm"
+  ],
+  "purpose": "shelf support pin for a cabinet with 5 mm holes",
+  "material": "PETG",
+  "features": [
+    {
+      "name": "pin diameter",
+      "truth_mm": 5.0,
+      "band_mm": [
+        4.8,
+        5.0
+      ],
+      "patterns": [
+        "pin_d",
+        "peg_d",
+        "shank_d",
+        "pin.*d"
+      ],
+      "standard": "32 mm system"
+    },
+    {
+      "name": "pin length",
+      "truth_mm": 8.0,
+      "patterns": [
+        "pin_l",
+        "peg_l",
+        "shank_l",
+        "insert",
+        "pin_len"
+      ],
+      "standard": "this object (synthetic CAD)"
+    },
+    {
+      "name": "collar diameter",
+      "truth_mm": 7.0,
+      "patterns": [
+        "collar_d",
+        "flange_d",
+        "stop_d",
+        "collar.*d"
+      ],
+      "standard": "this object (synthetic CAD)"
+    },
+    {
+      "name": "collar thickness",
+      "truth_mm": 1.0,
+      "patterns": [
+        "collar_t",
+        "flange_t",
+        "stop_t",
+        "collar.*t"
+      ],
+      "standard": "this object (synthetic CAD)"
+    },
+    {
+      "name": "rest length",
+      "truth_mm": 8.0,
+      "patterns": [
+        "rest_l",
+        "support_l",
+        "shelf_l",
+        "rest.*l"
+      ],
+      "standard": "this object (synthetic CAD)"
+    }
+  ],
+  "bbox_mm": [
+    7.0,
+    17.0,
+    7.0
+  ]
+}

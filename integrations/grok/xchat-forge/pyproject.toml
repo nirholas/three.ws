@@ -1,0 +1,62 @@
+[project]
+name = "xchat-forge"
+version = "0.1.0"
+description = "X Chat bot: DM a photo or a description, get back a real 3D model, a turntable video, and a printable STL."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+  "chatxdk==0.8.4",
+  "pillow>=11.0",
+  "numpy>=1.26",
+  "trimesh>=4.5",
+  "manifold3d>=3.0",
+  "scipy>=1.11",
+  "scikit-image>=0.24",
+  "fast-simplification>=0.1.7",
+  # pyrender 0.1.45 pins PyOpenGL==3.1.0, whose OSMesa binding does not work here; installs add
+  # PyOpenGL 3.1.9 over it with --no-deps (README, Dockerfile, CI). Listing both made pip refuse.
+  "pyrender==0.1.45",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13", "pip-audit>=2.7"]
+
+[project.scripts]
+xchat-forge = "forge_bot.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["forge_bot*", "sim*"]
+
+[tool.setuptools.package-data]
+forge_bot = ["assets/*", "web/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE"]
+ignore = ["S101", "S311", "S603", "S607", "E501", "UP017", "UP035", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+"sim/*" = ["S"]
+"eval/*" = ["S"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "render: needs OSMesa + ffmpeg",
+  "live: spends real money against live APIs; needs keys",
+]

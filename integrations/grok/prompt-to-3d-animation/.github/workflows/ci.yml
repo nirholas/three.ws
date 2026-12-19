@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/prompt-to-3d-animation/typescript
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.13"
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run typecheck
+      # The pose model (30 MB) downloads on first use and is checked against its SHA-256.
+      - run: node --experimental-strip-types --no-warnings -e 'await (await import("./src/model.ts")).ensurePoseModel(console.log)'
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  cookbook:
+    name: Drops into the cookbook
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - run: git clone --depth 1 https://github.com/xai-org/xai-cookbook.git /tmp/cookbook
+      - run: cp -r examples/prompt-to-3d-animation /tmp/cookbook/examples/
+      - run: cd /tmp/cookbook && uv run catalog/build.py && uv run catalog/build.py --check

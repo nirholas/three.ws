@@ -1,0 +1,71 @@
+{
+  "id": "din-rail",
+  "title": "TS35 DIN rail, slotted (EN 60715)",
+  "photo_source": "wikimedia",
+  "photos": [
+    {
+      "source": "wikimedia",
+      "title": "File:DIN rail.JPG",
+      "author": "Dmitry G",
+      "license": "Public domain",
+      "license_url": "",
+      "page": "https://commons.wikimedia.org/wiki/File:DIN_rail.JPG",
+      "changes": "resized to 1600 px, metadata removed",
+      "download_name": "DIN_rail.JPG"
+    }
+  ],
+  "known": [
+    "rail width = 35 mm"
+  ],
+  "purpose": "a 100 mm long printed section of this rail to mount one module",
+  "material": "PETG",
+  "truth_note": "Only the top is visible; the 7.5 mm depth and 1 mm sheet thickness must come from the standard. Slot sizes vary by maker and are not scored.",
+  "features": [
+    {
+      "name": "rail width",
+      "truth_mm": 35.0,
+      "patterns": [
+        "rail_w",
+        "width",
+        "_w$"
+      ],
+      "standard": "EN 60715 TS35"
+    },
+    {
+      "name": "depth",
+      "truth_mm": 7.5,
+      "patterns": [
+        "depth",
+        "height",
+        "_h$",
+        "hat"
+      ],
+      "standard": "EN 60715 TS35 x 7.5"
+    },
+    {
+      "name": "sheet thickness",
+      "truth_mm": 1.0,
+      "patterns": [
+        "sheet",
+        "thick",
+        "_t$",
+        "wall"
+      ],
+      "standard": "EN 60715 TS35 x 7.5"
+    },
+    {
+      "name": "length",
+      "truth_mm": 100.0,
+      "patterns": [
+        "length",
+        "_l$"
+      ],
+      "standard": "asked for in the purpose"
+    }
+  ],
+  "bbox_mm": [
+    35.0,
+    100.0,
+    7.5
+  ]
+}

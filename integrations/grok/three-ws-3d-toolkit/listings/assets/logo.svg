@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>three.ws 3D Toolkit</title>
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <g stroke="#334155" stroke-width="2" opacity="0.7">
+    <path d="M96 352 L256 444 L416 352" fill="none"/>
+    <path d="M136 375 L256 444 M376 375 L256 444" fill="none"/>
+  </g>
+  <!-- isometric cube: top, left, right faces -->
+  <path d="M256 92 L404 177 L256 262 L108 177 Z" fill="#ffb38a"/>
+  <path d="M108 177 L256 262 L256 432 L108 347 Z" fill="#f97316"/>
+  <path d="M404 177 L256 262 L256 432 L404 347 Z" fill="#c2410c"/>
+  <!-- wireframe edges -->
+  <g fill="none" stroke="#fff7ed" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M256 92 L404 177 L404 347 L256 432 L108 347 L108 177 Z"/>
+    <path d="M108 177 L256 262 L404 177 M256 262 L256 432"/>
+  </g>
+  <!-- viewfinder corners: "see the model" -->
+  <g fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round">
+    <path d="M60 128 V72 H116"/>
+    <path d="M396 72 H452 V128"/>
+    <path d="M452 384 V440 H396"/>
+    <path d="M116 440 H60 V384"/>
+  </g>
+</svg>

@@ -1,0 +1,61 @@
+{
+  "id": "608-bearing",
+  "title": "608Z ball bearing",
+  "photo_source": "wikimedia",
+  "photos": [
+    {
+      "source": "wikimedia",
+      "title": "File:1990s NSK Nippon Seiko Kabushiki gaisha ball bearing 608Z made in Japan.jpg",
+      "author": "R. Henrik Nilsson",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:1990s_NSK_Nippon_Seiko_Kabushiki_gaisha_ball_bearing_608Z_made_in_Japan.jpg",
+      "changes": "resized to 1600 px, metadata removed",
+      "download_name": "1990s_NSK_Nippon_Seiko_Kabushiki_gaisha_ball_bearing_608Z_made_in_Japan.jpg"
+    }
+  ],
+  "known": [
+    "outer diameter = 22 mm"
+  ],
+  "purpose": "a printed bushing with the same size as this 608 bearing",
+  "material": "PETG",
+  "features": [
+    {
+      "name": "bore",
+      "truth_mm": 8.0,
+      "patterns": [
+        "bore",
+        "inner",
+        "^id",
+        "hole"
+      ],
+      "standard": "ISO 15 (608)"
+    },
+    {
+      "name": "outer diameter",
+      "truth_mm": 22.0,
+      "patterns": [
+        "outer",
+        "^od"
+      ],
+      "standard": "ISO 15 (608)"
+    },
+    {
+      "name": "width",
+      "truth_mm": 7.0,
+      "patterns": [
+        "width",
+        "_w$",
+        "thick",
+        "_t$",
+        "height"
+      ],
+      "standard": "ISO 15 (608)"
+    }
+  ],
+  "bbox_mm": [
+    22.0,
+    22.0,
+    7.0
+  ]
+}

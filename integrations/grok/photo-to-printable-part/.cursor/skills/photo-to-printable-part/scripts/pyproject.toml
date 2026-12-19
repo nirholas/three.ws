@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photo-to-printable-part"
+version = "0.1.0"
+description = "Photos of a part and one measurement in; parametric build123d CAD, STEP, STL, 3MF and a printability report out, with Grok"
+readme = "README.md"
+license = "MIT"
+# build123d 0.15 needs Python 3.12 or newer.
+requires-python = ">=3.12"
+dependencies = [
+  "xai-sdk==1.21.0",
+  "build123d==0.15.0",
+  "trimesh==5.2.5",
+  "numpy>=2.0",
+  "pillow==13.0.0",
+  "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "ruff==0.17.6",
+  "mypy==2.4.1",
+  "pip-audit==2.10.1",
+]
+
+[project.scripts]
+photo-to-part = "photo_to_part.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+photo_to_part = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: calls the xAI API and spends credits (needs XAI_API_KEY and PHOTO_TO_PART_LIVE=1)",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".cursor"]
+
+[tool.ruff.lint]
+select = ["A", "B", "E", "F", "I", "N", "RUF", "SIM", "UP", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# build123d programs use its star import, like the code the model writes.
+"eval/synthetic/*.py" = ["F403", "F405"]
+"tests/fixtures/**/*.py" = ["F403", "F405"]
+# Prompt prose: one line per instruction, because wrapping would change what the model reads.
+"src/photo_to_part/prompts.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "eval", "scripts"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["trimesh.*", "build123d.*", "xai_sdk.*"]
+ignore_missing_imports = true

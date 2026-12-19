@@ -1,0 +1,51 @@
+{
+ "components": {
+  "commands": [
+   {
+    "name": "3d-embed",
+    "description": "Write working code to show a model on a web page - three.js, React Three Fiber, or model-viewer - with the camera frame\u2026"
+   },
+   {
+    "name": "3d-inspect",
+    "description": "Inspect and validate a 3D model - scene graph, triangles, materials, textures, GPU memory, animations, scale, up axis a\u2026"
+   },
+   {
+    "name": "3d-optimize",
+    "description": "Optimize a glTF/GLB for the web with visual proof that nothing changed - meshopt, WebP, resize, dedupe - and report bef\u2026"
+   },
+   {
+    "name": "3d-see",
+    "description": "Render a 3D model (GLB, glTF, OBJ, STL, PLY) from six angles and describe what it looks like."
+   },
+   {
+    "name": "3d-why-blank",
+    "description": "Find out why a three.js or React Three Fiber canvas is blank, black or wrong - screenshot the running page and run the\u2026"
+   }
+  ],
+  "mcpServers": [
+   {
+    "name": "threews",
+    "description": "stdio"
+   }
+  ],
+  "skills": [
+   {
+    "name": "3d-performance-budgets",
+    "description": "Concrete performance budgets for 3D models on mobile web, desktop web, Apple AR Quick Look, Google Scene Viewer and Met\u2026"
+   },
+   {
+    "name": "gltf-asset-pipeline",
+    "description": "Get a 3D model from Blender, a CAD tool or a download to web-ready glTF - units, axes, textures, compression, LODs and\u2026"
+   },
+   {
+    "name": "threejs-r3f-best-practices",
+    "description": "Current patterns for three.js r187, React Three Fiber 9 and drei 10 (December 2026) - imports, renderer setup, color ma\u2026"
+   },
+   {
+    "name": "web-3d-debugging",
+    "description": "Decision tree for broken web 3D in three.js or React Three Fiber - blank or black canvas, invisible, tiny, sideways or\u2026"
+   }
+  ]
+ },
+ "version": "0.1.0"
+}

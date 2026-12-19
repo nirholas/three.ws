@@ -1,0 +1,70 @@
+# Lint, type check, unit/integration/e2e tests, dependency audit and both container builds.
+# The owner's Actions minutes may be billing-locked; every job here is also run locally and the
+# results are pasted into LEDGER.md.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      V2M_MODELS: ${{ github.workspace }}/.cache/models
+      V2M_CLIPS: ${{ github.workspace }}/.cache/clips
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Python packages
+        run: |
+          pip install --no-deps -r requirements/api.txt -r requirements/worker.txt
+          pip install pytest ruff mypy pip-audit playwright==1.66.1
+          pip install --no-deps -e .
+      - name: Lint and type check
+        run: |
+          ruff check src tests scripts
+          mypy src
+      - name: Dependency audit
+        run: |
+          pip-audit -r requirements/api.txt --no-deps --disable-pip
+          pip-audit -r requirements/worker.txt --no-deps --disable-pip
+      - name: Unit tests
+        run: pytest tests/unit -q
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: models-clips-${{ hashFiles('scripts/fetch_models.py', 'tests/clips.json') }}
+      - name: Pose models and test clips (SHA-256 checked)
+        run: |
+          python scripts/fetch_models.py "$V2M_MODELS" full lite
+          python scripts/fetch_test_clips.py "$V2M_CLIPS"
+      - name: Integration tests (real clips, hostile media)
+        run: pytest tests/integration -q
+      - name: End-to-end tests (MCP client against API + worker; preview page in Chromium)
+        run: |
+          python -m playwright install --with-deps chromium
+          pytest tests/e2e -q
+
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build -f deploy/api.Dockerfile -t three-ws-motion-api:ci .
+      - name: Build worker image (LGPL ffmpeg from a pinned tarball)
+        run: docker build -f deploy/worker.Dockerfile -t three-ws-motion-worker:ci .

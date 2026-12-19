@@ -1,0 +1,67 @@
+{
+  "id": "m8-washer",
+  "title": "M8 plain washer (ISO 7089)",
+  "photo_source": "synthetic",
+  "photos": [
+    {
+      "camera": {
+        "azimuth": 20,
+        "elevation": 50
+      },
+      "color": [
+        204,
+        205,
+        210
+      ]
+    }
+  ],
+  "known": [
+    "outer diameter = 16 mm"
+  ],
+  "purpose": "spacer washer under an M8 bolt head",
+  "material": "PETG",
+  "features": [
+    {
+      "name": "inner diameter",
+      "truth_mm": 8.4,
+      "band_mm": [
+        8.0,
+        8.4
+      ],
+      "patterns": [
+        "inner",
+        "hole",
+        "bore",
+        "^id",
+        "d1"
+      ],
+      "standard": "ISO 7089"
+    },
+    {
+      "name": "outer diameter",
+      "truth_mm": 16.0,
+      "patterns": [
+        "outer",
+        "^od",
+        "d2"
+      ],
+      "standard": "ISO 7089"
+    },
+    {
+      "name": "thickness",
+      "truth_mm": 1.6,
+      "patterns": [
+        "thick",
+        "_t$",
+        "height",
+        "_h$"
+      ],
+      "standard": "ISO 7089"
+    }
+  ],
+  "bbox_mm": [
+    16.0,
+    16.0,
+    1.6
+  ]
+}

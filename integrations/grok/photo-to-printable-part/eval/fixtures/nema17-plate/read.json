@@ -1,0 +1,110 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "NEMA 17 motor plate",
+    "purpose": "A plate that a NEMA 17 stepper motor bolts to.",
+    "overall_mm": {
+      "x": 42.3,
+      "y": 42.3,
+      "z": 4.0
+    },
+    "features": [
+      {
+        "id": "plate",
+        "kind": "plate",
+        "description": "Square plate with rounded corners.",
+        "dimensions": [
+          {
+            "name": "plate_w",
+            "value_mm": 42.3,
+            "source": "assumed",
+            "confidence": 0.85,
+            "basis": "NEMA 17 frame size; holes sit about 0.73 x the width apart, matching 31 / 42.3"
+          },
+          {
+            "name": "plate_t",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "edge is about 0.095 x the width in photo 1"
+          },
+          {
+            "name": "corner_r",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.1 x the width"
+          }
+        ],
+        "position": "centred, from Z=0 up",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "screw_holes",
+        "kind": "hole",
+        "description": "Four through holes on a square pattern for M3 screws.",
+        "dimensions": [
+          {
+            "name": "hole_spacing",
+            "value_mm": 31.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "screw_hole_d",
+            "value_mm": 3.0,
+            "source": "assumed",
+            "confidence": 0.8,
+            "basis": "M3, the NEMA 17 standard screw"
+          }
+        ],
+        "position": "on a 31 mm square around the centre",
+        "fit": "hole",
+        "mates_with": "M3 screws"
+      },
+      {
+        "id": "pilot_hole",
+        "kind": "hole",
+        "description": "Large centre hole for the motor's pilot boss.",
+        "dimensions": [
+          {
+            "name": "pilot_d",
+            "value_mm": 22.0,
+            "source": "assumed",
+            "confidence": 0.8,
+            "basis": "NEMA 17 22 mm pilot; hole is about 0.53 x the width"
+          }
+        ],
+        "position": "centre",
+        "fit": "hole",
+        "mates_with": "22 mm motor boss"
+      }
+    ],
+    "symmetry": [
+      "mirror across X = 0",
+      "mirror across Y = 0"
+    ],
+    "load_axis": "y",
+    "load_note": "Usually mounted upright; the motor's weight shears the screws along the plate.",
+    "stress_axes": [
+      "x",
+      "y"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 25,
+        "elevation_deg": 45
+      }
+    ],
+    "questions": [
+      "Is the plate 4 mm thick? The thickness is only seen edge-on in one photo."
+    ]
+  },
+  "usage": {}
+}
