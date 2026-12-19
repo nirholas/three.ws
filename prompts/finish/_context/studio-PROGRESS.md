@@ -79,3 +79,29 @@ Fixes pushed since the entry above, each test-first:
 Found, not fixed (outside this order): `/wardrobe` reads its catalog from the `three-ws-garments` Google Cloud bucket, which answers 403 since that billing account closed, and no copy exists on R2; `/temporary` gets 503 from `/api/community/worlds` because its third-party integration is not configured; `tests/mcp-workflows.test.js` and `tests/mcp-unified-registry.test.js` fail because `list_workflows` and `run_workflow` have no MCP tool policy row yet (P2 work in flight).
 
 Left: owner production deploy of a main that includes these commits (production serves `abea5ea3`, which has none of them).
+
+## 2026-12-19: order 022, G7 edit one part of a generated model (first slice built; owner deploy of the panel left)
+
+Shipped on main:
+
+- `d6c84d32ab` `api/_lib/glb-region-replace.js`: face selections (faces, named part, world box), the cut (index lists only, so vertex arrays stay byte-identical; shared meshes un-shared first), the oriented-box fit (yaw-only PCA, four yaws, per-axis scale, thin axes protected) under node `edited_<n>`, region renders. 17 tests, including the byte-identical assertion.
+- `abea5ea38c` `POST/GET /api/forge-region-edit` over `api/_lib/region-edit-job.js`: one step per GET (reference via Grok edit of three region renders with a key, the keyless text-to-image ladder otherwise; one `/api/forge` image-to-3D job with the caller's credentials; fit, validate, store, append to the lineage with `refKind: "region"`), R2 state with an If-Match lease, HMAC job tokens, one hourly tool use refunded on failure. 21 tests.
+- `451022f802` MCP `regenerate_region {mesh_url, part_name|bbox, instruction}`, polled through `generation_status`; catalog, pricing, policy table, golden fixture and count markers. 5 tests. `614da57aee` count corrections for another agent's mcp-studio tool, committed apart.
+- `08a4e67019` the panel (`src/forge-region-edit.js`): brush, pick part, keyboard part list, tap-to-pick on touch (said in the UI), server stages and elapsed time, before/after, Undo through the Iterate strip (`forge:version-adopt`, `forge:lineage-changed`), designed failed state. Selection logic DOM-free in `src/shared/region-select.js` (8 tests). Renders on demand. Panel copy and the Iterate kind copy go through the Forge i18n bridge.
+- `d3e00f89a3` fix found on the way: the Forge i18n coverage test was red on main (Asset Studio header link, nine new Reel strings from the Video node).
+- `78bea1449f` docs (`docs/forge-region-edit.md`, `docs/forge.md`, STRUCTURE row, page index) and changelog.
+
+Measured: production serves `abea5ea3`, so `/api/forge-region-edit` is live: `?health=1` answers `available: true, drawer: text-to-image`, an unsigned POST answers 401. No signed-in live run: this machine has no QA session, so zero live generations were spent. Browser proof on Vite 5022 with only `/api/forge-region-edit` intercepted, on real public models: nothing selected, selecting (brush, 4,431 faces sent as the file's own triangle numbers), working (server stages), done (version strip Original then v1 Part, before/after, Undo back to the source), failed (stage named, model unchanged, Try again and Change the selection), phone (tap picks a piece, brush hidden with the note). No page errors; console warnings only from the existing `cinematic-render.js` (RGBELoader) and software GL. Tests: the 19 files that import the changed modules, 385 tests, green, with `forge-protected-lanes` 41/41. The full `npx vitest run` was cut off three times by session restarts on a host at load 50 to 90, so no full-suite comparison was recorded.
+
+Remaining slices:
+
+1. Weld the seam between the kept surface and the new part (CSG or a stitched boundary).
+2. Blend textures across the seam.
+3. Several regions in one edit.
+4. A generator conditioned on the surrounding shape, not only a picture of the part.
+5. Edit a part on `/m/<id>` model pages.
+6. Register the edited model as its own creation row (gallery, share).
+7. Pick the forward axis by silhouette match, not only the smallest yaw.
+8. A signed-in live proof once the panel is deployed (at most 2 generations).
+
+Left: owner production deploy of a main that includes `08a4e67019` (`deploy/oracle/up.sh`), which puts the panel and `regenerate_region` live.
