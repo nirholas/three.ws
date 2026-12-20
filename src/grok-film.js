@@ -112,7 +112,7 @@ export function formatUsd(usd) {
 
 export class GrokFilmError extends Error {
 	/**
-	 * @param {'key'|'credits'|'rate_limited'|'refused'|'unreachable'|'failed'|'timeout'|'bad_answer'} code
+	 * @param {'key'|'credits'|'rate_limited'|'refused'|'unreachable'|'failed'|'timeout'|'bad_answer'|'expired'} code
 	 * @param {string} message what the visitor reads
 	 */
 	constructor(code, message, extra = {}) {
@@ -370,6 +370,9 @@ export async function planShot(key, move, { signal } = {}) {
 					{ role: 'user', content: `The move: ${ask}` },
 				],
 				text: { format: { type: 'json_schema', name: 'shot_plan', schema: PLAN_SCHEMA, strict: true } },
+				// Measured live: the default effort took 105 s to plan one move, low
+				// took 13 s with a prompt that kept every capture rule.
+				reasoning: { effort: 'low' },
 				store: false,
 			}),
 		},
@@ -459,21 +462,53 @@ export async function filmMove(key, plan, { quality = 'full', signal, onProgress
 	throw new GrokFilmError('timeout', `The video was not done after ${LIMITS.videoTimeoutMs / 60_000} minutes. Try again in a while.`, { requestId });
 }
 
-/** Download a finished clip through the pass-through, as a File the capture can read. */
-export async function downloadVideo(url, name, { signal } = {}) {
+/**
+ * Download a finished clip through the pass-through, as a File the capture can
+ * read. The visitor has paid for the clip by now, so a dropped connection or a
+ * server error is tried again (three attempts) before it is reported; a link
+ * that has expired or is refused is not.
+ */
+export async function downloadVideo(url, name, { signal, attempts = 3, backoffMs = 1500 } = {}) {
 	if (!isGrokVideoUrl(url)) throw new GrokFilmError('bad_answer', 'That is not a Grok video link.');
+	let lastError;
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		if (attempt > 1) await sleep(backoffMs * (attempt - 1), signal);
+		try {
+			return await downloadOnce(url, name, signal);
+		} catch (err) {
+			if (err?.name === 'AbortError' || !err?.retryable) throw err;
+			lastError = err;
+		}
+	}
+	throw lastError;
+}
+
+async function downloadOnce(url, name, signal) {
 	let res;
 	try {
 		res = await fetch(`/api/grok-film-video?url=${encodeURIComponent(url)}`, { signal });
 	} catch (err) {
 		if (err?.name === 'AbortError') throw err;
-		throw new GrokFilmError('unreachable', 'The video could not be downloaded. Check your connection and try again.');
+		throw new GrokFilmError('unreachable', 'The video could not be downloaded. Check your connection and try again.', { retryable: true });
 	}
 	if (!res.ok) {
 		const body = await res.json().catch(() => ({}));
-		throw new GrokFilmError(res.status === 429 ? 'rate_limited' : 'failed', body?.message || `The video could not be downloaded (${res.status}). Try again.`);
+		const code = res.status === 429 ? 'rate_limited' : res.status === 410 ? 'expired' : 'failed';
+		const message =
+			res.status === 410
+				? 'The video link from xAI has expired, so this clip can no longer be downloaded. Film the move again.'
+				: res.status >= 500
+					? 'The video could not be downloaded right now. Try again in a moment.'
+					: body?.message || `The video could not be downloaded (${res.status}). Try again.`;
+		throw new GrokFilmError(code, message, { status: res.status, retryable: res.status >= 500 });
 	}
-	const blob = await res.blob();
+	let blob;
+	try {
+		blob = await res.blob();
+	} catch (err) {
+		if (err?.name === 'AbortError') throw err;
+		throw new GrokFilmError('unreachable', 'The video download broke off. Try again.', { retryable: true });
+	}
 	const slug = String(name || 'grok-move').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'grok-move';
 	return new File([blob], `${slug}.mp4`, { type: 'video/mp4' });
 }

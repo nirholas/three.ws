@@ -256,7 +256,7 @@
 			.vtm-grok-problems li { line-height: 1.5; }
 			.vtm-grok-problems strong { color: var(--text, #f6f6f6); font-weight: 600; }
 			#vtm-grok-costs li { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
-			#vtm-grok-retake { width: 100%; margin-top: 12px; }
+			#vtm-grok-retake, #vtm-grok-recapture, #vtm-grok-save { width: 100%; margin-top: 10px; }
 			#vtm-grok-title { margin: 0 0 8px; font-weight: 600; }
 			#vtm-grok-plan summary { cursor: pointer; font-size: 12.5px; color: var(--text-2, #b4b4b4); margin-top: 12px; }
 			#vtm-grok-plan summary:hover { color: var(--text, #f6f6f6); }
@@ -432,7 +432,9 @@
 							<h2><span data-i18n="video_to_motion.grok_card">Filmed by Grok</span> <span id="vtm-grok-total"></span></h2>
 							<p id="vtm-grok-title"></p>
 							<div id="vtm-grok-verdict"></div>
+							<button class="vtm-btn vtm-btn--primary" id="vtm-grok-recapture" type="button" hidden data-i18n="video_to_motion.grok_recapture">Capture this video again</button>
 							<button class="vtm-btn" id="vtm-grok-retake" type="button" hidden></button>
+							<button class="vtm-btn" id="vtm-grok-save" type="button" hidden data-i18n="video_to_motion.grok_save">Save the Grok video</button>
 							<details id="vtm-grok-plan" hidden>
 								<summary data-i18n="video_to_motion.grok_plan">The shot Grok planned</summary>
 								<p class="vtm-note" id="vtm-grok-prompt"></p>

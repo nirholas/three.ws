@@ -947,11 +947,11 @@ function wireSources() {
 			resetProcessing();
 			resetToEmpty();
 		},
-		showFailed: (message) => {
+		showFailed: (message, title = 'Grok could not make that clip') => {
 			resetProcessing();
 			const heading = $('vtm-fail-title');
 			if (!failTitle) failTitle = heading.textContent;
-			heading.textContent = 'Grok could not make that clip';
+			heading.textContent = title;
 			showStage('failed');
 			$('vtm-fail-reason').textContent = message;
 			$('vtm-local').hidden = true;

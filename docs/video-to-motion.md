@@ -52,7 +52,9 @@ type a move such as "a zombie walk", paste your xAI API key and press
 1. **Plan.** `grok-4.7` writes a video prompt made for pose capture, as
    structured output: one person, whole body in frame, a camera that never
    moves, plain studio, fitted clothes, the view that shows the move best, and
-   a length of 5 to 8 seconds. The answer is validated before it is used. The
+   a length of 5 to 8 seconds, at low reasoning effort (13 s on a live run;
+   the default effort took 105 s for the same move). The answer is validated
+   before it is used. The
    prompt describes the camera only by what it does and rules out camera gear
    by name, because the video model took "tripod" literally and filmed one in
    front of the performer on a live run.
@@ -60,8 +62,10 @@ type a move such as "a zombie walk", paste your xAI API key and press
    at 720p (measured $0.14 a second), **Fast and cheap** is
    `grok-imagine-video-1.5-lite` at 480p (measured $0.02 a second).
 3. **Capture.** The clip is read by the same in-browser capture as an upload,
-   set to one performer.
-4. **Check** (on by default, about a cent). The page builds one image of six
+   set to one performer. The clip is paid for by then, so it is kept: **Save
+   the Grok video** downloads it, and if the capture fails or is cancelled,
+   **Capture this video again** reruns it on the same clip at no cost.
+4. **Check** (on by default, about 2 cents). The page builds one image of six
    moments, each video frame next to the avatar at the same instant, and
    `grok-4.7` vision scores each body part, lists problems and, below 60,
    writes a better video prompt. **Film another take** uses it. Retakes are

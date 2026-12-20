@@ -24,6 +24,7 @@ import {
 	saveKey,
 	forgetKey,
 	PLAN_PROMPT,
+	downloadVideo,
 } from '../src/grok-film.js';
 import { grokVideoUrl } from '../api/grok-film-video.js';
 
@@ -195,6 +196,8 @@ describe('calls go to xAI with the visitor key', () => {
 		expect(body.model).toBe('grok-4.7');
 		expect(body.store).toBe(false);
 		expect(body.text.format.type).toBe('json_schema');
+		// Default effort took 105 s live; low took 13 s.
+		expect(body.reasoning).toEqual({ effort: 'low' });
 	});
 
 	it('names the problem when xAI refuses the key, the credits or the rate', async () => {
@@ -261,6 +264,35 @@ describe('calls go to xAI with the visitor key', () => {
 		await vi.advanceTimersByTimeAsync(LIMITS.pollMs + 10);
 		await check;
 		await done.catch((err) => expect(err.usd).toBeCloseTo(0.12, 10));
+	});
+});
+
+describe('the paid clip is not lost to a bad connection', () => {
+	const ok = () => new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), { status: 200, headers: { 'content-type': 'video/mp4' } });
+
+	it('tries the download again after a dropped connection or a server error', async () => {
+		const answers = [() => { throw new TypeError('Failed to fetch'); }, () => jsonResponse(502, { message: 'upstream' }), ok];
+		const fetch = vi.fn(async () => answers.shift()());
+		vi.stubGlobal('fetch', fetch);
+		const file = await downloadVideo(VIDEO_URL, 'Jumping jacks', { backoffMs: 1 });
+		expect(file.name).toBe('jumping-jacks.mp4');
+		expect(file.type).toBe('video/mp4');
+		expect(fetch).toHaveBeenCalledTimes(3);
+		expect(fetch.mock.calls[0][0]).toBe(`/api/grok-film-video?url=${encodeURIComponent(VIDEO_URL)}`);
+	});
+
+	it('does not retry an expired link, and says so', async () => {
+		const fetch = vi.fn(async () => jsonResponse(410, { message: 'expired' }));
+		vi.stubGlobal('fetch', fetch);
+		await expect(downloadVideo(VIDEO_URL, 'x', { backoffMs: 1 })).rejects.toMatchObject({ code: 'expired' });
+		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('gives up after three failed attempts', async () => {
+		const fetch = vi.fn(async () => jsonResponse(503, {}));
+		vi.stubGlobal('fetch', fetch);
+		await expect(downloadVideo(VIDEO_URL, 'x', { backoffMs: 1 })).rejects.toMatchObject({ code: 'failed', retryable: true });
+		expect(fetch).toHaveBeenCalledTimes(3);
 	});
 });
 

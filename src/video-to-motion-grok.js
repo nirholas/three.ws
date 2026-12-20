@@ -51,7 +51,7 @@ const SHEET_MOMENTS = 6;
  * @param {(file: File) => Promise<boolean>} host.captureFile capture a clip on this device and show it; true once it is on stage
  * @param {(p: { title: string, note: string, progress: number|null, onCancel: () => void }) => void} host.showProcessing
  * @param {() => void} host.showEmpty
- * @param {(message: string) => void} host.showFailed
+ * @param {(message: string, title?: string) => void} host.showFailed
  * @param {() => { stage: any, capture: any, file: File|null, trimStart: number, trimEnd: number }} host.current
  */
 export function createGrokFilm(host) {
@@ -62,6 +62,9 @@ export function createGrokFilm(host) {
 		costs: [], // { label, usd }
 		verdicts: [], // { take, score }
 		lastVerdict: null,
+		file: null, // the clip this run paid for, kept until the next run
+		videoUrl: '', // xAI's link to it, kept in case the download has to be tried again
+		key: '',
 		busy: null,
 	};
 
@@ -94,7 +97,8 @@ export function createGrokFilm(host) {
 		const quality = $('vtm-grok-quality').value;
 		const lo = estimateVideoUsd(quality, LIMITS.minSeconds);
 		const hi = estimateVideoUsd(quality, LIMITS.maxSeconds);
-		const check = $('vtm-grok-check').checked ? ', plus about 1 cent for the plan and the check' : ', plus under 1 cent for the plan';
+		// Measured live: the plan about $0.01, the check about $0.02.
+		const check = $('vtm-grok-check').checked ? ', plus about 3 cents for the plan and the check' : ', plus about 1 cent for the plan';
 		$('vtm-grok-cost').textContent = `Charged to your xAI account: about ${formatUsd(lo)} to ${formatUsd(hi)} for a ${LIMITS.minSeconds} to ${LIMITS.maxSeconds} second clip${check}.`;
 	}
 
@@ -160,6 +164,8 @@ export function createGrokFilm(host) {
 		run.costs = [];
 		run.verdicts = [];
 		run.lastVerdict = null;
+		run.file = null;
+		run.videoUrl = '';
 		$('vtm-grok-card').hidden = true;
 		await take(key, null);
 	}
@@ -200,29 +206,77 @@ export function createGrokFilm(host) {
 				throw err;
 			}
 			spend(`Video${label}, ${film.seconds} s`, film.usd ?? estimateVideoUsd(quality, film.seconds));
+			run.videoUrl = film.url;
+			run.file = null;
+			run.key = key;
 			processing('Downloading the video', 'Bringing the clip into this page so the capture can read it.');
-			const file = await downloadVideo(film.url, run.plan.name, { signal });
+			run.file = await downloadVideo(film.url, run.plan.name, { signal });
 			run.busy = null;
 			renderCard();
-			const ready = await host.captureFile(file);
-			if (!ready) return;
-			$('vtm-grok-card').hidden = false;
-			if ($('vtm-grok-check').checked) await check(key);
+			await captureClip();
 		} catch (err) {
 			if (err?.name === 'AbortError') {
 				host.showEmpty();
 				return;
 			}
-			host.showFailed(explain(err));
+			host.showFailed(explain(err), run.videoUrl && !run.file ? 'The video did not reach this page' : undefined);
 			showError(explain(err));
 			if (run.costs.length) {
 				$('vtm-grok-card').hidden = false;
 				renderCard();
 			}
+			// The clip is paid for: when only its download failed, offer it again.
+			if (run.videoUrl && !run.file && err?.code !== 'expired') {
+				$('vtm-grok-recapture').hidden = false;
+				$('vtm-grok-recapture').textContent = 'Download and capture this video';
+				$('vtm-grok-verdict').replaceChildren(note('Grok made the video, but it did not reach this page. The link stays valid for a while: download it again at no cost.'));
+				$('vtm-grok-retake').hidden = true;
+			}
 		} finally {
 			run.busy = null;
 			$('vtm-grok-go').disabled = false;
 		}
+	}
+
+	// Capture the clip this run paid for. A capture that fails or is cancelled
+	// keeps the clip: the card offers it again and as a download, at no cost.
+	async function captureClip() {
+		$('vtm-grok-recapture').hidden = true;
+		if (!run.file) {
+			if (!run.videoUrl) return;
+			run.busy = new AbortController();
+			try {
+				processing('Downloading the video', 'Bringing the clip into this page so the capture can read it.');
+				run.file = await downloadVideo(run.videoUrl, run.plan?.name, { signal: run.busy.signal });
+			} catch (err) {
+				if (err?.name === 'AbortError') host.showEmpty();
+				else host.showFailed(explain(err), 'The video did not reach this page');
+				$('vtm-grok-recapture').hidden = err?.code === 'expired';
+				return;
+			} finally {
+				run.busy = null;
+			}
+			renderCard();
+		}
+		$('vtm-grok-recapture').textContent = 'Capture this video again';
+		const ready = await host.captureFile(run.file);
+		$('vtm-grok-card').hidden = false;
+		if (!ready) {
+			$('vtm-grok-recapture').hidden = false;
+			$('vtm-grok-verdict').replaceChildren(note('The capture did not finish. Your Grok video is kept: capture it again, or save it.'));
+			$('vtm-grok-retake').hidden = true;
+			return;
+		}
+		if ($('vtm-grok-check').checked) await check(run.key);
+	}
+
+	function saveClip() {
+		if (!run.file) return;
+		const a = document.createElement('a');
+		a.href = URL.createObjectURL(run.file);
+		a.download = run.file.name;
+		a.click();
+		setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
 	}
 
 	// ------------------------------------------------------------------ the check
@@ -293,6 +347,7 @@ export function createGrokFilm(host) {
 		$('vtm-grok-verdict').replaceChildren(...($('vtm-grok-check').checked ? [] : [note('The check is off, so Grok has not compared the video with the animation.')]));
 		$('vtm-grok-retake').hidden = $('vtm-grok-check').checked || !run.plan;
 		$('vtm-grok-retake').textContent = retakeLabel();
+		$('vtm-grok-save').hidden = !run.file;
 		renderCosts();
 	}
 
@@ -313,6 +368,8 @@ export function createGrokFilm(host) {
 	}
 	$('vtm-source-grok').addEventListener('submit', start);
 	$('vtm-grok-retake').addEventListener('click', retake);
+	$('vtm-grok-recapture').addEventListener('click', () => captureClip());
+	$('vtm-grok-save').addEventListener('click', saveClip);
 	$('vtm-grok-quality').addEventListener('change', costLine);
 	$('vtm-grok-check').addEventListener('change', costLine);
 	$('vtm-grok-remember').addEventListener('change', () => {

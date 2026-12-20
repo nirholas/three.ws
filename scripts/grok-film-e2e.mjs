@@ -53,6 +53,17 @@ page.on('request', (r) => {
 	if (KEY && body.includes(KEY)) problems.push(`KEY LEAK: in a request body to ${new URL(url).origin}`);
 });
 
+// Keep the clip Grok made, as proof and for replaying the capture offline.
+page.on('response', async (r) => {
+	if (!r.url().includes('/api/grok-film-video') || r.status() !== 200) return;
+	try {
+		await writeFile(join(OUT, 'grok-video.mp4'), await r.body());
+		console.log('saved grok-video.mp4');
+	} catch (err) {
+		console.log('could not save the clip:', err.message);
+	}
+});
+
 const shot = async (name) => {
 	await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: false });
 	console.log(`screenshot ${name}.png`);
@@ -93,6 +104,8 @@ if (LIVE) {
 	const t0 = Date.now();
 	await page.click('#vtm-grok-go');
 	const seen = new Set();
+	let note = '';
+	let noteSince = Date.now();
 	// Plan, film, download, capture: follow the overlay until the stage is ready.
 	for (;;) {
 		if (await page.isVisible('#vtm-stage-failed')) {
@@ -100,17 +113,28 @@ if (LIVE) {
 			await shot('09-failed');
 			break;
 		}
-		if (await page.isVisible('#vtm-stage-ready') && !(await page.isHidden('#vtm-controls'))) break;
+		// The result is on stage once the playback controls show. (#vtm-stage-ready
+		// is an empty marker element, so Playwright never counts it as visible.)
+		if (await page.isVisible('#vtm-controls')) break;
 		const title = (await page.textContent('#vtm-processing-title').catch(() => '')) || '';
 		if (title && !seen.has(title)) {
 			seen.add(title);
 			console.log(`${Math.round((Date.now() - t0) / 1000)}s  ${title}`);
 			await shot(`05-${seen.size}-${title.toLowerCase().replace(/[^a-z]+/g, '-').slice(0, 30)}`);
 		}
+		const now = (await page.textContent('#vtm-processing-note').catch(() => '')) || '';
+		if (now !== note) {
+			note = now;
+			noteSince = Date.now();
+		} else if (Date.now() - noteSince > 4 * 60_000) {
+			console.log(`STALLED for 4 minutes at: ${title} | ${note}`);
+			await shot('09-stalled');
+			break;
+		}
 		if (Date.now() - t0 > 25 * 60_000) throw new Error('the run took more than 25 minutes');
 		await page.waitForTimeout(1500);
 	}
-	if (await page.isVisible('#vtm-stage-ready')) {
+	if (await page.isVisible('#vtm-controls')) {
 		console.log(`${Math.round((Date.now() - t0) / 1000)}s  on stage`);
 		await page.waitForFunction(() => !document.querySelector('#vtm-grok-verdict')?.hasAttribute('aria-busy'), null, { timeout: 180_000 });
 		await page.waitForTimeout(1200);

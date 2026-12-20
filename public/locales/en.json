@@ -28267,6 +28267,8 @@
 		"grok_go": "Film it with Grok",
 		"grok_card": "Filmed by Grok",
 		"grok_plan": "The shot Grok planned",
+		"grok_recapture": "Capture this video again",
+		"grok_save": "Save the Grok video",
 		"any_rigged_humanoid_glb_works": "Any rigged humanoid GLB works, including rigs from other platforms: Mixamo, VRM/VRoid, Daz, MakeHuman, or one you <a href=\"/create\">generated here</a>.",
 		"avatar": "Avatar",
 		"cancel": "Cancel",
