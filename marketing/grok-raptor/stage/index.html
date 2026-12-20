@@ -41,7 +41,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -132,7 +132,18 @@ window.addEventListener('resize', () => {
 	renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-if (q.get('record') !== '1') {
+// Frozen time with no spin: draw on demand instead of every frame, so a
+// software-rendered screenshot always gets a settled frame to capture.
+const still = frozen != null && !spin;
+if (still && q.get('record') !== '1') {
+	// After the load event: the first frame compiles every shader, which takes
+	// many seconds under software GL and must not hold up page load.
+	const first = () => setTimeout(() => draw(frozen, 0), 0);
+	if (document.readyState === 'complete') first();
+	else window.addEventListener('load', first, { once: true });
+	controls.addEventListener('change', () => renderer.render(scene, camera));
+	window.addEventListener('resize', () => renderer.render(scene, camera));
+} else if (q.get('record') !== '1') {
 	renderer.setAnimationLoop(() => {
 		timer.update();
 		const dt = timer.getDelta();
