@@ -206,7 +206,7 @@ Per surface:
 
 ## What this does not cover
 
-- **Wallet and chain signatures.** Solana transactions and agent wallets sign with ed25519 because the chain requires it. Moving those is a protocol-level change on Solana itself, outside what an application can co-sign.
+- **Wallet and chain signatures.** Solana transactions and agent wallets sign with ed25519 because the chain requires it. Moving those is a protocol-level change on Solana itself, outside what an application can co-sign. On Base, an EIP-8130 account can already be controlled by a post-quantum key on testnet: see [pq-eip8130-authenticator.md](pq-eip8130-authenticator.md).
 - **TLS, DNS and session tokens.** Covered separately. The public edge already negotiates hybrid ML-KEM-768 key exchange, and session tokens are HMAC-SHA256, a symmetric construction that stays safe.
 - **x402 offers and the wire receipt.** They follow a cross-vendor format verified by other implementations, so a three.ws-only field would not be checked by anyone else, and the size would not fit in a header. Only the stored copy of a receipt is co-signed (see the x402 receipts note above).
 - **Node operators who never register a key.** Their receipts stay ed25519-only until they upgrade the client.

@@ -324,6 +324,7 @@ const UNPUBLISHED_DOCS = new Map([
 	['grok-roadmap', 'internal: ranked plan for unused xAI capabilities and the key blocker, written for planning rather than for a reader arriving from search'],
 	['grok-sdk', 'internal: map of @grok/sdk capabilities to the files that use them, written for agents working on Grok in this repo; the reader-facing Grok doc is docs/grok.md'],
 	['ai-charges', 'internal: operator reference for the file and the AI_CHARGES override that decide who pays for each AI model; the reader-facing prices are on /pricing'],
+	['pq-eip8130-authenticator', 'owner-gated: testnet-only Base contract experiment; registering it would announce it on the changelog lanes, so it waits for the live Base Sepolia run and the owner choosing to publish it'],
 	['coinbase-business', 'held until a Coinbase Business key is set in production, since the option is off without one; register in data/pages.json when it goes live'],
 	['grokipedia', 'internal: listing research and submission status, tracked in docs/listings-registry.md, not a reader-facing doc'],
 	['seo-serp-check-2026-12-19', 'internal: dated search results check written for planning rather than for a reader arriving from search'],

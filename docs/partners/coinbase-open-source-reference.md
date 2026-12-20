@@ -352,6 +352,7 @@ Source: [base/base](https://github.com/base/base). Upgrade list in `crates/commo
   - `aggregation/HashSchemeAuthenticator`, described as a "cheap ML-DSA stand-in" with STARK aggregation.
 - **Base Sepolia only** (`broadcast/Deploy.s.sol/84532`): Keystore `0x8130b291…00ac` (code verified), PolicyManager `0x81304…0ac1`, SessionPolicy `0x813058cc…5e55`. Nothing on mainnet.
 - **Upcoming:** PR #114, "Minimal Keystore" (updated 2026-12-15), renames the scopes to ADMIN, OPERATOR, SPONSOR and POLICY, and adds a weighted M-of-N ThresholdAuthenticator with up to 48 owners. **The current ABI will change.**
+- **2026-12-20, three.ws post-quantum signer:** an ML-DSA-44 `IAuthenticator` (`contracts/src/eip8130/MLDSA44Authenticator.sol`, see [pq-eip8130-authenticator.md](../pq-eip8130-authenticator.md)) registered as an actor on the live Base Sepolia Keystore and authenticated through `authenticateActor` and `validateSignature` on a fork; 1,235,719 gas per signature. The live Keystore is the `97b5203` build, not HEAD. Testnet only.
 - **Vibenet** (base/skills): an EIP-8130 devnet (chain 84538453) with session keys, onchain policies, gas sponsorship (ERC-8168) and 200 ms blocks.
 
 ---
