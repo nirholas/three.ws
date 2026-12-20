@@ -14,7 +14,7 @@ A remote MCP server that gives a team's AI assistant a 3D production studio: Gro
 | **Tools** | 12, listed anonymously; every call needs a signed-in workspace |
 | **Payments** | none: no wallet, token, x402 or paid lane anywhere on this server |
 | **Code** | [`api/mcp-studio/teams.js`](../api/mcp-studio/teams.js), [`api/_mcp-studio/teams/`](../api/_mcp-studio/teams/) |
-| **Bot templates, skills, listings** | private repo `nirholas/grok-bot-3d-studio` |
+| **Bot templates, skills, listings** | public repo [`nirholas/three-ws-3d-studio`](https://github.com/nirholas/three-ws-3d-studio) (copy in [`integrations/grok/grok-bot-3d-studio`](../integrations/grok/grok-bot-3d-studio)) |
 
 ## Connect it
 
@@ -73,20 +73,23 @@ Plus a per-address cap before any token is checked (3,000 a minute, sized for a 
 
 Models are unlisted. Once a photo job finishes, the photos uploaded through `get_photo_upload_url` are deleted, and the copy of the photo the forge keeps as the model card's preview is replaced with a render of the model, for photos passed by link too. A failed or busy attempt keeps its photos, because the result tells the bot to try again with the same links. Every upload link the server hands out is recorded; a photo no finished job collects (a failed attempt that was not retried, a refused call, a bot that stopped polling, a photo never used) is deleted, with any forge copy of it on a model card, once it is six hours old, by the hourly `api/cron/studio-teams-photo-sweep` (and in the background from tool calls). The record lives in Redis; without Redis the sweep reports `no_redis` and only the end-of-job deletion runs. See [the privacy policy, section 10f](/legal/privacy#studio-teams).
 
-## Production lanes (measured 2026-12-18)
+## Production lanes (measured 2026-12-20)
+
+Generation is not working in production yet, so the directory listings wait until it is.
 
 | Pipeline | State |
 |---|---|
-| Text to 3D | degraded: the image step was saturated (every text-to-image rung open or out of credit) |
-| Photo to 3D | down at the time of the test (mesh stage missed after 29 s) |
+| Text to 3D | down: no model within 8 minutes in the 2026-12-20 run; 0 of 42 requests in the hour to 04:35 UTC became a model, 11 of 1,251 in 24 h. The image step's paid rungs were out of credit or unconfigured, and the 3D step had no reconstruction lane it could use (the self-hosted TRELLIS worker is skipped because its key is not set on the production host; the free Hugging Face Spaces answered errors) |
+| Photo to 3D | down: no model within 8 minutes, same 3D-step lanes as text to 3D |
 | Sketch to 3D | sketch worker unconfigured; `create_model` makes the model from the description and says so |
-| Stylize (voxel, brick, voronoi) | worker unconfigured; answered `lane_unavailable` |
+| Stylize (voxel, brick, voronoi) | worker unconfigured (503); answers `lane_unavailable` |
+| Game-ready worker | gated (402) by design; the in-process optimize and LOD steps work |
 | Auto-rig | worker unconfigured (501); a model that already has a skeleton is still animated |
-| Text or video to motion | workers unconfigured; library motions work (in-process) |
-| Optimize, LODs | live (in-process), 1 to 5 s |
-| Printable | live, 10.9 s for a 5,626-triangle chair |
-| Posters, turntables, preview | in-process CPU rendering |
-| Upload, AR | live |
+| Text or video to motion | workers unconfigured (503); library motions work (in-process) |
+| Optimize, LODs | live: 3 of 3, 0.4 s |
+| Printable | live: 3 of 3, 10.9 s |
+| Poster, turntable GIF | live: 3 of 3, 1.0 s and 3.1 s |
+| Upload, AR | live: 3 of 3, 0.1 s each |
 
 Re-measure with `node scripts/studio-lane-health.mjs` (needs `THREEWS_API_KEY` of a free account).
 
