@@ -52,6 +52,13 @@ const PUBLIC_TOOLS = new Set([
 	'launch_lanes',
 	// Documentation search reads published docs and nothing about the caller.
 	'search_docs',
+	// Anatomy reads: the spec guide, published machines and the gallery. All
+	// public artifacts, nothing about the caller. anatomy_publish is a write,
+	// so on this server it stays behind sign-in (the keyless studio and Grok
+	// servers serve it with a per-session limit, as the /anatomy page does).
+	'anatomy_spec_guide',
+	'anatomy_get',
+	'anatomy_search',
 	// The keyless public-data family (GitHub, npm, the NVD, Wikipedia, the World
 	// Bank and the rest): each reads a third party's free public API and nothing
 	// about the caller. A per-caller minute limit protects the shared upstream

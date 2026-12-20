@@ -17,6 +17,7 @@ import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import { toolDefs as libraryTools } from '../_mcp/tools/library.js';
 import { searchDocsHandler, toolDefs as docsTools } from '../_mcp/tools/docs.js';
+import { toolDefs as anatomyTools } from '../_mcp/tools/anatomy.js';
 
 // The studio's contract carries no payment vocabulary at all (tests/mcp-studio.test.js
 // holds every studio tool to that), so the main server's "no account or payment"
@@ -26,6 +27,12 @@ const MAIN_SERVER_LEAD = /^FREE, no account or payment\. /;
 function libraryTool(name) {
 	const def = libraryTools.find((d) => d.name === name);
 	if (!def) throw new Error(`api/_mcp/tools/library.js no longer defines ${name}`);
+	return { ...def, description: def.description.replace(MAIN_SERVER_LEAD, 'Free, no account needed. ') };
+}
+
+function anatomyTool(name) {
+	const def = anatomyTools.find((d) => d.name === name);
+	if (!def) throw new Error(`api/_mcp/tools/anatomy.js no longer defines ${name}`);
 	return { ...def, description: def.description.replace(MAIN_SERVER_LEAD, 'Free, no account needed. ') };
 }
 
@@ -55,6 +62,13 @@ const DEFS = [
 		name: 'search_docs',
 		handler: searchDocsHandler({ cryptoFree: true }),
 	},
+	// Anatomy: the caller's model writes a machine spec and publishes it as an
+	// interactive cutaway, with no generation on our side, so publishing needs
+	// no sign-in here, exactly as on the /anatomy page.
+	{ ...anatomyTool('anatomy_spec_guide'), name: 'anatomy_spec_guide' },
+	{ ...anatomyTool('anatomy_publish'), name: 'anatomy_publish' },
+	{ ...anatomyTool('anatomy_get'), name: 'anatomy_get' },
+	{ ...anatomyTool('anatomy_search'), name: 'anatomy_search' },
 ];
 
 export const CATALOG_TOOL_CATALOG = DEFS.map(({ handler: _h, ...schema }) => schema);

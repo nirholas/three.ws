@@ -41,6 +41,7 @@ import { toolDefs as docsDefs } from './tools/docs.js';
 import { toolDefs as expandDefs } from './tools/expand.js';
 import { toolDefs as gatewayDefs } from './tools/gateway.js';
 import { toolDefs as publicDataDefs } from './tools/public-data.js';
+import { toolDefs as anatomyDefs } from './tools/anatomy.js';
 
 const baseDefs = [
 	...libraryDefs,
@@ -78,6 +79,7 @@ const baseDefs = [
 	...robinhoodCryptoDefs,
 	...tokenDueDiligenceDefs,
 	...docsDefs,
+	...anatomyDefs,
 	...expandDefs,
 	...gatewayDefs,
 	...publicDataDefs,

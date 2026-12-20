@@ -31,11 +31,14 @@ const CATALOG = ['search_catalog', 'get_catalog_item', 'get_item_source'];
 const JOB = ['get_job'];
 // search_docs answers how-to questions from the documentation index, free.
 const DOCS = ['search_docs'];
+// Anatomy (api/_mcp/tools/anatomy.js): the caller's model writes a machine spec
+// and publishes it as an interactive cutaway; keyless on the full and Grok surfaces.
+const ANATOMY = ['anatomy_spec_guide', 'anatomy_publish', 'anatomy_get', 'anatomy_search'];
 // The 360 capture tools (api/_mcp-studio/pano-tools.js) ride on the full surface too.
 const PANO = ['pano_capture_start', 'pano_capture_status', 'pano_capture_list', 'pano_scene_create', 'pano_scene_status'];
 // The saved Forge workflow tools (api/_mcp-studio/workflow-tools.js) ride on the full and Grok surfaces.
 const WORKFLOW = ['list_workflows', 'run_workflow', 'workflow_run_status'];
-const ALL = [...STUDIO, ...JOB, ...CATALOG, ...DOCS, ...PERSONA, ...PANO, ...WORKFLOW];
+const ALL = [...STUDIO, ...JOB, ...CATALOG, ...DOCS, ...ANATOMY, ...PERSONA, ...PANO, ...WORKFLOW];
 
 // Anything that would signal a crypto / payment surface. The whole point of the
 // free studio app is that NONE of this appears anywhere in its contract — the
@@ -617,7 +620,8 @@ describe('mcp-studio dispatch', () => {
 // handler, same schema) and hold the studio's no-payment-vocabulary bar.
 describe('mcp-studio asset catalog tools', () => {
 	it('serves the main server catalog tools with their own handlers and schemas', () => {
-		expect(CATALOG_TOOL_CATALOG.map((t) => t.name)).toEqual([...CATALOG, ...DOCS]);
+		expect(CATALOG_TOOL_CATALOG.map((t) => t.name)).toEqual([...CATALOG, ...DOCS, ...ANATOMY]);
+		for (const name of ANATOMY) expect(CATALOG_TOOL_CATALOG.find((t) => t.name === name).description.startsWith('Free, no account needed.')).toBe(true);
 		for (const name of CATALOG) {
 			const lib = LIBRARY_TOOLS.find((d) => d.name === name);
 			const studio = CATALOG_TOOL_CATALOG.find((t) => t.name === name);

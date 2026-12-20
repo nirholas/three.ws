@@ -128,7 +128,7 @@ const GROK_SIGNED_IN_INSTRUCTIONS = [
 ];
 const GROK_ANONYMOUS_INSTRUCTIONS = [
 	'This connector is not signed in to a three.ws account, so never tell the user their account is connected. The',
-	'catalog, the docs and job status work now; to make models and manage the account\'s agents (their 3D bodies,',
+	'catalog, the docs, job status and Anatomy cutaways work now; to make models and manage the account\'s agents (their 3D bodies,',
 	'memory and skills), the user signs in with a free account: the steps are at https://three.ws/api/mcp-grok?connect.',
 ];
 
@@ -145,6 +145,14 @@ const JOB_INSTRUCTIONS = [
 	'Every generation tool takes an optional idempotency_key: calling again with the same key within 24 hours returns',
 	'the first call\'s job instead of generating twice, so set one whenever a call might be retried. get_job(job_id)',
 	'reports status, progress and eta_seconds for a pending job, and the model links once it is done.',
+];
+
+const ANATOMY_INSTRUCTIONS = [
+	'To show how a machine works (an engine, reactor, pump, watch, rocket), build an interactive 3D cutaway yourself:',
+	'anatomy_spec_guide returns the spec reference, you write the whole machine as one JSON spec, and',
+	'anatomy_publish(spec, prompt, model) returns a https://three.ws/anatomy/<id> link to share, where people rotate,',
+	'explode, cut open and tour it. It needs no account. anatomy_search finds machines that already exist, and',
+	'anatomy_get(id, include_spec) reads one to explain it or to edit and publish a new version.',
 ];
 
 const PANO_INSTRUCTIONS = [
@@ -284,7 +292,7 @@ const SURFACES = {
 		personas: true,
 		prompts: true,
 		jobTool: 'get_job',
-		instructions: [...BASE_INSTRUCTIONS, ...JOB_INSTRUCTIONS, ...CATALOG_INSTRUCTIONS, ...PANO_INSTRUCTIONS, ...WORKFLOW_INSTRUCTIONS, ...PERSONA_INSTRUCTIONS].join(' '),
+		instructions: [...BASE_INSTRUCTIONS, ...JOB_INSTRUCTIONS, ...CATALOG_INSTRUCTIONS, ...ANATOMY_INSTRUCTIONS, ...PANO_INSTRUCTIONS, ...WORKFLOW_INSTRUCTIONS, ...PERSONA_INSTRUCTIONS].join(' '),
 		unstreamedCallBudgetMs: STUDIO_UNSTREAMED_CALL_BUDGET_MS,
 	},
 	chatgpt: {
@@ -309,6 +317,7 @@ const SURFACES = {
 			...BASE_INSTRUCTIONS,
 			...JOB_INSTRUCTIONS,
 			...CATALOG_INSTRUCTIONS,
+			...ANATOMY_INSTRUCTIONS,
 			...PANO_INSTRUCTIONS,
 			...WORKFLOW_INSTRUCTIONS,
 			...PERSONA_INSTRUCTIONS,

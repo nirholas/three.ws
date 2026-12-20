@@ -26,6 +26,14 @@ const own = (group, confirmFlag, previewTool) => ({ group, tier: 'financial', co
 // Tools a hosted server shares through a common module, listed once.
 const GETTING_STARTED = { getting_started: r('utility') };
 const READ_RESOURCE = { read_resource: r('utility') };
+// Anatomy (api/_mcp/tools/anatomy.js): the caller's model writes a machine spec
+// and publishes it as an interactive cutaway. No model call on our side.
+const ANATOMY_TOOLS = {
+	anatomy_spec_guide: r('assets'),
+	anatomy_publish: w('assets'),
+	anatomy_get: r('assets'),
+	anatomy_search: r('assets'),
+};
 // Saved Forge workflows (api/_lib/workflow-runner/agent-tools.js), on both 3D
 // Studio servers. A status check moves the run on, so it is a write like get_job.
 const WORKFLOW_TOOLS = {
@@ -83,6 +91,7 @@ export const POLICY = {
 		create_gated_embed: w('integrations'),
 		crypto_data: r('intelligence'),
 		search_docs: r('utility'),
+		...ANATOMY_TOOLS,
 		expand: r('utility'),
 		// Keyless public-data lookups (api/_lib/public-data): each reads a third
 		// party's free public API. Read tier, no account, nothing about the caller.
@@ -593,6 +602,7 @@ export const POLICY = {
 	// /api/mcp-studio (free, keyless)
 	'threews-3d-studio-free': {
 		search_docs: r('utility'),
+		...ANATOMY_TOOLS,
 		forge_free: w('assets'),
 		text_to_avatar: w('assets'),
 		mesh_forge: w('assets'),
