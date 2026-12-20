@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"count": 113,
+	"count": 114,
 	"clips": {
 		"angry": {
 			"clip": "angry",
@@ -30,6 +30,35 @@
 			"overlay": false,
 			"static": false,
 			"declaredLoop": false
+		},
+		"ansem-off-a-bean": {
+			"clip": "ansem-off-a-bean",
+			"duration": 16.1,
+			"frames": 484,
+			"energy": 0.798,
+			"speed": 1.921,
+			"regions": {
+				"head": 0.027,
+				"arms": 0.456,
+				"torso": 0.007,
+				"root": 0.082,
+				"legs": 0.428
+			},
+			"lead": "arms",
+			"upperShare": 0.49,
+			"balance": 0.955,
+			"travel": 0.218,
+			"path": 6.282,
+			"rise": 0.405,
+			"tempo": 0,
+			"beat": 0,
+			"seam": 0.516,
+			"seamRoot": 0.251,
+			"loopClean": false,
+			"anchored": false,
+			"overlay": false,
+			"static": false,
+			"declaredLoop": true
 		},
 		"av-arm-flex": {
 			"clip": "av-arm-flex",

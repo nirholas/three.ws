@@ -66,6 +66,7 @@ export const CLIP_CATEGORIES = Object.freeze({
 	'av-boxer-dance': 'dance',
 	'av-rap-dance': 'dance',
 	'av-offabean-dance': 'dance',
+	'ansem-off-a-bean': 'dance',
 	'av-banging-tunes': 'dance',
 	'av-conductor': 'dance',
 	twerk: 'dance',

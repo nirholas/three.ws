@@ -274,6 +274,14 @@
   "recenterHips": true
  },
  {
+  "name": "ansem-off-a-bean",
+  "source": "OFFABEAN_animation.fbx",
+  "label": "Ansem Off a Bean",
+  "icon": "🕺",
+  "loop": true,
+  "recenterHips": true
+ },
+ {
   "name": "dance",
   "source": "Hip Hop Dancing.fbx",
   "label": "Dance",

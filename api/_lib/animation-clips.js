@@ -44,6 +44,7 @@ const CLIP_IDS = new Set([
 	'av-leaning-wall',
 	'av-rap-dance',
 	'av-offabean-dance',
+	'ansem-off-a-bean',
 	'dance',
 	'twerk',
 	'celebrate',

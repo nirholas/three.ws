@@ -311,6 +311,14 @@
 		"duration": 16.1
 	},
 	{
+		"name": "ansem-off-a-bean",
+		"url": "/animations/clips/ansem-off-a-bean.json",
+		"label": "Ansem Off a Bean",
+		"icon": "🕺",
+		"loop": true,
+		"duration": 16.1
+	},
+	{
 		"name": "dance",
 		"url": "/animations/clips/dance.json",
 		"label": "Dance",

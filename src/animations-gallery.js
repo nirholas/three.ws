@@ -300,6 +300,10 @@ function refreshAfterCatalogPage() {
 // unresolved, so it stays uncredited rather than mislabeled as Avaturn.
 function studioClipCredit(name) {
 	if (name === 'av-offabean-dance') return null;
+	// Baked from the owner's own source file, so it is credited to three.ws.
+	if (name === 'ansem-off-a-bean') {
+		return { credit: 'three.ws', license: 'Owner-supplied' };
+	}
 	if (/^av-/.test(name) || name === 'facepalm') {
 		return { credit: 'Avaturn', license: 'Avaturn platform terms' };
 	}
