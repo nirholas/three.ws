@@ -1,0 +1,15 @@
+{
+	"name": "wallet-mcp-byok-prototype",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Prototype, not shipped: Coinbase Wallet MCP key sign-in that turns a fresh agent key into a Coinbase Smart Wallet. Ask Coinbase before shipping.",
+	"type": "module",
+	"scripts": {
+		"test": "node --test test/*.test.mjs",
+		"dry-run": "node cli.mjs --dry-run",
+		"fork-proof": "node fork-7702.mjs"
+	},
+	"dependencies": {
+		"viem": "2.58.10"
+	}
+}
