@@ -29,3 +29,8 @@ export const DANCE_KEYS = DANCES.map((d) => d.key);
 export function danceLabel(key) {
 	return DANCES.find((d) => d.key === key)?.label ?? String(key ?? '');
 }
+
+/** Checkout heading for a dance tip: the dancer named on her card and the style's menu label. */
+export function tipCheckoutAction(dancerName, danceKey) {
+	return `Tip ${dancerName}: ${danceLabel(danceKey)}`;
+}

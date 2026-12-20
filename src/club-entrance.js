@@ -66,6 +66,7 @@ import { scaleToHeight, groundFeet } from './shared/avatar-fit.js';
 import { isExpressEntry } from './shared/club-express.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
 import { resolveClubVariant, listClubEntrances } from './club-variant.js';
+import { ENTRANCE_AGENTS } from './club-roster.js';
 import { createRenderer } from './webgl-support.js';
 import { LENS } from './render/standards.js';
 
@@ -97,19 +98,13 @@ const MOVE_CLIP_URLS = {
 // a reload, so there's no point bundling it with idle/walk up front).
 const ADMIT_DANCE_CLIP = 'twerk';
 
-// The agent switcher's catalog: bundled, known-good humanoid rigs that ship with
-// the app (so the dropdown always has options offline — Hard rule 9), plus public
-// avatars pulled from the gallery at runtime. Deduped by URL. A gallery rig the
-// clip library can't drive (a non-humanoid sample model, an odd skeleton) is
-// caught at swap time and rolled back to the working rig — see swapAvatarTo — so
-// a pick never leaves the player frozen in a bind/T-pose mid-walk.
-const BUNDLED_AGENTS = [
-	{ key: 'default', name: 'Aria', url: AVATAR_URL },
-	{ key: 'michelle', name: 'Michelle', url: '/avatars/michelle.glb' },
-	{ key: 'realistic-female', name: 'Realistic', url: '/avatars/realistic-female.glb' },
-	{ key: 'studio', name: 'Studio', url: '/avatars/studio.glb' },
-	{ key: 'mannequin', name: 'Mannequin', url: '/avatars/mannequin.glb' },
-];
+// The agent switcher's catalog: bundled rigs the clip library is proven to
+// drive (src/club-roster.js, so the dropdown always has options offline, Hard
+// rule 9), plus public avatars pulled from the gallery at runtime. Deduped by
+// URL. A gallery rig the clip library can't drive (a non-humanoid sample model,
+// an odd skeleton) is caught at swap time and rolled back to the working rig
+// (see swapAvatarTo), so a pick never leaves the player frozen in a T-pose.
+const BUNDLED_AGENTS = ENTRANCE_AGENTS;
 const AGENT_GALLERY_URL = '/api/explore?source=avatar&category=avatar&only3d=1&limit=24';
 
 const ROOM_HEIGHT = 7.0; // environments normalised to this Y so the avatar reads human

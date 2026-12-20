@@ -52,7 +52,7 @@ import { REQUIRED_VENUE_EMPTIES, collectVenueEmpties, resolveVenueAnchors } from
 import { AnimationManager } from './animation-manager.js';
 import { ClubCamera } from './club-camera.js';
 import { ClubAudio, styleAudioFor, TRACK_LABELS } from './club-audio.js';
-import { DANCES } from './club-dances.js';
+import { DANCES, tipCheckoutAction } from './club-dances.js';
 import { playSequence, ticketSteps } from './club-sequence.js';
 import { ClubMoney } from './club-money.js';
 import { ClubFloorCrowd } from './club-floor-crowd.js';
@@ -64,9 +64,10 @@ import {
 } from './shared/frame-governor.js';
 import { log } from './shared/log.js';
 import { emptyStateHTML } from './shared/state-kit.js';
+import { DANCER_META, STAGE_BUNDLED_AVATARS, DEFAULT_AVATAR_URL } from './club-roster.js';
 import { createRenderer } from './webgl-support.js';
 
-const AVATAR_URL = '/avatars/default.glb';
+const AVATAR_URL = DEFAULT_AVATAR_URL;
 const MANIFEST_URL = '/animations/manifest.json';
 const POLE_GLB_URL = '/club/props/pole.glb';
 const STAGE_GLB_URL = '/club/props/stage.glb';
@@ -518,21 +519,11 @@ document.querySelector('#club-stage')?.setAttribute('data-cam-mode', clubCam.get
 // ── Poles + spotlights ───────────────────────────────────────────────────
 const POLE_COLORS = [0xff3bd6, 0x4ad6ff, 0xff8a3b, 0x9b5dff];
 
-// Dancer registry — display names, bios, accent palette, and the avatar each
-// dancer wears. A local `avatar` path loads that GLB directly; an `avatarId`
-// is resolved through /api/avatars/:id at boot (see resolveDancerAvatarUrl).
-// The three rigs are deliberately DISTINCT and, critically, VERIFIED-DRIVABLE:
-// the club's clip library retargets idle/walk onto them so each dancer idles in
-// her resting stance and her legs actually move when she walks to the pole —
-// never a T-pose. Only swap a rig here for another the clip library can drive
-// (gallery rigs that fail retarget bind in their T-pose). attachAvatar still
-// falls back to the default rig if a rig ever isn't drivable, and each dancer is
-// tinted with her pole's accent color so the three read as a set.
-const DANCER_META = [
-	{ name: 'Dylan', bio: 'Neon pink heat. Fast, precise, relentless.', palette: 'pink', avatarId: '25195a2e-130c-4da5-8cad-8e7490d69b45' },
-	{ name: 'Nich', bio: 'Cyan cool. Fluid, hypnotic, in control.', palette: 'cyan', avatar: '/avatars/michelle.glb' },
-	{ name: 'Boss Vernington', bio: 'Amber muscle. Pure power on the pole.', palette: 'amber', avatarId: 'd92b292e-c2db-40cb-bf88-3e141c6b0057' },
-];
+// Dancer registry: display names, bios, accent palette and the bundled rig
+// each dancer wears live in src/club-roster.js, where tests/club-roster.test.js
+// proves every rig stands in idle. attachAvatar still falls back to the default
+// rig if a rig ever isn't drivable, and each dancer is tinted with her pole's
+// accent color so the three read as a set.
 
 // Every dancer is scaled to this standing height (metres) so a mix of
 // differently-authored gallery avatars reads as one lineup.
@@ -843,23 +834,31 @@ class PoleStation {
 
 	/**
 	 * Attach this dancer's avatar. `template` is her chosen GLB; `fallback` is
-	 * the known-good default rig. Every shipped avatar is verified drivable, but
-	 * we still confirm the clip library can retarget onto the chosen rig at
-	 * runtime — if not, we silently swap to the fallback so a dancer is never
-	 * frozen mid-stage (Hard rule 9: no errors without solutions).
+	 * the known-good default rig. Every bundled dancer rig is verified drivable
+	 * (tests/club-roster.test.js), but a gallery pick may not be, so we confirm
+	 * the clip library can retarget onto the chosen rig at runtime. If not, the
+	 * fallback goes on so a dancer is never frozen mid-stage (Hard rule 9).
+	 *
+	 * Resolves true when the chosen rig is the one standing, false when the
+	 * fallback replaced it, so a visitor's pick can be refused out loud rather
+	 * than saved under a name that no longer matches who is on the pole.
 	 * @param {import('three').Object3D} template
 	 * @param {Array} animationDefs
 	 * @param {import('three').Object3D} [fallback]
+	 * @returns {Promise<boolean>}
 	 */
 	attachAvatar(template, animationDefs, fallback = null) {
 		this.anim = new AnimationManager();
+		const canFallBack = !!fallback && fallback !== template;
 
 		let root = this._buildAvatarRoot(template);
 		this.rig.add(root);
 		this.anim.attach(root);
 
-		if (!this.anim.supportsCanonicalClips() && fallback && fallback !== template) {
-			log.warn(`[club] dancer ${this.id} rig not drivable — falling back to default avatar`);
+		let chosenStands = true;
+		if (!this.anim.supportsCanonicalClips() && canFallBack) {
+			log.warn(`[club] dancer ${this.id} rig not drivable, falling back to default avatar`);
+			chosenStands = false;
 			this.anim.detach();
 			this.rig.remove(root);
 			root = this._buildAvatarRoot(fallback);
@@ -870,20 +869,27 @@ class PoleStation {
 		this.skinned = root;
 		this.anim.setAnimationDefs(animationDefs);
 		this._injectLocomotion();
-		// Await idle so we can detect a retarget that doesn't leave her standing —
+		// Pre-load the walk clip so the first tip's walk starts immediately
+		// without a network round-trip mid-performance.
+		this.anim.ensureLoaded(WALK_CLIP).catch(() => {});
+		// Await idle so we can detect a retarget that doesn't leave her standing:
 		// rejected outright (fallen-pose guard) or collapsed to a flat pose (the
-		// skeleton didn't drive the clip) — and swap to the fallback rig rather
-		// than leave a dancer sunk through the disc or flattened invisibly on it.
+		// skeleton didn't drive the clip). Swap to the fallback rig rather than
+		// leave a dancer sunk through the disc or flattened invisibly on it.
 		// On whichever rig does stand, re-ground her idle pose so her feet sit on
 		// the stage: fitRigToHeight grounds the bind pose, but a retargeted idle
 		// can impose its own vertical offset (some rigs idle a metre low). With the
-		// locomotion clips injected above, idle binds synchronously — the dancer's
-		// first rendered frame is her resting stance, never a T-pose.
-		this.anim.play('idle').then((ok) => {
+		// locomotion clips injected above, idle binds synchronously, so the
+		// dancer's first rendered frame is her resting stance, never a T-pose.
+		const anim = this.anim;
+		return anim.play('idle').then((ok) => {
 			const standing = ok ? this._groundAndMeasureIdle() : 0;
-			if (standing >= MIN_IDLE_STANDING_M) return;
-			if (!fallback || fallback === template) return;
-			log.warn(`[club] dancer ${this.id} idle not standing (${standing.toFixed(2)}m) — falling back to default avatar`);
+			if (standing >= MIN_IDLE_STANDING_M) return chosenStands;
+			// Already on the fallback, or nothing to fall back to.
+			if (!chosenStands || !canFallBack) return false;
+			// A swap that started after this one owns the rig now.
+			if (this.anim !== anim) return false;
+			log.warn(`[club] dancer ${this.id} idle not standing (${standing.toFixed(2)}m), falling back to default avatar`);
 			this.anim.detach();
 			this.rig.remove(root);
 			const fbRoot = this._buildAvatarRoot(fallback);
@@ -893,10 +899,8 @@ class PoleStation {
 			this.anim.setAnimationDefs(animationDefs);
 			this._injectLocomotion();
 			this.anim.play('idle').then((ok2) => { if (ok2) this._groundAndMeasureIdle(); }).catch(() => {});
-		}).catch(() => {});
-		// Pre-load the walk clip so the first tip's walk starts immediately
-		// without a network round-trip mid-performance.
-		this.anim.ensureLoaded(WALK_CLIP).catch(() => {});
+			return false;
+		}).catch(() => false);
 	}
 
 	/**
@@ -911,6 +915,7 @@ class PoleStation {
 	 *
 	 * @param {import('three').Object3D} template
 	 * @param {import('three').Object3D} [fallback]
+	 * @returns {Promise<boolean>} attachAvatar's verdict: true when the chosen rig stands
 	 */
 	swapAvatar(template, fallback = null) {
 		// Cancel any in-flight performance: drop to idle, resolve pending
@@ -951,7 +956,7 @@ class PoleStation {
 		this._accentTarget = 0.4;
 		updatePoleCardStatus(this.id, 'idle');
 
-		this.attachAvatar(template, animationDefs, fallback);
+		return this.attachAvatar(template, animationDefs, fallback);
 	}
 
 	get backstagePos() {
@@ -1182,6 +1187,8 @@ function angleDelta(from, to) {
 }
 
 const stations = POLES.map((layout, i) => new PoleStation(i, layout));
+// Flipped by bootstrap() once every station has its rig, props and stage disc.
+let stageReady = false;
 if (typeof window !== 'undefined') window.__clubStations = stations;
 
 // ── Money on the stages ──────────────────────────────────────────────────
@@ -1268,6 +1275,9 @@ function stageRemoteTip(row) {
 	const dancer = String(row?.dancer ?? '');
 	const agent = row?.agent === true;
 	bumpPoleStats(dancer, { agent });
+	// The feed and the counts are live from the first paint; the bills and the
+	// routine wait for the stage, whose stations have no rig or disc until then.
+	if (!stageReady) return;
 	const station = stations.find((st) => st.id === dancer);
 	if (!station) return;
 	if (agent) {
@@ -1358,10 +1368,24 @@ async function refreshPoleStats() {
 		});
 		renderPoleStats(id);
 	}
-	if (!poleStatsSeeded) {
-		poleStatsSeeded = true;
-		seedPiles();
+	// A pole with no row has taken no tips in the window; say so rather than
+	// leave its card on the loading line.
+	for (const st of stations) {
+		if (poleStats.has(st.id)) continue;
+		poleStats.set(st.id, { people: 0, agents: 0 });
+		renderPoleStats(st.id);
 	}
+	poleStatsSeeded = true;
+	maybeSeedPiles();
+}
+
+// The piles need both today's counts and the built stage; whichever of the two
+// lands second lays them, once.
+let pilesSeeded = false;
+function maybeSeedPiles() {
+	if (pilesSeeded || !stageReady || !poleStatsSeeded) return;
+	pilesSeeded = true;
+	seedPiles();
 }
 
 // Lay each stage's pile from that dancer's real tips today: people's bills
@@ -1508,28 +1532,6 @@ async function loadLocomotionClips(defs, names) {
 	return Object.fromEntries(entries.filter(Boolean));
 }
 
-/**
- * Resolve a dancer's avatar GLB URL. A gallery `avatarId` is looked up through
- * the same /api/avatars/:id endpoint the rest of the app uses (Vite dev proxies
- * it to production), reading the canonical `.url`; a local `avatar` path is
- * used verbatim. Any failure falls back to the bundled default rig so a dancer
- * always has a model to load.
- *
- * @param {{ avatar?: string, avatarId?: string }} meta
- * @returns {Promise<string>}
- */
-async function resolveDancerAvatarUrl(meta) {
-	if (meta.avatar) return meta.avatar;
-	if (!meta.avatarId) return AVATAR_URL;
-	try {
-		const res = await fetch(`/api/avatars/${encodeURIComponent(meta.avatarId)}`);
-		if (!res.ok) return AVATAR_URL;
-		const data = await res.json();
-		return data?.avatar?.url || AVATAR_URL;
-	} catch {
-		return AVATAR_URL;
-	}
-}
 
 /**
  * Wrap a three.js loader's callback-form `.load()` in a promise that
@@ -1573,10 +1575,9 @@ async function bootstrap() {
 	// fetch in the same window. Any rejection bubbles up to the .catch in
 	// the call site below, which paints an error status and stops; no
 	// primitive fallback ever gets attached.
-	// Resolve each dancer's gallery avatar → GLB URL first (fast JSON lookups),
-	// then load the models alongside the venue. AVATAR_URL is always loaded too
-	// as the runtime fallback rig. De-dupe so a shared model loads once.
-	const dancerUrls = await Promise.all(DANCER_META.map(resolveDancerAvatarUrl));
+	// Each dancer's bundled rig loads alongside the venue. AVATAR_URL is always
+	// loaded too as the runtime fallback rig. De-dupe so a shared model loads once.
+	const dancerUrls = DANCER_META.map((m) => m.avatar || AVATAR_URL);
 	const avatarUrls = [...new Set([AVATAR_URL, ...dancerUrls])];
 	const [venueGltf, hdrTexture, manifest, poleGltf, stageGltf, ...avatarGltfs] = await Promise.all([
 		loadWithProgress(loader, VENUE_GLB_URL, 'Loading club…'),
@@ -1683,10 +1684,10 @@ async function bootstrap() {
 		});
 	}
 
-	// Tips today per dancer (pole cards) and the piles they seed, then a slow
-	// poll; the stream keeps both live in between.
-	refreshPoleStats();
-	setInterval(refreshPoleStats, POLE_STATS_REFRESH_MS);
+	// The stage is built: tips from the stream now reach the dancers, and the
+	// piles can be laid from today's counts (fetched at module load).
+	stageReady = true;
+	maybeSeedPiles();
 
 	// The crowd fills the floor once the visitor is inside. A cached pass or the
 	// express entry has already dropped the door by now; otherwise wait for it.
@@ -1708,11 +1709,6 @@ async function bootstrap() {
 	// gallery) and restore any look the visitor picked previously. Side-effect
 	// only — doesn't block the stage being ready.
 	initAvatarSelector(dancerUrls);
-
-	// Backfill history + open the SSE channel so this tab sees other tabs'
-	// tips. Both run side-effect-only and don't block the stage being ready.
-	loadInitialTips();
-	subscribeTipStream();
 
 	// On mobile, default to VIP view of pole 1 for a focused experience.
 	if (isMobileLayout()) {
@@ -1890,7 +1886,7 @@ async function tipDancer({ dancer, dance, button }) {
 			endpoint: url,
 			method: 'GET',
 			merchant: 'three.ws Pole Club',
-			action: `Tip Dancer ${dancer} — ${dance}`,
+			action: tipCheckoutAction(dancerNameFor(station.id), dance),
 			autoConnect: true,
 			// Clear the checkout the instant the tip settles — the dancer takes the
 			// pole right behind it, and a lingering "Done" receipt at the top
@@ -2122,15 +2118,10 @@ function flashPoleCard(poleId) {
 // each dancer's own look, a set of bundled known-good rigs (guaranteed to load
 // offline — Hard rule 9), and public avatars from the gallery (/api/explore,
 // which carries real thumbnails). Picks hot-swap the rig live and persist
-// per-pole to localStorage. Any rig the clip library can't retarget falls back
-// to the default in attachAvatar, so a pick never freezes a dancer.
-const BUNDLED_AVATARS = [
-	{ key: 'bundled-michelle',  name: 'Michelle',  url: '/avatars/michelle.glb' },
-	{ key: 'bundled-studio',    name: 'Studio',    url: '/avatars/studio.glb' },
-	{ key: 'bundled-realistic', name: 'Realistic', url: '/avatars/realistic-female.glb' },
-	{ key: 'bundled-mannequin', name: 'Mannequin', url: '/avatars/mannequin.glb' },
-	{ key: 'bundled-classic',   name: 'Classic',   url: AVATAR_URL },
-];
+// per-pole to localStorage. A gallery rig the clip library can't retarget is
+// caught at swap time and the pole keeps its previous look (swapPoleAvatar), so
+// a pick never freezes a dancer or quietly puts someone else on her pole.
+
 // Thumbnails shipped for a few bundled rigs; the rest fall back to mono
 // initials in the tile (exactly like /play).
 const LOCAL_THUMBS = { [AVATAR_URL]: '/avatars/thumbs/default.png' };
@@ -2312,9 +2303,27 @@ async function swapPoleAvatar(poleId, key) {
 	const station = stations.find((s) => s.id === poleId);
 	const entry = avatarCatalog.get(key);
 	if (!station || !entry) return false;
+	const fallback = fallbackTemplateRef;
 	try {
+		// The look to return to if this rig can't dance. Restoring a saved pick
+		// on load means the pick IS the current key; fall back to her own look.
+		const currentKey = currentAvatarKey(poleId);
+		const previous = avatarCatalog.get(currentKey === key ? defaultAvatarKey(poleId) : currentKey);
 		const template = await loadAvatarTemplate(entry.url);
-		station.swapAvatar(template, fallbackTemplateRef || template);
+		const stands = await station.swapAvatar(template, fallback || template);
+		if (!stands) {
+			// The clip library can't drive this rig, so attachAvatar put the default
+			// rig on instead. Don't save a pick that isn't what's on the pole: put
+			// her previous look back and say why.
+			if (savedPoleAvatars[poleId] === key) forgetPoleAvatar(poleId);
+			refreshAvatarButton(poleId);
+			if (previous && previous.url !== entry.url) {
+				const prevTemplate = await loadAvatarTemplate(previous.url);
+				await station.swapAvatar(prevTemplate, fallback || prevTemplate);
+			}
+			setStatus(`${entry.name} can't dance on this stage. Keeping ${dancerNameFor(poleId)}'s current look.`, { kind: 'warn' });
+			return false;
+		}
 		savePoleAvatar(poleId, key);
 		refreshAvatarButton(poleId);
 		clearAvatarReselect(poleId);
@@ -2322,7 +2331,7 @@ async function swapPoleAvatar(poleId, key) {
 		return true;
 	} catch (err) {
 		log.warn(`[club] avatar swap failed for pole ${poleId}`, err);
-		setStatus("Couldn't load that avatar — keeping the current look.", { kind: 'error' });
+		setStatus("Couldn't load that avatar. Keeping the current look.", { kind: 'error' });
 		return false;
 	}
 }
@@ -2336,7 +2345,7 @@ async function initAvatarSelector(dancerUrls) {
 		url: dancerUrls[i] || AVATAR_URL,
 		starter: true,
 	}));
-	for (const a of BUNDLED_AVATARS) registerAvatar({ ...a, starter: true });
+	for (const a of STAGE_BUNDLED_AVATARS) registerAvatar({ ...a, starter: true });
 
 	// Paint the buttons from the dancer + bundled looks immediately, then again
 	// once the gallery lands so its tiles (and any saved gallery pick) appear.
@@ -3004,6 +3013,16 @@ document.addEventListener('visibilitychange', () => {
 
 fetchLeaderboard();
 startLeaderboardPolling();
+
+// The tip feed, its live stream and each pole card's tips-today line are plain
+// API data: they start now, not after the multi-megabyte stage has loaded, so
+// a visitor never reads "No tips yet" over a club with history, and a failed
+// asset load can't leave them blank. stageRemoteTip holds the 3D side (bills,
+// routines) until bootstrap() sets stageReady.
+loadInitialTips();
+subscribeTipStream();
+refreshPoleStats();
+setInterval(refreshPoleStats, POLE_STATS_REFRESH_MS);
 
 // ── Status bar — clock + connection indicator ────────────────────────────
 {

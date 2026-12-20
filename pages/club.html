@@ -856,6 +856,13 @@
 				0%, 100% { box-shadow: 0 0 10px 0 rgba(255, 59, 214, 0.6); }
 				50% { box-shadow: 0 0 16px 3px rgba(255, 59, 214, 1); }
 			}
+			/* Centred, the bar needs ~460px clear of the ~370px agent pill on its
+			   left; below 1180px it would sit on that pill, so it joins the top-left
+			   column (.club-hud-stack) under the entrance pill instead. */
+			@media (max-width: 1180px) {
+				.club-journey { position: static; order: 3; transform: translateY(-10px); }
+				.club-journey.is-visible { transform: translateY(0); }
+			}
 			@media (max-width: 560px) {
 				.cj-label { display: none; }
 				.club-journey-step:not(:first-child) { margin-left: 7px; }
@@ -866,14 +873,30 @@
 				.club-journey { transition: opacity var(--duration-slow) var(--ease-standard); }
 			}
 
-			/* Agent switcher — pick which avatar you walk in as, swappable live at
-			   any point in the journey. Top-left, clear of the journey nav and the
-			   minimap. Toggled with the other walk-in UI by src/club-entrance.js. */
-			.club-agent-switch {
+			/* The top-left column: agent pill, entrance pill and (narrow screens)
+			   the journey bar, stacked by flow so a taller touch-sized pill pushes
+			   the next one down instead of landing on it. No transform or filter on
+			   this box: the journey keeps position: fixed (centred) on wide screens. */
+			.club-hud-stack {
 				position: fixed;
 				top: 18px;
 				left: 18px;
 				z-index: 9445;
+				display: flex;
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 6px;
+				pointer-events: none;
+			}
+			@media (max-width: 560px) {
+				.club-hud-stack { top: 14px; left: 12px; }
+			}
+
+			/* Agent switcher: pick which avatar you walk in as, swappable live at
+			   any point in the journey. First in the top-left column (.club-hud-stack).
+			   Toggled with the other walk-in UI by src/club-entrance.js. */
+			.club-agent-switch {
+				position: relative;
 				display: flex;
 				align-items: center;
 				gap: 9px;
@@ -946,9 +969,10 @@
 			.club-agent-browse:focus-visible { outline: none; border-color: #ff3bd6; box-shadow: 0 0 0 3px rgba(255, 59, 214, 0.25); }
 			.club-agent-browse:disabled { opacity: 0.55; cursor: progress; }
 			@media (max-width: 560px) {
-				.club-agent-switch { top: 14px; left: 12px; padding: 6px 9px 6px 11px; gap: 7px; }
+				.club-agent-switch { padding: 6px 9px 6px 11px; gap: 7px; }
 				.club-agent-label { display: none; }
-				.club-agent-select { max-width: 132px; font-size: 11px; }
+				/* Narrow enough that the pill ends clear of the minimap at 390px. */
+				.club-agent-select { max-width: 112px; font-size: 11px; }
 				.club-agent-browse { padding: 5px 11px; font-size: 11px; }
 			}
 
@@ -956,10 +980,7 @@
 			   link each, sitting under the agent pill and sharing its visibility.
 			   Links and data come from src/club-variant.js. */
 			.club-entrance-switch {
-				position: fixed;
-				top: 64px;
-				left: 18px;
-				z-index: 9445;
+				position: relative;
 				display: flex;
 				align-items: center;
 				gap: 9px;
@@ -1003,7 +1024,7 @@
 				border-color: rgba(255, 59, 214, 0.35);
 			}
 			@media (max-width: 560px) {
-				.club-entrance-switch { top: 54px; left: 12px; padding: 4px 5px 4px 5px; }
+				.club-entrance-switch { padding: 4px 5px 4px 5px; }
 				.club-entrance-switch .club-agent-label { display: none; }
 				.club-entrance-link { padding: 5px 9px; font-size: 11px; }
 			}
@@ -1029,7 +1050,8 @@
 			.club-venue-credit a:hover { color: #fff; }
 			.club-venue-credit a:focus-visible { outline: 2px solid #ff3bd6; outline-offset: 2px; border-radius: 2px; }
 			@media (max-width: 560px) {
-				.club-venue-credit { left: 12px; right: 12px; bottom: 5px; max-width: none; font-size: 10px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+				/* right: clears the site's language switcher in the bottom-right corner. */
+				.club-venue-credit { left: 12px; right: 96px; bottom: 5px; max-width: none; font-size: 10px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			}
 
 			/* Minimap — top-down radar of the room you're in: your avatar, the
@@ -1164,7 +1186,9 @@
 			.club-controls-hint {
 				position: fixed;
 				left: 50%;
-				bottom: 28px;
+				/* Above the venue credit line (bottom-left, up to ~45px tall), which
+				   it used to sit on. */
+				bottom: 56px;
 				transform: translateX(-50%) translateY(8px);
 				z-index: 9440;
 				padding: 9px 16px;
@@ -2447,6 +2471,7 @@
 		</div>
 
 		<!-- Controller UI for the walk in (toggled by src/club-entrance.js). -->
+		<div class="club-hud-stack">
 		<nav id="club-journey" class="club-journey" aria-label="Walk-in progress">
 			<ol class="club-journey-steps">
 				<li class="club-journey-step" data-step="0" data-i18n-html="club.alley"><span class="cj-dot"></span><span class="cj-label">Alley</span></li>
@@ -2469,6 +2494,7 @@
 			<span class="club-agent-label">Entrance</span>
 			<div class="club-entrance-list"></div>
 		</nav>
+		</div>
 		<p id="club-venue-credit" class="club-venue-credit"></p>
 		<div id="club-minimap" class="club-minimap" aria-hidden="true">
 			<div class="club-minimap-head">

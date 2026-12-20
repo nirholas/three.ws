@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { DANCES, DANCE_KEYS, danceLabel } from '../src/club-dances.js';
+import { DANCES, DANCE_KEYS, danceLabel, tipCheckoutAction } from '../src/club-dances.js';
 import { STYLES } from '../api/x402/dance-tip.js';
 import { styleAudioFor } from '../src/club-audio.js';
 
@@ -83,5 +83,15 @@ describe('club dance styles', () => {
 				Math.ceil(durationOf.get(style.clip)),
 			);
 		}
+	});
+});
+
+// The checkout headed a tip with the pole number ("Tip Dancer 1") instead of
+// the dancer named on the card, and the raw style key ("twerk") instead of its
+// menu label.
+describe('tip checkout title', () => {
+	it('names the dancer and the style the visitor picked', () => {
+		expect(tipCheckoutAction('Dylan', 'twerk')).toBe(`Tip Dylan: ${danceLabel('twerk')}`);
+		expect(tipCheckoutAction('Nich', 'rumba')).toBe('Tip Nich: Rumba');
 	});
 });
