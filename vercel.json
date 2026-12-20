@@ -22,7 +22,7 @@
 		"api/cron/treasury-topup.js": {
 			"maxDuration": 120
 		},
-		"{api/cron/economy-reconcile,api/cron/x402-ring-leak-scan,api/cron/x402-prepaid-settle,api/cron/quality-bench,api/cron/likeness-eval,api/cron/fact-check-benchmark,api/cron/marketplace-escrow-sweep,api/cron/labor-escrow-sweep,api/cron/human-tasks-sweep}.js": {
+		"{api/cron/economy-reconcile,api/cron/x402-ring-leak-scan,api/cron/x402-prepaid-settle,api/cron/quality-bench,api/cron/likeness-eval,api/cron/fact-check-benchmark,api/cron/marketplace-escrow-sweep,api/cron/labor-escrow-sweep,api/cron/agent-tab-sweep,api/cron/human-tasks-sweep}.js": {
 			"maxDuration": 300
 		},
 		"{api/strategies,api/cron/payment-session-sweep,api/cron/three-market-refresh}.js": {
@@ -961,6 +961,14 @@
 		{
 			"src": "/creator/payouts/?",
 			"dest": "/creator-payouts.html"
+		},
+		{
+			"src": "/api/tab/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/close",
+			"dest": "/api/tab/[id]?id=$1&action=close"
+		},
+		{
+			"src": "/api/tab/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
+			"dest": "/api/tab/[id]?id=$1"
 		},
 		{
 			"src": "/api/agents/([^/]+)/earnings",
@@ -8102,6 +8110,10 @@
 		},
 		{
 			"path": "/api/cron/labor-escrow-sweep",
+			"schedule": "*/5 * * * *"
+		},
+		{
+			"path": "/api/cron/agent-tab-sweep",
 			"schedule": "*/5 * * * *"
 		},
 		{

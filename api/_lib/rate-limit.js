@@ -2614,6 +2614,13 @@ export const limits = {
 	// account, so it is capped per account rather than per address.
 	coinbaseTopup: (userId) =>
 		getLimiter('coinbase:topup', { limit: 20, window: '1 h' }).limit(userId),
+	// Agent Tab writes (POST /api/tab/open, activate, close). Visitors may be
+	// signed out, so open is keyed per IP and per payer wallet, and the others
+	// per IP. Activate and close each send an escrow transaction paid by the
+	// operator's gas, so the bucket is critical: it fails closed without Redis
+	// in production.
+	agentTab: (key) =>
+		getLimiter('agent-tab', { limit: 30, window: '1 h', critical: true }).limit(key),
 	// Visitor feedback (POST /api/feedback/report). Deliberately generous: the
 	// cost of dropping a real bug report is far higher than the cost of storing a
 	// few extra rows, and the reporter may be anonymous and mid-outage. Keyed to

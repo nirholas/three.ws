@@ -51,6 +51,9 @@ export const ESSENTIAL_CRONS = Object.freeze(
 		'marketplace-escrow-sweep',
 		'labor-escrow-sweep',
 		'human-tasks-sweep',
+		// Agent Tab: capture what visitors used and void the rest before the
+		// escrow authorization expires. Free (no query) while Agent Tab is off.
+		'agent-tab-sweep',
 		'irl-drops-refund',
 		'hire-blink-sweep',
 		'creator-payout-distribute',
