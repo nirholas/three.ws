@@ -10,6 +10,15 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Type a move, get a real 3D animation: Grok's release page",
+			"summary": "New page /grok/3d shows a real run from one line of text, \"a joyful celebration dance\": the clip Grok Imagine filmed, playing next to the 3D avatar dancing the motion three.ws captured from it, in step. It shows Grok's shot plan second by second, what the run cost ($1.15), Grok's own grade of the result, and a download of the animated GLB. Make your own move on Video to Motion with your own xAI key.",
+			"tags": [
+				"feature"
+			],
+			"link": "/grok/3d"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Anatomy: tour a machine with Grok Voice",
 			"summary": "Every Anatomy tour has a Talk to Grok button. Grok talks you through the machine step by step, moves the tour when you say next, highlights the parts it mentions and answers your questions out loud. You can interrupt it, mute the mic or type instead. Use your own xAI key, or try the free guide for up to 10 minutes on a saved machine. Listen to the tour is now read in Grok's own voice too.",
 			"tags": [

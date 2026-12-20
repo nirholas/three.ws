@@ -6235,6 +6235,12 @@ URL: https://three.ws/chatgpt
 
 Add the free three.ws 3D Studio to your own ChatGPT in about a minute: the exact settings to paste, a live check of the server from your browser, prompts to try and fixes for every setup snag. Text and photos become interactive 3D models and rigged avatars inline in the conversation. Free: sign in with a free three.ws account when ChatGPT asks.
 
+### Type a move, get a real 3D animation: Grok × three.ws
+
+URL: https://three.ws/grok/3d
+
+Type a move. Grok plans the shot, Grok Imagine films a person doing it, and three.ws captures the motion and puts it on your avatar as a real 3D animation. A real run side by side, its cost and Grok's own grade, and the same flow on your own xAI key.
+
 ### three.ws for Grok Bot: a free 3D studio and a body for Grok
 
 URL: https://three.ws/grok

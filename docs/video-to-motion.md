@@ -44,6 +44,8 @@ reads from.
 
 ## Describe a move: Grok films it
 
+A finished run, the Grok Imagine clip next to the 3D dance captured from it with its cost and Grok's grade, is on the release page [/grok/3d](https://three.ws/grok/3d).
+
 No video? Open the **Describe a move** tab (or
 [/video-to-motion?source=grok](https://three.ws/video-to-motion?source=grok)),
 type a move such as "a zombie walk", paste your xAI API key and press
