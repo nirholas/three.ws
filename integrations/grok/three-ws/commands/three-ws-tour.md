@@ -12,7 +12,7 @@ Confirm the `three-ws` MCP server is connected. If it is not, tell the user to t
 
 ## Step 2: Find a ready-made asset
 
-Explain that `search_catalog` searches thousands of CC0 props, rigged characters and motion clips, and that a ready-made asset is instant while a generation takes a minute or two. Run `search_catalog` for "chair" and show the top three results with their viewer links.
+Explain that `search_catalog` searches about 1,300 ready-made props (CC0), rigged characters (Mixamo licence) and motion clips, and that a ready-made asset is instant while a generation takes a minute or two. Run `search_catalog` for "chair" and show the top three results with their viewer links.
 
 ## Step 3: Generate a model from a sentence
 

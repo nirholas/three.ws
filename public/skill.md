@@ -28,7 +28,7 @@ Pick the first option that fits your runtime.
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-3. **A terminal and several clients?** `npx three-ws setup` signs in and writes the servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI and Hermes. Reference: https://three.ws/docs/cli.
+3. **A terminal and several clients?** `npx @three-ws/cli setup` signs in and writes the servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI and Hermes. Reference: https://three.ws/docs/cli.
 
 ## Rules
 
@@ -47,7 +47,7 @@ Load the skill that matches the task. Each is a standalone `SKILL.md` per the [A
 - [`create-3d-avatar`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/create-3d-avatar/SKILL.md): Turn a text prompt (or reference image) into a rigged, animation-ready 3D avatar (GLB).
 - [`dance-video-to-avatars`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/dance-video-to-avatars/SKILL.md): Turn a video of one to four people into 3D character animation, one avatar per person, with files to download (MP4, GLB, BVH, FBX).
 - [`embed-three-ws-avatar`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/embed-three-ws-avatar/SKILL.md): Embed a live, animated three.ws 3D avatar in any website with the <agent-3d> web component.
-- [`find-3d-assets`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/find-3d-assets/SKILL.md): Search thousands of ready-made 3D assets on three.ws (CC0 props and objects, rigged humanoid characters, motion clips) and get paste-ready code or a downloaded file.
+- [`find-3d-assets`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/find-3d-assets/SKILL.md): Search about 1,300 ready-made 3D assets on three.ws (CC0 props and objects, rigged humanoid characters under the Mixamo licence, motion clips) and get paste-ready code or a downloaded file.
 - [`generate-3d-model`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/generate-3d-model/SKILL.md): Turn a text prompt into a downloadable, textured 3D model (GLB).
 - [`rig-a-model`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/rig-a-model/SKILL.md): Auto-rig a static 3D GLB model into an animation-ready one.
 

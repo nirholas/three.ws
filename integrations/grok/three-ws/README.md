@@ -1,13 +1,13 @@
 # three.ws plugin for Grok Build
 
-A [Grok Build](https://github.com/xai-org/grok-build) plugin that gives Grok a 3D studio. From one sentence or one photo it makes a textured 3D model (GLB) or a rigged, animation-ready avatar, auto-rigs a GLB you already have, searches thousands of CC0 props, rigged characters and motion clips, renders a result so Grok can check it, explains a machine as an interactive 3D cutaway, and embeds any of it on a website.
+A [Grok Build](https://github.com/xai-org/grok-build) plugin that gives Grok a 3D studio. From one sentence or one photo it makes a textured 3D model (GLB) or a rigged, animation-ready avatar, auto-rigs a GLB you already have, searches about 1,300 ready-made props (CC0), rigged characters (Mixamo licence) and motion clips, renders a result so Grok can check it, explains a machine as an interactive 3D cutaway, and embeds any of it on a website.
 
 ## What needs an account
 
 | Action | Account |
 |---|---|
-| Search the catalog, read the docs, render a model with `look_at_model`, write embed code | Free with no account for search, rendering and embed code |
-| Make, refine or rig a model (`forge_free`, `forge_avatar`, `rig_mesh`, `refine_model`) | Needs a free three.ws account: OAuth sign-in on first connect, or an API key |
+| Search the catalog and read the docs | Free with no account for catalog and docs search |
+| Make, refine, rig or render a model (`forge_free`, `forge_avatar`, `rig_mesh`, `refine_model`, `look_at_model`) | Needs a free three.ws account: OAuth sign-in on first connect, or an API key |
 
 No tool in this plugin spends money or moves value, and nothing is billed. Models you make are saved to your three.ws account, unlisted until you share them.
 

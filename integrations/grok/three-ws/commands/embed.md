@@ -7,7 +7,7 @@ argument-hint: <https URL of a .glb>
 
 Write paste-ready embed code for this model: $ARGUMENTS
 
-Embedding needs no account and calls nothing that costs money.
+Nothing here costs money. The render check in step 2 calls `look_at_model`, which needs a free three.ws account; if it answers sign_in_required, give the user its sign-in link, skip the render and ask in one line whether the model is a character or an object.
 
 1. **Check the input.** The argument must be one public `https://` URL ending in `.glb` (a query string after it is fine). If it is empty or is not such a URL, ask the user for the GLB URL in one short line and stop.
 2. **See what it is.** Call the three-ws `look_at_model` tool on the URL with views `front` and `three-quarter`. If it cannot load the URL, show its message and stop. From the render, decide: a humanoid character (head, two arms, two legs) or anything else (a prop, a vehicle, a building, an animal).
