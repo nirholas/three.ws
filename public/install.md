@@ -7,10 +7,10 @@
 Signs you in, writes the servers into every MCP client it finds, and verifies each with a live `tools/list`. Requires Node.js 20.12 or newer.
 
 ```bash
-npx three-ws setup
+npx @three-ws/cli setup
 ```
 
-One command signs you in (OAuth or API key), writes these servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes, prints a ready Grok Bot connector (npx three-ws setup --client grok-bot), and verifies each with a live tools/list.
+One command signs you in (OAuth or API key), writes these servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes, prints a ready Grok Bot connector (npx @three-ws/cli setup --client grok-bot), and verifies each with a live tools/list.
 
 Full CLI reference: https://three.ws/docs/cli.md
 

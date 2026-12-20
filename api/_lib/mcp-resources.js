@@ -13,7 +13,7 @@
 // metadata (/.well-known/oauth-protected-resource/api/mcp-3d) whose `resource`
 // is the server's own URL, the authorization server mints a token whose `aud`
 // is that URL, and the server accepts it. Tokens minted for the platform
-// resource (`/api/mcp`, what `npx three-ws setup` and every existing grant
+// resource (`/api/mcp`, what `npx @three-ws/cli setup` and every existing grant
 // hold) stay valid on every server, so nothing already connected breaks.
 
 import { env } from './env.js';

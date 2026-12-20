@@ -203,7 +203,7 @@ const DEFS = [
 			'camera), equirect_images (a set of stitched 360 photos) or insv (raw Insta360 video; pass both files of a split pair in ' +
 			'source_urls). A single 360 photo, raw .insp included, has no camera movement to build a splat from: use ' +
 			'pano_scene_create for it. MCP clients cannot stream multi-gigabyte files, so the file must already be at a ' +
-			'public https URL; for a file on disk use the CLI, which uploads it in parts: `npx three-ws capture 360 <file>`. Optional ' +
+			'public https URL; for a file on disk use the CLI, which uploads it in parts: `npx @three-ws/cli capture 360 <file>`. Optional ' +
 			'trim ({start_s, end_s}) limits a long video and quality is preview, standard (default) or high. Returns a job_id at once; ' +
 			'the job runs on a GPU and takes minutes to over an hour (conservatively 10 to 25 minutes for preview, 25 to 60 for ' +
 			'standard, 60 to 120 for high, plus a few minutes of GPU start-up when idle). Collect it with pano_capture_status. The ' +

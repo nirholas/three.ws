@@ -283,7 +283,7 @@ Resolution order: `THREE_WS_API_KEY`, then the store's `agent_key` slot, then
 the `three-ws` CLI's `stdio_key`, then its `auth` (an API key, or an OAuth token
 that has not expired). The agent keeps its own key in `agent_key`, so signing in
 here never replaces the credential your MCP clients use, and one
-`npx three-ws setup` is enough to start. Sign-in uses the device-link flow at
+`npx @three-ws/cli setup` is enough to start. Sign-in uses the device-link flow at
 `<origin>/api/cli/link` and `/api/cli/token` (RFC 8628 polling) and asks for
 `profile agents:read agents:write memory:read memory:write wallet:read inference`;
 money-moving scopes are opt-in. Files are written atomically with mode `0600`.
@@ -351,7 +351,7 @@ Node `^22.20.0` or `>=24.5.0`. The session store uses the built-in `node:sqlite`
 
 - [packages/agent-runtime](../agent-runtime): the loop, guards and tool scorer this runtime is built on.
 - [packages/mcp-policy](../mcp-policy): the tool tiers the approval gate reads.
-- [packages/three-ws-cli](../three-ws-cli) and [docs/cli.md](../../docs/cli.md): `npx three-ws setup` writes the shared credential store.
+- [packages/three-ws-cli](../three-ws-cli) and [docs/cli.md](../../docs/cli.md): `npx @three-ws/cli setup` writes the shared credential store.
 - [docs/mcp.md](../../docs/mcp.md): the MCP servers the agent mounts.
 
 ## License

@@ -9,7 +9,7 @@
 #   (checksum and signature steps: https://three.ws/docs/cli#verify-before-you-run)
 #   sh claude.sh
 #
-# What it does: runs `npx three-ws --claude`, which signs you in through your
+# What it does: runs `npx @three-ws/cli --claude`, which signs you in through your
 # browser (add --device over SSH), adds the servers to ~/.claude.json through the
 # local proxy (no key or token is written into that file), and installs the skill
 # to ~/.claude/skills/three-ws/SKILL.md. It does not use sudo, edit shell profiles
@@ -76,12 +76,12 @@ main() {
   check_claude
 
   # shellcheck disable=SC2086
-  npx --yes "${THREE_WS_PACKAGE:-three-ws@${THREE_WS_VERSION:-latest}}" --claude $PASS </dev/null || fail "setup did not finish. Run \`npx three-ws doctor\` to see what is wrong."
+  npx --yes "${THREE_WS_PACKAGE:-@three-ws/cli@${THREE_WS_VERSION:-latest}}" --claude $PASS </dev/null || fail "setup did not finish. Run \`npx @three-ws/cli doctor\` to see what is wrong."
 
   say ""
   say "Claude Code is wired to three.ws. Restart it to load the tools."
   say "  Start with:  claude \"$PROMPT_TEXT\""
-  say "  Check later: npx three-ws doctor"
+  say "  Check later: npx @three-ws/cli doctor"
 
   case "$LAUNCH" in
     yes) exec claude "$PROMPT_TEXT" ;;

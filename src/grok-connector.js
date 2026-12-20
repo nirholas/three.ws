@@ -14,7 +14,7 @@ export const GROK_ENDPOINT = 'https://three.ws/api/mcp-grok';
 
 // The config key a client stores a server under. Same rule as the three-ws CLI
 // (packages/three-ws-cli/src/servers.js slugForPath), so a server added from
-// /connect, /grok and `npx three-ws setup` never lands twice:
+// /connect, /grok and `npx @three-ws/cli setup` never lands twice:
 // /mcp -> three-ws, /api/mcp -> three-ws-main, /api/mcp-grok -> three-ws-grok.
 export function slugForEndpoint(endpoint) {
 	const pathname = new URL(endpoint).pathname;

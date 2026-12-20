@@ -99,7 +99,7 @@ export async function ensureStdioKey({ origin, env = systemEnv() }) {
 	if (store.auth?.type === 'apikey') return store.auth.key;
 	if (store.stdio_key?.key) return store.stdio_key.key;
 	const bearer = await bearerFor(env, { origin });
-	if (!bearer) throw new ApiError('sign in first: `npx three-ws login`');
+	if (!bearer) throw new ApiError('sign in first: `npx @three-ws/cli login`');
 	const scope = (store.auth?.scope || '').split(/\s+/).filter((s) => s && s !== 'offline_access').join(' ');
 	const res = await requestJson(`${origin}/api/api-keys`, {
 		method: 'POST',
@@ -124,7 +124,7 @@ export async function ensureConnectorKey({ origin, env = systemEnv() }) {
 	const store = readStore(env);
 	if (store.connector_key?.key && store.account?.user_id === store.connector_key.user_id) return { ...store.connector_key, minted: false };
 	const bearer = await bearerFor(env, { origin });
-	if (!bearer) throw new ApiError('sign in first: `npx three-ws login`');
+	if (!bearer) throw new ApiError('sign in first: `npx @three-ws/cli login`');
 	const res = await requestJson(`${origin}/api/api-keys`, {
 		method: 'POST',
 		headers: { authorization: `Bearer ${bearer}` },

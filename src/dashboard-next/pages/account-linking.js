@@ -166,7 +166,7 @@ async function mintCode(host, kind, kinds, scopes, defaults) {
 		return;
 	}
 	const command = kind === 'cli'
-		? `npx three-ws link ${minted.code}`
+		? `npx @three-ws/cli link ${minted.code}`
 		: kind === 'telegram' ? `/link ${minted.code}` : null;
 	const link = kind === 'phone' || kind === 'desktop' ? `${location.origin}/link-device?code=${encodeURIComponent(minted.code)}` : null;
 	slot.innerHTML = `

@@ -77,7 +77,7 @@ dependencies**. It needs Node `^22.20.0` or `>=24.5.0` (the range in `package.js
 ## Getting a key
 
 `apiKey` is a three.ws API key (`sk_live_...`). Create one with
-`npx three-ws setup` ([docs/cli.md](../../docs/cli.md)) or on
+`npx @three-ws/cli setup` ([docs/cli.md](../../docs/cli.md)) or on
 [/dashboard/api](https://three.ws/dashboard/api). Model calls need a key with the
 `inference` scope; agent writes need `agents:write`.
 
@@ -287,7 +287,7 @@ Run `npm install @three-ws/agents`, then `new ThreeAgents({ apiKey })` and call 
 
 ### How do I get an API key?
 
-Create one with `npx three-ws setup` or on the dashboard API page at `https://three.ws/dashboard/api`. It starts with `sk_live_`. Model calls need the `inference` scope, agent writes need `agents:write`, and wallet reads need `wallet:read`.
+Create one with `npx @three-ws/cli setup` or on the dashboard API page at `https://three.ws/dashboard/api`. It starts with `sk_live_`. Model calls need the `inference` scope, agent writes need `agents:write`, and wallet reads need `wallet:read`.
 
 ### Can it send funds or execute a swap?
 
@@ -317,7 +317,7 @@ Yes. The built package has no runtime dependencies and uses only `fetch`, `Abort
 
 - [docs/api-reference.md](../../docs/api-reference.md): the HTTP API.
 - [solana-agent-sdk/](../../solana-agent-sdk): wallet and swap primitives, and the on-chain error classes.
-- [packages/three-ws-cli](../three-ws-cli): `npx three-ws setup` mints the key.
+- [packages/three-ws-cli](../three-ws-cli): `npx @three-ws/cli setup` mints the key.
 
 ## License
 

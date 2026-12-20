@@ -260,9 +260,9 @@ async function handleToken(req, res) {
 async function handleWhoami(req, res) {
 	if (!method(req, res, ['GET'])) return;
 	const token = extractBearer(req);
-	if (!token) return error(res, 401, 'unauthorized', 'send an API key or access token as a Bearer credential; run `npx three-ws login`');
+	if (!token) return error(res, 401, 'unauthorized', 'send an API key or access token as a Bearer credential; run `npx @three-ws/cli login`');
 	const auth = await authenticateBearer(token, { audience: env.MCP_RESOURCE });
-	if (!auth) return error(res, 401, 'invalid_token', 'this credential is revoked, expired or unknown; run `npx three-ws login`');
+	if (!auth) return error(res, 401, 'invalid_token', 'this credential is revoked, expired or unknown; run `npx @three-ws/cli login`');
 	const rl = await limits.authedReadIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
 

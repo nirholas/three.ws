@@ -99,7 +99,7 @@ export default wrap(async (req, res) => {
 	if (!method(req, res, ['GET'])) return;
 
 	const caller = await resolveCaller(req);
-	if (!caller) return error(res, 401, 'unauthorized', 'sign in, or send a three.ws API key as a Bearer token (npx three-ws login)');
+	if (!caller) return error(res, 401, 'unauthorized', 'sign in, or send a three.ws API key as a Bearer token (npx @three-ws/cli login)');
 	if (!scopeOk(caller, 'inference', 'wallet:read', 'wallet:write', 'profile')) {
 		return error(res, 403, 'insufficient_scope', 'reading spend needs the inference, wallet:read or profile scope');
 	}

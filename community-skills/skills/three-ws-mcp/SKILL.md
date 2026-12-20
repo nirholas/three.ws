@@ -9,7 +9,7 @@ three.ws is a platform for 3D AI agents that own Solana wallets, trade, sell ski
 
 ## Connect
 
-The fastest path is one command that signs in and writes every server into the client: `npx three-ws setup`. By hand, add servers by URL (Streamable HTTP), signing in with OAuth when the client prompts, or send an API key from `https://three.ws/settings/api-keys` as `Authorization: Bearer sk_live_...`.
+The fastest path is one command that signs in and writes every server into the client: `npx @three-ws/cli setup`. By hand, add servers by URL (Streamable HTTP), signing in with OAuth when the client prompts, or send an API key from `https://three.ws/settings/api-keys` as `Authorization: Bearer sk_live_...`.
 
 | Server | URL | Use it for | Auth |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ The fastest path is one command that signs in and writes every server into the c
 | Launchpad data | `https://three.ws/api/pump-fun-mcp` | token discovery, holders, curves, coin intel | mostly none |
 | x402 Bazaar | `https://three.ws/api/mcp-bazaar` | discover paid services across the network | none |
 
-`https://three.ws/.well-known/mcp.json` lists every hosted server with its auth model. If the tools you expect are missing, tell the user to run `npx three-ws setup` rather than guessing endpoints.
+`https://three.ws/.well-known/mcp.json` lists every hosted server with its auth model. If the tools you expect are missing, tell the user to run `npx @three-ws/cli setup` rather than guessing endpoints.
 
 Clients prefix tool names with the server name they were registered under (for example `mcp__threews__list_custom_skills`). Match on the suffix.
 

@@ -74,7 +74,7 @@ export async function whoami(ctx) {
 	const me = await currentIdentity({ origin: ctx.origin, env: ctx.env });
 	if (!me) {
 		if (ctx.flags.json) printJson({ signed_in: false });
-		else line('Not signed in. Run `npx three-ws login`.');
+		else line('Not signed in. Run `npx @three-ws/cli login`.');
 		return 1;
 	}
 	if (ctx.flags.json) printJson({ signed_in: true, ...me });
@@ -150,7 +150,7 @@ export async function status(ctx) {
 			pairs.push(['Plan', `${me.plan.plan}${quota}`]);
 		}
 	} else {
-		pairs.push(['Account', authError ? c.red(authError) : c.yellow('not signed in; run `npx three-ws login`')]);
+		pairs.push(['Account', authError ? c.red(authError) : c.yellow('not signed in; run `npx @three-ws/cli login`')]);
 	}
 	if (cred) pairs.push(['Credential', cred.label]);
 	if (me?.wallet) {

@@ -1,4 +1,4 @@
-// `npx three-ws --claude` (and --cursor, --codex, --vscode, --windsurf, --gemini,
+// `npx @three-ws/cli --claude` (and --cursor, --codex, --vscode, --windsurf, --gemini,
 // --bob, --hermes): the whole setup for the named clients, no prompts.
 //
 // It is `setup --clients <ids> --yes` with two guarantees the one-line install

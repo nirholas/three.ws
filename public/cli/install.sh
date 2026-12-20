@@ -23,7 +23,7 @@ set -eu
 
 MIN_NODE_MAJOR=20
 MIN_NODE_MINOR=12
-PACKAGE="three-ws"
+PACKAGE="@three-ws/cli"
 SPEC="${THREE_WS_PACKAGE:-$PACKAGE@${THREE_WS_VERSION:-latest}}"
 
 say() { printf '%s\n' "$*"; }
@@ -33,8 +33,8 @@ check_os() {
   case "$(uname -s 2>/dev/null || echo unknown)" in
     Linux) OS=linux ;;
     Darwin) OS=macos ;;
-    MINGW*|MSYS*|CYGWIN*) fail "this script needs a POSIX shell. On Windows run it in WSL, or use PowerShell: npx three-ws setup" ;;
-    *) fail "unsupported OS $(uname -s). Run \`npx three-ws setup\` directly if you have Node.js $MIN_NODE_MAJOR.$MIN_NODE_MINOR or newer." ;;
+    MINGW*|MSYS*|CYGWIN*) fail "this script needs a POSIX shell. On Windows run it in WSL, or use PowerShell: npx @three-ws/cli setup" ;;
+    *) fail "unsupported OS $(uname -s). Run \`npx @three-ws/cli setup\` directly if you have Node.js $MIN_NODE_MAJOR.$MIN_NODE_MINOR or newer." ;;
   esac
 }
 
@@ -53,7 +53,7 @@ check_node() {
 install_global() {
   want="${THREE_WS_VERSION:-latest}"
   [ -z "${THREE_WS_PACKAGE:-}" ] || want="custom"
-  have="$(npm ls -g --depth=0 --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).dependencies["three-ws"].version)}catch{console.log("")}})')"
+  have="$(npm ls -g --depth=0 --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).dependencies["@three-ws/cli"].version)}catch{console.log("")}})')"
   if [ -n "$have" ] && { [ "$want" = "latest" ] || [ "$want" = "$have" ]; }; then
     latest="$(npm view "$PACKAGE" version 2>/dev/null || echo "$have")"
     if [ "$want" != "latest" ] || [ "$latest" = "$have" ]; then
@@ -77,10 +77,10 @@ run_cli() {
 next_steps() {
   say ""
   say "Next steps"
-  say "  npx three-ws --claude      Claude Code (MCP servers and the three.ws skill)"
-  say "  npx three-ws --cursor      Cursor        (also --codex, --vscode, --windsurf)"
-  say "  npx three-ws setup         pick clients and servers interactively"
-  say "  npx three-ws doctor        diagnose a setup that is not working"
+  say "  npx @three-ws/cli --claude      Claude Code (MCP servers and the three.ws skill)"
+  say "  npx @three-ws/cli --cursor      Cursor        (also --codex, --vscode, --windsurf)"
+  say "  npx @three-ws/cli setup         pick clients and servers interactively"
+  say "  npx @three-ws/cli doctor        diagnose a setup that is not working"
   say "Docs: https://three.ws/docs/cli"
 }
 

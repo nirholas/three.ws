@@ -168,7 +168,7 @@ export async function bearerFor(env = systemEnv(), { force = false, origin } = {
 	if (!auth) return null;
 	if (auth.type === 'apikey') return auth.key;
 	if (!force && !needsRefresh(auth)) return auth.access_token;
-	if (!auth.refresh_token) throw new ApiError('your three.ws session expired. Run `npx three-ws login`.', { code: 'login_required' });
+	if (!auth.refresh_token) throw new ApiError('your three.ws session expired. Run `npx @three-ws/cli login`.', { code: 'login_required' });
 	return withStoreLock(async () => {
 		// Another process may have refreshed while this one waited on the lock.
 		const fresh = readStore(env);
@@ -184,7 +184,7 @@ export async function bearerFor(env = systemEnv(), { force = false, origin } = {
 			});
 		} catch (err) {
 			if (err.status === 400 || err.status === 401) {
-				throw new ApiError('your three.ws session was revoked or expired. Run `npx three-ws login`.', { code: 'login_required', status: err.status });
+				throw new ApiError('your three.ws session was revoked or expired. Run `npx @three-ws/cli login`.', { code: 'login_required', status: err.status });
 			}
 			throw err;
 		}

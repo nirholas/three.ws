@@ -115,7 +115,7 @@ describe('pano tool catalog', () => {
 		expect(start).toMatch(/PLY/);
 		expect(start).toMatch(/SPZ/);
 		expect(start).toMatch(/minutes/);
-		expect(start).toMatch(/three-ws capture 360/);
+		expect(start).toMatch(/@three-ws\/cli capture 360/);
 		expect(start).toMatch(/public https URL/);
 		expect(PANO_TOOL_CATALOG.find((t) => t.name === 'pano_scene_create').description).toMatch(/GLB/);
 	});

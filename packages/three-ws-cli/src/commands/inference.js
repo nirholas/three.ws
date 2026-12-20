@@ -38,7 +38,7 @@ const PENDING_POLL_MAX = 12;
 
 async function authed(ctx) {
 	const bearer = await bearerFor(ctx.env, { origin: ctx.origin });
-	if (!bearer) throw new ApiError('sign in first: `npx three-ws login --financial` (funding needs the wallet:write scope)');
+	if (!bearer) throw new ApiError('sign in first: `npx @three-ws/cli login --financial` (funding needs the wallet:write scope)');
 	return bearer;
 }
 
@@ -218,7 +218,7 @@ function showProvider(ctx) {
 export async function usage(ctx) {
 	const store = readStore(ctx.env);
 	const bearer = (await bearerFor(ctx.env, { origin: ctx.origin })) || store.inference?.key;
-	if (!bearer) throw new ApiError('sign in first: `npx three-ws login`');
+	if (!bearer) throw new ApiError('sign in first: `npx @three-ws/cli login`');
 	const agent = ctx.flags.agent ? `?agent_id=${encodeURIComponent(ctx.flags.agent)}` : '';
 	const u = await api(ctx, bearer, `/api/me/usage${agent}`);
 	if (ctx.flags.json) {

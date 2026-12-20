@@ -115,7 +115,7 @@ describe('sendAuthChallenge status negotiation', () => {
 		expect(res.statusCode).toBe(401);
 		const body = JSON.parse(res.body);
 		expect(body.setup).toMatchObject({
-			command: 'npx three-ws setup',
+			command: 'npx @three-ws/cli setup',
 			api_keys_url: 'https://three.ws/dashboard/api-keys',
 		});
 		expect(body.setup.message).toContain('https://three.ws/dashboard/api-keys');

@@ -93,7 +93,7 @@ Every directory with a non-private `package.json`: what `npm run publish:package
 | [spatial-mcp](spatial-mcp/README.md) | Validator, builder, and conformance fixtures for the Spatial MCP spec (live 3D scenes as MCP tool results). |
 | [strategies](strategies/README.md) | Automated on-chain trading strategies for agents: DCA, copy-trading, and mirror execution. |
 | [three-token-mcp](three-token-mcp/README.md) | MCP server that lets agents price, hold, and burn $THREE on-chain via the live token rail. |
-| [three-ws](three-ws/README.md) | The unscoped `npx three-ws setup` command: a thin launcher for `@three-ws/cli`. |
+| [three-ws](three-ws/README.md) | The unscoped `npx @three-ws/cli setup` command: a thin launcher for `@three-ws/cli`. |
 | [three-ws-cli](three-ws-cli/README.md) | One command to connect any MCP client to three.ws: sign in with OAuth or an API key, write the hosted servers into Claude Code, Cursor, VS Code and more, and verify each with a live `tools/list`. |
 | [threews-avatar-mcp](threews-avatar-mcp/README.md) | MCP server that renders a live rotatable avatar inline, plus embed iframe and metadata. |
 | [trading-mcp](trading-mcp/README.md) | Quote and fill guarded Solana swaps from a three.ws agent wallet, from any MCP client. The agent never sells $THREE. |

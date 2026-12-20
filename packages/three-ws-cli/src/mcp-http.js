@@ -78,7 +78,7 @@ export async function listTools(url, { bearer, headers } = {}) {
 		method: 'initialize',
 		params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'three-ws-cli', version: VERSION } },
 	}, { bearer, headers });
-	if (init.status === 401) throw new ApiError(`${new URL(url).pathname} rejected the credential (401). Run \`npx three-ws login\`.`, { status: 401, code: 'unauthorized' });
+	if (init.status === 401) throw new ApiError(`${new URL(url).pathname} rejected the credential (401). Run \`npx @three-ws/cli login\`.`, { status: 401, code: 'unauthorized' });
 	if (init.status >= 400) throw new ApiError(describeHttpFailure(url, init), { status: init.status });
 	const initMsg = init.messages.find((m) => m.id === 1);
 	if (initMsg?.error) throw new ApiError(`initialize failed: ${initMsg.error.message}`);

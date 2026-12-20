@@ -13,7 +13,7 @@ import { requestJson, ApiError } from '../http.js';
 
 async function authed(ctx) {
 	const bearer = await bearerFor(ctx.env, { origin: ctx.origin });
-	if (!bearer) throw new ApiError('sign in first: `npx three-ws login` (or set THREE_WS_API_KEY)', { code: 'login_required' });
+	if (!bearer) throw new ApiError('sign in first: `npx @three-ws/cli login` (or set THREE_WS_API_KEY)', { code: 'login_required' });
 	return { authorization: `Bearer ${bearer}` };
 }
 
@@ -66,7 +66,7 @@ export async function agentStatus(ctx) {
 	}
 	if (!view.length) {
 		line('No agents on this account yet.');
-		line(c.dim('  Create one: npx three-ws create "Nova"'));
+		line(c.dim('  Create one: npx @three-ws/cli create "Nova"'));
 		return 0;
 	}
 	for (const a of view) {

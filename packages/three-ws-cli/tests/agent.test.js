@@ -70,7 +70,7 @@ describe('three-ws create', () => {
 		const bare = tempEnv();
 		const { code, json } = await run(['create', 'Nova', '--json', '--origin', ORIGIN], bare);
 		expect(code).toBe(3);
-		expect(json.message).toContain('npx three-ws login');
+		expect(json.message).toContain('npx @three-ws/cli login');
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 });

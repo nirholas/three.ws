@@ -23,9 +23,9 @@ function quoteString(s) {
 // header and ignores these fields; a developer looking at a raw 401 in curl or
 // a client log gets the answer instead of a trip through the docs.
 export const SETUP_HINT = Object.freeze({
-	command: 'npx three-ws setup',
+	command: 'npx @three-ws/cli setup',
 	message:
-		'Run `npx three-ws setup` to sign in and wire three.ws into your MCP client in one step, ' +
+		'Run `npx @three-ws/cli setup` to sign in and wire three.ws into your MCP client in one step, ' +
 		'or make an API key at https://three.ws/dashboard/api-keys and send it as `Authorization: Bearer <key>`.',
 	api_keys_url: 'https://three.ws/dashboard/api-keys',
 	docs: 'https://three.ws/docs/cli',

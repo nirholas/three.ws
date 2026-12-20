@@ -105,16 +105,16 @@ Grok Bot, xAI's computer-use agent, runs on xAI's machines and keeps its connect
 
 ```bash
 # Free: connects with no sign-in, catalog search and job polling work; making a model needs an account (use --auth key or oauth)
-npx three-ws setup --client grok-bot
+npx @three-ws/cli setup --client grok-bot
 
 # Free, with a quota of its own that survives reconnects (for scheduled tasks)
-npx three-ws setup --client grok-bot --auth install
+npx @three-ws/cli setup --client grok-bot --auth install
 
 # Your agents, memory and skills too: mints a connector key that can never spend
-npx three-ws setup --client grok-bot --auth key
+npx @three-ws/cli setup --client grok-bot --auth key
 
 # Sign in from Grok Bot instead of holding a key
-npx three-ws setup --client grok-bot --auth oauth
+npx @three-ws/cli setup --client grok-bot --auth oauth
 ```
 
 What it prints, for the free connector:

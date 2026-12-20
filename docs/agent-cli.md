@@ -76,7 +76,7 @@ three-ws-agent whoami    # account, masked key, scopes
 three-ws-agent logout
 ```
 
-`login` uses the same device-link flow as `npx three-ws setup` and saves a key with the scopes
+`login` uses the same device-link flow as `npx @three-ws/cli setup` and saves a key with the scopes
 `profile agents:read agents:write memory:read memory:write wallet:read inference`. Money-moving
 scopes are opt-in (`--scope wallet:write`), and even with them every payment still asks you.
 `THREE_WS_API_KEY` in the environment wins over a saved key.
@@ -297,6 +297,6 @@ await ctx.close();
 ## Related
 
 - [packages/agent-cli/README.md](../packages/agent-cli/README.md): module reference and internals.
-- [docs/cli.md](./cli.md): `npx three-ws setup`, which connects MCP clients and writes the shared credential.
+- [docs/cli.md](./cli.md): `npx @three-ws/cli setup`, which connects MCP clients and writes the shared credential.
 - [docs/mcp.md](./mcp.md): the MCP servers and tools the agent mounts.
 - [docs/agent-runtime.md](./agent-runtime.md): the loop and guards this runtime shares with the server.

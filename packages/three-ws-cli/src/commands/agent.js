@@ -34,10 +34,10 @@ export async function requireBearer(ctx) {
 	if (ctx.env.vars.THREE_WS_API_KEY) return ctx.env.vars.THREE_WS_API_KEY;
 	let bearer = await bearerFor(ctx.env, { origin: ctx.origin });
 	if (bearer) return bearer;
-	if (!canPrompt(ctx)) throw new ApiError('sign in first: `npx three-ws login` (or pass --key / set THREE_WS_API_KEY)', { code: 'login_required' });
+	if (!canPrompt(ctx)) throw new ApiError('sign in first: `npx @three-ws/cli login` (or pass --key / set THREE_WS_API_KEY)', { code: 'login_required' });
 	await signIn(ctx, {});
 	bearer = await bearerFor(ctx.env, { origin: ctx.origin });
-	if (!bearer) throw new ApiError('sign-in did not complete; run `npx three-ws login`', { code: 'login_required' });
+	if (!bearer) throw new ApiError('sign-in did not complete; run `npx @three-ws/cli login`', { code: 'login_required' });
 	return bearer;
 }
 
@@ -122,7 +122,7 @@ export async function create(ctx) {
 	], '  ');
 	line('');
 	if (!agent.avatar_id) line(c.dim(`  Give it a 3D body on its page. A body is also what a coin launch shows.`));
-	line(c.dim(`  Launch its coin: npx three-ws launch --agent ${agent.id}`));
+	line(c.dim(`  Launch its coin: npx @three-ws/cli launch --agent ${agent.id}`));
 	return 0;
 }
 
@@ -140,9 +140,9 @@ export async function launch(ctx) {
 	let agent = null;
 	if (flags.agent) {
 		agent = agents.find((a) => a.id === flags.agent || a.avatar_id === flags.agent);
-		if (!agent) throw new Error(`no agent ${flags.agent} on this account. \`npx three-ws create\` makes one.`);
+		if (!agent) throw new Error(`no agent ${flags.agent} on this account. \`npx @three-ws/cli create\` makes one.`);
 	} else if (!agents.length) {
-		throw new Error('this account has no agents yet. Run `npx three-ws create` first.');
+		throw new Error('this account has no agents yet. Run `npx @three-ws/cli create` first.');
 	} else if (agents.length === 1 || !interactive) {
 		[agent] = agents.filter((a) => a.avatar_id).concat(agents);
 	} else {
@@ -294,7 +294,7 @@ async function pollIntent(ctx, bearer, id, { interactive, from }) {
 		}
 		if (SETTLED_STAGES.has(intent.stage)) break;
 	}
-	spin?.stop(SETTLED_STAGES.has(intent.stage) ? `Intent ${intent.stage}.` : 'Still in progress. `npx three-ws launch status <id>` picks it back up.');
+	spin?.stop(SETTLED_STAGES.has(intent.stage) ? `Intent ${intent.stage}.` : 'Still in progress. `npx @three-ws/cli launch status <id>` picks it back up.');
 	return intent;
 }
 
@@ -305,9 +305,9 @@ async function launchIntent(ctx, bearer, interactive) {
 	let agent = null;
 	if (flags.agent) {
 		agent = agents.find((a) => a.id === flags.agent || a.avatar_id === flags.agent);
-		if (!agent) throw new Error(`no agent ${flags.agent} on this account. \`npx three-ws create\` makes one.`);
+		if (!agent) throw new Error(`no agent ${flags.agent} on this account. \`npx @three-ws/cli create\` makes one.`);
 	} else if (!agents.length) {
-		throw new Error('this account has no agents yet. Run `npx three-ws create` first.');
+		throw new Error('this account has no agents yet. Run `npx @three-ws/cli create` first.');
 	} else if (agents.length === 1 || !interactive) {
 		[agent] = agents;
 	} else {
@@ -389,7 +389,7 @@ async function launchIntent(ctx, bearer, interactive) {
 	const url = intentUrl(ctx, intent);
 
 	if (flags.json) {
-		printJson({ intent, preflight_token: preflightToken, page: url, status_command: `npx three-ws launch status ${intent.id}` });
+		printJson({ intent, preflight_token: preflightToken, page: url, status_command: `npx @three-ws/cli launch status ${intent.id}` });
 		return 0;
 	}
 
@@ -407,7 +407,7 @@ async function launchIntent(ctx, bearer, interactive) {
 	if (!interactive) return 0;
 	const settled = await pollIntent(ctx, bearer, intent.id, { interactive, from: intent });
 	printIntent(ctx, settled);
-	p.outro(settled.stage === 'indexed' ? 'Launched.' : settled.stage === 'failed' ? 'The launch failed; the reason is above.' : 'Come back with `npx three-ws launch status <id>`.');
+	p.outro(settled.stage === 'indexed' ? 'Launched.' : settled.stage === 'failed' ? 'The launch failed; the reason is above.' : 'Come back with `npx @three-ws/cli launch status <id>`.');
 	return settled.stage === 'failed' ? 1 : 0;
 }
 

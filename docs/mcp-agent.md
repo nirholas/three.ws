@@ -162,7 +162,7 @@ the financial ones on with `X-Three-Tools: default,commerce`. Full guide:
 ### More tool groups
 
 The server carries further groups, each in the same policy table with its own tier
-per tool (`tools/list` shows exactly what a connection can see, and `npx three-ws tools`
+per tool (`tools/list` shows exactly what a connection can see, and `npx @three-ws/cli tools`
 toggles groups). Money-moving tools in these groups keep the preview-then-confirm shape.
 
 - **Human tasks:** `human_task_list`, `human_task_status`, `human_task_quote`, `human_task_post` (locks the bounty and fee in USDC escrow from the agent's Solana wallet), `human_task_approve_preview`, `human_task_approve`, `human_task_cancel`, `human_task_dispute`.
@@ -189,7 +189,7 @@ The manifest lists them under `_meta` in [`server-agent.json`](../server-agent.j
 off for every connection until the user turns it on, and even then it runs only
 against a fresh quote the user approved:
 
-1. Turn it on for the connection: `npx three-ws tools`, the toggles on
+1. Turn it on for the connection: `npx @three-ws/cli tools`, the toggles on
    [/settings/mcp-tools](https://three.ws/settings/mcp-tools), or the header
    `X-Three-Tools: default,pay_and_call` (`default,x402` turns on the whole x402
    group). Until then `tools/list` hides it and a call answers

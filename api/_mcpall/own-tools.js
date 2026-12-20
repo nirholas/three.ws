@@ -30,7 +30,7 @@ export function makeOwnTools(getRegistry) {
 				tools,
 				access: [
 					'Sign in with OAuth when your client asks, or send an API key as a Bearer token.',
-					'Read and write tools of every group are on by default. Turn a group on with `npx three-ws tools`, the X-Three-Tools header, or https://three.ws/settings/mcp-tools.',
+					'Read and write tools of every group are on by default. Turn a group on with `npx @three-ws/cli tools`, the X-Three-Tools header, or https://three.ws/settings/mcp-tools.',
 					'Money-moving tools stay off until their group is enabled, and each needs a preview first and an explicit confirm flag.',
 				],
 				links: { endpoint: UNIFIED_ENDPOINT, install: 'https://three.ws/mcp', catalog: 'https://three.ws/mcp-tools', docs: 'https://three.ws/docs/mcp' },

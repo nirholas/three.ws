@@ -44,7 +44,7 @@ Resolution order for a stdio process, first match wins:
 
 1. `THREE_WS_ALLOWED_TOOLS`: exact comma list of tool names.
 2. `THREE_WS_TOOLS`: a spec such as `default,x402`, `all`, `readonly`, `-trading,swap_quote`.
-3. The selection saved by `npx three-ws tools` in `~/.config/three-ws/credentials.json`.
+3. The selection saved by `npx @three-ws/cli tools` in `~/.config/three-ws/credentials.json`.
 4. The default (read and write on, financial off).
 
 Spec tokens: `default`, `all`, `none`, `readonly`, a tier (`financial`, `-write`), a group (`trading`, `-chat`), or a tool name. Precedence is tool over group over tier. A spec made only of tool names is an exact allow list; lead with `default,` to extend the defaults instead.
@@ -72,7 +72,7 @@ const gate = await policy.beforeCall({ name: 'pay_and_call',
 
 After the confirmed call succeeds, run `policy.afterCall({ ..., preview: gate.preview })` to burn the preview id.
 
-Refusals are tool results with `isError: true` and a `structuredContent.reason`: `tool_disabled`, `confirmation_required`, `preview_required`, `preview_unknown`, `preview_stale`, `preview_mismatch`. Never bypass them: ask the person to enable the tool at https://three.ws/settings/mcp-tools or run `npx three-ws tools`.
+Refusals are tool results with `isError: true` and a `structuredContent.reason`: `tool_disabled`, `confirmation_required`, `preview_required`, `preview_unknown`, `preview_stale`, `preview_mismatch`. Never bypass them: ask the person to enable the tool at https://three.ws/settings/mcp-tools or run `npx @three-ws/cli tools`.
 
 ## Add a tool to the table
 

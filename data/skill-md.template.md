@@ -28,7 +28,7 @@ Pick the first option that fits your runtime.
      -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
    ```
 
-3. **A terminal and several clients?** `npx three-ws setup` signs in and writes the servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI and Hermes. Reference: https://three.ws/docs/cli.
+3. **A terminal and several clients?** `npx @three-ws/cli setup` signs in and writes the servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI and Hermes. Reference: https://three.ws/docs/cli.
 
 ## Rules
 

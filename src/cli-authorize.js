@@ -1,7 +1,7 @@
 /**
  * /cli/authorize: a person approving a sign-in their own terminal started.
  *
- * `npx three-ws login --device` (and `setup` when a browser redirect cannot
+ * `npx @three-ws/cli login --device` (and `setup` when a browser redirect cannot
  * reach the terminal) prints a URL and a short code, then polls
  * /api/cli/token. This page is the other half:
  *
@@ -102,7 +102,7 @@ function renderCodeEntry(message = '') {
 	);
 	render(el('section', { class: 'cla-card' },
 		el('h2', { class: 'cla-card-title', text: 'Enter the code from your terminal' }),
-		el('p', { class: 'cla-muted' }, 'Run ', el('code', { text: 'npx three-ws login --device' }), ' and type the eight-letter code it prints.'),
+		el('p', { class: 'cla-muted' }, 'Run ', el('code', { text: 'npx @three-ws/cli login --device' }), ' and type the eight-letter code it prints.'),
 		form,
 		message ? el('p', { class: 'cla-error', id: 'cla-code-error', role: 'alert', text: message }) : null,
 	));
@@ -155,7 +155,7 @@ function renderSignIn() {
 function renderExpired() {
 	render(statusCard({
 		tone: 'bad', icon: '⏱', title: 'This code expired',
-		body: el('span', {}, 'Codes last ten minutes. Run ', el('code', { text: 'npx three-ws login --device' }), ' again for a fresh one.'),
+		body: el('span', {}, 'Codes last ten minutes. Run ', el('code', { text: 'npx @three-ws/cli login --device' }), ' again for a fresh one.'),
 	}));
 }
 

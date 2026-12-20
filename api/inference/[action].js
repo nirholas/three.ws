@@ -53,7 +53,7 @@ export default wrap(async (req, res) => {
 	const action = String(req.query?.action || '');
 
 	const caller = await resolveCaller(req);
-	if (!caller) return error(res, 401, 'unauthorized', 'sign in, or send a three.ws API key as a Bearer token (npx three-ws login)');
+	if (!caller) return error(res, 401, 'unauthorized', 'sign in, or send a three.ws API key as a Bearer token (npx @three-ws/cli login)');
 
 	if (action === 'usage') return handleUsage(req, res, caller);
 	if (action === 'provision-preview' || action === 'provision') return handleProvision(req, res, caller, action);

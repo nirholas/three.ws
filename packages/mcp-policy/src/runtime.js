@@ -21,7 +21,7 @@ import { isToolEnabled } from './enablement.js';
 import { POLICY } from './table.js';
 
 export const SETTINGS_URL = 'https://three.ws/settings/mcp-tools';
-export const CLI_COMMAND = 'npx three-ws tools';
+export const CLI_COMMAND = 'npx @three-ws/cli tools';
 
 // Preview arguments that must never be written to a preview store: signing
 // keys and bearer material stay in the call that needed them.

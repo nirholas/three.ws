@@ -76,7 +76,7 @@ async function authHeaders(env) {
 	const key = env.vars.THREE_WS_API_KEY;
 	const bearer = key || (await bearerFor(env));
 	if (!bearer) {
-		throw new ApiError('not signed in. Run `npx three-ws login`, or set THREE_WS_API_KEY.', { code: 'login_required' });
+		throw new ApiError('not signed in. Run `npx @three-ws/cli login`, or set THREE_WS_API_KEY.', { code: 'login_required' });
 	}
 	return { authorization: `Bearer ${bearer}` };
 }

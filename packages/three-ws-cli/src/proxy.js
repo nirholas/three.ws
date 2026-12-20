@@ -31,8 +31,8 @@ export function disabledToolError(id, name, tool) {
 		id,
 		error: {
 			code: -32601,
-			message: `The three.ws tool "${name}" is turned off on this machine${tier ? ` (${TIER_LABELS[tier].toLowerCase()} tools are off)` : ''}. Run \`npx three-ws tools\` to enable it.`,
-			data: { tool: name, tier, enable: 'npx three-ws tools' },
+			message: `The three.ws tool "${name}" is turned off on this machine${tier ? ` (${TIER_LABELS[tier].toLowerCase()} tools are off)` : ''}. Run \`npx @three-ws/cli tools\` to enable it.`,
+			data: { tool: name, tier, enable: 'npx @three-ws/cli tools' },
 		},
 	};
 }
@@ -120,7 +120,7 @@ export async function runProxy({ url, server, env = systemEnv(), input = process
 			for (const m of outgoing) {
 				if (m?.id === undefined) continue;
 				pending.delete(m.id);
-				write({ jsonrpc: '2.0', id: m.id, error: { code: -32001, message: 'three.ws rejected the credential. Run `npx three-ws login`, then restart this client.' } });
+				write({ jsonrpc: '2.0', id: m.id, error: { code: -32001, message: 'three.ws rejected the credential. Run `npx @three-ws/cli login`, then restart this client.' } });
 			}
 			return;
 		}
@@ -140,7 +140,7 @@ export async function runProxy({ url, server, env = systemEnv(), input = process
 		}
 	}
 
-	if (!staticKey && !store.auth) log('no credential stored; keyless servers still work. Run `npx three-ws login` for the rest.');
+	if (!staticKey && !store.auth) log('no credential stored; keyless servers still work. Run `npx @three-ws/cli login` for the rest.');
 	const rl = readline.createInterface({ input, crlfDelay: Infinity });
 	const inflight = new Set();
 	rl.on('line', (line) => {

@@ -48,7 +48,7 @@ import type {
 export const DEFAULT_BASE_URL = "https://three.ws/api/v1";
 
 export interface ThreeAgentsOptions {
-  /** A three.ws API key (`sk_live_…`). Create one with `npx three-ws setup` or at /dashboard/api. */
+  /** A three.ws API key (`sk_live_…`). Create one with `npx @three-ws/cli setup` or at /dashboard/api. */
   apiKey: string;
   /** Defaults to https://three.ws/api/v1. */
   baseUrl?: string;
@@ -85,7 +85,7 @@ export class ThreeAgents {
   constructor(options: ThreeAgentsOptions) {
     if (!options || typeof options.apiKey !== "string" || !options.apiKey.trim()) {
       throw new ThreeAgentsError(
-        "apiKey is required. Run `npx three-ws setup` or create a key at https://three.ws/dashboard/api.",
+        "apiKey is required. Run `npx @three-ws/cli setup` or create a key at https://three.ws/dashboard/api.",
         { code: "missing_api_key" },
       );
     }

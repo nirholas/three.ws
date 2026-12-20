@@ -43,7 +43,7 @@
 		"gemini": "nirholas/three-ws-gemini",
 		"hermesUpstream": "NousResearch/hermes-agent"
 	},
-	"setupCommand": "npx three-ws setup",
+	"setupCommand": "npx @three-ws/cli setup",
 	"firstPrompt": "Use the three.ws tools to generate a free 3D model of a brass telescope, then give me the viewer link.",
 	"frameworks": [
 		{

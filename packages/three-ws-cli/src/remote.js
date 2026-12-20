@@ -158,7 +158,7 @@ export async function connectorKey({ origin, label, env = systemEnv() }) {
 		}
 	}
 	const bearer = await bearerFor(env, { origin });
-	if (!bearer) throw new ApiError('sign in first so setup can mint a connector key: `npx three-ws login`, or pass --connector-key sk_live_...');
+	if (!bearer) throw new ApiError('sign in first so setup can mint a connector key: `npx @three-ws/cli login`, or pass --connector-key sk_live_...');
 	const res = await requestJson(`${origin}/api/api-keys`, {
 		method: 'POST',
 		headers: { authorization: `Bearer ${bearer}` },

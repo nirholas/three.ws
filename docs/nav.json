@@ -1128,7 +1128,7 @@
 					"path": "public-data-tools"
 				},
 				{
-					"label": "CLI (npx three-ws)",
+					"label": "CLI (npx @three-ws/cli)",
 					"path": "cli"
 				},
 				{

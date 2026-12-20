@@ -94,7 +94,7 @@ Hosted servers resolve a session in this order, first present wins: the client's
 `X-Three-Allowed-Tools` list, `X-Three-Tools`, the `tools` query parameter, the
 per-key setting layered over the account setting, then the default. A stdio
 process resolves `THREE_WS_ALLOWED_TOOLS`, then `THREE_WS_TOOLS`, then the
-selection `npx three-ws tools` saved under `tools["three-ws-<name>"]` in
+selection `npx @three-ws/cli tools` saved under `tools["three-ws-<name>"]` in
 `~/.config/three-ws/credentials.json`, then the default.
 
 ## Quick start
@@ -218,7 +218,7 @@ preview argument) on every tool.
 | `enablementFromSelection(sel, source?)`, `selectionToTokens(sel)`, `specFromSelection(sel)` | Convert a `three-ws tools` selection (`{ tiers, allow, deny }`) to an enablement, tokens, or an `X-Three-Tools` spec. |
 | `isToolEnabled(name, entry, en)` | Is this tool on for the session. |
 | `describeEnablement(en)` | A compact, serializable view for logs and the settings API. |
-| `SETTINGS_URL`, `CLI_COMMAND` | `https://three.ws/settings/mcp-tools` and `npx three-ws tools`, quoted in every refusal. |
+| `SETTINGS_URL`, `CLI_COMMAND` | `https://three.ws/settings/mcp-tools` and `npx @three-ws/cli tools`, quoted in every refusal. |
 
 ### `@three-ws/mcp-policy/stdio`
 
@@ -243,7 +243,7 @@ against its handler is `npm run audit:mcp-safety`
 
 - [docs/mcp.md](../../docs/mcp.md): every three.ws MCP server.
 - [/mcp-tools](https://three.ws/mcp-tools): the searchable tool index and the allowlist builder.
-- [packages/three-ws-cli](../three-ws-cli): `npx three-ws tools` writes the stdio selection this package reads.
+- [packages/three-ws-cli](../three-ws-cli): `npx @three-ws/cli tools` writes the stdio selection this package reads.
 
 ## FAQ
 

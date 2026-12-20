@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // three-ws: connect any MCP client to three.ws in one command.
-//   npx three-ws setup
+//   npx @three-ws/cli setup
 
 import { parseArgs } from 'node:util';
 import { realpathSync } from 'node:fs';
@@ -16,7 +16,7 @@ import { CliError, EXIT_CODES, exitCodeFor, isNonInteractive } from './automatio
 export const HELP = `${c.bold('three-ws')} ${c.dim(`v${VERSION}`)}: connect any MCP client to three.ws
 
 ${c.bold('Usage')}
-  npx three-ws <command> [options]
+  npx @three-ws/cli <command> [options]
 
 ${c.bold('Commands')}
   setup                 Sign in, write the three.ws MCP servers into your clients, verify with tools/list
@@ -69,7 +69,7 @@ ${c.bold('Sign-in options')} (setup, login)
 
 ${c.bold('One flag per client')} (whole setup, no prompts, no secrets in the client's config)
   --claude --cursor --codex --vscode --windsurf --gemini --bob --hermes
-                        e.g. npx three-ws --claude; Claude Code also gets the three.ws skill
+                        e.g. npx @three-ws/cli --claude; Claude Code also gets the three.ws skill
 
 ${c.bold('Setup options')}
   --clients a,b         claude-code, claude-desktop, cursor, windsurf, vscode, bob, codex, gemini, hermes, grok-bot, print

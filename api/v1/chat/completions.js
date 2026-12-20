@@ -69,7 +69,7 @@ async function resolveCaller(req) {
 		const bearer = await authenticateBearer(bearerToken);
 		if (!bearer) return { error: [401, 'invalid_api_key', 'That API key or token is not valid, expired, or revoked.'] };
 		if (!hasScope(bearer.scope, 'inference')) {
-			return { error: [403, 'insufficient_scope', 'This key cannot call models. Mint one with the `inference` scope at /dashboard/api, or fund one from an agent wallet: npx three-ws fund --amount 5 --agent <id>.'] };
+			return { error: [403, 'insufficient_scope', 'This key cannot call models. Mint one with the `inference` scope at /dashboard/api, or fund one from an agent wallet: npx @three-ws/cli fund --amount 5 --agent <id>.'] };
 		}
 		return { userId: bearer.userId, apiKeyId: bearer.apiKeyId || null, clientId: bearer.clientId || null };
 	}

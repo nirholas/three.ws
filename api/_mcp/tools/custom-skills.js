@@ -60,7 +60,7 @@ function ownerTool(fn) {
 		if (!auth.userId) {
 			return designedError(
 				'sign_in_required',
-				'Custom skills belong to an agent you own. Connect with your three.ws account (run `npx three-ws setup`, or OAuth in your client) and retry.',
+				'Custom skills belong to an agent you own. Connect with your three.ws account (run `npx @three-ws/cli setup`, or OAuth in your client) and retry.',
 			);
 		}
 		const rl = await limits.mcpUser(auth.userId);

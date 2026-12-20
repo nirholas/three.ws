@@ -36,7 +36,7 @@ Money-moving scopes are not linkable this way; mint those on the API keys page.
 
 **On the device**
 
-- CLI: `npx three-ws link BCDF-GHJK` claims, waits for your confirmation, and stores the key.
+- CLI: `npx @three-ws/cli link BCDF-GHJK` claims, waits for your confirmation, and stores the key.
 - Phone or desktop app: open `/link-device?code=BCDF-GHJK`.
 - Telegram: send `/link BCDF-GHJK` to the bot.
 

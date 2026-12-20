@@ -5470,7 +5470,7 @@ A `connector` key asking for `spend` or any scope outside its three answers `400
 }
 ```
 
-The plaintext `secret` is returned **only once**. Store it immediately; it cannot be retrieved, only replaced. `POST /api/api-keys` takes `{ name, scope, expires_at }` and answers `{ "data": { ..., "token": "sk_live_…" } }`. It also takes `preset: "connector"`, which ignores `scope` like `/api/keys` does; a bearer caller must itself hold the fine scopes the preset expands to (`avatars:*`, `memory:*`, `agents:*`, `wallet:read`) or it is refused with `403 insufficient_scope`. `npx three-ws setup --client grok-bot --auth key` mints its key this way ([CLI docs](./cli.md#grok-bot)).
+The plaintext `secret` is returned **only once**. Store it immediately; it cannot be retrieved, only replaced. `POST /api/api-keys` takes `{ name, scope, expires_at }` and answers `{ "data": { ..., "token": "sk_live_…" } }`. It also takes `preset: "connector"`, which ignores `scope` like `/api/keys` does; a bearer caller must itself hold the fine scopes the preset expands to (`avatars:*`, `memory:*`, `agents:*`, `wallet:read`) or it is refused with `403 insufficient_scope`. `npx @three-ws/cli setup --client grok-bot --auth key` mints its key this way ([CLI docs](./cli.md#grok-bot)).
 
 ---
 

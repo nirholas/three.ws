@@ -51,9 +51,9 @@ The same folder is also a valid [Agent Skill](https://agentskills.io/specificati
 **From the command line:**
 
 ```bash
-npx three-ws skills search risk
-npx three-ws skills import risk-manager --agent <agent-id>
-npx three-ws skills installed --agent <agent-id>
+npx @three-ws/cli skills search risk
+npx @three-ws/cli skills import risk-manager --agent <agent-id>
+npx @three-ws/cli skills installed --agent <agent-id>
 ```
 
 **From a model over MCP** (the main three.ws server, `https://three.ws/api/mcp`): `list_available_skills`, then `import_community_skill { slug, agent_id }`.

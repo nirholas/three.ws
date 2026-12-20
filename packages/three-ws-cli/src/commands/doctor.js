@@ -36,13 +36,13 @@ export function checkStoreFile(env) {
 	try {
 		stat = fs.statSync(file);
 	} catch {
-		return { check: warn('credentials', 'No credential file', `${tildify(file)} does not exist.`, 'Run `npx three-ws login`.'), store: null };
+		return { check: warn('credentials', 'No credential file', `${tildify(file)} does not exist.`, 'Run `npx @three-ws/cli login`.'), store: null };
 	}
 	let store;
 	try {
 		store = readStore(env);
 	} catch (err) {
-		return { check: fail('credentials', 'Credential file is unreadable', err.message, `Delete ${tildify(file)} and run \`npx three-ws login\`.`), store: null };
+		return { check: fail('credentials', 'Credential file is unreadable', err.message, `Delete ${tildify(file)} and run \`npx @three-ws/cli login\`.`), store: null };
 	}
 	if (process.platform !== 'win32' && (stat.mode & 0o077) !== 0) {
 		return { check: warn('credentials', 'Credential file is readable by other users', `${tildify(file)} has mode ${(stat.mode & 0o777).toString(8)}.`, `chmod 600 ${tildify(file)}`), store };
@@ -51,16 +51,16 @@ export function checkStoreFile(env) {
 }
 
 async function checkAuth({ env, origin, store }) {
-	if (!store?.auth) return fail('auth', 'Not signed in', 'No credential is stored.', 'Run `npx three-ws login` (add `--device` over SSH).');
+	if (!store?.auth) return fail('auth', 'Not signed in', 'No credential is stored.', 'Run `npx @three-ws/cli login` (add `--device` over SSH).');
 	try {
 		const me = await currentIdentity({ origin, env });
-		if (!me) return fail('auth', 'Not signed in', 'No credential is stored.', 'Run `npx three-ws login`.');
+		if (!me) return fail('auth', 'Not signed in', 'No credential is stored.', 'Run `npx @three-ws/cli login`.');
 		const kind = store.auth.type === 'apikey' ? 'API key' : 'OAuth session';
 		return ok('auth', `Signed in as ${me.user.email || me.user.id}`, kind);
 	} catch (err) {
 		const expired = err.code === 'login_required' || err.status === 401 || err.status === 400;
-		if (expired) return fail('auth', 'Sign-in expired or revoked', err.message, 'Run `npx three-ws login` to sign in again.');
-		return warn('auth', 'Could not verify the sign-in', err.message, 'Check your network, then run `npx three-ws status`.');
+		if (expired) return fail('auth', 'Sign-in expired or revoked', err.message, 'Run `npx @three-ws/cli login` to sign in again.');
+		return warn('auth', 'Could not verify the sign-in', err.message, 'Check your network, then run `npx @three-ws/cli status`.');
 	}
 }
 
@@ -91,21 +91,21 @@ function checkClients({ env, origin }) {
 	for (const x of scanClients(env, origin)) {
 		const label = x.client.label;
 		if (x.error) {
-			out.push(fail(`client:${x.client.id}`, `${label} config is broken`, x.error, 'Fix or remove the file named above (a `.three-ws.bak` copy sits beside it if we edited it), then run `npx three-ws setup`.'));
+			out.push(fail(`client:${x.client.id}`, `${label} config is broken`, x.error, 'Fix or remove the file named above (a `.three-ws.bak` copy sits beside it if we edited it), then run `npx @three-ws/cli setup`.'));
 			continue;
 		}
 		if (!x.entries.length) {
-			if (x.detected) out.push(warn(`client:${x.client.id}`, `${label} is installed but has no three.ws server`, '', `Run \`npx three-ws setup --clients ${x.client.id}\`.`));
+			if (x.detected) out.push(warn(`client:${x.client.id}`, `${label} is installed but has no three.ws server`, '', `Run \`npx @three-ws/cli setup --clients ${x.client.id}\`.`));
 			continue;
 		}
 		configured += 1;
 		out.push(ok(`client:${x.client.id}`, `${label}: ${x.entries.map((e) => e.name).join(', ')}`, x.files.map(tildify).join(', ')));
 		for (const { name, entry } of x.entries) {
 			if (SECRET_RE.test(JSON.stringify(entry))) {
-				out.push(warn(`secret:${x.client.id}:${name}`, `${label} / ${name} holds a secret in plain text`, 'The config file contains an API key or token.', `Rewrite it without one: \`npx three-ws setup --clients ${x.client.id} --proxy\`, then rotate the key on /dashboard/api if the file was shared.`));
+				out.push(warn(`secret:${x.client.id}:${name}`, `${label} / ${name} holds a secret in plain text`, 'The config file contains an API key or token.', `Rewrite it without one: \`npx @three-ws/cli setup --clients ${x.client.id} --proxy\`, then rotate the key on /dashboard/api if the file was shared.`));
 			}
 			if (entry.command && !commandOnPath(entry.command, env)) {
-				out.push(fail(`launcher:${x.client.id}:${name}`, `${label} / ${name} launches \`${entry.command}\`, which is not on PATH`, '', 'Install Node.js (it provides npx), restart the client, or rerun `npx three-ws setup`.'));
+				out.push(fail(`launcher:${x.client.id}:${name}`, `${label} / ${name} launches \`${entry.command}\`, which is not on PATH`, '', 'Install Node.js (it provides npx), restart the client, or rerun `npx @three-ws/cli setup`.'));
 			}
 			const url = entryUrl(entry);
 			if (url) urls.set(url, name);
@@ -123,7 +123,7 @@ async function probeServers({ urls, env, origin }) {
 			return ok(`server:${url}`, `${url} answers tools/list`, `${tools.length} tools`);
 		} catch (err) {
 			const needsLogin = /401|403|unauthor/i.test(err.message);
-			if (needsLogin) return fail(`server:${url}`, `${url} refused the credential`, err.message, 'Run `npx three-ws login`.');
+			if (needsLogin) return fail(`server:${url}`, `${url} refused the credential`, err.message, 'Run `npx @three-ws/cli login`.');
 			return fail(`server:${url}`, `${url} is unreachable`, err.message, 'Check your network and proxy settings; if it persists, see https://three.ws/status.');
 		}
 	}));
@@ -148,7 +148,7 @@ export async function runChecks({ env, origin }) {
 	checks.push(originCheck, authCheck);
 	const clients = checkClients({ env, origin });
 	checks.push(...clients.checks);
-	if (!clients.configured) checks.push(warn('clients', 'No client has three.ws configured', '', 'Run `npx three-ws --claude` (or --cursor, --codex, --vscode, --windsurf).'));
+	if (!clients.configured) checks.push(warn('clients', 'No client has three.ws configured', '', 'Run `npx @three-ws/cli --claude` (or --cursor, --codex, --vscode, --windsurf).'));
 	if (originCheck.status === 'ok' && clients.urls.length) checks.push(...(await probeServers({ urls: clients.urls, env, origin })));
 	return checks;
 }

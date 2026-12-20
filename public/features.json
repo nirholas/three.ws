@@ -2520,7 +2520,7 @@
 				{
 					"path": "/cli/authorize",
 					"title": "Authorize the three-ws CLI",
-					"description": "Approve a sign-in started by npx three-ws in your terminal. Check the code matches, choose what the new API key may do (money-moving permissions are flagged and can be removed), and the CLI finishes setup on its own.",
+					"description": "Approve a sign-in started by npx @three-ws/cli in your terminal. Check the code matches, choose what the new API key may do (money-moving permissions are flagged and can be removed), and the CLI finishes setup on its own.",
 					"added": "2026-09-22",
 					"auth": null,
 					"indexable": false,
@@ -8087,7 +8087,7 @@
 				{
 					"path": "/docs/cli",
 					"title": "Docs · three-ws CLI",
-					"description": "Connect Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes to three.ws in one command: npx three-ws setup signs you in, writes every client's MCP config and verifies each server with a live tools/list.",
+					"description": "Connect Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes to three.ws in one command: npx @three-ws/cli setup signs you in, writes every client's MCP config and verifies each server with a live tools/list.",
 					"added": "2026-09-29",
 					"auth": null,
 					"indexable": true,
