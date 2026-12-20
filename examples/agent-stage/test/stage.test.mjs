@@ -88,7 +88,7 @@ test('MCP basics', async () => {
 	const hello = await answer({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', clientInfo: { name: 'Muse' } } }, room);
 	assert.equal(hello.result.protocolVersion, '2025-06-18');
 	assert.equal(room.shown[0].name, 'Muse');
-	assert.equal((await answer({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, room)).result.tools.length, 6);
+	assert.equal((await answer({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, room)).result.tools.length, 13);
 	assert.equal(await answer({ jsonrpc: '2.0', method: 'notifications/initialized' }, room), null);
 	assert.equal((await answer({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'toString' } }, room)).error.code, -32602);
 	assert.equal(usdc('10000'), '0.01');

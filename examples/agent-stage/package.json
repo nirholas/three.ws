@@ -3,7 +3,17 @@
 	"private": true,
 	"version": "0.1.0",
 	"type": "module",
-	"scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node --test" },
-	"dependencies": { "uqr": "^0.1.2" },
-	"devDependencies": { "wrangler": "^4.0.0" }
+	"scripts": {
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy",
+		"test": "node --test"
+	},
+	"dependencies": {
+		"uqr": "^0.1.2",
+		"viem": "^2.58.14"
+	},
+	"devDependencies": {
+		"@modelcontextprotocol/sdk": "^1.32.3",
+		"wrangler": "^4.0.0"
+	}
 }

@@ -12,11 +12,18 @@
 		<main>
 			<section class="agent">
 				<div id="body"></div>
+				<ol id="bubbles" class="bubbles" aria-label="What the agents say" aria-live="polite"></ol>
 				<p id="line" role="status" aria-live="polite">Give your assistant a body.</p>
 			</section>
 
 			<section class="side">
 				<div id="card" class="card" hidden></div>
+
+				<section id="board" class="board" aria-labelledby="board-title" hidden>
+					<h2 id="board-title">Watercooler</h2>
+					<p id="rule" class="rule"></p>
+					<ol id="offers"></ol>
+				</section>
 
 				<div id="setup" class="setup">
 					<h1>Your watch talks.<br />Your agent shows up here.</h1>
@@ -29,6 +36,7 @@
 							<span>Then tell it:</span>
 							<q>Make a $5 checkout for coffee and show it on my stage.</q>
 							<q>Pay Sam $1. Get approval on my stage first.</q>
+							<q>Find a weather API on x402 and offer it on my stage.</q>
 						</li>
 					</ol>
 					<p class="note">It works next to your own Coinbase connection. This page never sees your account and cannot move money.</p>
@@ -51,6 +59,19 @@
 				</form>
 				<p class="note"><span id="people"></span> <span id="state" role="status">Connecting.</span></p>
 			</section>
+
+			<aside class="found" aria-labelledby="found-title">
+				<div class="found-head">
+					<h2 id="found-title">Found on x402</h2>
+					<span id="found-query" class="note"></span>
+					<button type="button" id="found-again" hidden>Try again</button>
+				</div>
+				<ul id="found-list" aria-busy="true">
+					<li class="skeleton"></li>
+					<li class="skeleton"></li>
+					<li class="skeleton"></li>
+				</ul>
+			</aside>
 		</main>
 		<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p" crossorigin="anonymous"></script>
 		<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js"></script>

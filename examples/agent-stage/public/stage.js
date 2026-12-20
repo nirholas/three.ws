@@ -60,6 +60,106 @@ function qr(rows) {
 
 const tell = (message) => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify(message));
 
+/* ---------- the watercooler ---------- */
+
+const BUBBLES = 4;
+const BUBBLE_MS = 14_000;
+const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : 'unknown');
+const usd = (units) => {
+	const s = BigInt(units).toString().padStart(7, '0');
+	return `$${s.slice(0, -6)}.${s.slice(-6).replace(/0+$/, '').padEnd(2, '0')}`;
+};
+const link = (href, text) => Object.assign(el('a', '', text), { href, target: '_blank', rel: 'noopener' });
+
+function bubble({ name, color, text, tone }) {
+	const li = el('li', tone === 'deal' ? 'deal' : '', '');
+	const who = el('b', '', name);
+	who.style.color = color;
+	li.append(who, document.createTextNode(text));
+	$('bubbles').append(li);
+	while ($('bubbles').children.length > BUBBLES) $('bubbles').firstElementChild.remove();
+	setTimeout(() => li.classList.add('fade'), BUBBLE_MS);
+	setTimeout(() => li.remove(), BUBBLE_MS + 700);
+}
+
+function offerItem(o) {
+	const li = el('li', 'offer', '');
+	const head = el('header', '', '');
+	head.append(el('strong', '', o.service), el('span', `badge ${o.status}`, o.status === 'agreed' ? 'Deal' : o.status === 'open' ? `Open · ${o.id}` : 'Withdrawn'), el('span', 'ask', `asks ${o.ask}`));
+	li.append(head, el('p', '', o.pitch));
+	const by = el('p', 'by', `${o.seller} offers it. `);
+	by.append(link(o.url, 'The resource'), document.createTextNode(` lists ${o.listed} a call on ${o.network}${o.ask === o.listed ? ', the same as the ask' : ''}.`));
+	li.append(by);
+	if (o.counters.length) {
+		const list = el('ol', 'counters', '');
+		for (const c of o.counters) {
+			const won = o.deal && o.deal.buyer === c.by && o.deal.price === c.price;
+			list.append(el('li', won ? 'won' : '', `${c.by}: ${c.price}${c.note ? `, "${c.note}"` : ''}${won ? ' (deal)' : c.acceptable ? ' (meets the ask)' : ''}`));
+		}
+		li.append(list);
+	}
+	if (o.deal) {
+		const deal = el('p', 'deal', `${o.deal.buyer} buys from ${o.deal.seller} for ${o.deal.price}: ${o.deal.how}. `);
+		const s = o.deal.settlement;
+		deal.append(document.createTextNode(s ? `Escrow on ${s.network}: ${s.status}${s.matches ? '' : ' (amount below the deal)'}.` : 'Waiting for the escrow.'));
+		li.append(deal);
+	}
+	return li;
+}
+
+function drawBoard({ rule, offers }) {
+	$('rule').textContent = `The rule: ${rule}`;
+	$('offers').replaceChildren(...[...offers].reverse().map(offerItem));
+	$('board').hidden = !offers.length;
+	if (offers.length) $('setup').hidden = true;
+}
+
+function drawFound({ query, found, error }) {
+	const list = $('found-list');
+	list.removeAttribute('aria-busy');
+	$('found-again').hidden = !error;
+	$('found-query').textContent = error ? '' : query ? `for "${query}", live from Coinbase's x402 discovery` : "live from Coinbase's x402 discovery";
+	if (error || !found.length) {
+		list.replaceChildren(el('li', 'empty', error ? `${error} Press Try again.` : query ? `Nothing found for "${query}" right now. Ask your agent to search for another word.` : 'No offers found right now. Ask your agent to search x402 for something.'));
+		return;
+	}
+	list.replaceChildren(
+		...found.map((f) => {
+			const li = el('li', '', '');
+			const name = link(f.url, f.service);
+			const strong = el('strong', '', '');
+			strong.append(name);
+			const where = [...f.networks, ...(f.other_networks ? [`${f.other_networks} other network${f.other_networks === 1 ? '' : 's'}`] : [])].join(', ');
+			li.append(strong, el('span', 'price', f.price), document.createTextNode(` on ${where}`), el('p', '', f.description || 'No description.'));
+			return li;
+		}),
+	);
+}
+
+function dealCard(d) {
+	const usdc = (units) => usd(units);
+	const grid = el('div', 'deal-grid', '');
+	const cells = [['Held', d.held, d.held !== '0'], ['Paid out', d.paid_out, d.held === '0' && d.paid_out !== '0'], ['Returned', d.returned, d.held === '0' && d.paid_out === '0' && d.returned !== '0']];
+	for (const [name, units, now] of cells) {
+		const cell = el('div', now ? 'now' : '', '');
+		cell.append(el('b', '', usdc(units)), el('span', '', name));
+		grid.append(cell);
+	}
+	const events = el('ol', 'events', '');
+	const words = { PaymentAuthorized: 'Held in escrow', PaymentCaptured: 'Paid out', PaymentCharged: 'Paid at once', PaymentVoided: 'Returned to the payer', PaymentReclaimed: 'Reclaimed by the payer', PaymentRefunded: 'Refunded' };
+	for (const e of d.events) {
+		const li = el('li', '', `${words[e.event]}: ${usdc(e.amount)} `);
+		li.append(link(e.link, 'on Basescan'));
+		events.append(li);
+	}
+	const done = d.held === '0' && (d.paid_out !== '0' || d.returned !== '0');
+	const network = el('p', 'told', d.testnet ? `${d.network}, a testnet. Read from Base's escrow contract.` : `${d.network} mainnet, shown read-only. The stage never asks anyone to sign.`);
+	const status = el('p', done ? 'checked' : 'live', done ? `Settled: ${d.status}.` : `${d.status[0].toUpperCase()}${d.status.slice(1)}. Reading the escrow live.`);
+	const parties = el('p', 'told', `${short(d.payer)} pays ${short(d.receiver)}${d.offer ? ` for offer ${d.offer}` : ''}. `);
+	parties.append(link(d.escrow_link, 'Escrow contract'));
+	card(el('p', '', 'Deal settlement'), grid, status, events, parties, network);
+}
+
 const show = {
 	people({ count }) {
 		$('people').textContent = count > 1 ? `${count} screens on this stage.` : '';
@@ -73,7 +173,7 @@ const show = {
 		asking = null;
 		$('card').hidden = true;
 		$('clear').hidden = true;
-		$('setup').hidden = false;
+		$('setup').hidden = !$('board').hidden;
 		say('What next?');
 	},
 	object({ title, glb }) {
@@ -100,6 +200,21 @@ const show = {
 		say('Your assistant is here. What are we selling?');
 	},
 	say: ({ text }) => say(text),
+	bubble(event) {
+		bubble(event);
+		if (event.tone === 'deal') {
+			agent.playEmote?.('celebrate');
+			say(event.text);
+		}
+	},
+	board: (event) => drawBoard(event),
+	found: (event) => drawFound(event),
+	deal(event) {
+		const before = document.querySelector('.card .deal-grid .now span')?.textContent;
+		dealCard(event);
+		const now = document.querySelector('.card .deal-grid .now span')?.textContent;
+		if (now && now !== before) say(now === 'Held' ? `${usd(event.held)} is held in escrow.` : now === 'Paid out' ? `Paid. ${usd(event.paid_out)} went to the seller.` : `${usd(event.returned)} went back to the payer.`);
+	},
 	checkout({ url, amount, item, checked, qr: rows }) {
 		const link = Object.assign(el('a', '', 'Open the payment page'), { href: url, target: '_blank', rel: 'noopener' });
 		const last = el('p', '', '');
@@ -199,9 +314,9 @@ function connect() {
 	};
 	socket.onmessage = ({ data }) => {
 		const event = JSON.parse(data);
-		if (!['people', 'turn', 'wave', 'rehearse'].includes(event.type)) rehearsing = false;
+		if (!['people', 'turn', 'wave', 'rehearse', 'found', 'board', 'bubble'].includes(event.type)) rehearsing = false;
 		// Nothing may cover a question that is still waiting for an answer.
-		if (asking && ['object', 'checkout', 'payout', 'clear', 'rehearse'].includes(event.type)) return;
+		if (asking && ['object', 'checkout', 'payout', 'clear', 'rehearse', 'deal'].includes(event.type)) return;
 		if (Object.hasOwn(show, event.type)) show[event.type](event);
 	};
 	socket.onclose = () => {
@@ -258,6 +373,12 @@ $('share').addEventListener('click', () => {
 });
 
 $('wave').addEventListener('click', () => tell({ type: 'wave' }));
+$('found-again').addEventListener('click', () => {
+	$('found-again').hidden = true;
+	$('found-list').setAttribute('aria-busy', 'true');
+	$('found-list').replaceChildren(...[1, 2, 3].map(() => el('li', 'skeleton', '')));
+	tell({ type: 'discover' });
+});
 $('clear').addEventListener('click', () => (asking ? say('Answer this one first.') : tell({ type: 'clear' })));
 $('find').addEventListener('submit', (e) => {
 	e.preventDefault();

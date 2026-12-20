@@ -2,15 +2,25 @@ import { DurableObject } from 'cloudflare:workers';
 import { encode } from 'uqr';
 import { answer } from './mcp.js';
 import { ToolError } from './coinbase.js';
+import { readDeal } from './deal.js';
+import { board, emptyMarket } from './market.js';
 import { runTool } from './tools.js';
+import { discover } from './x402.js';
 
 const CALLS_PER_MINUTE = 60;
 const WAIT_MS = 20_000;
+const SESSIONS = 40;
+const FOUND_MS = 10 * 60_000; // how long one discovery answer is reused
+const DEAL_POLL_MS = 4000;
+const DEAL_QUIET_MS = 30 * 60_000; // stop reading a deal that has not changed for this long
+const COLORS = ['#1f4fd8', '#0d7a4f', '#b0420e', '#7a2fb8', '#a2196b', '#2a6f86'];
+const finished = (d) => d.held === '0' && (d.paid_out !== '0' || d.returned !== '0');
 
 /** One private stage: the screens watching it and the assistant driving it. */
 export class Room extends DurableObject {
 	calls = { minute: 0, count: 0 };
 	waiting = new Map();
+	found = new Map();
 
 	watching() {
 		return this.ctx.getWebSockets().length;
@@ -43,6 +53,103 @@ export class Room extends DurableObject {
 	connected(name) {
 		this.send({ type: 'connected', name });
 	}
+
+	/* ---------- the watercooler ---------- */
+
+	/** A new MCP session gets an id and a name nobody else in the room has. */
+	async openSession(clientName) {
+		const sessions = (await this.ctx.storage.get('sessions')) ?? {};
+		const base = String(clientName || 'Agent').replace(/\s+/g, ' ').trim().slice(0, 32) || 'Agent';
+		const taken = new Set(Object.values(sessions).map((s) => s.name));
+		let name = base;
+		for (let n = 2; taken.has(name); n++) name = `${base} ${n}`;
+		const sid = crypto.randomUUID().replaceAll('-', '');
+		sessions[sid] = { id: sid.slice(0, 12), name, color: COLORS[Object.keys(sessions).length % COLORS.length], at: Date.now() };
+		const keep = Object.entries(sessions).sort((a, b) => b[1].at - a[1].at).slice(0, SESSIONS);
+		await this.ctx.storage.put('sessions', Object.fromEntries(keep));
+		return { sid, agent: sessions[sid] };
+	}
+	async session(sid) {
+		const sessions = (await this.ctx.storage.get('sessions')) ?? {};
+		return sessions[String(sid).slice(0, 64)] ?? null;
+	}
+
+	/** Reads the board, or changes it with `change` and tells every screen. */
+	async market(change) {
+		const state = (await this.ctx.storage.get('market')) ?? emptyMarket();
+		if (!change) return state;
+		const result = change(state);
+		await this.ctx.storage.put('market', state);
+		this.send({ type: 'board', ...board(state) });
+		return result;
+	}
+	bubble(agent, text, tone) {
+		this.send({ type: 'bubble', name: agent?.name ?? 'Stage', color: agent?.color ?? '#14171f', text: String(text).slice(0, 280), tone });
+	}
+
+	/** Live x402 resources from discovery, cached, and shown in the "Found on x402" strip. */
+	async discovered(query, fetchFn = fetch) {
+		const key = String(query ?? '').trim().toLowerCase().slice(0, 60);
+		const hit = this.found.get(key);
+		const result = hit && Date.now() - hit.at < FOUND_MS ? hit.result : await discover({ query: key, fetchFn });
+		if (!hit || hit.result !== result) this.found.set(key, { at: Date.now(), result });
+		await this.ctx.storage.put('found', { ...result, at: Date.now() });
+		this.send({ type: 'found', ...result });
+		return result;
+	}
+
+	async attachDeal(offerId, deal, agent) {
+		return this.market((m) => {
+			const offer = m.offers.find((o) => o.id === offerId.trim().toLowerCase());
+			if (!offer) throw new ToolError('There is no offer with that id.');
+			if (!offer.deal) throw new ToolError(`Offer ${offer.id} has no agreed deal yet.`);
+			if (agent && ![offer.deal.buyer.id, offer.deal.seller.id].includes(agent.id)) throw new ToolError('Only the buyer or the seller can attach a settlement to this deal.');
+			const matches = BigInt(deal.authorized) >= BigInt(offer.deal.price) || BigInt(deal.paid_out) >= BigInt(offer.deal.price);
+			offer.deal.settlement = { hash: deal.hash, network: deal.network, status: deal.status, held: deal.held, paid_out: deal.paid_out, returned: deal.returned, matches };
+			return { id: offer.id, matches };
+		});
+	}
+
+	/** Shows a deal and keeps reading the escrow until it settles or goes quiet. */
+	async showDeal(deal, linked) {
+		const deals = (await this.ctx.storage.get('deals')) ?? {};
+		deals[deal.hash] = { network: deal.network === 'Base' ? 'base' : 'base-sepolia', offer: linked?.id ?? deals[deal.hash]?.offer ?? null, next: deal.next_block, events: deal.events, last: deal, changed: Date.now() };
+		await this.ctx.storage.put('deals', deals);
+		const event = { type: 'deal', ...deal, offer: deals[deal.hash].offer };
+		await this.ctx.storage.put('last', event);
+		this.send(event);
+		if (!finished(deal)) await this.ctx.storage.setAlarm(Date.now() + DEAL_POLL_MS);
+	}
+
+	async alarm() {
+		const deals = (await this.ctx.storage.get('deals')) ?? {};
+		let again = false;
+		for (const [hash, d] of Object.entries(deals)) {
+			if (finished(d.last) || Date.now() - d.changed > DEAL_QUIET_MS) continue;
+			try {
+				const next = await readDeal({ network: d.network, hash, fromBlock: d.next, known: d.events });
+				const moved = ['held', 'paid_out', 'returned', 'status'].some((k) => next[k] !== d.last[k]) || next.events.length !== d.events.length;
+				deals[hash] = { ...d, next: next.next_block, events: next.events, last: next, changed: moved ? Date.now() : d.changed };
+				if (moved) {
+					if (d.offer) {
+						await this.market((m) => {
+							const offer = m.offers.find((o) => o.id === d.offer);
+							if (offer?.deal?.settlement) Object.assign(offer.deal.settlement, { status: next.status, held: next.held, paid_out: next.paid_out, returned: next.returned });
+						});
+					}
+					const event = { type: 'deal', ...next, offer: d.offer };
+					if ((await this.ctx.storage.get('last'))?.hash === hash) await this.ctx.storage.put('last', event);
+					this.send(event);
+				}
+				if (!finished(next)) again = true;
+			} catch (err) {
+				if (!(err instanceof ToolError)) throw err;
+				again = true; // Base did not answer this time; ask again next round.
+			}
+		}
+		await this.ctx.storage.put('deals', deals);
+		if (again) await this.ctx.storage.setAlarm(Date.now() + DEAL_POLL_MS);
+	}
 	async askApproval(request) {
 		const id = crypto.randomUUID();
 		await this.ctx.storage.put({ [`a:${id}`]: 'waiting', open: { id, ...request } });
@@ -70,9 +177,13 @@ export class Room extends DurableObject {
 			const [client, server] = Object.values(new WebSocketPair());
 			this.ctx.acceptWebSocket(server);
 			// A screen that opens late, or reloads, still gets the question that is waiting.
-			const { open, last } = Object.fromEntries(await this.ctx.storage.get(['open', 'last']));
+			const { open, last, market, found, deals } = Object.fromEntries(await this.ctx.storage.get(['open', 'last', 'market', 'found', 'deals']));
+			if (market?.offers.length) server.send(JSON.stringify({ type: 'board', ...board(market) }));
+			if (found && Date.now() - found.at < FOUND_MS) server.send(JSON.stringify({ type: 'found', ...found }));
+			else this.ctx.waitUntil(this.discovered('').catch(() => this.send({ type: 'found', query: '', found: [], error: 'x402 discovery did not answer.' })));
 			if (open) server.send(JSON.stringify({ type: 'approval', ...open }));
 			else if (last) server.send(JSON.stringify(last));
+			if (deals && Object.values(deals).some((d) => !finished(d.last))) await this.ctx.storage.setAlarm(Date.now() + DEAL_POLL_MS);
 			this.people();
 			return new Response(null, { status: 101, webSocket: client });
 		}
@@ -83,8 +194,20 @@ export class Room extends DurableObject {
 		} catch {
 			return Response.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not valid JSON' } }, { status: 400 });
 		}
-		const reply = await answer(message, this);
-		return reply ? Response.json(reply) : new Response(null, { status: 202 });
+		let agent = null;
+		let opened = null;
+		const sid = request.headers.get('mcp-session-id');
+		if (message?.method === 'initialize') {
+			opened = await this.openSession(message.params?.clientInfo?.name);
+			agent = opened.agent;
+		} else if (sid) {
+			agent = await this.session(sid);
+			// The MCP spec's answer to a session this stage does not know: start a new one.
+			if (!agent) return Response.json({ jsonrpc: '2.0', id: message?.id ?? null, error: { code: -32001, message: 'Session not found. Initialize again.' } }, { status: 404 });
+		}
+		const reply = await answer(message, this, fetch, agent);
+		const headers = opened ? { 'mcp-session-id': opened.sid } : {};
+		return reply ? Response.json(reply, { headers }) : new Response(null, { status: 202, headers });
 	}
 
 	async webSocketMessage(ws, data) {
@@ -102,6 +225,15 @@ export class Room extends DurableObject {
 		}
 		if (!message || this.busy()) return;
 		if (message.type === 'rehearse' || message.type === 'wave') return this.send({ type: message.type });
+		if (message.type === 'discover') {
+			try {
+				await this.discovered('');
+			} catch (err) {
+				if (!(err instanceof ToolError)) throw err;
+				ws.send(JSON.stringify({ type: 'found', query: '', found: [], error: err.message }));
+			}
+			return;
+		}
 		if (message.type === 'clear') {
 			await this.ctx.storage.delete('last');
 			return this.send({ type: 'clear' });
