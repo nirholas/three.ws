@@ -73,6 +73,79 @@ describe('normalizeSpec', () => {
 	});
 });
 
+describe('path motion and step moves', () => {
+	const vehicle = (motion) => part('booster', { position: [0, 6, 0], motion });
+
+	it('keeps a move path and a rotate path with their timing', () => {
+		const { spec, warnings } = normalizeSpec({
+			parts: [
+				vehicle([
+					{ type: 'path', path: [[4, 12, -3], [1, 8, 0], [0, 6, 0]], duration: 8, delay: 1, ease: 'out' },
+					{ type: 'path', kind: 'rotate', path: [[-90, 0, 0], [0, 0, 0]], duration: 8, delay: 1, loop: true, hold: 2 },
+				]),
+			],
+		});
+		expect(warnings).toEqual([]);
+		const [move, turn] = spec.parts[0].motion;
+		expect(move).toEqual({ type: 'path', kind: 'move', path: [[4, 12, -3], [1, 8, 0], [0, 6, 0]], duration: 8, delay: 1, hold: 0, loop: false, ease: 'out' });
+		expect(turn).toMatchObject({ kind: 'rotate', loop: true, hold: 2, ease: 'inout' });
+	});
+
+	it('drops a path with fewer than two points or a second path of the same kind', () => {
+		const { spec, warnings } = normalizeSpec({
+			parts: [
+				vehicle([
+					{ type: 'path', path: [[0, 0, 0]] },
+					{ type: 'path', path: [[0, 0, 0], [1, 1, 1]] },
+					{ type: 'path', path: [[2, 2, 2], [3, 3, 3]] },
+				]),
+			],
+		});
+		expect(spec.parts[0].motion).toHaveLength(1);
+		expect(spec.parts[0].motion[0].path[1]).toEqual([1, 1, 1]);
+		expect(warnings.some((w) => w.includes('2+ points'))).toBe(true);
+		expect(warnings.some((w) => w.includes('second move path'))).toBe(true);
+	});
+
+	it('clamps path timing', () => {
+		const { spec } = normalizeSpec({ parts: [vehicle([{ type: 'path', path: [[0, 0, 0], [1, 1, 1]], duration: -5, delay: 1e9, ease: 'wobble' }])] });
+		expect(spec.parts[0].motion[0]).toMatchObject({ duration: 0.1, delay: 600, ease: 'inout' });
+	});
+
+	it('keeps step moves for real parts and drops the rest', () => {
+		const { spec, warnings } = normalizeSpec({
+			parts: [vehicle([{ type: 'path', path: [[4, 12, -3], [0, 6, 0]] }]), part('arm'), part('pad')],
+			steps: [
+				{
+					title: 'Approach',
+					body: 'It comes in.',
+					focus: ['booster'],
+					moves: {
+						booster: 'start',
+						arm: { rotation: [0, -28, 0], delay: 1.5 },
+						pad: 'play',
+						ghost: 'end',
+						Booster: 'sideways',
+					},
+				},
+				{ title: 'Caught', body: 'It is held.', focus: ['booster'], moves: { arm: { position: [0, 1e9, 0] } } },
+				{ title: 'Plain', body: 'No moves.' },
+			],
+		});
+		expect(spec.steps[0].moves).toEqual({ booster: 'start', arm: { rotation: [0, -28, 0], duration: 0.9, delay: 1.5 } });
+		expect(spec.steps[1].moves.arm.position).toEqual([0, 500, 0]);
+		expect(spec.steps[2]).not.toHaveProperty('moves');
+		expect(warnings.some((w) => w.includes('pad, which has no path motion'))).toBe(true);
+		expect(warnings.some((w) => w.includes('unknown part "ghost"'))).toBe(true);
+		expect(warnings.some((w) => w.includes('must be "play"'))).toBe(true);
+	});
+
+	it('counts a part with only a path motion as moving', () => {
+		const { spec } = normalizeSpec({ parts: [vehicle([{ type: 'path', path: [[1, 1, 1], [0, 6, 0]] }])] });
+		expect(specStats(spec).moving).toBe(1);
+	});
+});
+
 describe('extractSpecJson', () => {
 	it('reads a fenced block or the outermost object', () => {
 		expect(extractSpecJson('Here:\n```json\n{"a":1}\n```')).toEqual({ a: 1 });

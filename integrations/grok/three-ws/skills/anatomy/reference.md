@@ -97,6 +97,7 @@ Shape tips:
 - `{ "type": "oscillate", "kind": "translate", "axis": "y", "amplitude": 0.3, "frequency": 1, "phase": 0 }`: back and forth, amplitude in units. `"kind": "rotate"` rocks instead, amplitude in degrees (pendulums, pallets, valve rockers).
 - `{ "type": "crank", "axis": "y", "radius": 0.4, "rod": 1.4, "speed": 1, "phase": 0 }`: true slider-crank travel for pistons, between +radius and -radius about the part's position. Match `speed` to the crankshaft's spin, and give each cylinder its firing-order `phase` (degrees).
 - `{ "type": "pulse", "amplitude": 0.06, "frequency": 1 }`: breathing scale for hearts of the machine (a reactor core, a solenoid).
+- `{ "type": "path", "kind": "move", "path": [[6,12,-3],[3,9,-1],[0,5,0]], "duration": 8, "delay": 1, "hold": 0, "loop": false, "ease": "out" }`: the whole part (with its children and effects) travels through the points, a vehicle flying in to land or dock, a carriage running up a rail. Points are positions in the parent's frame, like `position`; end the path at the part's `position` so it comes to rest where it is drawn (stills and share cards draw it there). `"kind": "rotate"` steps through Euler angles in degrees instead, like `rotation` (an arm swinging open then closed, a stage flipping upright). `duration`, `delay` and `hold` are real seconds (view.speed does not scale them). Without `loop` it plays once when the machine opens and stays at the last point; with `loop` it repeats, resting `hold` seconds at the end. `ease` is `"inout"` (default), `"in"`, `"out"` or `"linear"`. A part takes one move path and one rotate path; give parts that move together the same `delay` and `duration`.
 
 ## Effects
 
@@ -136,6 +137,7 @@ Flows show something travelling through the machine: air, fuel, coolant, current
 
 - 4 to 10 steps that follow the physics in order (intake to exhaust, fuel to power, input to output). The final step ties it together.
 - `focus` lists the part, effect and flow ids this step is about. The viewer fades everything else and frames these, so be selective. Parts under a focused part are included automatically.
+- `moves` (optional) places parts for this step, so a tour can show a stage approaching in one step and caught in the next: `{ "booster": "start", "arm-hinge": { "rotation": [0,-28,0] }, "ship": { "position": [0,7.7,0], "duration": 2.5, "delay": 0.5 } }`. `"play"` replays the part's path motion from its first point, `"start"` and `"end"` hold it at either end of its path, and `{ position, rotation, duration, delay }` eases it to a position and/or rotation in the parent's frame (seconds, 0.9 and 0 by default). Parts a step does not name go back to their own motion, so repeat a placement in each step it should hold for.
 - `body` max 520 characters; blank lines split paragraphs.
 
 ## Quality bar

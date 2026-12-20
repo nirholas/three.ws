@@ -1,0 +1,2673 @@
+{
+	"version": 1,
+	"title": "Starship Flight 16: catching Super Heavy and Ship",
+	"subtitle": "Flight 16 has not flown yet (Dec 20 launch window). Plan: catch Booster 23 and Ship 43 in the tower arms.",
+	"summary": "Starship Flight 16, set to launch from Starbase Pad 2 on Dec 20, 2026, plans to catch both Booster 23 and Ship 43 in the tower's chopstick arms. As of the morning of Dec 20 it had not launched, so there is no outcome yet. The arms never grab a falling rocket: each stage slows itself with air and a landing burn, drifts between the open arms at near-hover, and only then do the arms close and take its weight.\n\nAbout 6.5 minutes after liftoff the booster hangs on hardpoints in two of its three grid fins. About 22.5 hours later the ship hangs on two catch fittings below its forward flaps. The ship…",
+	"parts": [
+		{
+			"id": "pad",
+			"name": "Pad 2 launch mount and flame trench",
+			"description": "Starbase's second pad, where Flight 16 is set to launch. The booster lifts off from the mount and both stages aim to come back to the same tower. The flame trench and diverter carry the exhaust of 33 Raptor engines away at liftoff.",
+			"group": "Launch tower",
+			"parent": null,
+			"shape": {
+				"type": "box",
+				"size": [
+					4.4,
+					0.25,
+					3.6
+				],
+				"radius": 0.05
+			},
+			"position": [
+				-0.4,
+				0.12,
+				0.3
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#5b6169",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "tower",
+			"name": "Launch and catch tower (Mechazilla)",
+			"description": "The Pad 2 tower is about 146 m tall, roughly twice the height of the 72.3 m Super Heavy booster. Its front face carries rails for the carriage that lifts and lowers the chopstick arms. Catching a returning stage here lets it be set straight back onto the launch mount for reuse.",
+			"group": "Launch tower",
+			"parent": null,
+			"shape": {
+				"type": "box",
+				"size": [
+					1.1,
+					11.7,
+					1.1
+				],
+				"radius": 0
+			},
+			"position": [
+				-2.2,
+				5.85,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#8d97a3",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "tower-legs",
+			"name": "Tower corner columns",
+			"description": "The four main columns of the tower's steel lattice. The tower is drawn with a see-through skin so the carriage and lift cable can be seen.",
+			"group": "Launch tower",
+			"parent": "tower",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.14,
+					11.7,
+					0.14
+				],
+				"radius": 0
+			},
+			"position": [
+				0.5,
+				0,
+				0.5
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#6f7883",
+			"style": "solid",
+			"glow": 0,
+			"repeat": {
+				"count": 4,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 360
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "tower-braces",
+			"name": "Lattice cross-bracing",
+			"description": "Horizontal bracing levels spaced up the tower.",
+			"group": "Launch tower",
+			"parent": "tower",
+			"shape": {
+				"type": "box",
+				"size": [
+					1.14,
+					0.08,
+					1.14
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				-4.6,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#6f7883",
+			"style": "wire",
+			"glow": 0,
+			"repeat": {
+				"count": 8,
+				"mode": "linear",
+				"offset": [
+					0,
+					1.3,
+					0
+				]
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "lightning-rod",
+			"name": "Lightning rod",
+			"description": "A rod about 3 m tall on top of the tower protects the pad and the stacked rocket.",
+			"group": "Launch tower",
+			"parent": "tower",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.03,
+				"radiusBottom": 0.03,
+				"length": 0.3,
+				"open": false
+			},
+			"position": [
+				0,
+				6,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#d0d5db",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "carriage",
+			"name": "Chopstick carriage",
+			"description": "The carriage rides up and down the tower's front face on rails, carrying both arms. A drawworks winch lifts it on steel rope; it has been tested to lift about 635 t, more than an empty booster and ship together. During a catch it sets the arm height and later lowers the caught stage.",
+			"group": "Chopsticks",
+			"parent": null,
+			"shape": {
+				"type": "box",
+				"size": [
+					0.35,
+					1.3,
+					1.5
+				],
+				"radius": 0
+			},
+			"position": [
+				-1.45,
+				8.6,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#7d8794",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "arm-hinge-left",
+			"name": "Arm hinge (left)",
+			"description": "Vertical hinge where the left arm meets the carriage. The arm swings out about it to open around an incoming stage, then swings in to close under the stage's load points.",
+			"group": "Chopsticks",
+			"parent": "carriage",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.09,
+				"radiusBottom": 0.09,
+				"length": 0.44,
+				"open": false
+			},
+			"position": [
+				0.17,
+				0.1,
+				0.62
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#d9a441",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "path",
+					"kind": "rotate",
+					"path": [
+						[
+							0,
+							-28,
+							0
+						],
+						[
+							0,
+							0,
+							0
+						]
+					],
+					"duration": 1.4,
+					"delay": 9,
+					"hold": 0,
+					"loop": false,
+					"ease": "inout"
+				}
+			],
+			"explode": null,
+			"label": false
+		},
+		{
+			"id": "arm-hinge-right",
+			"name": "Arm hinge (right)",
+			"description": "Vertical hinge where the right arm meets the carriage. The arm swings out about it to open around an incoming stage, then swings in to close under the stage's load points.",
+			"group": "Chopsticks",
+			"parent": "carriage",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.09,
+				"radiusBottom": 0.09,
+				"length": 0.44,
+				"open": false
+			},
+			"position": [
+				0.17,
+				0.1,
+				-0.62
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#d9a441",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "path",
+					"kind": "rotate",
+					"path": [
+						[
+							0,
+							28,
+							0
+						],
+						[
+							0,
+							0,
+							0
+						]
+					],
+					"duration": 1.4,
+					"delay": 9,
+					"hold": 0,
+					"loop": false,
+					"ease": "inout"
+				}
+			],
+			"explode": null,
+			"label": false
+		},
+		{
+			"id": "drawworks-cable",
+			"name": "Carriage lift cable",
+			"description": "Steel rope from the winch at the top of the tower down to the carriage.",
+			"group": "Chopsticks",
+			"parent": null,
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.025,
+				"radiusBottom": 0.025,
+				"length": 2.45,
+				"open": false
+			},
+			"position": [
+				-1.45,
+				10.475,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#aab1ba",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "qd-arm",
+			"name": "Ship quick-disconnect arm",
+			"description": "The swing arm that fuels the ship on the pad. After Flight 15's ship catch, SpaceX brought this arm in, lowered the ship to align it and connected the quick-disconnect plate to safe the vehicle.",
+			"group": "Launch tower",
+			"parent": null,
+			"shape": {
+				"type": "box",
+				"size": [
+					1.3,
+					0.18,
+					0.22
+				],
+				"radius": 0
+			},
+			"position": [
+				-1.5,
+				10.6,
+				0.75
+			],
+			"rotation": [
+				0,
+				-25,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#7d8794",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "arm-left",
+			"name": "Left chopstick arm",
+			"description": "One of the two catch arms, nicknamed chopsticks. Pad 2's arms are about 10 m shorter and stiffer than the first Pad 1 arms and open and close with electric motors instead of hydraulics, which SpaceX says makes them faster and more reliable. They wait wide open while the stage slides in, then close in the last seconds.",
+			"group": "Chopsticks",
+			"parent": "arm-hinge-left",
+			"shape": {
+				"type": "box",
+				"size": [
+					2.9,
+					0.32,
+					0.2
+				],
+				"radius": 0.04
+			},
+			"position": [
+				1.28,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#d9a441",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "arm-right",
+			"name": "Right chopstick arm",
+			"description": "The other catch arm, closing together with the left one so the stage is held between them.",
+			"group": "Chopsticks",
+			"parent": "arm-hinge-right",
+			"shape": {
+				"type": "box",
+				"size": [
+					2.9,
+					0.32,
+					0.2
+				],
+				"radius": 0.04
+			},
+			"position": [
+				1.28,
+				0,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#d9a441",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "rail-left",
+			"name": "Left catch beam (landing rail)",
+			"description": "The rail on top of the arm that the catch points come to rest on. Reports describe a sled on each beam and a pusher at each arm tip that together nudge the stage to the centre between the arms.",
+			"group": "Chopsticks",
+			"parent": "arm-left",
+			"shape": {
+				"type": "box",
+				"size": [
+					2.6,
+					0.07,
+					0.16
+				],
+				"radius": 0
+			},
+			"position": [
+				0.1,
+				0.2,
+				-0.1
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#f0d27a",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "rail-right",
+			"name": "Right catch beam (landing rail)",
+			"description": "The landing rail on the right arm.",
+			"group": "Chopsticks",
+			"parent": "arm-right",
+			"shape": {
+				"type": "box",
+				"size": [
+					2.6,
+					0.07,
+					0.16
+				],
+				"radius": 0
+			},
+			"position": [
+				0.1,
+				0.2,
+				0.1
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#f0d27a",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "sled-left",
+			"name": "Left centering sled",
+			"description": "A sled that slides along the catch beam to position the stage along the arms after capture.",
+			"group": "Chopsticks",
+			"parent": "arm-left",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.3,
+					0.1,
+					0.2
+				],
+				"radius": 0
+			},
+			"position": [
+				-0.6,
+				0.27,
+				-0.1
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#c0392b",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "translate",
+					"amplitude": 0.35,
+					"frequency": 0.15,
+					"phase": 0
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "sled-right",
+			"name": "Right centering sled",
+			"description": "The matching sled on the right catch beam.",
+			"group": "Chopsticks",
+			"parent": "arm-right",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.3,
+					0.1,
+					0.2
+				],
+				"radius": 0
+			},
+			"position": [
+				-0.6,
+				0.27,
+				0.1
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#c0392b",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "translate",
+					"amplitude": 0.35,
+					"frequency": 0.15,
+					"phase": 0
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "booster",
+			"name": "Super Heavy Booster 23",
+			"description": "The Flight 16 first stage: a Block 3 (V3) Super Heavy, 72.3 m tall and 9 m wide, powered by 33 Raptor 3 engines. Its planned job is launch, ascent, hot staging, boostback and a return to Pad 2 for a catch about 6 min 29 s after liftoff. On Flight 15 the booster's boostback ended early on low propellant and it was diverted to an offshore splashdown, so SpaceX moved Booster 23's engine cutoff one second earlier and lo…",
+			"group": "Super Heavy",
+			"parent": null,
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.45,
+				"radiusBottom": 0.45,
+				"length": 7,
+				"open": false
+			},
+			"position": [
+				0,
+				6.27,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#c9ced6",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "path",
+					"kind": "move",
+					"path": [
+						[
+							4.4,
+							12.6,
+							-3.4
+						],
+						[
+							3.2,
+							11.8,
+							-2.2
+						],
+						[
+							1.6,
+							10.2,
+							-0.9
+						],
+						[
+							0.5,
+							8.6,
+							-0.2
+						],
+						[
+							0.08,
+							7.17,
+							0
+						],
+						[
+							0,
+							6.27,
+							0
+						]
+					],
+					"duration": 8,
+					"delay": 1,
+					"hold": 0,
+					"loop": false,
+					"ease": "out"
+				}
+			],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "b-lox-tank",
+			"name": "Booster liquid oxygen tank",
+			"description": "The lower of the two cryogenic tanks, holding liquid oxygen. The tanks are separated by a common dome.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.43,
+				"radiusBottom": 0.43,
+				"length": 3.6,
+				"open": false
+			},
+			"position": [
+				0,
+				-1.45,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#6fa8ff",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-methane-tank",
+			"name": "Booster liquid methane tank",
+			"description": "The upper tank, holding liquid methane. The grid-fin actuators on Block 3 boosters are mounted inside this tank.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.43,
+				"radiusBottom": 0.43,
+				"length": 2.5,
+				"open": false
+			},
+			"position": [
+				0,
+				1.62,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#f2b25c",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-common-dome",
+			"name": "Common dome",
+			"description": "The shared elliptical bulkhead between the oxygen and methane tanks.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "sphere",
+				"radius": 0.43,
+				"hemisphere": true,
+				"axis": "y"
+			},
+			"position": [
+				0,
+				0.36,
+				0
+			],
+			"rotation": [
+				180,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#a9b4c2",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-downcomer",
+			"name": "Methane downcomer",
+			"description": "The pipe that carries methane from the upper tank down through the oxygen tank to the engines.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.06,
+				"radiusBottom": 0.06,
+				"length": 3.6,
+				"open": false
+			},
+			"position": [
+				0,
+				-1.45,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#f2b25c",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-interstage",
+			"name": "Integrated vented interstage",
+			"description": "The top section where the ship sits at launch. Block 3 boosters have an integrated vented interstage and forward dome; during hot staging the ship lights its engines while still attached and the exhaust vents out through the interstage.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "tube",
+				"axis": "y",
+				"outerRadius": 0.45,
+				"innerRadius": 0.42,
+				"length": 0.55
+			},
+			"position": [
+				0,
+				3.22,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#4b5158",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-hot-stage-shield",
+			"name": "Forward heat shield dome",
+			"description": "The dome at the top of the methane tank that shields the booster from the ship's exhaust during hot staging.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "sphere",
+				"radius": 0.42,
+				"hemisphere": true,
+				"axis": "y"
+			},
+			"position": [
+				0,
+				2.9,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#5a6068",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "grid-fin-left",
+			"name": "Grid fin with catch hardpoint (left)",
+			"description": "One of three electrically actuated grid fins near the top of the booster, arranged 90/90/180 degrees in a T seen from above. Block 3 fins are 50 percent larger and much stronger than before, and two of them carry hardpoints used to lift the booster and to catch it. The booster rolls during the landing burn so these two fins line up with the arms.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.62,
+					0.08,
+					0.42
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				2.8,
+				0.66
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#9aa3ad",
+			"style": "wire",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "z",
+					"kind": "rotate",
+					"amplitude": 12,
+					"frequency": 0.25,
+					"phase": 0
+				}
+			],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "grid-fin-right",
+			"name": "Grid fin with catch hardpoint (right)",
+			"description": "The second catch fin, on the opposite side. Together the two catch fins carry the whole weight of the returning booster.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.62,
+					0.08,
+					0.42
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				2.8,
+				-0.66
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#9aa3ad",
+			"style": "wire",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "z",
+					"kind": "rotate",
+					"amplitude": 12,
+					"frequency": 0.25,
+					"phase": 180
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "grid-fin-back",
+			"name": "Third grid fin",
+			"description": "The third fin points away from the tower. It steers the booster during descent but is not a catch point.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.42,
+					0.08,
+					0.62
+				],
+				"radius": 0
+			},
+			"position": [
+				0.66,
+				2.8,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#9aa3ad",
+			"style": "wire",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "rotate",
+					"amplitude": 12,
+					"frequency": 0.25,
+					"phase": 0
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "catch-point-left",
+			"name": "Booster catch hardpoint (left)",
+			"description": "The load point built into the grid fin that rests on the left catch beam. Estimates of the returning booster's mass run from about 200 t to about 344 t, so each point may carry roughly 100 to 175 t.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.16,
+					0.14,
+					0.2
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				2.66,
+				0.6
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#e8c04a",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "catch-point-right",
+			"name": "Booster catch hardpoint (right)",
+			"description": "The matching load point on the right catch fin, resting on the right catch beam.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.16,
+					0.14,
+					0.2
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				2.66,
+				-0.6
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#e8c04a",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-chines",
+			"name": "Booster chines",
+			"description": "Covered strakes along the lower sides of the booster that hold COPVs and other hardware.",
+			"group": "Super Heavy",
+			"parent": "booster",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.25,
+					1.6,
+					0.18
+				],
+				"radius": 0
+			},
+			"position": [
+				0.3,
+				-2.4,
+				0.36
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#7c848e",
+			"style": "solid",
+			"glow": 0,
+			"repeat": {
+				"count": 2,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 180
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "b-engine-section",
+			"name": "Booster engine section",
+			"description": "The aft section holding 33 Raptor 3 engines: 3 centre engines, 10 in a middle ring and 20 fixed outer engines. For the landing burn the plan starts 13 engines, then drops to five and then three before catch.",
+			"group": "Super Heavy engines",
+			"parent": "booster",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.45,
+				"radiusBottom": 0.45,
+				"length": 0.25,
+				"open": false
+			},
+			"position": [
+				0,
+				-3.55,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#3b4048",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "raptor-center",
+			"name": "Centre Raptor 3 engines (3)",
+			"description": "The three centre engines, which gimbal for steering. They are among the engines left burning at the end of the landing burn.",
+			"group": "Super Heavy engines",
+			"parent": "booster",
+			"shape": {
+				"type": "lathe",
+				"axis": "y",
+				"profile": [
+					[
+						0.05,
+						0.18
+					],
+					[
+						0.09,
+						0.05
+					],
+					[
+						0.13,
+						-0.18
+					]
+				]
+			},
+			"position": [
+				0,
+				-3.85,
+				0.1
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#b5652f",
+			"style": "solid",
+			"glow": 0.3,
+			"repeat": {
+				"count": 3,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 360
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "raptor-middle",
+			"name": "Middle-ring Raptor 3 engines (10)",
+			"description": "Ten gimballing engines in the middle ring, used for boostback and the landing burn.",
+			"group": "Super Heavy engines",
+			"parent": "booster",
+			"shape": {
+				"type": "lathe",
+				"axis": "y",
+				"profile": [
+					[
+						0.05,
+						0.18
+					],
+					[
+						0.09,
+						0.05
+					],
+					[
+						0.13,
+						-0.18
+					]
+				]
+			},
+			"position": [
+				0.24,
+				-3.85,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#b5652f",
+			"style": "solid",
+			"glow": 0.2,
+			"repeat": {
+				"count": 10,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 360
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "raptor-outer",
+			"name": "Outer-ring Raptor 3 engines (20)",
+			"description": "Twenty fixed engines around the outside, used for ascent and the boostback burn.",
+			"group": "Super Heavy engines",
+			"parent": "booster",
+			"shape": {
+				"type": "lathe",
+				"axis": "y",
+				"profile": [
+					[
+						0.05,
+						0.18
+					],
+					[
+						0.09,
+						0.05
+					],
+					[
+						0.13,
+						-0.18
+					]
+				]
+			},
+			"position": [
+				0.37,
+				-3.85,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#9c5630",
+			"style": "solid",
+			"glow": 0,
+			"repeat": {
+				"count": 20,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 360
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship",
+			"name": "Starship Ship 43 (upper stage)",
+			"description": "The Flight 16 upper stage, about 52 m tall and 9 m wide, with six Raptor 3 engines: three sea-level and three vacuum. Its plan: reach orbit, deploy 24 Starlink V3 satellites, coast more than 21 hours, then return to Pad 2 for a catch about 22 h 32 min after liftoff, only if flight controllers confirm it is healthy. On Flight 15, Ship 42 became the first ship ever caught by the tower.",
+			"group": "Ship",
+			"parent": null,
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.45,
+				"radiusBottom": 0.45,
+				"length": 3.5,
+				"open": false
+			},
+			"position": [
+				2.8,
+				8.21,
+				-1
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#c9ced6",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "path",
+					"kind": "move",
+					"path": [
+						[
+							8.4,
+							13.2,
+							6
+						],
+						[
+							7.4,
+							11.8,
+							4.4
+						],
+						[
+							6,
+							10.4,
+							2.4
+						],
+						[
+							4.4,
+							9.3,
+							0.4
+						],
+						[
+							3.2,
+							8.510000000000002,
+							-0.6
+						],
+						[
+							2.8,
+							8.21,
+							-1
+						]
+					],
+					"duration": 9,
+					"delay": 3,
+					"hold": 0,
+					"loop": false,
+					"ease": "out"
+				},
+				{
+					"type": "path",
+					"kind": "rotate",
+					"path": [
+						[
+							-90,
+							0,
+							0
+						],
+						[
+							-90,
+							0,
+							0
+						],
+						[
+							-90,
+							0,
+							0
+						],
+						[
+							0,
+							0,
+							0
+						]
+					],
+					"duration": 9,
+					"delay": 3,
+					"hold": 0,
+					"loop": false,
+					"ease": "inout"
+				}
+			],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "ship-nose",
+			"name": "Ship nose cone",
+			"description": "The ogive nose and payload section. Header tanks for the landing burn sit in the nose.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "lathe",
+				"axis": "y",
+				"profile": [
+					[
+						0.45,
+						0
+					],
+					[
+						0.44,
+						0.3
+					],
+					[
+						0.4,
+						0.65
+					],
+					[
+						0.32,
+						1
+					],
+					[
+						0.2,
+						1.35
+					],
+					[
+						0.06,
+						1.62
+					],
+					[
+						0,
+						1.71
+					]
+				]
+			},
+			"position": [
+				0,
+				1.75,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#c9ced6",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship-heatshield",
+			"name": "Heat shield tiles",
+			"description": "Black ceramic tiles on the belly side take the heat of reentry. Flight 16 adds more tile retention and curved tiles that reduce heating in the gaps. Three camera-equipped Starlink satellites inspect the shield in orbit before the ship is cleared to return.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.8,
+					3.4,
+					0.06
+				],
+				"radius": 0.02
+			},
+			"position": [
+				0,
+				0,
+				-0.45
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#23262b",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship-payload-bay",
+			"name": "Payload bay",
+			"description": "Holds the 24 Starlink V3 satellites, deployed through a slot starting about 35 minutes after liftoff. Deployment is planned to finish around T+1:15.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.42,
+				"radiusBottom": 0.42,
+				"length": 1.2,
+				"open": false
+			},
+			"position": [
+				0,
+				1.05,
+				0.03
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#7f8a99",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship-lox-tank",
+			"name": "Ship liquid oxygen tank",
+			"description": "The lower main tank. A separate header tank feeds the landing burn.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.42,
+				"radiusBottom": 0.42,
+				"length": 1.2,
+				"open": false
+			},
+			"position": [
+				0,
+				-1.05,
+				0.03
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#6fa8ff",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship-methane-tank",
+			"name": "Ship liquid methane tank",
+			"description": "The upper main tank, holding liquid methane.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "cylinder",
+				"axis": "y",
+				"radiusTop": 0.42,
+				"radiusBottom": 0.42,
+				"length": 0.85,
+				"open": false
+			},
+			"position": [
+				0,
+				0,
+				0.03
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#f2b25c",
+			"style": "glass",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "fwd-flap-left",
+			"name": "Forward flap (left)",
+			"description": "One of two small forward flaps. With the aft flaps they steer the ship through reentry and the belly-flop descent. The ship's catch fittings sit just below the forward flaps.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "extrude",
+				"axis": "y",
+				"points": [
+					[
+						0,
+						-0.35
+					],
+					[
+						0.55,
+						-0.2
+					],
+					[
+						0.6,
+						0.3
+					],
+					[
+						0,
+						0.4
+					]
+				],
+				"depth": 0.05
+			},
+			"position": [
+				0.42,
+				1.55,
+				0.2
+			],
+			"rotation": [
+				0,
+				-30,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#8c949e",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "rotate",
+					"amplitude": 15,
+					"frequency": 0.2,
+					"phase": 0
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "fwd-flap-right",
+			"name": "Forward flap (right)",
+			"description": "The other forward flap.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "extrude",
+				"axis": "y",
+				"points": [
+					[
+						0,
+						-0.35
+					],
+					[
+						0.55,
+						-0.2
+					],
+					[
+						0.6,
+						0.3
+					],
+					[
+						0,
+						0.4
+					]
+				],
+				"depth": 0.05
+			},
+			"position": [
+				-0.42,
+				1.55,
+				0.2
+			],
+			"rotation": [
+				0,
+				30,
+				180
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#8c949e",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "rotate",
+					"amplitude": 15,
+					"frequency": 0.2,
+					"phase": 180
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "aft-flap-left",
+			"name": "Aft flap (left)",
+			"description": "One of two large aft flaps. In the belly flop the flaps act like a skydiver's limbs to control the fall; they fold in as the ship flips upright for the landing burn.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "extrude",
+				"axis": "y",
+				"points": [
+					[
+						0,
+						-0.6
+					],
+					[
+						0.8,
+						-0.45
+					],
+					[
+						0.85,
+						0.45
+					],
+					[
+						0,
+						0.6
+					]
+				],
+				"depth": 0.07
+			},
+			"position": [
+				0.42,
+				-1.1,
+				-0.15
+			],
+			"rotation": [
+				0,
+				20,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#8c949e",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "rotate",
+					"amplitude": 18,
+					"frequency": 0.2,
+					"phase": 0
+				}
+			],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "aft-flap-right",
+			"name": "Aft flap (right)",
+			"description": "The other aft flap.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "extrude",
+				"axis": "y",
+				"points": [
+					[
+						0,
+						-0.6
+					],
+					[
+						0.8,
+						-0.45
+					],
+					[
+						0.85,
+						0.45
+					],
+					[
+						0,
+						0.6
+					]
+				],
+				"depth": 0.07
+			},
+			"position": [
+				-0.42,
+				-1.1,
+				-0.15
+			],
+			"rotation": [
+				0,
+				-20,
+				180
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#8c949e",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [
+				{
+					"type": "oscillate",
+					"axis": "x",
+					"kind": "rotate",
+					"amplitude": 18,
+					"frequency": 0.2,
+					"phase": 180
+				}
+			],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship-catch-left",
+			"name": "Ship catch fitting (left)",
+			"description": "One of two catch fittings just below the forward flaps, which come to rest on the catch beams. Estimated load is roughly 43 to 66 t on each fitting when the ship hangs still.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.16,
+					0.1,
+					0.2
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				1.25,
+				0.55
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#e8c04a",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "ship-catch-right",
+			"name": "Ship catch fitting (right)",
+			"description": "The matching catch fitting on the other side.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "box",
+				"size": [
+					0.16,
+					0.1,
+					0.2
+				],
+				"radius": 0
+			},
+			"position": [
+				0,
+				1.25,
+				-0.55
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#e8c04a",
+			"style": "solid",
+			"glow": 0,
+			"repeat": null,
+			"motion": [],
+			"explode": null,
+			"label": null
+		},
+		{
+			"id": "ship-raptor-sl",
+			"name": "Sea-level Raptor 3 engines (3)",
+			"description": "Three gimballing sea-level engines in the centre. The landing burn starts on all three as the ship flips upright, drops to two, and finishes on one engine that shuts down only once the ship feels the arms.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "lathe",
+				"axis": "y",
+				"profile": [
+					[
+						0.05,
+						0.18
+					],
+					[
+						0.09,
+						0.05
+					],
+					[
+						0.13,
+						-0.18
+					]
+				]
+			},
+			"position": [
+				0,
+				-1.95,
+				0.11
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#b5652f",
+			"style": "solid",
+			"glow": 0.3,
+			"repeat": {
+				"count": 3,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 360
+			},
+			"motion": [],
+			"explode": null,
+			"label": true
+		},
+		{
+			"id": "ship-raptor-vac",
+			"name": "Vacuum Raptor 3 engines (3)",
+			"description": "Three larger vacuum engines with wide bells around the outside, used in space.",
+			"group": "Ship",
+			"parent": "ship",
+			"shape": {
+				"type": "lathe",
+				"axis": "y",
+				"profile": [
+					[
+						0.07,
+						0.2
+					],
+					[
+						0.13,
+						0
+					],
+					[
+						0.21,
+						-0.32
+					]
+				]
+			},
+			"position": [
+				0.3,
+				-1.98,
+				0
+			],
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				1,
+				1,
+				1
+			],
+			"color": "#9c5630",
+			"style": "solid",
+			"glow": 0,
+			"repeat": {
+				"count": 3,
+				"mode": "radial",
+				"axis": "y",
+				"angle": 360
+			},
+			"motion": [],
+			"explode": null,
+			"label": null
+		}
+	],
+	"effects": [
+		{
+			"id": "booster-landing-plume",
+			"type": "exhaust",
+			"name": "Booster landing burn plume",
+			"description": "The landing burn starts around T+6:04 on 13 engines, drops to five then three, and ends at catch around T+6:29.",
+			"parent": "booster",
+			"position": [
+				0,
+				-4.05,
+				0
+			],
+			"axis": "y",
+			"direction": -1,
+			"radius": 0.3,
+			"radiusEnd": 0.55,
+			"length": 1.6,
+			"size": null,
+			"color": "#e8f4ff",
+			"color2": "#4f8dff",
+			"intensity": 1.4,
+			"speed": 1,
+			"count": 160
+		},
+		{
+			"id": "ship-landing-plume",
+			"type": "exhaust",
+			"name": "Ship landing burn plume",
+			"description": "The ship lights its three sea-level engines around T+22:31:51 and flips from belly-down to upright.",
+			"parent": "ship",
+			"position": [
+				0,
+				-2.15,
+				0
+			],
+			"axis": "y",
+			"direction": -1,
+			"radius": 0.22,
+			"radiusEnd": 0.4,
+			"length": 1.2,
+			"size": null,
+			"color": "#e8f4ff",
+			"color2": "#4f8dff",
+			"intensity": 1.2,
+			"speed": 1,
+			"count": 160
+		},
+		{
+			"id": "ship-reentry-glow",
+			"type": "glow",
+			"name": "Reentry heating on the heat shield",
+			"description": "Plasma heating on the tiled belly during reentry, starting around T+22:10.",
+			"parent": "ship",
+			"position": [
+				0,
+				0.2,
+				-0.5
+			],
+			"axis": "y",
+			"direction": 1,
+			"radius": 1.3,
+			"radiusEnd": 1.3,
+			"length": 1,
+			"size": null,
+			"color": "#ff6a2a",
+			"color2": "#ff8a1f",
+			"intensity": 0.8,
+			"speed": 1,
+			"count": 160
+		},
+		{
+			"id": "catch-contact",
+			"type": "sparks",
+			"name": "Catch points meeting the rails",
+			"description": "Contact as the catch hardpoints settle onto the catch beams.",
+			"parent": "booster",
+			"position": [
+				0,
+				2.66,
+				0.6
+			],
+			"axis": "y",
+			"direction": 1,
+			"radius": 0.6,
+			"radiusEnd": 0.6,
+			"length": 0.3,
+			"size": null,
+			"color": "#fff3b0",
+			"color2": "#ff9a1f",
+			"intensity": 0.5,
+			"speed": 1,
+			"count": 20
+		}
+	],
+	"flows": [
+		{
+			"id": "booster-return-path",
+			"name": "Booster return path",
+			"description": "After hot staging at about T+2:20, the booster flips, boosts back for about 37 s, coasts, then falls back. It aims offshore until cleared, then slides toward the tower, rolls to align its grid fins and settles into the arms.",
+			"path": [
+				[
+					4.4,
+					15.26,
+					-3.4
+				],
+				[
+					3.2,
+					14.46,
+					-2.2
+				],
+				[
+					1.6,
+					12.86,
+					-0.9
+				],
+				[
+					0.5,
+					11.26,
+					-0.2
+				],
+				[
+					0.08,
+					9.83,
+					0
+				],
+				[
+					0,
+					8.93,
+					0
+				]
+			],
+			"color": "#3fa9ff",
+			"speed": 0.25,
+			"count": 30,
+			"size": 1,
+			"closed": false
+		},
+		{
+			"id": "ship-return-path",
+			"name": "Ship return path",
+			"description": "About 22.5 hours later the ship reenters, banks out over the Gulf and turns back, belly-flops, then flips upright just north of the tower and moves in between the arms.",
+			"path": [
+				[
+					8.4,
+					14.45,
+					6
+				],
+				[
+					7.4,
+					13.05,
+					4.4
+				],
+				[
+					6,
+					11.65,
+					2.4
+				],
+				[
+					4.4,
+					10.55,
+					0.4
+				],
+				[
+					3.2,
+					9.76,
+					-0.6
+				],
+				[
+					2.8,
+					9.46,
+					-1
+				],
+				[
+					0,
+					8.91,
+					0
+				]
+			],
+			"color": "#ff9f43",
+			"speed": 0.25,
+			"count": 30,
+			"size": 1,
+			"closed": false
+		},
+		{
+			"id": "propellant-feed",
+			"name": "Landing-burn propellant feed",
+			"description": "Methane flows down the downcomer to the booster's engines during the landing burn.",
+			"path": [
+				[
+					0,
+					1.5,
+					0
+				],
+				[
+					0,
+					-1,
+					0
+				],
+				[
+					0,
+					-3.2,
+					0
+				],
+				[
+					0,
+					-3.8,
+					0
+				]
+			],
+			"color": "#f2b25c",
+			"speed": 0.4,
+			"count": 20,
+			"size": 1,
+			"closed": false
+		}
+	],
+	"steps": [
+		{
+			"title": "Plan, not yet outcome",
+			"body": "Flight 16 is set to launch from Starbase Pad 2 no earlier than Dec 20, 2026, at 3:00 PM CT, with Booster 23 and Ship 43. It plans to catch both stages in the tower arms, which would be the first full recovery of an orbital launch system. As of the morning of Dec 20 the flight had not launched, so neither catch has happened yet.",
+			"focus": [
+				"tower",
+				"carriage",
+				"arm-left",
+				"arm-right",
+				"booster",
+				"ship"
+			]
+		},
+		{
+			"title": "Launch, hot staging, boostback",
+			"body": "All 33 booster engines lift the stack. At about T+2:18 most booster engines cut off, one second earlier than on Flight 15 to save propellant. The ship lights its engines while still attached and separates. The booster flips and fires a boostback burn of about 37 seconds, from about T+2:25 to T+3:02, to head back toward Starbase.",
+			"focus": [
+				"booster",
+				"b-interstage",
+				"raptor-outer",
+				"raptor-middle",
+				"booster-return-path"
+			],
+			"moves": {
+				"booster": "start",
+				"ship": "start",
+				"arm-hinge-left": "start",
+				"arm-hinge-right": "start"
+			}
+		},
+		{
+			"title": "The air does most of the braking",
+			"body": "The booster coasts and falls back engines-first, steered by its three grid fins. Thickening air slows it from thousands of km/h before the landing engines light. If checks on the booster or tower fail, it is sent to an offshore splashdown instead, as happened on Flight 15.",
+			"focus": [
+				"booster",
+				"grid-fin-left",
+				"grid-fin-right",
+				"grid-fin-back",
+				"booster-return-path"
+			],
+			"moves": {
+				"booster": {
+					"position": [
+						1.6,
+						10.2,
+						-0.9
+					],
+					"duration": 0.9,
+					"delay": 0
+				},
+				"ship": "start",
+				"arm-hinge-left": "start",
+				"arm-hinge-right": "start"
+			}
+		},
+		{
+			"title": "Booster landing burn and alignment",
+			"body": "Around T+6:04 the landing burn starts on 13 engines, then drops to five and then three. During the burn the booster pitches and slides toward the tower, rolls so its two catch grid fins line up with the arms, and slows to near walking pace as it moves in between the open arms.",
+			"focus": [
+				"booster",
+				"booster-landing-plume",
+				"raptor-center",
+				"raptor-middle",
+				"grid-fin-left",
+				"grid-fin-right",
+				"propellant-feed"
+			],
+			"moves": {
+				"booster": {
+					"position": [
+						0.1,
+						7.619999999999999,
+						0
+					],
+					"duration": 1.4,
+					"delay": 0
+				},
+				"ship": "start",
+				"arm-hinge-left": "start",
+				"arm-hinge-right": "start"
+			}
+		},
+		{
+			"title": "Booster catch, about T+6:29",
+			"body": "The electric-driven arms close around the hovering booster. It settles by the hardpoints built into two of its grid fins onto the catch beams, and the engines shut down. The arms do not stop a fall; they take the weight of a booster that has already slowed itself. Crews would then safe it and move it away before the ship returns.",
+			"focus": [
+				"arm-left",
+				"arm-right",
+				"rail-left",
+				"rail-right",
+				"catch-point-left",
+				"catch-point-right",
+				"catch-contact",
+				"carriage"
+			],
+			"moves": {
+				"booster": {
+					"position": [
+						0,
+						6.27,
+						0
+					],
+					"duration": 1.6,
+					"delay": 0
+				},
+				"ship": "start",
+				"arm-hinge-left": {
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 1,
+					"delay": 1.5
+				},
+				"arm-hinge-right": {
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 1,
+					"delay": 1.5
+				}
+			}
+		},
+		{
+			"title": "Ship: orbit, checks, reentry",
+			"body": "Ship 43 heads for orbit, deploys 24 Starlink V3 satellites and coasts more than 21 hours through checkpoints over Hawaii and Chile. Only if it is healthy does it fire a roughly 10-second deorbit burn at about T+21:35. It reenters belly-first around T+22:10 on its heat shield, steers with its flaps, and can still divert to the Gulf late in descent.",
+			"focus": [
+				"ship",
+				"ship-heatshield",
+				"ship-reentry-glow",
+				"fwd-flap-left",
+				"aft-flap-left",
+				"aft-flap-right",
+				"ship-payload-bay",
+				"ship-return-path"
+			],
+			"moves": {
+				"booster": {
+					"position": [
+						1.2,
+						4.03,
+						2.6
+					],
+					"duration": 1.4,
+					"delay": 0.9
+				},
+				"ship": "play",
+				"arm-hinge-left": "start",
+				"arm-hinge-right": "start"
+			}
+		},
+		{
+			"title": "Ship flip and catch, about T+22:32",
+			"body": "Around T+22:31:51 the ship lights its three sea-level engines and flips upright just north of the tower. It drops to two engines, then one, and hovers in between the arms. The arms close on two catch fittings just below the forward flaps, and the last engine shuts down once the ship feels the arms.",
+			"focus": [
+				"ship",
+				"ship-landing-plume",
+				"ship-raptor-sl",
+				"ship-catch-left",
+				"ship-catch-right",
+				"arm-left",
+				"arm-right",
+				"rail-left",
+				"rail-right"
+			],
+			"moves": {
+				"booster": {
+					"position": [
+						1.2,
+						4.03,
+						2.6
+					],
+					"duration": 0.1,
+					"delay": 0
+				},
+				"ship": {
+					"position": [
+						0,
+						7.66,
+						0
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 2.6,
+					"delay": 0
+				},
+				"arm-hinge-left": {
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 1,
+					"delay": 2.6
+				},
+				"arm-hinge-right": {
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 1,
+					"delay": 2.6
+				}
+			}
+		},
+		{
+			"title": "Two catches, one rocket",
+			"body": "Both catches use the same idea: the stage brakes itself with air and engines, drifts in slowly, and the arms close to hold it by two load points, grid-fin hardpoints on the booster and fittings below the forward flaps on the ship. If both succeed about 22.5 hours apart, Flight 16 would be the first full recovery of an orbital launch system. Until the flight happens, this is the plan, not the result.",
+			"focus": [
+				"tower",
+				"arm-left",
+				"arm-right",
+				"booster",
+				"ship",
+				"catch-point-left",
+				"ship-catch-left"
+			],
+			"moves": {
+				"booster": {
+					"position": [
+						1.2,
+						4.03,
+						2.6
+					],
+					"duration": 0.1,
+					"delay": 0
+				},
+				"ship": {
+					"position": [
+						0,
+						7.66,
+						0
+					],
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 0.1,
+					"delay": 0
+				},
+				"arm-hinge-left": {
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 1,
+					"delay": 0
+				},
+				"arm-hinge-right": {
+					"rotation": [
+						0,
+						0,
+						0
+					],
+					"duration": 1,
+					"delay": 0
+				}
+			}
+		}
+	],
+	"view": {
+		"speed": 0.35,
+		"explode": 0,
+		"section": null
+	}
+}

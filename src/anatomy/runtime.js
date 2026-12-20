@@ -72,6 +72,10 @@ function describeMotion(m) {
 	if (m.type === 'oscillate') return m.kind === 'rotate' ? `Rocks ±${Math.abs(m.amplitude)}° about ${m.axis.toUpperCase()}` : `Reciprocates along ${m.axis.toUpperCase()}`;
 	if (m.type === 'crank') return `Driven by a crank along ${m.axis.toUpperCase()} (stroke ${(m.radius * 2).toFixed(2)})`;
 	if (m.type === 'pulse') return 'Pulses';
+	if (m.type === 'path') {
+		const secs = m.duration >= 10 ? Math.round(m.duration) : Number(m.duration.toFixed(1));
+		return `${m.kind === 'rotate' ? 'Turns through a set of angles' : 'Travels a set path'} (${secs} s${m.loop ? ', repeating' : ''})`;
+	}
 	return '';
 }
 
@@ -410,6 +414,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			step = -1;
 			narration?.stop();
 			tourCard.hidden = true;
+			viewer.setMoves(null);
 			viewer.setFocus(null);
 			root.classList.remove('is-touring');
 			renderTourPane();
@@ -418,6 +423,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		step = i;
 		const s = spec.steps[i];
 		root.classList.add('is-touring');
+		viewer.setMoves(s.moves || null);
 		viewer.setFocus(s.focus);
 		const prev = h('button', { type: 'button', class: 'anx-btn', 'aria-label': 'Previous step', html: icon('prev'), disabled: i === 0, onclick: () => setStep(i - 1) });
 		const last = i === spec.steps.length - 1;

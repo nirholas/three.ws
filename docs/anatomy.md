@@ -6,10 +6,10 @@ Describe a machine in one line and get an interactive isometric wireframe cutawa
 
 The page writes the machine as a spec, draws it while it is being written, and saves it to a permalink (`/anatomy/<id>`). Claude writes it on the server by default, or [Grok writes it in your browser on your own xAI key](#grok-on-your-own-key). Every machine has:
 
-- **Real 3D motion.** Individual parts spin, rock, pulse or run on true slider-crank travel. Children inherit their parent's motion, so blades turn with their shaft.
+- **Real 3D motion.** Individual parts spin, rock, pulse or run on true slider-crank travel. Children inherit their parent's motion, so blades turn with their shaft. A part can also travel a path (a stage flying back into the tower arms, an arm swinging open and shut); the opening shot frames the whole trip, then eases in on the machine once everything has arrived.
 - **Shader effects.** WebGL shaders draw flame, exhaust plumes with shock diamonds, plasma, water, smoke, steam, sparks, electric arcs and glow.
 - **Flows.** Particles stream along the real passages (air, fuel, coolant, current), with direction arrows.
-- **A guided tour.** Each step frames the parts it explains and fades the rest.
+- **A guided tour.** Each step frames the parts it explains and fades the rest. A step can also place parts (`moves`): hold a vehicle at the start of its approach, replay it, or ease it into position, so one step shows the approach and the next shows the catch.
 - **Inspection tools.** Rotate, zoom, explode, section cut on any axis, x-ray, isometric/front/side/top views, a parts list grouped by system, click-to-read part descriptions, playback speed, a PNG export, fullscreen, keyboard control and light and dark themes.
 
 ## Using it

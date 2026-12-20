@@ -54,7 +54,9 @@ export const SHAPE_TYPES = Object.freeze([
 	'pipe',
 ]);
 export const PART_STYLES = Object.freeze(['solid', 'wire', 'glass', 'ghost']);
-export const MOTION_TYPES = Object.freeze(['spin', 'oscillate', 'crank', 'pulse']);
+export const MOTION_TYPES = Object.freeze(['spin', 'oscillate', 'crank', 'pulse', 'path']);
+export const PATH_EASES = Object.freeze(['inout', 'in', 'out', 'linear']);
+export const STEP_MOVES = Object.freeze(['play', 'start', 'end']);
 export const EFFECT_TYPES = Object.freeze(['flame', 'exhaust', 'plasma', 'water', 'smoke', 'steam', 'sparks', 'electric', 'glow']);
 
 // The largest coordinate a spec may use. Machines are authored at roughly
@@ -140,6 +142,16 @@ function points2(v, max, lim = MAX_COORD) {
 		const b = num(p[1], NaN, -lim, lim);
 		if (Number.isNaN(a) || Number.isNaN(b)) continue;
 		out.push([a, b]);
+	}
+	return out;
+}
+
+function rotations(v, max) {
+	if (!Array.isArray(v)) return [];
+	const out = [];
+	for (const p of v.slice(0, max)) {
+		const q = vec3(p, null, 36000);
+		if (q) out.push(q);
 	}
 	return out;
 }
@@ -275,7 +287,31 @@ function normalizeMotion(raw, warn, where) {
 			const radius = pos(m.radius, 0.3);
 			out.push({ type, axis: axis(m.axis), radius, rod: num(m.rod, radius * 3, radius * 1.05, MAX_COORD), speed: num(m.speed, 1, -60, 60), phase });
 		} else if (type === 'pulse') out.push({ type, amplitude: num(m.amplitude, 0.06, 0, 2), frequency: num(m.frequency, 1, 0, 60), phase });
-		else warn(`${where}: unknown motion "${type}" dropped`);
+		else if (type === 'path') {
+			// A one-shot (or looping) trip through keyframes. "move" points are
+			// positions in the parent's frame, like `position`; "rotate" points
+			// are Euler angles in degrees, like `rotation`. One of each per part.
+			const kind = m.kind === 'rotate' ? 'rotate' : 'move';
+			if (out.some((o) => o.type === 'path' && o.kind === kind)) {
+				warn(`${where}: second ${kind} path dropped`);
+				continue;
+			}
+			const path = kind === 'rotate' ? rotations(m.path, LIMITS.pathPoints) : points3(m.path, LIMITS.pathPoints);
+			if (path.length < 2) {
+				warn(`${where}: path motion needs 2+ points, dropped`);
+				continue;
+			}
+			out.push({
+				type,
+				kind,
+				path,
+				duration: num(m.duration, 4, 0.1, 600),
+				delay: num(m.delay, 0, 0, 600),
+				hold: num(m.hold, 0, 0, 600),
+				loop: m.loop === true,
+				ease: PATH_EASES.includes(m.ease) ? m.ease : 'inout',
+			});
+		} else warn(`${where}: unknown motion "${type}" dropped`);
 	}
 	return out;
 }
@@ -390,6 +426,46 @@ function normalizeFlow(raw, i, used, warn) {
 	};
 }
 
+// A step's `moves` places parts for that step: "play" replays a part's path
+// motion from its first point, "start" and "end" hold it at either end of
+// its path, and { position, rotation, duration, delay } eases it somewhere
+// else (seconds; 0.9 and 0 by default). Parts a step does not name go back
+// to their own motion.
+function normalizeMoves(raw, byId, warn, title) {
+	if (!isObj(raw)) return null;
+	const out = {};
+	let n = 0;
+	for (const [key, v] of Object.entries(raw)) {
+		if (n >= LIMITS.parts) break;
+		const id = slugId(key);
+		const part = byId.get(id);
+		if (!part) {
+			if (id) warn(`step "${title}": move for unknown part "${id}" ignored`);
+			continue;
+		}
+		const hasPath = part.motion.some((m) => m.type === 'path');
+		if (typeof v === 'string' && STEP_MOVES.includes(v)) {
+			if (!hasPath) {
+				warn(`step "${title}": "${v}" for ${id}, which has no path motion, ignored`);
+				continue;
+			}
+			out[id] = v;
+		} else if (isObj(v) && (Array.isArray(v.position) || Array.isArray(v.rotation))) {
+			const pose = {};
+			if (Array.isArray(v.position)) pose.position = vec3(v.position, part.position);
+			if (Array.isArray(v.rotation)) pose.rotation = vec3(v.rotation, part.rotation, 36000);
+			pose.duration = num(v.duration, 0.9, 0, 30);
+			pose.delay = num(v.delay, 0, 0, 30);
+			out[id] = pose;
+		} else {
+			warn(`step "${title}": move for ${id} must be "play", "start", "end" or { position, rotation }`);
+			continue;
+		}
+		n++;
+	}
+	return n ? out : null;
+}
+
 /**
  * Validate and normalize a raw spec. Returns { spec, warnings }.
  * Throws AnatomySpecError only when nothing renderable is left.
@@ -469,7 +545,10 @@ export function normalizeSpec(raw, { strict = true } = {}) {
 				if (id) warn(`step "${title}": unknown focus id "${id}" ignored`);
 				return false;
 			});
-		steps.push({ title: title || `Step ${steps.length + 1}`, body, focus: [...new Set(focus)] });
+		const step = { title: title || `Step ${steps.length + 1}`, body, focus: [...new Set(focus)] };
+		const moves = normalizeMoves(s.moves, byId, warn, title);
+		if (moves) step.moves = moves;
+		steps.push(step);
 	}
 
 	const view = isObj(raw.view) ? raw.view : {};

@@ -8,6 +8,10 @@
 // holds the fill mesh (shaded surface, hidden-line occluder, pick target), the
 // fat edge lines, child parts (which inherit the motion) and attached effects.
 //
+// Path motions and tour-step moves act on the pivot instead: a part flies
+// along its path (or is posed by a step) carrying its children, effects and
+// labels, while its own spin or oscillation keeps running inside.
+//
 // The viewer owns the WebGL canvas and a label overlay. All other UI lives in
 // runtime.js and talks to the viewer through the public methods below.
 
@@ -116,6 +120,7 @@ export class AnatomyViewer {
 		this.controls.addEventListener('start', () => {
 			this.tween = null;
 			this.autoRotateUntil = 0;
+			this.userCamera = true;
 		});
 
 		this.root = new THREE.Group();
@@ -131,6 +136,11 @@ export class AnatomyViewer {
 		this.selectedId = null;
 		this.hidden = new Set();
 		this.time = 0;
+		// Path motions run on their own clock: the viewer's speed control and
+		// pause apply, but not the spec's view.speed, so a path's duration is
+		// in real seconds.
+		this.pathTime = 0;
+		this.moves = null;
 		this.radius = 1;
 		this.tween = null;
 		this.dirty = true;
@@ -156,6 +166,7 @@ export class AnatomyViewer {
 		this.flows = [];
 		this.pickables = [];
 		this.labelParts = [];
+		this.posed = new Set();
 		this.instanceCount = 0;
 		this.effectCount = 0;
 	}
@@ -199,6 +210,7 @@ export class AnatomyViewer {
 			this.parts.set(p.id, { spec: p, color: new THREE.Color(base), mats: this.makeMaterials(p), instances: [], effectAnchors: [] });
 		}
 		for (const p of childrenOf.get(null) || []) this.buildPart(p, this.root);
+		for (const entry of this.parts.values()) this.initPath(entry);
 
 		const effectsByParent = new Map();
 		for (const e of spec.effects) {
@@ -234,7 +246,10 @@ export class AnatomyViewer {
 
 		this.pickLabelParts();
 		this.computeExplodeDirections();
-		this.applyMotion(0);
+		if (this.moves) this.setMoves(this.moves, { instant: true });
+		this.applyMotion(this.time);
+		this.applyPaths({ settle: true });
+		this.pathsRunning = [...this.posed].some((e) => this.pathRunning(e));
 		this.frameModel(progressive);
 		this.applySection();
 		this.applyExplode();
@@ -378,6 +393,156 @@ export class AnatomyViewer {
 		}
 	}
 
+	// ---------------------------------------------------------------- paths
+
+	initPath(entry) {
+		const p = entry.spec;
+		const motions = p.motion || [];
+		const move = motions.find((m) => m.type === 'path' && m.kind !== 'rotate') || null;
+		const turn = motions.find((m) => m.type === 'path' && m.kind === 'rotate') || null;
+		entry.base = new THREE.Vector3().fromArray(p.position);
+		entry.baseQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rotation[0] * DEG, p.rotation[1] * DEG, p.rotation[2] * DEG));
+		entry.move = move;
+		entry.turn = turn;
+		entry.curve = move ? new THREE.CatmullRomCurve3(move.path.map((q) => new THREE.Vector3().fromArray(q)), false, 'centripetal') : null;
+		entry.turnQs = turn ? turn.path.map((r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * DEG, r[1] * DEG, r[2] * DEG))) : null;
+		entry.t0 = this.pathTime;
+		entry.hold = null; // null | 0 | 1 (a step holding the path at one end)
+		entry.pose = null; // { position?: Vector3, quat?: Quaternion } from a step
+		entry.blend = null;
+		entry.offset = new THREE.Vector3();
+		entry.quat = entry.baseQ.clone();
+		if (move || turn) this.posed.add(entry);
+	}
+
+	/** Progress 0..1 through a path motion at path-clock time `t`. */
+	pathProgress(m, t) {
+		let local = t;
+		if (m.loop) {
+			const cycle = m.delay + m.duration + m.hold;
+			local = ((local % cycle) + cycle) % cycle;
+		}
+		const k = THREE.MathUtils.clamp((local - m.delay) / m.duration, 0, 1);
+		if (m.ease === 'linear') return k;
+		if (m.ease === 'in') return k * k * k;
+		if (m.ease === 'out') return 1 - (1 - k) ** 3;
+		return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+	}
+
+	/** Where the entry wants to be now (or, with settle, where it is heading). */
+	pathTarget(entry, offset, quat) {
+		const t = this.pathTime - entry.t0;
+		offset.set(0, 0, 0);
+		quat.copy(entry.baseQ);
+		if (entry.curve) {
+			const u = entry.hold ?? this.pathProgress(entry.move, t);
+			entry.curve.getPointAt(u, offset).sub(entry.base);
+		}
+		if (entry.turnQs) {
+			const u = entry.hold ?? this.pathProgress(entry.turn, t);
+			const n = entry.turnQs.length - 1;
+			const f = u * n;
+			const i = Math.min(Math.floor(f), n - 1);
+			quat.slerpQuaternions(entry.turnQs[i], entry.turnQs[i + 1], f - i);
+		}
+		if (entry.pose?.position) offset.copy(entry.pose.position).sub(entry.base);
+		if (entry.pose?.quat) quat.copy(entry.pose.quat);
+	}
+
+	/** Place every path-driven or step-posed part. Returns true while a blend runs. */
+	applyPaths({ settle = false } = {}) {
+		if (!this.posed.size) return false;
+		const now = performance.now();
+		const off = new THREE.Vector3();
+		const q = new THREE.Quaternion();
+		let blending = false;
+		for (const entry of this.posed) {
+			this.pathTarget(entry, off, q);
+			const b = entry.blend;
+			if (b && !settle) {
+				const k = THREE.MathUtils.clamp((now - b.start - b.delay) / b.duration, 0, 1);
+				const e = 1 - (1 - k) ** 3;
+				off.lerpVectors(b.offset, off, e);
+				q.slerpQuaternions(b.quat, q, e);
+				if (k >= 1) entry.blend = null;
+				else blending = true;
+			}
+			entry.offset.copy(off);
+			entry.quat.copy(q);
+			for (const inst of entry.instances) {
+				inst.pivot.quaternion.copy(q);
+				this.placePivot(inst);
+			}
+		}
+		this.dirty = true;
+		if (this.pathsRunning && !settle && ![...this.posed].some((e) => this.pathRunning(e))) {
+			this.pathsRunning = false;
+			// The opening shot framed the whole approach. Once everything has
+			// arrived, ease in on the machine, unless the visitor has taken the
+			// camera or a tour step is framing something.
+			if (!this.userCamera && !this.focus) this.frameRest();
+		}
+		return blending;
+	}
+
+	frameRest() {
+		const box = this.modelBox();
+		if (box.isEmpty()) return;
+		const c = box.getCenter(new THREE.Vector3());
+		const dir = this.camera.position.clone().sub(this.controls.target);
+		this.tween = { target: c, zoom: this.fitZoom(dir, box, 3, c) };
+	}
+
+	placePivot(inst) {
+		const pivot = inst.pivot;
+		pivot.position.copy(pivot.userData.base);
+		const entry = this.parts.get(inst.fill.userData.partId);
+		if (entry?.offset) pivot.position.add(entry.offset);
+		const dir = pivot.userData.explodeDir;
+		if (dir && this.state.explode > 0) pivot.position.addScaledVector(dir, this.state.explode);
+	}
+
+	/**
+	 * Apply a tour step's moves ({ partId: "play" | "start" | "end" |
+	 * { position, rotation, duration, delay } }), or null to hand every part
+	 * back to its own motion. Changes ease (0.9 s unless the move says
+	 * otherwise) so nothing teleports.
+	 */
+	setMoves(moves, { instant = false } = {}) {
+		this.moves = moves || null;
+		const now = performance.now();
+		for (const [id, entry] of this.parts) {
+			const m = this.moves?.[id];
+			const hold = m === 'start' ? 0 : m === 'end' ? 1 : null;
+			const pose = m && typeof m === 'object' ? m : null;
+			const play = m === 'play';
+			const had = entry.hold !== null || entry.pose !== null;
+			if (!play && !had && hold === null && !pose) continue;
+			if (!instant) {
+				const duration = Math.max(1, (pose?.duration ?? 0.9) * 1000);
+				entry.blend = { start: now, duration, delay: (pose?.delay ?? 0) * 1000, offset: entry.offset.clone(), quat: entry.quat.clone() };
+			}
+			if (play) entry.t0 = this.pathTime;
+			entry.hold = hold;
+			entry.pose = pose
+				? {
+						position: pose.position ? new THREE.Vector3().fromArray(pose.position) : null,
+						quat: pose.rotation ? new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.rotation[0] * DEG, pose.rotation[1] * DEG, pose.rotation[2] * DEG)) : null,
+					}
+				: null;
+			this.posed.add(entry);
+		}
+		this.applyPaths({ settle: instant });
+	}
+
+	/** True while a part's path still has somewhere to go. */
+	pathRunning(entry) {
+		if (entry.pose || entry.hold !== null) return false;
+		const t = this.pathTime - entry.t0;
+		for (const m of [entry.move, entry.turn]) if (m && (m.loop || t < m.delay + m.duration)) return true;
+		return false;
+	}
+
 	// -------------------------------------------------------------- explode
 
 	computeExplodeDirections() {
@@ -413,14 +578,7 @@ export class AnatomyViewer {
 	}
 
 	applyExplode() {
-		const k = this.state.explode;
-		for (const entry of this.parts.values()) {
-			for (const inst of entry.instances) {
-				const dir = inst.pivot.userData.explodeDir;
-				inst.pivot.position.copy(inst.pivot.userData.base);
-				if (dir && k > 0) inst.pivot.position.addScaledVector(dir, k);
-			}
-		}
+		for (const entry of this.parts.values()) for (const inst of entry.instances) this.placePivot(inst);
 		this.dirty = true;
 	}
 
@@ -441,7 +599,41 @@ export class AnatomyViewer {
 		if (ids) {
 			for (const e of [...this.effects, ...this.flows]) if (ids.includes(e.id)) box.expandByObject(e.object);
 		}
+		this.sweepPaths(box, want);
 		return box;
+	}
+
+	/**
+	 * Grow a box by everywhere a still-travelling part will go, so the
+	 * opening shot and a step that replays an approach frame the whole trip.
+	 */
+	sweepPaths(box, want) {
+		const tmp = new THREE.Box3();
+		const sub = new THREE.Box3();
+		const m3 = new THREE.Matrix3();
+		const d = new THREE.Vector3();
+		const pt = new THREE.Vector3();
+		for (const [id, entry] of this.parts) {
+			if (!entry.curve || !this.pathRunning(entry) || this.hidden.has(id)) continue;
+			if (want && !want.has(id)) continue;
+			const inst = entry.instances[0];
+			if (!inst) continue;
+			const ids = this.expandIds([id]);
+			sub.makeEmpty();
+			for (const f of this.pickables) {
+				if (!ids.has(f.userData.partId)) continue;
+				if (!f.geometry.boundingBox) f.geometry.computeBoundingBox();
+				tmp.copy(f.geometry.boundingBox).applyMatrix4(f.matrixWorld);
+				sub.union(tmp);
+			}
+			if (sub.isEmpty()) continue;
+			m3.setFromMatrix4(inst.pivot.parent.matrixWorld);
+			for (let k = 0; k <= 16; k++) {
+				entry.curve.getPointAt(k / 16, pt);
+				d.copy(pt).sub(entry.base).sub(entry.offset).applyMatrix3(m3);
+				box.union(tmp.copy(sub).translate(d));
+			}
+		}
 	}
 
 	frameModel(progressive) {
@@ -547,7 +739,11 @@ export class AnatomyViewer {
 			this.tween = { target: new THREE.Vector3(), zoom: this.fitZoom(this.camera.position.clone().sub(this.controls.target)) };
 			return;
 		}
+		// Frame where the parts are heading, not where a step's blend has them now.
+		const blending = [...this.posed].some((e) => e.blend);
+		if (blending) this.applyPaths({ settle: true });
 		const box = this.modelBox(ids);
+		if (blending) this.applyPaths();
 		if (box.isEmpty()) return;
 		const c = box.getCenter(new THREE.Vector3());
 		box.expandByVector(new THREE.Vector3().setScalar(this.radius * 0.06));
@@ -783,6 +979,14 @@ export class AnatomyViewer {
 	// --------------------------------------------------------------- events
 
 	bindEvents() {
+		// Labels are measured once and cached. A web font that arrives after
+		// the first measurement makes every label wider than its cached box,
+		// so the overlap check would let neighbours collide: measure again.
+		this.onFonts = () => {
+			for (const l of this.labelParts) l.w = 0;
+			this.dirty = true;
+		};
+		document.fonts?.addEventListener?.('loadingdone', this.onFonts);
 		this.onResize = () => this.resize();
 		this.resizeObserver = new ResizeObserver(this.onResize);
 		this.resizeObserver.observe(this.container);
@@ -882,8 +1086,10 @@ export class AnatomyViewer {
 		const animating = this.state.playing && this.state.speed > 0;
 		if (animating) {
 			this.time += dt * this.state.speed * (this.spec?.view?.speed ?? 1);
+			this.pathTime += dt * this.state.speed;
 			this.applyMotion(this.time);
 		}
+		if (this.posed.size && (animating || [...this.posed].some((e) => e.blend))) this.applyPaths();
 		if (!animating && !this.dirty) return;
 
 		const frame = {
@@ -950,12 +1156,19 @@ export class AnatomyViewer {
 			}
 			const rect = { l: x - label.w / 2, t: y - label.h - 10, r: x + label.w / 2, b: y - 10 };
 			const offscreen = rect.l < 0 || rect.r > this.width || rect.t < 0 || y > this.height;
-			const overlaps = placed.some((p) => !(rect.r + 4 < p.l || rect.l - 4 > p.r || rect.b + 2 < p.t || rect.t - 2 > p.b));
+			// The pill must clear every placed pill and every placed leader
+			// line, and its own leader must not run through another pill.
+			const overlaps = placed.some(
+				(p) =>
+					!(rect.r + 6 < p.l || rect.l - 6 > p.r || rect.b + 4 < p.t || rect.t - 4 > p.b) ||
+					(x > p.l - 2 && x < p.r + 2 && rect.b < p.b && y > p.t) ||
+					(p.x > rect.l - 2 && p.x < rect.r + 2 && p.b < rect.b && p.y > rect.t),
+			);
 			if (offscreen || overlaps) {
 				label.el.hidden = true;
 				continue;
 			}
-			placed.push(rect);
+			placed.push({ ...rect, x, y });
 			label.el.hidden = false;
 			label.el.style.transform = `translate(${Math.round(rect.l)}px, ${Math.round(rect.t)}px)`;
 			label.el.classList.toggle('is-active', label.id === this.hoverId || label.id === this.selectedId);
@@ -994,6 +1207,7 @@ export class AnatomyViewer {
 		this.resizeObserver.disconnect();
 		this.visObserver.disconnect();
 		this.themeObserver.disconnect();
+		document.fonts?.removeEventListener?.('loadingdone', this.onFonts);
 		this.canvas.removeEventListener('pointerdown', this.onPointerDown);
 		this.canvas.removeEventListener('pointermove', this.onPointerMove);
 		this.canvas.removeEventListener('pointerup', this.onPointerUp);
