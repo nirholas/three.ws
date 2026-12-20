@@ -26,6 +26,7 @@ import { checkFields } from './policy.js';
 import { bucketFor, refundDaily, REFUNDED_REASONS, spendDaily } from './quota.js';
 import { maybeSweepStaleUploads } from './privacy.js';
 import { workspaceId } from './workspace.js';
+import { signInResult, writeScopeResult } from './connect.js';
 
 const log = logger('mcp-studio-teams');
 
@@ -39,6 +40,7 @@ export const INSTRUCTIONS = [
 	'When a result says busy, repeat the request that started the work (the same create, edit, restyle or rig call, same arguments) after retry_after seconds, as its next field says; a busy answer costs nothing. When a result says a step is offline, say so plainly and offer the steps that work. A partial result names what to ask for again.',
 	'Photos attached in the thread become links through get_photo_upload_url. Never send photos of real people, and never ask for models of real people, real weapons, or other companies\' logos: those are refused.',
 	'Every workspace has a daily allowance; a refusal names it and when it resets.',
+	'When a result says sign_in_required, give the user its sign_in_url (a page with the steps) and the step for their client; never tell them to open the ?auth=oauth server URL in a browser.',
 ].join(' ');
 
 // Read-only tools a read-only OAuth grant keeps. get_job is not one: on a
@@ -89,11 +91,11 @@ async function callTool(params, req, opts) {
 
 	if (!account?.userId) {
 		event('sign_in_required');
-		return signInToolResult(req, { action: 'use three.ws 3D Studio', resourcePath: TEAMS_PATH });
+		return signInResult(signInToolResult(req, { action: 'use three.ws 3D Studio', resourcePath: TEAMS_PATH }), { action: 'use three.ws 3D Studio' });
 	}
 	if (!READ_TOOLS.has(name) && writeScopeMissing(account)) {
 		event('insufficient_scope');
-		return writeScopeToolResult(req, { action: 'make or change 3D models', resourcePath: TEAMS_PATH });
+		return writeScopeResult(writeScopeToolResult(req, { action: 'make or change 3D models', resourcePath: TEAMS_PATH }), { action: 'make or change 3D models' });
 	}
 	if (!tool.validate(args)) {
 		const first = tool.validate.errors?.[0];

@@ -1,7 +1,9 @@
 // HTTP transport for three.ws 3D Studio for teams (Streamable HTTP, MCP 2025-06-18).
 //
 //   POST     JSON-RPC (one message or a batch of up to 16), answered as JSON
-//   GET      405: this server opens no server-initiated stream
+//   GET      405: this server opens no server-initiated stream. A browser GET
+//            (Accept has text/html, not text/event-stream) or `?connect` gets
+//            the "How to connect" page (./connect.js) instead.
 //   OPTIONS  CORS preflight
 //
 // Authentication is the studio's (../handler.js signedInAccount): a three.ws
@@ -24,6 +26,7 @@ import { sendRpcResponses } from '../../_lib/mcp-rpc-response.js';
 import { signedInAccount } from '../handler.js';
 import { PROTOCOL_VERSION, TEAMS_PATH } from './config.js';
 import { dispatchTeams } from './dispatch.js';
+import { sendConnectPage, wantsConnectPage } from './connect.js';
 
 const MAX_BATCH = 16;
 
@@ -44,8 +47,10 @@ export function teamsHandler(deps = {}) {
 	const preAuthCap = deps.preAuthCap || ((ip) => limits.studioTeamsAddress(ip));
 	return wrap(async (req, res) => {
 		if (cors(req, res, { methods: 'GET,HEAD,POST,OPTIONS', origins: '*', payments: false })) return;
+		if (wantsConnectPage(req)) return sendConnectPage(res);
 		if (req.method === 'GET' || req.method === 'HEAD') {
 			res.statusCode = 405;
+			res.setHeader('vary', 'Accept');
 			res.setHeader('allow', 'POST, OPTIONS');
 			res.setHeader('content-type', 'application/json; charset=utf-8');
 			res.end(JSON.stringify({ error: 'method_not_allowed', error_description: 'POST JSON-RPC to this MCP endpoint' }));

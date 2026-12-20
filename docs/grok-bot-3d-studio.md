@@ -5,8 +5,9 @@ A remote MCP server that gives a team's AI assistant a 3D production studio: Gro
 | | |
 |---|---|
 | **Server URL** | `https://three.ws/api/mcp-studio/teams` |
-| **Sign-in URL** | `https://three.ws/api/mcp-studio/teams?auth=oauth` (answers 401 until signed in, which starts OAuth) |
-| **Transport** | Streamable HTTP, JSON-RPC over `POST`; `GET` answers 405 |
+| **OAuth server URL** | `https://three.ws/api/mcp-studio/teams?auth=oauth` (a connector setting, not a page: it answers 401 until signed in, which starts OAuth) |
+| **How to connect page** | [`https://three.ws/api/mcp-studio/teams?connect`](https://three.ws/api/mcp-studio/teams?connect): the steps per client; also what a browser gets on either URL above |
+| **Transport** | Streamable HTTP, JSON-RPC over `POST`; an MCP client's `GET` (SSE or `*/*`) answers 405, a browser's `GET` (`Accept: text/html`) gets the How to connect page |
 | **Protocol** | MCP `2025-06-18` |
 | **Auth** | OAuth 2.1 with PKCE and dynamic client registration (Grok Bot supports both), or a three.ws connector API key as `Authorization: Bearer` |
 | **Workspace** | the three.ws account the connector signed in as |
@@ -18,6 +19,8 @@ A remote MCP server that gives a team's AI assistant a 3D production studio: Gro
 ## Connect it
 
 **Grok Bot.** Connect apps, Add a custom connector: Name `three-ws-3d-studio`, Type Remote HTTPS, Server URL `https://three.ws/api/mcp-studio/teams?auth=oauth`, no headers, OAuth Client ID empty. Sign in with a free three.ws account and approve. Or tell the bot: "Add the MCP server https://three.ws/api/mcp-studio/teams?auth=oauth (call it three-ws-3d-studio)."
+
+**Already added, not signed in.** Grok Bot: Connect apps, `three-ws-3d-studio`, Sign in. Claude Code: `claude mcp add --transport http three-ws-3d-studio "https://three.ws/api/mcp-studio/teams?auth=oauth"`, then `/mcp`, `three-ws-3d-studio`, Authenticate. An anonymous tool call answers `sign_in_required` with `sign_in_url` set to the How to connect page, `server_url` set to the OAuth server URL, and `sign_in_steps` with these steps per client.
 
 **A connector key.** At [/dashboard/api](/dashboard/api) choose New key, For an AI agent. Use the plain URL and send `Authorization: Bearer sk_live_...`.
 

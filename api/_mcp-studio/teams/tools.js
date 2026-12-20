@@ -35,6 +35,7 @@ import { checkFields } from './policy.js';
 import { guardUrl, guardUrls, UrlRejected } from './url-guard.js';
 import { sealJob, openJob } from './workspace.js';
 import { forgetPhotos, ownUploadKeys, recordUpload } from './privacy.js';
+import { connectPageUrl } from './connect.js';
 import { recordLineage, sourcesOf } from './lineage.js';
 import { sql } from '../../_lib/db.js';
 import { logger } from '../../_lib/usage.js';
@@ -182,7 +183,7 @@ function shortMessage(m) {
 
 function laneFailure(status, rawData, what) {
 	const data = rawData ? { ...rawData, message: rawData.message ? shortMessage(rawData.message) : rawData.message } : rawData;
-	if (status === 401) return failResult('sign_in_required', 'This connector is not signed in to a three.ws account, so it cannot do this.', { next: 'Reconnect the connector with OAuth (the ?auth=oauth URL) or a three.ws connector key.' });
+	if (status === 401) return failResult('sign_in_required', 'This connector is not signed in to a three.ws account, so it cannot do this.', { next: `Ask the user to sign the connector in again; the steps for each client are at ${connectPageUrl()}.`, extra: { sign_in_url: connectPageUrl() } });
 	if (status === 429) return failResult('busy', data?.message || `${what} is busy right now.`, { retryable: true, retryAfter: Number(data?.retry_after) || 30, next: 'Wait the retry_after seconds and call the same tool again.' });
 	if (status === 501 || status === 503 || data?.error === 'unconfigured' || /not configured|switched off|offline/i.test(String(data?.message || ''))) {
 		return failResult('lane_unavailable', `${what} is not available on three.ws right now: ${data?.message || 'its worker is offline'}`, {

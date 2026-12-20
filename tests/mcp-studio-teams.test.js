@@ -420,6 +420,30 @@ describe('JSON-RPC', () => {
 		}
 		expect(h.dailyCalls).toHaveLength(0);
 	});
+	it('the sign-in result sends people to a real page with per-client steps, not to the MCP URL', async () => {
+		const r = await call('create_model', { prompt: 'a mug' }, null);
+		const sc = r.structuredContent;
+		expect(r.isError).toBe(true);
+		expect(sc.sign_in_url).toBe(`https://three.ws${TEAMS_PATH}?connect`);
+		expect(sc.sign_in_url).not.toContain('auth=oauth');
+		expect(sc.api_keys_url).toBe('https://three.ws/dashboard/api');
+		expect(sc.server_url).toBe(`https://three.ws${TEAMS_PATH}?auth=oauth`);
+		expect(sc.sign_in_steps.grok_bot).toMatch(/Connect apps, pick three-ws-3d-studio and choose Sign in/);
+		expect(sc.sign_in_steps.claude_code).toContain(`claude mcp add --transport http three-ws-3d-studio "https://three.ws${TEAMS_PATH}?auth=oauth"`);
+		expect(sc.sign_in_steps.claude_code).toMatch(/\/mcp, pick three-ws-3d-studio and choose Authenticate/);
+		expect(sc.sign_in_steps.other_clients).toContain('https://three.ws/dashboard/api');
+		const text = r.content[0].text;
+		expect(text).toContain(`https://three.ws${TEAMS_PATH}?connect`);
+		expect(text).toContain('not a page to open in a browser');
+		for (const banned of ['\u2014', '\u2013']) expect(text).not.toContain(banned);
+		expect(INSTRUCTIONS).toContain('sign_in_url');
+	});
+	it('a read-only grant is pointed at the connect page too', async () => {
+		const r = await call('create_model', { prompt: 'a mug' }, { userId: BOB.userId, source: 'oauth', scope: 'avatars:read' });
+		expect(r.structuredContent.reason).toBe('insufficient_scope');
+		expect(r.structuredContent.sign_in_url).toBe(`https://three.ws${TEAMS_PATH}?connect`);
+		expect(r.content[0].text).toContain('Create and update avatars');
+	});
 	it('a read-only OAuth grant keeps the reads and is refused the writes', async () => {
 		const readOnly = { userId: BOB.userId, source: 'oauth', scope: 'avatars:read' };
 		expect((await call('create_model', { prompt: 'a mug' }, readOnly)).structuredContent.reason).toBe('insufficient_scope');
@@ -857,6 +881,55 @@ describe('HTTP handler', () => {
 		await handler(fakeReq('GET'), res);
 		expect(res.statusCode).toBe(405);
 		expect(res.headers.allow).toBe('POST, OPTIONS');
+	});
+	const getWith = (accept, url) => {
+		const r = fakeReq('GET', undefined, url);
+		if (accept !== undefined) r.headers.accept = accept;
+		return r;
+	};
+	it('keeps the 405 JSON for MCP clients: SSE GETs, */* and no Accept, on both URLs, and HEAD', async () => {
+		const cases = [
+			['text/event-stream', TEAMS_PATH],
+			['application/json, text/event-stream', TEAMS_PATH],
+			['text/event-stream', `${TEAMS_PATH}?auth=oauth`],
+			['*/*', TEAMS_PATH],
+			['*/*', `${TEAMS_PATH}?auth=oauth`],
+			[undefined, TEAMS_PATH],
+			['application/json', TEAMS_PATH],
+			// an SSE request is never the page, even with ?connect or text/html listed
+			['text/event-stream', `${TEAMS_PATH}?connect`],
+			['text/html, text/event-stream', TEAMS_PATH],
+		];
+		for (const [accept, url] of cases) {
+			const res = fakeRes();
+			await handler(getWith(accept, url), res);
+			expect(res.statusCode, `${accept} ${url}`).toBe(405);
+			expect(res.headers.allow).toBe('POST, OPTIONS');
+			expect(JSON.parse(res.body)).toEqual({ error: 'method_not_allowed', error_description: 'POST JSON-RPC to this MCP endpoint' });
+		}
+		const head = fakeReq('HEAD');
+		head.headers.accept = 'text/html';
+		const res = fakeRes();
+		await handler(head, res);
+		expect(res.statusCode).toBe(405);
+	});
+	it('shows a browser the How to connect page instead of the 405, on the plain and ?auth=oauth URLs', async () => {
+		const browser = 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8';
+		for (const [accept, url] of [[browser, TEAMS_PATH], [browser, `${TEAMS_PATH}?auth=oauth`], ['*/*', `${TEAMS_PATH}?connect`], [undefined, `${TEAMS_PATH}?connect`]]) {
+			const res = fakeRes();
+			await handler(getWith(accept, url), res);
+			expect(res.statusCode, `${accept} ${url}`).toBe(200);
+			expect(res.headers['content-type']).toBe('text/html; charset=utf-8');
+			expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+			expect(res.body).toContain('<title>Connect three.ws 3D Studio</title>');
+			expect(res.body).toContain('Connect apps');
+			expect(res.body).toContain('Sign in');
+			expect(res.body).toContain('/mcp');
+			expect(res.body).toContain('Authenticate');
+			expect(res.body).toContain(`https://three.ws${TEAMS_PATH}?auth=oauth`);
+			expect(res.body).toContain('https://three.ws/dashboard/api');
+			expect(res.body).not.toContain('<script');
+		}
 	});
 	it('issues a session id on initialize and answers JSON', async () => {
 		const res = fakeRes();

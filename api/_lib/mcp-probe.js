@@ -208,7 +208,10 @@ function xaiRefusals(tools) {
  * An account-only server answers a keyless tools/call with the sign-in result
  * (api/_mcp/creator-gate.js signInToolResult). Pass only on that answer, and
  * only when its sign-in URL is this server's own, the one the manifest
- * publishes.
+ * publishes. A result that sends people to a page on the server's own path
+ * (`sign_in_url` = `<path>?connect`, as /api/mcp-studio/teams does) names the
+ * connector URL in `server_url`; then that is the URL checked in full, and the
+ * page only by its path.
  */
 function expectSignIn(tool, result, target) {
 	const sc = result?.structuredContent;
@@ -217,13 +220,21 @@ function expectSignIn(tool, result, target) {
 	}
 	const want = target.signIn ? new URL(target.signIn) : null;
 	let got = null;
+	let page = null;
 	try {
 		got = new URL(sc.sign_in_url);
+		if (sc.server_url !== undefined) {
+			page = got;
+			got = new URL(sc.server_url);
+		}
 	} catch {
 		throw new StepError(`${tool} answered sign_in_required with no sign-in URL`);
 	}
 	if (want && got.pathname + got.search !== want.pathname + want.search) {
 		throw new StepError(`${tool} answered with sign-in URL ${got.href}, which is not this server's (${want.pathname}${want.search})`);
+	}
+	if (want && page && page.pathname !== want.pathname) {
+		throw new StepError(`${tool} answered with sign-in URL ${page.href}, which is not this server's (${want.pathname})`);
 	}
 }
 
