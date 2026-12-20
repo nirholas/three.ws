@@ -8088,6 +8088,14 @@
 					"added": "2026-11-04"
 				},
 				{
+					"path": "/grok/3d",
+					"title": "Type a move, get a real 3D animation: Grok × three.ws",
+					"description": "Type a move. Grok plans the shot, Grok Imagine films a person doing it, and three.ws captures the motion and puts it on your avatar as a real 3D animation. A real run side by side, its cost and Grok's own grade, and the same flow on your own xAI key.",
+					"priority": 0.8,
+					"changefreq": "weekly",
+					"added": "2026-12-20"
+				},
+				{
 					"path": "/grok",
 					"title": "three.ws for Grok Bot: a free 3D studio and a body for Grok",
 					"description": "Everything Grok Bot can do with three.ws on one page: generate textured 3D models, rig avatars, find ready-made CC0 assets and run your agents through one custom MCP connector. Real models made minutes ago, the exact connector settings, three recipes to schedule and the Grok skill file. Free with a three.ws account.",

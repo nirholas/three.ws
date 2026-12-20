@@ -7628,6 +7628,10 @@
 			"dest": "/connect.html"
 		},
 		{
+			"src": "/grok/3d/?",
+			"dest": "/grok-3d.html"
+		},
+		{
 			"src": "/grok/?",
 			"dest": "/grok.html"
 		},

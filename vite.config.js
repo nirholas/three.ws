@@ -958,6 +958,7 @@ const appConfig = {
 				'voice-home': resolve(__dirname, 'pages/voice-home.html'),
 				'voice-grok': resolve(__dirname, 'pages/voice-grok.html'),
 				'voice-grok-world': resolve(__dirname, 'pages/voice-grok-world.html'),
+				'grok-3d': resolve(__dirname, 'pages/grok-3d.html'),
 				'tour-builder': resolve(__dirname, 'pages/tour-builder.html'),
 				'agent-identities': resolve(__dirname, 'pages/agent-identities.html'),
 				mcp: resolve(__dirname, 'pages/mcp.html'),
