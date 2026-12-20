@@ -27,18 +27,28 @@ Free text to 3D and rigged avatars from inside your editor, on a free three.ws a
 /plugin install three-ws-3d@three-ws
 ```
 
-**Any MCP client:** add `https://three.ws/api/mcp-studio` (Streamable HTTP, free, <!-- mcp-count:mcp-studio.tools -->25<!-- /mcp-count --> tools: text to 3D, image to 3D, rigged avatars, talking personas). Searching ready-made assets needs no account; making or rigging a model needs a free three.ws account (OAuth sign-in with `?auth=oauth`, or an API key from three.ws/dashboard/api-keys sent as `Authorization: Bearer <key>`). Then ask your agent for *"a low-poly treasure chest as a GLB"*.
+**Claude Code** (sign in once, then ask for a model):
+
+```bash
+claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth"
+```
+
+Then run `/mcp` in Claude Code, pick `three-ws-studio` and choose **Authenticate**: your browser opens the three.ws sign-in (a free account). To only search the ready-made catalog without an account, add `https://three.ws/api/mcp-studio` instead.
+
+**Any MCP client:** add `https://three.ws/api/mcp-studio` (Streamable HTTP, free, <!-- mcp-count:mcp-studio.tools -->25<!-- /mcp-count --> tools: text to 3D, image to 3D, rigged avatars, talking personas). Searching ready-made assets needs no account; making or rigging a model needs a free three.ws account (OAuth sign-in with `?auth=oauth`, or a connector key from [three.ws/dashboard/api](https://three.ws/dashboard/api) sent as `Authorization: Bearer <key>`). The steps for each app are at [three.ws/api/mcp-studio?connect](https://three.ws/api/mcp-studio?connect). Then ask your agent for *"a low-poly treasure chest as a GLB"*.
+
+**Grok:** the same studio for Grok Bot and the xAI API is at `https://three.ws/api/mcp-grok` (`?auth=oauth` to sign in); setup in [docs/grok.md](docs/grok.md). For Grok Bot in Slack or Teams, the [3D Studio for teams](https://github.com/nirholas/three-ws-3d-studio) connector is `https://three.ws/api/mcp-studio/teams?auth=oauth`.
 
 <details>
 <summary>Copy-paste config for each client</summary>
 
-**Claude Code** (CLI)
+**Claude Code** (CLI): the sign-in line above, or without an account (catalog and docs only):
 
 ```bash
 claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
 ```
 
-**Claude Desktop and claude.ai**: Settings, Connectors, Add custom connector, paste `https://three.ws/api/mcp-studio`.
+**Claude Desktop and claude.ai**: Settings, Connectors, Add custom connector, paste `https://three.ws/api/mcp-studio?auth=oauth`, then Connect and sign in.
 
 **Cursor** (`~/.cursor/mcp.json`)
 
