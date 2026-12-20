@@ -14,6 +14,7 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getCreditAccount, listLedger } from '../_lib/credits.js';
 import { depositWallet, depositAssetCatalog } from '../_lib/credit-deposit.js';
 import { coinbaseTopupOptions } from '../_lib/credit-coinbase.js';
+import { autorefillOptions } from '../_lib/credit-autorefill.js';
 import { TOKEN_MINT, TOKEN_SYMBOL, TOKEN_DECIMALS } from '../_lib/token/config.js';
 import { publicCatalog } from '../_lib/pricing/catalog.js';
 import { resolveUserTier, nextTier } from '../_lib/three-tier.js';
@@ -110,6 +111,9 @@ export default wrap(async (req, res) => {
 			// (POST /api/credits/coinbase). Null until a Coinbase key is set.
 			coinbase: coinbaseTopupOptions(),
 		},
+		// Refill automatically under a Coinbase mandate (/api/credits/autorefill).
+		// Null until Mandates are configured, and the page hides the card.
+		autorefill: autorefillOptions(),
 		buys,
 		ledger: ledger.items,
 		next_cursor: ledger.next_cursor,

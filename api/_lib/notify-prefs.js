@@ -406,6 +406,7 @@ const PUSH_COPY = {
 	labor_payout_delayed:     (p) => [p.title || 'Payout delayed', p.message || 'An escrow payout is delayed and will retry'],
 	withdrawal_failed:        ()  => ['Withdrawal failed ⚠️', 'A withdrawal could not be completed — tap to review'],
 	credits_low:              (p) => ['Credits running low', `You have $${(Number(p.balance_usd) || 0).toFixed(2)} left. Add more to keep paid models working.`],
+	credits_autorefill:       (p) => p.outcome === 'refilled' ? ['Credits refilled', `$${(Number(p.amount_usd) || 0).toFixed(2)} was added from your Coinbase approval.`] : ['Automatic refill stopped', `${p.reason || 'Coinbase declined the charge.'} Refills are paused until you turn them back on.`],
 	agent_model_unfunded:     (p) => ['A free model is answering', p.reason === 'no_budget' ? `Set a budget on ${p.agent_name || 'your agent'} to let visitors use its own model.` : `${p.agent_name || 'Your agent'} needs credits to use its own model.`],
 	plan_ending:              (p) => ['Your plan ends soon', `Your ${p.plan || 'paid'} plan ends on ${String(p.active_until || '').slice(0, 10)}. It does not renew by itself.`],
 	plan_ended:               (p) => ['Your plan has ended', `Your ${p.plan || 'paid'} plan is over and your account is on Free.`],

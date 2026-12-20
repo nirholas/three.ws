@@ -97,6 +97,7 @@ export const TYPE_ICON = {
 	inference_topup:          '⚡',
 	inference_budget_exhausted: '⏸️',
 	credits_low:              '🪫',
+	credits_autorefill:       '🔁',
 	agent_model_unfunded:     '🪫',
 	plan_ending:              '⏳',
 	plan_ended:               '⌛',
@@ -211,6 +212,10 @@ export function notifLabel(n) {
 			return `${p.source === 'intent' ? 'Auto top-up: ' : ''}${Number(p.amount_usdc) || 0} USDC from your agent's wallet added $${(Number(p.credits_usd) || 0).toFixed(2)} of credits`;
 		case 'credits_low':
 			return `Your credits are down to $${(Number(p.balance_usd) || 0).toFixed(2)}. Add more to keep paid models working`;
+		case 'credits_autorefill':
+			return p.outcome === 'refilled'
+				? `$${(Number(p.amount_usd) || 0).toFixed(2)} of credits added automatically from your Coinbase approval`
+				: `Automatic refill stopped: ${p.reason || 'Coinbase declined the charge'}. Turn it back on from Credits`;
 		case 'agent_model_unfunded':
 			return p.reason === 'no_budget'
 				? `A free model is answering visitors for ${p.agent_name || 'your agent'}. Set a budget on it to let them use ${p.model || 'its own model'} on your credits`

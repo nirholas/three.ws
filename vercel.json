@@ -8633,6 +8633,10 @@
 			"schedule": "40 4 * * *"
 		},
 		{
+			"path": "/api/cron/credit-autorefill",
+			"schedule": "*/5 * * * *"
+		},
+		{
 			"path": "/api/cron/wallets-leak-scan",
 			"schedule": "*/15 * * * *"
 		},

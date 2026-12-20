@@ -196,7 +196,19 @@ export async function debitCredits({
 	}
 	const balanceUsd = Number(rows[0].balance_after);
 	if (balanceUsd < LOW_BALANCE_USD && balanceUsd + amt >= LOW_BALANCE_USD) void notifyLowBalance(userId, balanceUsd);
+	void queueAutorefill(userId, balanceUsd);
 	return { balanceUsd, ledgerId: rows[0].id, replay: false, chargedUsd: amt };
+}
+
+// A person with automatic refills on gets one queued when a debit leaves them
+// under their threshold (api/_lib/credit-autorefill.js). Loaded on demand.
+async function queueAutorefill(userId, balanceUsd) {
+	try {
+		const { queueRefillIfLow } = await import('./credit-autorefill.js');
+		await queueRefillIfLow(userId, balanceUsd);
+	} catch (err) {
+		console.warn('[credits] automatic refill check failed:', err?.message);
+	}
 }
 
 // Loaded on demand: notify.js pulls in every delivery channel, and most callers
