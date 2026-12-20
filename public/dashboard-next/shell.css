@@ -598,8 +598,12 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
    ========================================================================== */
 
 /* ── Page-load fade-in ─────────────────────────────────────────────────── */
+/* `backwards`, never `both`/`forwards`: a transform kept after the fade (even
+   translateY(0)) makes this element the containing block for position:fixed,
+   which pinned dialogs mounted in the page to the scrolled column instead of
+   the viewport (tests/dashboard-shell-fixed-overlays.test.js). */
 .dn-main-inner {
-	animation: dn-fade-in 200ms ease-out both;
+	animation: dn-fade-in 200ms ease-out backwards;
 }
 @keyframes dn-fade-in {
 	from { opacity: 0; transform: translateY(4px); }
