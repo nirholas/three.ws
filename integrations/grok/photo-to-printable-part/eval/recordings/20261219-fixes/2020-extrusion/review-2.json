@@ -1,0 +1,20 @@
+{
+  "step": "review-2",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model matches the photos. It is upright (Z up, not mirrored), 20\u00d720\u00d740 mm with a flat base on Z=0, four full-height T-slots centred on the side faces, and a centred through-bore. Visible proportions agree: slot mouth about 6 mm, slot depth about 6 mm, bore about 5 mm. Slot cavity width (11 mm) and lip thickness (1.8 mm) are marked assumed and are not fully readable in the photos, so they are left as modelled.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 4982,
+    "prompt_image_tokens": 3819,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 120,
+    "reasoning_tokens": 19682,
+    "cost_usd": 0.134686,
+    "cost_source": "api",
+    "seconds": 512.6380594580005,
+    "note": ""
+  }
+}

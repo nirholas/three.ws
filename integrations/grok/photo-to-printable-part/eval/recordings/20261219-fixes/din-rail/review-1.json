@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is the right way up and not mirrored: crown faces the front (-Y), flange backs face the panel (+Y), lips at Z=0 and Z=35, resting on Z=0, symmetric about X=0 and Z=17.5. It matches the photographed top-hat profile and the single centered row of obround slots punched through the crown. The photo shows a much longer rail cut through slots at both ends; the model is the specified 100 mm section with four centered slots and solid end lands, which the spec documents as a layout choice rather than a copy of that cut, so it is not flagged. Rail depth (assumed 7.5 mm TH35-7.5, possibly the 15 mm rail), sheet thickness (1.0 mm) and the exact slot length, width and pitch are assumed or low-confidence and are hidden or not measurable in the single face-on photo, so they are left unchanged; the measured depth of 7.6 mm versus the 7.5 mm parameter is negligible and not photo-verifiable.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 6568,
+    "prompt_image_tokens": 2711,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 232,
+    "reasoning_tokens": 22042,
+    "cost_usd": 0.150474,
+    "cost_source": "api",
+    "seconds": 364.9333143090007,
+    "note": ""
+  }
+}

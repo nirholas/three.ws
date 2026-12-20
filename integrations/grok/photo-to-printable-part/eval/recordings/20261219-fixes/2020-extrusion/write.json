@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A 20 x 20 x 40 mm extrusion stands on its cut end. Four full-height T-slots and a plain clearance bore are cut from it, with slide clearance in the slots and hole clearance on the bore, while the lips and the centre web stay at least 0.8 mm thick.",
+    "code": "body_w = 20.0  # measured: given, profile width = 20 mm\nbody_l = 20.0  # derived: 1.0 x the 20 mm profile width; end view is square\nbody_h = 40.0  # derived: stated 40 mm offcut; side view is about 2.0 x the profile width\nslot_mouth_w = 6.0  # derived: opening between corner pads ~0.30 x profile width; standard 6 mm 2020 slot\nslot_cavity_w = 11.0  # assumed: typical 2020 cavity that accepts an M5 T-nut head (~10 mm)\nslot_lip_t = 1.8  # assumed: typical 2020 retaining-lip thickness holding the T-nut\nslot_depth_h = 6.0  # derived: outer face to slot floor ~0.30 x the profile width\nslot_h = 40.0  # derived: slots run the full 40 mm height of the body\nbore_d = 5.0  # derived: ~0.25 x profile width on the end view; plain hole, no thread visible\n\n# Outer 20 mm profile is the locating datum for brackets and plates, so it stays\n# nominal. T-nuts slide in the slots; the clamping bolt passes through the bore.\nmouth_w = slot_mouth_w + 2 * SLIDE_CLEARANCE\ncavity_w = slot_cavity_w + 2 * SLIDE_CLEARANCE\nlip_t = slot_lip_t  # bearing lip left at 1.8 mm, above the 0.8 mm minimum\nbore = bore_d + HOLE_CLEARANCE  # plain clearance hole; thread is not modelled\nhalf_x = body_w / 2\nhalf_y = body_l / 2\n# Both depth-direction slide gaps are taken at the floor so the lip is not thinned.\n# Clamp so the web between the bore and each slot floor stays at least 0.8 mm.\nmin_wall = 0.8\nmax_slot_depth = min(half_x, half_y) - bore / 2 - min_wall\nslot_depth = min(slot_depth_h + 2 * SLIDE_CLEARANCE, max_slot_depth)\n\ncut_overshoot = 1.0  # cutters run past both flat ends so the slots and bore break through\nface_overshoot = 0.5  # mouth cuts past the outer face for a clean opening\njoin = 0.05  # overlap so the mouth and cavity fuse into one slot\ncut_h = slot_h + 2 * cut_overshoot\n\n# Local slot: outer face on X = 0, opening outward, cavity running inward (-X).\nmouth_len = lip_t + face_overshoot\nmouth = Pos((face_overshoot - lip_t) / 2, 0, slot_h / 2) * Box(mouth_len, mouth_w, cut_h)\ncavity_len = slot_depth - lip_t + join\ncavity = Pos(-slot_depth + cavity_len / 2, 0, slot_h / 2) * Box(cavity_len, cavity_w, cut_h)\nslot_tool = mouth + cavity\n\nslot_right = Pos(half_x, 0, 0) * slot_tool  # opens at X = +10\nslot_back = Rot(0, 0, 90) * Pos(half_y, 0, 0) * slot_tool  # opens at Y = +10\nslot_left = Rot(0, 0, 180) * Pos(half_x, 0, 0) * slot_tool  # opens at X = -10\nslot_front = Rot(0, 0, 270) * Pos(half_y, 0, 0) * slot_tool  # opens at Y = -10\n\nwith BuildPart() as spacer:\n    with Locations((0, 0, body_h / 2)):\n        Box(body_w, body_l, body_h)\n\nbore_cut = Pos(0, 0, body_h / 2) * Cylinder(bore / 2, body_h + 2 * cut_overshoot)\nresult = spacer.part - slot_right - slot_back - slot_left - slot_front - bore_cut\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3559,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 3456,
+    "completion_tokens": 1114,
+    "reasoning_tokens": 38504,
+    "cost_usd": 0.23964200000000002,
+    "cost_source": "api",
+    "seconds": 1311.200331752003,
+    "note": ""
+  }
+}

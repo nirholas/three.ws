@@ -1,0 +1,37 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is oriented correctly (pin toward -Y, tab toward +Y, collar resting on Z=0) and is not mirrored. The shelf tab is the real error: the photos show it the full pin diameter tall, flush with the pin crown and the pin bottom, whereas the model makes it a thinner 3.2 mm plate centred on the axis with steps the part does not have. Its free end is a semicircle, so the nose radius must be half the corrected height. The model's 7.2 mm X extent against the spec's stated 5.0 is set by the circular stop collar, which photo 1 confirms is a full ring, so the photos explain it and it is not a mismatch. Pin length, collar diameter and collar thickness are derived estimates the photos do not clearly contradict and are left unchanged.",
+    "mismatches": [
+      {
+        "feature": "shelf tab height",
+        "kind": "wrong_size",
+        "severity": "high",
+        "description": "In the side profile the tab spans the full pin diameter: its top is flush with the pin crown and its bottom flush with the pin bottom, with no step above or below. The model builds it only 3.2 mm tall and centred, so the round pin stands proud of the tab on both edges. It should be 5.0 mm tall, still centred on the pin axis.",
+        "parameter": "tab_h",
+        "suggested_value_mm": 5.0
+      },
+      {
+        "feature": "shelf tab nose radius",
+        "kind": "wrong_size",
+        "severity": "high",
+        "description": "The free end is a semicircle spanning the whole tab height, so its radius is half the tab height. With the tab corrected to 5.0 mm the nose radius is 2.5 mm, not 1.6 mm. The program keeps the end semicircular only if tab_end_r stays equal to half tab_h, so this must be updated together with the height.",
+        "parameter": "tab_end_r",
+        "suggested_value_mm": 2.5
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 4500,
+    "prompt_image_tokens": 3819,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 425,
+    "reasoning_tokens": 27462,
+    "cost_usd": 0.182232,
+    "cost_source": "api",
+    "seconds": 463.47804966600233,
+    "note": ""
+  }
+}

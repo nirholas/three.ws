@@ -77,13 +77,14 @@ Rules for the body:
 3. Build with BuildPart and the algebra or builder API. End with a top-level `result = <the Part>`.
    Inside a `with BuildPart():` block, every shape you construct (Box, Cylinder, ...) is added to the part at once, where it stands. So a tool you place with Pos or Rot and then subtract must be made before the `with` block, or inside it with `mode=Mode.PRIVATE`; otherwise an unwanted copy stays in the part.
 4. Model threads as plain holes at the nominal diameter (or pins at the major diameter) and say so in a comment.
+   Model what will be printed for the stated purpose, as one solid that prints in one piece. Leave out mechanisms that cannot print in place (balls, cages, loose shields or seals) unless the purpose asks for them: a printed stand-in for a ball bearing is a plain bushing with its outer diameter, bore and width.
 5. The sandbox that runs the code allows only build123d and math: no file access, no other imports, no names that start with an underscore, no getattr, eval, exec or open.
 6. Keep it under 150 lines and make it read well: it is the editable source a person will keep."""
 
 
 def write_prompt(spec: PartSpec, material: Material) -> str:
     return f"""\
-Write the build123d program body for this part, to be printed in {material.name}.
+Write the build123d program body for this part, to be printed in {material.name}. Keep every wall, rib and lip at least {format_number(material.min_wall_mm)} mm thick.
 
 The part spec:
 {json.dumps(spec.model_dump(), indent=1)}"""
@@ -112,6 +113,7 @@ def review_prompt(
     code: str,
     matched: list[int],
     bounds: tuple[tuple[float, float, float], tuple[float, float, float]],
+    material: Material,
 ) -> str:
     pairs = ", ".join(f"photo {i}" for i in matched)
     # Round first and add 0.0 so a hair below zero prints as 0.0, not -0.0.
@@ -126,6 +128,8 @@ Measured on the built model: {x:.1f} x {y:.1f} x {z:.1f} mm (X x Y x Z), from Z 
 Compare the model with the photos. List every mismatch: a missing or extra feature, a wrong size, or a wrong position.
 - severity high: the part would not fit or not work (a hole in the wrong place, a missing tab, a size off by more than about 10%); medium: visibly off; low: cosmetic.
 - When changing one parameter would fix it, give that parameter's name from the program and the new value in mm. Otherwise leave parameter empty and suggested_value_mm null.
+- The part is printed in {material.name}: never suggest a value that makes a wall, rib or lip thinner than {format_number(material.min_wall_mm)} mm, even where the real part is thinner.
+- A size the photos cannot show (hidden at every photo's angle, or marked assumed in the spec) is not a mismatch: do not change it on a guess. Mention it in the summary instead.
 - First check the model is the right way up and not mirrored.
 An empty list means the model matches.
 

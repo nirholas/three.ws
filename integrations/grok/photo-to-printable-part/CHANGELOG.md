@@ -19,9 +19,52 @@ All notable changes to this project are documented here. The format follows
   Grok's, and overwrote `results-offline.md`. Replays now say where their
   answers came from, report the recorded time, and write `results-replay.md`;
   a replay that finds no recorded answers no longer touches the offline results.
+- An API error that retrying won't fix (a wrong key, no credit, a refused
+  request) escaped as a raw gRPC error: the CLI printed a traceback, and the
+  eval runner would have stopped instead of failing that part. It is now a
+  one-line `ApiError` with the status and the API's message, and is not retried.
+- `--model grok-4.20-0309-reasoning` (and `-non-reasoning`, `-multi-agent-0309`)
+  failed at the first call: these models refuse `reasoning_effort`. They are
+  now called without it, and any other model that refuses it is asked again
+  without it. They have prices in `PRICES`, and aliases such as
+  `grok-4.7-latest` are priced by their base name.
+- An answer that didn't fit the requested shape raised inside `chat.parse()`
+  before its cost was read, so a billed call went uncounted. The call now
+  uses `response_format` and `sample()`, charges the budget, then validates.
+- `PartSpec.check()` refused a spec that listed one shared parameter (both
+  flanges' `plate_t = 5`) under two features. Only a name with two different
+  values is refused now.
+- The fix step was told `part.py` line numbers (header included) while shown
+  only the body, so it looked 14 lines off. Errors are renumbered to the body
+  and the failing line is quoted.
+- `eval/run.py`: an unexpected error in one part escaped the process pool and
+  lost every part's spend from the ledger; it now fails only that part. The
+  2020 extrusion's centre bore was scored against `center_boss_w` instead of
+  `center_bore_d`.
+- `tests/test_sandbox.py::test_runtime_blocks_reading_through_dotdot` failed in
+  a deeply nested virtualenv (the sandbox was right; the test's path stopped
+  short of `/`).
+
+### Added
+
+- `eval/run.py --spend-file`, `--project-cap` and `--recordings`, so a clone
+  keeps its own spend ledger and recordings instead of the maintainers'
+  `eval/spend.json` ($9.30 of its $10 used).
+- The CLI prints what a failed live run spent, and flushes its progress lines.
+- README: models checked live with cost and time per run, a live-testing
+  path from one call to the whole test set, and limits (network isolation on
+  Ubuntu 23.10+, runs that can't resume, scale misreads).
 
 ### Changed
 
+- Every round's mesh goes through the printability checks. A failed check is
+  sent back to the revise step as a high-severity mismatch, and a printable
+  round is kept over one that matches better but can't be printed.
+- The write prompt says to model what will be printed for the stated purpose,
+  as one solid (a plain bushing, not a bearing with balls), and gives the
+  material's minimum wall.
+- The review prompt says a size the photos can't show is not a mismatch, and
+  never to suggest a wall thinner than the material's minimum.
 - The write prompt warns that build123d adds every shape constructed inside a
   `BuildPart` block to the part, the cause of a stray 20 mm pin on a live run.
 - The review prompt gets the built model's measured size and Z range next to
@@ -34,6 +77,9 @@ All notable changes to this project are documented here. The format follows
 - The live test set is complete: all eight objects ran on `grok-4.7`
   (30/30 features, 11.0% mean dimensional error, 5/8 printable, $7.11 in all).
   The README and build notes report and explain the results.
+- A live rerun of the four parts that went wrong (`eval/recordings/20261219-fixes/`,
+  $2.18) made all four printable, against one before: the 2020 extrusion lost
+  its stray pin, the 608 became a plain bushing and the DIN rail kept its depth.
 
 ## [0.1.0] - 2026-12-19
 

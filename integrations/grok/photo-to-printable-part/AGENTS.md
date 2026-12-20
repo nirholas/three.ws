@@ -41,7 +41,10 @@ python eval/run.py                       # offline eval on recorded answers
   and printability checks: millimetres, Z up, part resting on Z = 0, front
   facing -Y.
 - Line length 100; Python 3.12 syntax; full type hints (`mypy --strict`).
-- Live runs spend money: `--max-usd` caps a run (default $1.00).
+- Live runs spend money: `--max-usd` caps a run (default $1.00). The live-test
+  path (one call, one part, the whole test set) is under "Testing live" in the
+  README; use `eval/run.py --spend-file` and `--recordings` so a test run
+  doesn't touch `eval/spend.json` or `eval/recordings/`.
 
 ## Layout
 

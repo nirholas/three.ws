@@ -1,5 +1,5 @@
 {
-  "total_usd": 7.114136,
+  "total_usd": 9.296286,
   "runs": [
     {
       "at": "2026-12-19T08:40:00+00:00",
@@ -125,6 +125,26 @@
       "at": "2026-12-19T16:55:34+00:00",
       "usd": 0.233978,
       "note": "eval 20261219-092948 (resumed) din-rail, from Cloud Shell: review-3 again, the duplicate of the run above; its answer found the same mismatch and was not kept"
+    },
+    {
+      "at": "2026-12-19T21:24:40+00:00",
+      "usd": 0.203894,
+      "note": "eval 20261219-fixes (resumed) 608-bearing"
+    },
+    {
+      "at": "2026-12-19T21:41:57+00:00",
+      "usd": 0.66633,
+      "note": "eval 20261219-fixes (resumed) shelf-pin"
+    },
+    {
+      "at": "2026-12-19T21:42:03+00:00",
+      "usd": 0.653232,
+      "note": "eval 20261219-fixes (resumed) din-rail"
+    },
+    {
+      "at": "2026-12-19T21:54:34+00:00",
+      "usd": 0.658694,
+      "note": "eval 20261219-fixes (resumed) 2020-extrusion"
     }
   ]
 }

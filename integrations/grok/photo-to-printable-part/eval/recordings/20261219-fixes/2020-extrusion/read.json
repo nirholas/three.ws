@@ -1,0 +1,146 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "2020 extrusion spacer",
+    "purpose": "40 mm printed stand-in for a 2020 T-slot extrusion offcut, used as a spacer clamped between two faces.",
+    "overall_mm": {
+      "x": 20.0,
+      "y": 20.0,
+      "z": 40.0
+    },
+    "features": [
+      {
+        "id": "body",
+        "kind": "block",
+        "description": "Square 20x20 extrusion body, 40 mm long, standing on its cut end. The bore and four T-slots are cut from it.",
+        "dimensions": [
+          {
+            "name": "body_w",
+            "value_mm": 20.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given: profile width = 20 mm"
+          },
+          {
+            "name": "body_l",
+            "value_mm": 20.0,
+            "source": "derived",
+            "confidence": 0.92,
+            "basis": "1.0 x the 20 mm profile width; end view shows a square profile"
+          },
+          {
+            "name": "body_h",
+            "value_mm": 40.0,
+            "source": "derived",
+            "confidence": 0.9,
+            "basis": "stated 40 mm offcut; side view height is about 2.0 x the 20 mm profile width"
+          }
+        ],
+        "position": "centred on X=0 and Y=0, base on the XY plane, top at Z=40",
+        "fit": "slide",
+        "mates_with": "2020 corner brackets and joining plates, which locate on the outer 20 mm profile"
+      },
+      {
+        "id": "t_slot",
+        "kind": "slot",
+        "description": "Four identical T-slots, one centred on each side face, running the full height. Narrow 6 mm mouth with retaining lips opening into a wider cavity, matching a 2020 extrusion so T-nuts slide in.",
+        "dimensions": [
+          {
+            "name": "slot_mouth_w",
+            "value_mm": 6.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "opening between the corner pads is about 0.30 x the 20 mm profile width; matches the standard 6 mm 2020 slot"
+          },
+          {
+            "name": "slot_cavity_w",
+            "value_mm": 11.0,
+            "source": "assumed",
+            "confidence": 0.35,
+            "basis": "typical 2020 T-slot cavity that accepts an M5 T-nut head (~10 mm); the undercut is only partly visible"
+          },
+          {
+            "name": "slot_lip_t",
+            "value_mm": 1.8,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "typical 2020 slot lip thickness holding the T-nut"
+          },
+          {
+            "name": "slot_depth_h",
+            "value_mm": 6.0,
+            "source": "derived",
+            "confidence": 0.45,
+            "basis": "outer face to slot floor is about 0.30 x the 20 mm profile width, read from the end view"
+          },
+          {
+            "name": "slot_h",
+            "value_mm": 40.0,
+            "source": "derived",
+            "confidence": 0.85,
+            "basis": "slots run the full 40 mm height of the body"
+          }
+        ],
+        "position": "one centred on each side face, opening outward: front at Y=-10, back at Y=+10, right at X=+10, left at X=-10, from Z=0 to Z=40",
+        "fit": "slide",
+        "mates_with": "M5 T-nuts and 2020 T-slot bolts"
+      },
+      {
+        "id": "center_bore",
+        "kind": "hole",
+        "description": "Plain vertical through-hole on the extrusion axis for the bolt that clamps the spacer. No thread is visible.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "value_mm": 5.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.25 x the 20 mm profile width, measured on the near rim in the end view"
+          }
+        ],
+        "position": "centred at X=0, Y=0, through the full height from Z=0 to Z=40",
+        "fit": "hole",
+        "mates_with": "clamping bolt passing through the spacer (assumed M5)"
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0",
+      "mirror across Y=0",
+      "4-fold rotational symmetry about the Z axis"
+    ],
+    "load_axis": "z",
+    "load_note": "As a spacer it is only squeezed along its length (Z) between the two faces it separates, the clamp coming from the bolt through the bore. Compression only, no bending, so the FDM layer direction is not critical; this assumes the T-slots are not also loaded by brackets.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 35.0,
+        "elevation_deg": 25.0
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 0.0,
+        "elevation_deg": 85.0
+      }
+    ],
+    "questions": [
+      "Is the centre bore 5 mm, or must a specific bolt pass through it (for example 5.5 mm clearance for M5)? It reads about a quarter of the 20 mm width and could instead be a 4.2 mm tap hole.",
+      "Which 2020 profile should the T-slots match? I assumed a 6 mm mouth, 11 mm cavity, 1.8 mm lips and 6 mm depth, but the undercut is hard to read and T-nut fit depends on it.",
+      "Please confirm the length is exactly 40 mm and both ends are flat square cuts with sharp edges, since no chamfer or fillet is visible."
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3099,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1146,
+    "reasoning_tokens": 23848,
+    "cost_usd": 0.158538,
+    "cost_source": "api",
+    "seconds": 609.707257348
+  }
+}

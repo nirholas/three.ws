@@ -1,0 +1,20 @@
+{
+  "step": "review-3",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model matches the photos: a 5 mm pin shank, a thin circular stop collar, and a thinner shelf tab centred on the pin axis with a semicircular free end. It is the right way up and not mirrored (pin free end toward -Y, tab toward +Y), and it rests on Z = 0. The built envelope is 7.2 x 22.6 x 7.2 mm; the X extent exceeds the spec's overall x of 5.0 only because the circular collar, which both photos show extending radially beyond the pin and which also sets the matching Z of 7.2, is wider than the 5 mm pin, so that is not a discrepancy. Pin length, tab length and collar thickness are derived at moderate confidence and are consistent with the side view, so they are left unchanged.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 4456,
+    "prompt_image_tokens": 3819,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 182,
+    "reasoning_tokens": 22015,
+    "cost_usd": 0.148004,
+    "cost_source": "api",
+    "seconds": 357.38571616699846,
+    "note": ""
+  }
+}

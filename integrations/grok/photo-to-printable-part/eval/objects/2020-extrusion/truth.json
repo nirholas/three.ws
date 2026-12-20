@@ -60,10 +60,11 @@
       "name": "centre bore",
       "truth_mm": 4.2,
       "patterns": [
-        "center",
-        "centre",
         "bore",
         "core_hole",
+        "cent(er|re).*_d$",
+        "center",
+        "centre",
         "hole"
       ],
       "standard": "4.2 mm for M5 tapping"

@@ -13,6 +13,7 @@ from photo_to_part.grok import ReplayModel
 from photo_to_part.materials import DEFAULT_BED_MM, get_material
 from photo_to_part.params import find_parameters, parse_known
 from photo_to_part.pipeline import PipelineError, Request, Result, _output_dir, run
+from photo_to_part.prompts import header
 
 FIXTURES = Path(__file__).parent / "fixtures" / "bracket"
 GOLDEN = Path(__file__).parent / "golden" / "bracket.json"
@@ -169,3 +170,20 @@ def test_output_names_do_not_overwrite(tmp_path: Path) -> None:
     first = _output_dir(tmp_path, "bracket")
     second = _output_dir(tmp_path, "bracket")
     assert first != second and second.name == "bracket-2"
+
+
+def test_a_build_error_is_renumbered_to_the_body_grok_wrote() -> None:
+    # Live grok-4.20-0309-reasoning, 2026-12-19: "part.py line 39" was body line 25 (a 14-line
+    # header), and the fix prompt showed only the body, so Grok looked at the wrong line.
+    from photo_to_part.pipeline import error_in_body
+
+    head = header("bracket", get_material("PLA"), "grok-4.7")
+    body = "a = 1.0\nb = Plane(origin=Pos(1, 0, 0))\nresult = b\n"
+    line = head.count("\n") + 2
+    message = f"part.py line {line}: TypeError: Expected floats"
+    assert error_in_body(message, head, body) == (
+        "line 2: TypeError: Expected floats\nLine 2 of the body is: b = Plane(origin=Pos(1, 0, 0))"
+    )
+    # A line in the header (or no line at all) is left as it was.
+    assert error_in_body("part.py line 3: boom", head, body) == "part.py line 3: boom"
+    assert error_in_body("killed: out of memory", head, body) == "killed: out of memory"

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from photo_to_part.cli import main
+from photo_to_part.grok import XaiModel
 from photo_to_part.params import find_parameters
 
 BRACKET = Path(__file__).parent / "fixtures" / "bracket"
@@ -40,6 +41,23 @@ def test_needs_a_key_or_replay(
     monkeypatch.delenv("XAI_API_KEY", raising=False)
     assert main([str(BRACKET / "photo-1.jpg"), "--known", "hole = 5 mm"]) == 2
     assert "XAI_API_KEY" in capsys.readouterr().err
+
+
+def test_a_failed_live_run_says_what_it_spent(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import photo_to_part.cli as cli
+    from photo_to_part.pipeline import PipelineError
+
+    def paid_then_failed(request: object, model: XaiModel, say: object) -> None:
+        model.budget.spent_usd = 0.0263  # the read was billed before the spec was refused
+        raise PipelineError("Grok's part spec is unusable: ...")
+
+    monkeypatch.setenv("XAI_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(cli, "run", paid_then_failed)
+    assert main([str(BRACKET / "photo-1.jpg"), "--known", "hole = 5 mm"]) == 1
+    err = capsys.readouterr().err
+    assert "spec is unusable" in err and "this run spent $0.0263 before it stopped" in err
 
 
 def test_unknown_material_is_refused() -> None:

@@ -21,7 +21,7 @@ import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Literal, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar
 
 from pydantic import BaseModel
 
@@ -29,14 +29,32 @@ DEFAULT_MODEL = "grok-4.7"
 Effort = Literal["low", "medium", "high"]
 T = TypeVar("T", bound=BaseModel)
 
-# USD per million tokens, from https://docs.grok.com/docs/models (2026-12-18), for prompts
-# under 200k tokens: input, cached input, output (reasoning tokens bill as output).
+# USD per million tokens, from https://docs.grok.com/docs/models (2026-12-18) and
+# GET /v1/language-models (2026-12-19), for prompts under 200k tokens: input, cached input,
+# output (reasoning tokens bill as output). A name is matched by its longest listed prefix, so
+# aliases like grok-4.7-latest and the dated grok-4.20-0309-* names find their price.
 PRICES = {
     "grok-4.7": (2.00, 0.50, 6.00),
     "grok-4.6": (2.00, 0.50, 6.00),
     "grok-4.5": (2.00, 0.30, 6.00),
     "grok-4.3": (1.25, 0.20, 2.50),
+    "grok-4.20": (1.25, 0.20, 2.50),  # -0309-reasoning, -0309-non-reasoning, -multi-agent-0309
 }
+
+# Models that refuse the reasoning_effort parameter (INVALID_ARGUMENT "does not support
+# parameter reasoningEffort", checked live 2026-12-19). They are called without it. Any other
+# model that refuses it is found at its first call and asked again without it.
+NO_REASONING_EFFORT = ("grok-4.20",)
+
+
+def price(model: str) -> tuple[float, float, float]:
+    """Input, cached input and output USD per million tokens; unknown models at the default's."""
+    matches = [key for key in PRICES if model == key or model.startswith(key + "-")]
+    return PRICES[max(matches, key=len)] if matches else PRICES[DEFAULT_MODEL]
+
+
+def takes_reasoning_effort(model: str) -> bool:
+    return not any(model == p or model.startswith(p + "-") for p in NO_REASONING_EFFORT)
 
 
 @dataclass(frozen=True)
@@ -75,7 +93,7 @@ class Usage:
 
 
 def estimate_cost(usage: Usage, model: str) -> float:
-    price_in, price_cached, price_out = PRICES.get(model, PRICES[DEFAULT_MODEL])
+    price_in, price_cached, price_out = price(model)
     prompt = usage.prompt_text_tokens + usage.prompt_image_tokens - usage.cached_prompt_tokens
     output = usage.completion_tokens + usage.reasoning_tokens
     return (
@@ -107,12 +125,28 @@ MAX_TOKENS_PER_SECOND = 50
 
 def cutoff_cost_bound(seconds: float, model: str) -> float:
     """The most a call cut off after ``seconds`` could cost: every second spent on output."""
-    _price_in, _price_cached, price_out = PRICES.get(model, PRICES[DEFAULT_MODEL])
+    _price_in, _price_cached, price_out = price(model)
     return seconds * MAX_TOKENS_PER_SECOND * price_out / 1e6
 
 
 class BudgetExceededError(RuntimeError):
     pass
+
+
+class ApiError(RuntimeError):
+    """An xAI API call that failed for a reason retrying won't fix (a wrong key, no credit left,
+    a refused request), or an answer that doesn't fit the shape asked for. The SDK raises
+    ``grpc.RpcError``, which is not a ``RuntimeError``; this one is, so the CLI and the eval
+    runner report it cleanly instead of crashing."""
+
+
+def api_error(step: str, error: Exception) -> ApiError:
+    """A one-line message from a gRPC error (its status code and details), not a dump of it."""
+    code = getattr(error, "code", None)
+    details = getattr(error, "details", None)
+    status = getattr(code(), "name", str(code())) if callable(code) else type(error).__name__
+    message = details() if callable(details) else str(error)
+    return ApiError(f"{step}: the xAI API refused the call ({status}): {message}")
 
 
 class CallTimedOutError(RuntimeError):
@@ -169,6 +203,10 @@ class XaiModel:
     timeout_s: float = 1800.0
     fall_back: bool = True  # after a high-effort timeout, try once more at medium effort
     log: list[Exchange] = field(default_factory=list)
+    takes_effort: bool = True  # set from the name, and cleared if the API refuses the parameter
+
+    def __post_init__(self) -> None:
+        self.takes_effort = self.takes_effort and takes_reasoning_effort(self.name)
 
     def ask(
         self, step: str, system: str, parts: list[Part], shape: type[T], effort: Effort = "high"
@@ -176,8 +214,8 @@ class XaiModel:
         try:
             parsed, usage = self._call(step, system, parts, shape, effort)
         except CallTimedOutError as error:
-            if effort != "high" or not self.fall_back:
-                raise
+            if effort != "high" or not self.fall_back or not self.takes_effort:
+                raise  # the same call again would time out the same way
             # A high-effort call that runs past the deadline is mostly overthinking; one more try
             # at medium effort usually answers in minutes. The cut-off call stays counted.
             print(f"{error} Trying once more at medium effort.", file=sys.stderr, flush=True)
@@ -219,35 +257,57 @@ class XaiModel:
                 content.append(image(_data_url(part.jpeg), detail="high"))
             else:
                 content.append(part)
-        chat = client.chat.create(
-            model=self.name,
-            messages=[system_message(system), user(*content)],
-            reasoning_effort=effort,
-        )
+
+        def create() -> Any:
+            options: dict[str, object] = {}
+            if self.takes_effort:
+                options["reasoning_effort"] = effort
+            # response_format + sample(), not parse(): parse() raises before returning the
+            # response when the answer doesn't validate, and the call's cost would be lost.
+            return client.chat.create(
+                model=self.name,
+                messages=[system_message(system), user(*content)],
+                response_format=shape,
+                **options,
+            )
+
+        chat = create()
         started = time.monotonic()
-        last_error: Exception | None = None
-        for attempt in range(3):
+        attempt = 0
+        while True:
             try:
-                response, parsed = chat.parse(shape)
+                response = chat.sample()
                 break
             except Exception as error:
-                if "DEADLINE_EXCEEDED" in str(error):
+                text = str(error)
+                if "DEADLINE_EXCEEDED" in text:
                     # Not retried: a call that reasoned past the deadline will most likely do it
                     # again. It may still be billed, so the budget counts an upper bound for it.
                     charged = cutoff_cost_bound(self.timeout_s, self.name)
                     self.budget.spent_usd += charged
                     raise CallTimedOutError(
                         f"{step}: no answer within {self.timeout_s:.0f} s (reasoning effort "
-                        f"{effort}). The cut-off call may still be billed, so this run counts "
-                        f"${charged:.2f} for it, an upper bound.",
+                        f"{effort if self.takes_effort else 'not supported'}). The cut-off call "
+                        f"may still be billed, so this run counts ${charged:.2f} for it, an "
+                        "upper bound.",
                         charged,
                     ) from error
-                if "UNAVAILABLE" not in str(error):
-                    raise
-                last_error = error
-                time.sleep(2 ** (attempt + 1))
-        else:
-            raise RuntimeError(f"{step}: the xAI API was unavailable 3 times") from last_error
+                if self.takes_effort and "INVALID_ARGUMENT" in text and "reasoningEffort" in text:
+                    # Refused before any work, so not billed: ask again without the parameter.
+                    print(
+                        f"{self.name} does not take reasoning_effort; calling it without.",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    self.takes_effort = False
+                    chat = create()
+                    continue
+                attempt += 1
+                if "UNAVAILABLE" in text and attempt == 3:
+                    raise ApiError(f"{step}: the xAI API was unavailable 3 times") from error
+                if "UNAVAILABLE" not in text:
+                    raise api_error(step, error) from error
+                time.sleep(2**attempt)
         raw = response.usage
         usage = Usage(
             prompt_text_tokens=raw.prompt_text_tokens,
@@ -263,6 +323,13 @@ class XaiModel:
         else:
             usage.cost_usd = cost
         self.budget.spent_usd += usage.cost_usd
+        try:
+            parsed = shape.model_validate_json(response.content)
+        except ValueError as error:  # pydantic's ValidationError, or JSON that doesn't decode
+            raise ApiError(
+                f"{step}: {self.name}'s answer is not a valid {shape.__name__} (the call is "
+                f"counted: ${usage.cost_usd:.4f}): " + " ".join(str(error).split())[:300]
+            ) from error
         return parsed, usage
 
 

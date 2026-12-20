@@ -47,13 +47,29 @@ python eval/run.py --live --resume <timestamp> --only din-rail --max-usd 1
 python eval/run.py --fixtures eval/recordings/<timestamp>   # score a live run again, free
 ```
 
+In a fresh clone, keep your own ledger and recordings out of the tree:
+
+```bash
+python eval/run.py --live --jobs 8 --max-usd 6 \
+    --spend-file ~/ptp-spend.json --project-cap 10 --recordings /tmp/ptp-recordings
+```
+
+`--spend-file` is the ledger a live run checks against `--project-cap` (default
+$10) and adds its cost to; it defaults to `eval/spend.json`, which is the
+maintainers' ledger and already holds $9.30, so without it a clone could spend
+only the $0.70 left. `--recordings` is where answers are recorded (default
+`eval/recordings/`). Live runs still write `results-live.md` and `.json` in
+`eval/`, over the committed ones; restore them with `git checkout eval/results-live.*`
+unless you mean to publish your run with its recordings.
+
 Offline runs write `results-offline.md`, live runs `results-live.md`, and
 replays of live recordings `results-replay.md`, each with a `.json` twin. A
 replayed live run reports the time Grok took when it was recorded.
 
-Live runs add their cost to `spend.json` and refuse to start once the project's
-$10 total is used. A run's `--max-usd` is split evenly between its parts, and each
-part stops before a call once its share is spent.
+Live runs add their cost to the ledger (`spend.json`, or `--spend-file`) and
+refuse to start once its total reaches `--project-cap` ($10 by default). A run's
+`--max-usd` is split evenly between its parts, and each part stops before a call
+once its share is spent.
 
 Live calls are slow: at high reasoning effort Grok often thinks for 5-20 minutes
 per step, so a part takes tens of minutes and `--jobs` runs several at once. A
@@ -79,7 +95,21 @@ be seen was taken from the standard and is 2 mm off.
 
 The numbers that matter come from `python eval/run.py --live`. The live run of
 all eight objects is in `recordings/20261219-092948/`, and its scores are in
-`results-replay.md` and the README.
+`results-replay.md` and the README. A live rerun of four of them after the
+fixes it led to is in `recordings/20261219-fixes/`, scored in `results-live.md`.
+
+A recording replays only under the pipeline that made it. Since commit 6a3f3c5
+each round's printability failures go back to Grok as mismatches, so three
+parts of `20261219-092948` (2020-extrusion, 608-bearing, shelf-pin) now ask for
+a `revise` step that was never recorded, and a replay at `main` fails them with
+"no recorded answer for step 'revise-1'". To reproduce the published table,
+replay from the commit the recording was scored at:
+
+```bash
+git worktree add /tmp/ptp-b4a8732 b4a8732
+cd /tmp/ptp-b4a8732
+PYTHONPATH=src python eval/run.py --fixtures eval/recordings/20261219-092948 --jobs 4
+```
 
 Costs in the offline table are estimates: image tokens from xAI's last
 published rule (448 px tiles, 256 tokens each), text at about 4 characters per

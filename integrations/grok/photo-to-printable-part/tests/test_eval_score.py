@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -198,3 +200,46 @@ def test_a_hole_sized_for_clearance_is_still_a_dimension() -> None:
     assert score.match(feature, {"screw_clearance_d": 3.4}) == ("screw_clearance_d", 3.4)
     assert score.match(feature, {"screw_clearance": 0.3}) is None
     assert score.match(feature, {"screw_chamfer_d": 4.0}) is None
+
+
+def test_a_part_that_fails_oddly_keeps_its_spend(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # An error the runner doesn't expect (here a KeyError) must end only that part, with its
+    # spend still reported, so the parent can add it to the ledger and the pool goes on.
+    run = _run_module()
+
+    def failing_run(request: object, model: Any, say: object) -> None:
+        model.inner.budget.spent_usd = 0.3
+        raise KeyError("surprise")
+
+    monkeypatch.setattr(run, "run", failing_run)
+    outcome = run.run_object(
+        ROOT / "eval" / "objects" / "m8-washer",
+        True,
+        ROOT / "eval" / "fixtures",
+        "grok-4.7",
+        1.0,
+        "stamp",
+        tmp_path / "out",
+        False,
+        tmp_path / "recordings",
+    )
+    assert outcome["error"].startswith("KeyError") and outcome["spent"] == 0.3
+
+
+def test_a_spend_ledger_of_your_own(tmp_path: Path) -> None:
+    run = _run_module()
+    ledger = tmp_path / "ledgers" / "mine.json"
+    assert run.spent_so_far(ledger) == 0.0
+    run.record_spend(0.25, "first", ledger)
+    run.record_spend(0.5, "second", ledger)
+    assert run.spent_so_far(ledger) == 0.75
+    assert [r["note"] for r in json.loads(ledger.read_text())["runs"]] == ["first", "second"]
+
+
+def test_a_centre_bore_is_not_the_centre_boss() -> None:
+    # Live grok-4.7, 2026-12-19: center_bore_d = 4.2 was exact, but "center" matched
+    # center_boss_w = 8.5 first and scored a 102% error.
+    params = {"profile_w": 20.0, "center_boss_w": 8.5, "slot_mouth_w": 6.0, "center_bore_d": 4.2}
+    assert _matches("2020-extrusion", params)["centre bore"] == "center_bore_d"

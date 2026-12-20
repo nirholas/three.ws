@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Undersized round shank along Y, a thin coaxial stop disk, and a flat tab with a semicircular nose the shelf rests on. The collar is the lowest point so it sits on Z=0, and the pin is centred on X and Y.",
+    "code": "# Shelf support pin, printed in PETG as one piece. The shank plugs into a\n# 5 mm cabinet hole, the collar stops on the panel, and the tab carries the shelf.\n# No threads: the shank is a plain cylinder at the cleared diameter.\n\npin_d = 5.0  # measured: given, pin diameter = 5 mm\npin_l = 14.2  # derived: 2.84 x pin_d, pin length vs diameter in photo 2\ntab_w = 5.0  # derived: 1.0 x pin_d, tab width matches the pin in photo 1\ntab_h = 3.2  # derived: 0.64 x pin_d, tab height vs pin diameter in photo 1\ntab_l = 7.6  # derived: 1.52 x pin_d, collar face to rounded tip in photo 2\ntab_end_r = 1.6  # derived: tab_h / 2, semicircular free end in photo 2\ncollar_d = 7.2  # derived: 1.44 x pin_d, circular collar vs pin diameter in photo 2\ncollar_t = 0.8  # derived: 0.16 x pin_d, thin stop ring; at the 0.8 mm minimum\n\n# Shaft into the 5 mm hole. Tab slides under the shelf: gap per side on the\n# vertical section, kept centred on the pin axis. Radius scales with that\n# height so the free end stays a semicircle (nominal tab_end_r = tab_h / 2).\nshank_d = pin_d - SHAFT_CLEARANCE\ntab_h_print = tab_h - 2.0 * SLIDE_CLEARANCE\ntab_end_r_print = tab_end_r * tab_h_print / tab_h\n\noverall_l = pin_l + collar_t + tab_l\ny_front = -overall_l / 2.0  # free end of the pin; part centred on Y = 0\ny_pin_end = y_front + pin_l\ny_collar_end = y_pin_end + collar_t\ny_tip = y_collar_end + tab_l\n# Collar is larger than the pin and coaxial, so it sets the lowest point.\naxis_z = collar_d / 2.0\noverlap = 0.02  # bury the joints so the three solids fuse cleanly\n\npin_cy = y_front + (pin_l + overlap) / 2.0\npin = Pos(0, pin_cy, axis_z) * Rot(90, 0, 0) * Cylinder(shank_d / 2.0, pin_l + overlap)\n\ncollar_cy = y_pin_end + collar_t / 2.0\ncollar = (\n    Pos(0, collar_cy, axis_z) * Rot(90, 0, 0) * Cylinder(collar_d / 2.0, collar_t)\n)\n\n# Side profile: straight section plus a round nose, then extruded across X.\narc_y = y_tip - tab_end_r_print\nstraight_start = y_collar_end - overlap\nstraight_l = arc_y - straight_start\nrect_cy = straight_start + straight_l / 2.0\nwith BuildSketch(Plane.YZ) as tab_sk:\n    with Locations((rect_cy, axis_z)):\n        Rectangle(straight_l, tab_h_print)\n    with Locations((arc_y, axis_z)):\n        Circle(tab_end_r_print)\ntab = Pos(-tab_w / 2.0, 0, 0) * extrude(tab_sk.sketch, amount=tab_w, dir=(1, 0, 0))\n\nresult = pin + collar + tab\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3347,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 985,
+    "reasoning_tokens": 31784,
+    "cost_usd": 0.20158,
+    "cost_source": "api",
+    "seconds": 528.7081185999996,
+    "note": ""
+  }
+}

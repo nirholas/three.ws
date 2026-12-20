@@ -1,0 +1,124 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "608 replacement bushing",
+    "purpose": "Plain PETG sleeve that replaces a 608 ball bearing, with the same outside diameter, bore and width so it fits the same shaft and housing.",
+    "overall_mm": {
+      "x": 22.0,
+      "y": 7.0,
+      "z": 22.0
+    },
+    "features": [
+      {
+        "id": "bushing_body",
+        "kind": "cylinder",
+        "description": "Solid sleeve, 22 mm outside diameter and 7 mm long along the axle, standing on its outside surface.",
+        "dimensions": [
+          {
+            "name": "od_d",
+            "value_mm": 22.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "axial_l",
+            "value_mm": 7.0,
+            "source": "assumed",
+            "confidence": 0.9,
+            "basis": "ISO 15 / DIN 625 bearing 608 width; the face-on photo does not show the width"
+          }
+        ],
+        "position": "Axis along Y, centred at X=0 and Y=0, centreline at Z=11; spans Y=-3.5 to 3.5 and Z=0 to 22",
+        "fit": "shaft",
+        "mates_with": "22 mm housing bore that normally takes a 608 bearing"
+      },
+      {
+        "id": "shaft_bore",
+        "kind": "hole",
+        "description": "Through bore for the axle, on the sleeve axis, for the full 7 mm length.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "value_mm": 8.0,
+            "source": "assumed",
+            "confidence": 0.92,
+            "basis": "ISO 15 bearing 608 bore; photo opening is about 0.36 x the 22 mm outer diameter, consistent with 8 mm"
+          }
+        ],
+        "position": "Centred at X=0, Z=11, through along Y",
+        "fit": "hole",
+        "mates_with": "8 mm axle or shaft"
+      },
+      {
+        "id": "od_edge_chamfer",
+        "kind": "chamfer",
+        "description": "Lead-in chamfer on both outer edges so the sleeve enters the housing.",
+        "dimensions": [
+          {
+            "name": "od_chamfer_w",
+            "value_mm": 0.5,
+            "source": "assumed",
+            "confidence": 0.4,
+            "basis": "practical FDM lead-in; ISO 15 608 minimum chamfer is 0.3 mm"
+          }
+        ],
+        "position": "Both ends of the outside diameter, at Y=-3.5 and Y=3.5",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "bore_edge_chamfer",
+        "kind": "chamfer",
+        "description": "Lead-in chamfer on both bore edges so the shaft starts easily.",
+        "dimensions": [
+          {
+            "name": "bore_chamfer_w",
+            "value_mm": 0.5,
+            "source": "assumed",
+            "confidence": 0.4,
+            "basis": "practical FDM lead-in; ISO 15 608 minimum chamfer is 0.3 mm"
+          }
+        ],
+        "position": "Both ends of the bore, at Y=-3.5 and Y=3.5",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the Y axis",
+      "mirror across X=0",
+      "mirror across Y=0"
+    ],
+    "load_axis": "z",
+    "load_note": "Used as a wheel bushing the axle is horizontal (Y) and the load compresses the wall radially, mainly downward along Z, between the 8 mm shaft and the 22 mm housing. The sleeve is squeezed, not bent or stretched, so layer direction is not fixed by a tensile axis; printing with the bore axis vertical still gives a rounder hole in PETG.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0.0,
+        "elevation_deg": -5.0
+      }
+    ],
+    "questions": [
+      "The width is hidden in this face-on view. Is 7 mm, the ISO 15 608 width, correct?",
+      "Should the 8 mm bore and 22 mm OD stay nominal, or be offset for PETG FDM shrinkage (printed holes usually come out small)?",
+      "Do you want 0.5 mm lead-in chamfers, the bearing's 0.3 mm chamfer, or sharp edges?",
+      "Is a plain sleeve right, or do you need a flange to locate it axially?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3046,
+    "prompt_image_tokens": 2306,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 897,
+    "reasoning_tokens": 24571,
+    "cost_usd": 0.161784,
+    "cost_source": "api",
+    "seconds": 631.872518324999
+  }
+}

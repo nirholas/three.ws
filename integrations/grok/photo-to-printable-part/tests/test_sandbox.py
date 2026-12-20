@@ -272,7 +272,8 @@ def test_runtime_blocks_os_open_writes(tmp_path: Path) -> None:
 
 def test_runtime_blocks_reading_through_dotdot(tmp_path: Path) -> None:
     # A path that starts with the Python prefix but climbs out of it is still outside.
-    escape = sys.prefix + "/../../../../../../etc/hostname"
+    # Climb once per level of the prefix, so it reaches / however deep the environment sits.
+    escape = sys.prefix + "/.." * len(Path(sys.prefix).parts) + "/etc/hostname"
     source = FIND_FILEIO + f"fileio('{escape}', 'r')\nresult = 1"
     assert "reading /etc/hostname is not allowed" in run_unchecked(source, tmp_path)
 

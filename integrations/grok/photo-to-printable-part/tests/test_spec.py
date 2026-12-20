@@ -34,6 +34,21 @@ def test_check_finds_bad_names_duplicates_and_ranges() -> None:
     assert any("between 0 and 1" in p for p in problems)
 
 
+def test_a_shared_parameter_may_repeat_with_the_same_value() -> None:
+    # Live grok-4.20-0309-reasoning, 2026-12-19: both flanges list plate_t = 5 and both holes
+    # hole_d = 5. That is one parameter, not a conflict.
+    data = json.loads(READ.read_text())["response"]
+    first = data["features"][0]["dimensions"][0]
+    data["features"][1]["dimensions"].append(dict(first))
+    assert PartSpec.model_validate(data).check() == []
+    data["features"][1]["dimensions"][-1]["value_mm"] = first["value_mm"] + 1
+    problems = PartSpec.model_validate(data).check()
+    assert problems == [
+        f"dimension name {first['name']!r} is used twice, with different values "
+        f"({first['value_mm']:g} and {first['value_mm'] + 1:g} mm)"
+    ]
+
+
 def test_enums_are_enforced() -> None:
     data = json.loads(READ.read_text())["response"]
     data["features"][0]["dimensions"][0]["source"] = "guessed"

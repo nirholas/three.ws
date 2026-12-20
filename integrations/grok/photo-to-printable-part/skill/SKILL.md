@@ -54,7 +54,7 @@ RUNNER_DIR="$(resolve_runner_dir)"
   --out output
 ```
 
-The first run creates a virtual environment in `scripts/.venv` and installs build123d, which takes a few minutes and about 900 MB. A run makes 4 to 10 API calls and takes 2 to 5 minutes. `--max-usd` (default 1.00) stops it before a call once it has spent that much.
+The first run creates a virtual environment in `scripts/.venv` and installs build123d, which takes a few minutes and about 900 MB. A run makes 3 to 10 API calls and, on the default `grok-4.7`, takes 10 to 50 minutes and costs $0.20 to $1.20, almost all of it reasoning; run it in the background and tell the user. `--model grok-4.3` is about ten times cheaper and faster. `--max-usd` (default 1.00) stops it before a call once it has spent that much.
 
 ## Step 3: Report back
 

@@ -1,0 +1,24 @@
+{
+  "step": "revise-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "changes": [
+      "Limit the wide cavity so adjacent slots cannot meet",
+      "Clamp slot depth so the narrow channels stay apart",
+      "Leave a web joining each corner pad to the core"
+    ],
+    "code": "body_w = 20.0  # measured: given, profile width = 20 mm\nbody_l = 20.0  # derived: 1.0 x the 20 mm profile width; end view is square\nbody_h = 40.0  # derived: stated 40 mm offcut; side view is about 2.0 x the profile width\nslot_mouth_w = 6.0  # derived: opening between corner pads ~0.30 x profile width; standard 6 mm 2020 slot\nslot_cavity_w = 11.0  # assumed: typical 2020 cavity that accepts an M5 T-nut head (~10 mm)\nslot_lip_t = 1.8  # assumed: typical 2020 retaining-lip thickness holding the T-nut\nslot_depth_h = 6.0  # derived: outer face to slot floor ~0.30 x the profile width\nslot_h = 40.0  # derived: slots run the full 40 mm height of the body\nbore_d = 5.0  # derived: ~0.25 x profile width on the end view; plain hole, no thread visible\n\n# Outer 20 mm profile is the locating datum for brackets and plates, so it stays\n# nominal. T-nuts slide in the slots; the clamping bolt passes through the bore.\nmouth_w = slot_mouth_w + 2 * SLIDE_CLEARANCE\ncavity_w = slot_cavity_w + 2 * SLIDE_CLEARANCE\nlip_t = slot_lip_t  # bearing lip left at 1.8 mm, above the 0.8 mm minimum\nbore = bore_d + HOLE_CLEARANCE  # plain clearance hole; thread is not modelled\nhalf_x = body_w / 2\nhalf_y = body_l / 2\n# Slide gaps on the floor are kept, but each slot must stay a closed groove:\n# a full-width cavity run to the floor meets the next slot and cuts the corner\n# webs away. The wide pocket stops early; only the narrow channel reaches the floor.\nweb = 0.8  # material left between one slot and the next, and beside the bore\nmin_wall = 0.8\nmax_slot_depth = min(half_x, half_y) - bore / 2 - min_wall\nmax_slot_depth_web = min(half_x, half_y) - mouth_w / 2 - web\nslot_depth = min(slot_depth_h + 2 * SLIDE_CLEARANCE, max_slot_depth, max_slot_depth_web)\n\ncut_overshoot = 1.0  # cutters run past both flat ends so the slots and bore break through\nface_overshoot = 0.5  # mouth cuts past the outer face for a clean opening\njoin = 0.05  # overlap so the mouth and cavity fuse into one slot\ncut_h = slot_h + 2 * cut_overshoot\n\n# Local slot: outer face on X = 0, opening outward, cavity running inward (-X).\n# Narrow channel, full depth. Adjacent channels miss each other by `web`.\nmouth_len = slot_depth + face_overshoot\nmouth = Pos((face_overshoot - slot_depth) / 2, 0, slot_h / 2) * Box(mouth_len, mouth_w, cut_h)\n# Wide T-nut pocket sits just behind the lip and stops once its side would\n# come within `web` of the neighbouring slot, so the corner pads stay joined.\ncavity_reach = max(half_x - (cavity_w / 2 + web), lip_t + join)\npocket_len = cavity_reach - lip_t + join\ncavity = Pos((-lip_t + join - cavity_reach) / 2, 0, slot_h / 2) * Box(pocket_len, cavity_w, cut_h)\nslot_tool = mouth + cavity\n\nslot_right = Pos(half_x, 0, 0) * slot_tool  # opens at X = +10\nslot_back = Rot(0, 0, 90) * Pos(half_y, 0, 0) * slot_tool  # opens at Y = +10\nslot_left = Rot(0, 0, 180) * Pos(half_x, 0, 0) * slot_tool  # opens at X = -10\nslot_front = Rot(0, 0, 270) * Pos(half_y, 0, 0) * slot_tool  # opens at Y = -10\n\nwith BuildPart() as spacer:\n    with Locations((0, 0, body_h / 2)):\n        Box(body_w, body_l, body_h)\n\nbore_cut = Pos(0, 0, body_h / 2) * Cylinder(bore / 2, body_h + 2 * cut_overshoot)\nresult = spacer.part - slot_right - slot_back - slot_left - slot_front - bore_cut\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3288,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1241,
+    "reasoning_tokens": 8772,
+    "cost_usd": 0.064926,
+    "cost_source": "api",
+    "seconds": 142.4442363039998,
+    "note": ""
+  }
+}

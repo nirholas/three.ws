@@ -1,0 +1,45 @@
+{
+  "step": "review-2",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is right-way up and not mirrored. Pin diameter and length, collar diameter, tab width and tab length, and the tab being centred on the pin axis all agree with the photos. The shelf tab is far too tall (flush with the pin instead of a thinner centred tab) and its nose radius is correspondingly too large; the stop collar is also thicker than the thin flange in the photos. The built width of 7.2 mm exceeds the spec's stated overall X of 5.0 mm, but the photos show a circular collar of diameter 7.2 mm that sets the width, so that is not a mismatch.",
+    "mismatches": [
+      {
+        "feature": "shelf tab height",
+        "kind": "wrong_size",
+        "severity": "high",
+        "description": "The tab is 5.0 mm tall, equal to the pin diameter, so its top and bottom sit flush with the pin. The level side photo shows the tab clearly thinner than the pin and centred on the pin axis, with a step down from the pin crown and a step up from the pin bottom. It should be 3.2 mm.",
+        "parameter": "tab_h",
+        "suggested_value_mm": 3.2
+      },
+      {
+        "feature": "shelf tab end radius",
+        "kind": "wrong_size",
+        "severity": "medium",
+        "description": "The free end is a semicircle of radius 2.5 mm spanning the full pin diameter. The side photo shows a smaller semicircular nose whose radius is half the thinner tab height, 1.6 mm.",
+        "parameter": "tab_end_r",
+        "suggested_value_mm": 1.6
+      },
+      {
+        "feature": "stop collar thickness",
+        "kind": "wrong_size",
+        "severity": "medium",
+        "description": "The collar is 1.2 mm thick, visibly thicker than the thin stop flange in the side photo, which is about 0.8 mm. The extra thickness also stretches the overall length from 22.6 mm to 23.0 mm.",
+        "parameter": "collar_t",
+        "suggested_value_mm": 0.8
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 4456,
+    "prompt_image_tokens": 3819,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 434,
+    "reasoning_tokens": 15533,
+    "cost_usd": 0.110624,
+    "cost_source": "api",
+    "seconds": 253.37943461100076,
+    "note": ""
+  }
+}

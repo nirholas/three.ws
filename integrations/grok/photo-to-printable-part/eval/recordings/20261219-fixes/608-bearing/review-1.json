@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model matches the photo and the spec: a plain 608-replacement sleeve, axle along Y, centred on X=0 and Y=0, resting on its outside surface at Z=0, with a centred bore and lead-in chamfers on both OD edges and both bore edges. The face-on photo supports a round OD and a bore about 0.36x the OD, consistent with the nominal 8 mm; the built 21.8 mm OD is the 22 mm nominal less the shaft-fit clearance (under 1%, not visibly off, and it still rests at Z=0). The 7 mm width and the 0.5 mm chamfer sizes are marked assumed and are not measurable from this face-on view, so they are left unchanged.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 3985,
+    "prompt_image_tokens": 3671,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 171,
+    "reasoning_tokens": 9086,
+    "cost_usd": 0.069126,
+    "cost_source": "api",
+    "seconds": 224.10988189099953,
+    "note": ""
+  }
+}

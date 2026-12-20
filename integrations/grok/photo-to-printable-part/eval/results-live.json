@@ -1,0 +1,182 @@
+{
+  "label": "Live run 20261219-fixes (resumed), grok-4.7",
+  "scores": [
+    {
+      "object": "2020-extrusion",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 4.76,
+      "max_error_pct": 19.05,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 2,
+      "final_round": 2,
+      "cost_usd": 0.8172,
+      "cost_source": "api",
+      "seconds": 3034.707257348,
+      "details": [
+        {
+          "name": "profile width",
+          "truth_mm": 20.0,
+          "parameter": "body_w",
+          "value_mm": 20.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "slot opening",
+          "truth_mm": 6.2,
+          "parameter": "slot_mouth_w",
+          "value_mm": 6.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "centre bore",
+          "truth_mm": 4.2,
+          "parameter": "bore_d",
+          "value_mm": 5.0,
+          "error_pct": 19.05
+        },
+        {
+          "name": "length",
+          "truth_mm": 40.0,
+          "parameter": "body_h",
+          "value_mm": 40.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "608-bearing",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 1.17,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.3657,
+      "cost_source": "api",
+      "seconds": 1262.872518324999,
+      "details": [
+        {
+          "name": "bore",
+          "truth_mm": 8.0,
+          "parameter": "bore_d",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 22.0,
+          "parameter": "od_d",
+          "value_mm": 22.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "width",
+          "truth_mm": 7.0,
+          "parameter": "axial_l",
+          "value_mm": 7.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "din-rail",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.9567,
+      "cost_source": "api",
+      "seconds": 2881.318304792,
+      "details": [
+        {
+          "name": "rail width",
+          "truth_mm": 35.0,
+          "parameter": "rail_w",
+          "value_mm": 35.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "depth",
+          "truth_mm": 7.5,
+          "parameter": "rail_h",
+          "value_mm": 7.5,
+          "error_pct": 0.0
+        },
+        {
+          "name": "sheet thickness",
+          "truth_mm": 1.0,
+          "parameter": "wall_t",
+          "value_mm": 1.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "length",
+          "truth_mm": 100.0,
+          "parameter": "section_l",
+          "value_mm": 100.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "shelf-pin",
+      "found": 5,
+      "features": 5,
+      "mean_error_pct": 21.07,
+      "max_error_pct": 77.5,
+      "bbox_error_pct": 35.29,
+      "printable": true,
+      "rounds": 3,
+      "final_round": 2,
+      "cost_usd": 0.693,
+      "cost_source": "api",
+      "seconds": 1729.6498551109999,
+      "details": [
+        {
+          "name": "pin diameter",
+          "truth_mm": 5.0,
+          "parameter": "pin_d",
+          "value_mm": 5.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pin length",
+          "truth_mm": 8.0,
+          "parameter": "pin_l",
+          "value_mm": 14.2,
+          "error_pct": 77.5
+        },
+        {
+          "name": "collar diameter",
+          "truth_mm": 7.0,
+          "parameter": "collar_d",
+          "value_mm": 7.2,
+          "error_pct": 2.86
+        },
+        {
+          "name": "collar thickness",
+          "truth_mm": 1.0,
+          "parameter": "collar_t",
+          "value_mm": 1.2,
+          "error_pct": 20.0
+        },
+        {
+          "name": "rest length",
+          "truth_mm": 8.0,
+          "parameter": "tab_l",
+          "value_mm": 7.6,
+          "error_pct": 5.0
+        }
+      ]
+    }
+  ],
+  "failures": {}
+}

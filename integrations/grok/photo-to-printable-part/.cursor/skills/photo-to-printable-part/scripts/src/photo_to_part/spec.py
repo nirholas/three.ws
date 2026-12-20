@@ -87,13 +87,19 @@ class PartSpec(BaseModel):
         problems = []
         if not self.features:
             problems.append("the spec has no features")
-        seen: set[str] = set()
+        seen: dict[str, float] = {}
         for dim in self.dimensions():
             if not PARAMETER_NAME.match(dim.name):
                 problems.append(f"dimension name {dim.name!r} is not snake_case")
-            if dim.name in seen:
-                problems.append(f"dimension name {dim.name!r} is used twice")
-            seen.add(dim.name)
+            # A name listed under two features with the same value is one shared parameter
+            # (both flanges' plate_t, both holes' hole_d: grok-4.20 writes specs this way).
+            # Only different values under one name conflict, since the program has one variable.
+            if dim.name in seen and seen[dim.name] != dim.value_mm:
+                problems.append(
+                    f"dimension name {dim.name!r} is used twice, with different values "
+                    f"({seen[dim.name]:g} and {dim.value_mm:g} mm)"
+                )
+            seen.setdefault(dim.name, dim.value_mm)
             if not 0 < dim.value_mm < 2000:
                 problems.append(f"{dim.name} = {dim.value_mm} mm is out of range")
             if not 0 <= dim.confidence <= 1:

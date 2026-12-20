@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Plain 608 sleeve revolved as a clearance-fit OD and an unthreaded axle bore, 7 mm wide on the Y axis, standing on its outside diameter with 0.5 mm lead-in chamfers on both ends.",
+    "code": "od_d = 22.0  # measured: given\naxial_l = 7.0  # assumed: ISO 15 / DIN 625 bearing 608 width; face-on photo does not show the width\nbore_d = 8.0  # assumed: ISO 15 bearing 608 bore; opening is about 0.36 x the 22 mm outer diameter\nod_chamfer_w = 0.5  # assumed: practical FDM lead-in; ISO 15 608 minimum chamfer is 0.3 mm\nbore_chamfer_w = 0.5  # assumed: practical FDM lead-in; ISO 15 608 minimum chamfer is 0.3 mm\n\n# OD is a shaft fit in the 22 mm housing. Bore is a plain unthreaded hole for the 8 mm axle.\nod = od_d - SHAFT_CLEARANCE\nbore = bore_d + HOLE_CLEARANCE\nod_r = od / 2\nbore_r = bore / 2\nhalf_l = axial_l / 2\n\n# Radial section on Plane.YZ: local x is axial (Y), local y is radius from the Y axis.\n# Chamfers are 45 degrees (equal axial and radial legs). Keep both widths above 0\n# and small enough that the end-face land stays well over 0.8 mm.\nprofile = [\n    (half_l, bore_r + bore_chamfer_w),\n    (half_l - bore_chamfer_w, bore_r),\n    (-half_l + bore_chamfer_w, bore_r),\n    (-half_l, bore_r + bore_chamfer_w),\n    (-half_l, od_r - od_chamfer_w),\n    (-half_l + od_chamfer_w, od_r),\n    (half_l - od_chamfer_w, od_r),\n    (half_l, od_r - od_chamfer_w),\n]\n\nwith BuildPart() as bushing:\n    with BuildSketch(Plane.YZ):\n        with BuildLine():\n            Polyline(*profile, close=True)\n        make_face()\n    revolve(axis=Axis.Y)\n\n# Axle along Y, centred on X = 0 and Y = 0, outside surface resting on Z = 0.\nresult = Pos(0, 0, od_r) * bushing.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3262,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 629,
+    "reasoning_tokens": 21033,
+    "cost_usd": 0.134768,
+    "cost_source": "api",
+    "seconds": 395.619846556001,
+    "note": ""
+  }
+}

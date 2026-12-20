@@ -32,7 +32,7 @@ commands that produced them, the dependency and license audit, and what review f
 | D10 | Structured output through Pydantic models with no numeric bounds or string patterns in the schema; ranges checked after parsing (`PartSpec.check`) | Keeps the schemas inside what structured output accepts; a test asserts that no `minimum`, `pattern` or similar keyword appears. |
 | D11 | `part.py` = a fixed header (imports and the material's clearance table) + the body Grok writes | Clearances are always present and exact for the material, and the model can't forget or redefine them; they remain plain parameters for `rebuild`. |
 | D12 | Review mismatches that are all parameter changes are applied directly, without a revise call | Cheaper and deterministic; a model revision runs only when code must change (missing or extra features). |
-| D13 | Keep the round with the fewest high, then medium, mismatches (latest on ties) | A worse later round is undone. |
+| D13 | Keep the round with the fewest high, then medium, mismatches (latest on ties); since D31, a printable round comes first | A worse later round is undone. |
 | D14 | Revise and fix calls at reasoning effort `low`; read, write and review at `high` | Low effort is enough once the model is shown exactly what to change. |
 | D15 | Photo views are relative to the modelled pose (the prompt states this with a ring example) | A face-on photo of a ring modelled lying flat is elevation 90, not 0; at 0 the "matched" render showed the ring's side. |
 | D16 | Test set: 3 real photos from Wikimedia Commons (608, 6304, DIN rail) + 5 synthetic | No freely licensed photos of known-size nuts, washers, extrusions, NEMA plates or shelf pins were found on Commons (2026-12-18). The synthetic ones are rendered from exact CAD and labelled as such in [NOTICE](../NOTICE). |
@@ -50,6 +50,16 @@ commands that produced them, the dependency and license audit, and what review f
 | D28 | The scorer skips parameters that size an edge treatment, a fit allowance or a modelling helper (chamfer, fillet, clearance, gap, overlap), and the truth patterns try the specific names first (`outer_d` and `^od` before `outer`; `axial` for a bearing's width; `height` for the 2020's length, which the truth CAD extrudes along Z; `mount.*hole_d` before a hole pattern that could match its spacing). `tab`, `paddle` and `ledge` were added as names for a shelf pin's rest after a live run called it `tab_l` | Name matching picked `outer_race_id`, `od_chamfer_w` and `mounting_hole_spacing` on live runs whose sizes were right. Tests cover the live names and the authored ones. |
 | D29 | The review prompt carries the built model's measured size and its Z range next to the spec's overall size, and calls a >10% difference or anything below Z = 0 a high-severity mismatch | The review looked at renders of the 2020 extrusion with a 20 mm pin under it and found no mismatch; the numbers are exact and cost nothing to compute. |
 | D30 | The write rules say that a shape constructed inside `with BuildPart()` is added to the part at once, so cutters go before the block or use `mode=Mode.PRIVATE` | The cause of the 2020 pin, confirmed in build123d 0.15 (bounding box -21 to 40 mm with the cutter made inside the block, 0 to 40 with `Mode.PRIVATE`). |
+| D31 | Every round's mesh goes through the printability checks after its review. Each failed check is added as a high-severity mismatch for the revise step, and the kept round is printable first, then D13 | On the live run the shelf pin and the 608 failed printability only in the final report, after the rounds that could have fixed it. A part that is slightly off but prints beats one that matches and can't print. |
+| D32 | The write rules say to model what will be printed for the stated purpose, as one solid (a plain bushing, not a bearing with balls, cage or shield), and give the material's minimum wall | Asked for a printed bushing the size of a 608, Grok modelled the whole bearing, which failed the manifold and wall checks. |
+| D33 | The review rules say that a size the photos cannot show (hidden at every angle, or marked assumed) is not a mismatch; it goes in the summary instead | The DIN rail's review changed a hidden depth it had read correctly (7.5 mm) to the 15 mm TH35 variant. |
+| D34 | The review prompt names the material and says never to suggest a wall, rib or lip thinner than its minimum, even where the real part is thinner | On the rerun, the shelf pin's second review asked for a 0.8 mm collar in PETG; that round failed the wall check (D31 kept the round before it). |
+| D35 | An API error that retrying won't fix (wrong key, no credit, refused request) becomes a one-line `ApiError` naming the gRPC status and the API's message, and is not retried | With a wrong key, the CLI printed a full gRPC traceback: the raw `RpcError` is not a `RuntimeError`, so the CLI and the eval runner did not catch it. |
+| D36 | Models whose name starts with `grok-4.20` are called without `reasoning_effort`; any other model that answers INVALID_ARGUMENT naming `reasoningEffort` is asked again without it, once per model | Checked live 2026-12-19: all three grok-4.20 models refuse the parameter before doing any work (not billed); grok-4.3 to 4.7 accept it. A model without it gets no medium-effort retry after a timeout, since the retry would be the same call. |
+| D37 | Structured answers come from `chat.create(response_format=Shape)` and `sample()`, validated after the cost is charged, instead of `chat.parse()` | `parse()` validates before returning the response, so an answer that didn't fit left a billed call out of the budget. |
+| D38 | A dimension name repeated with the same value is one shared parameter; only different values under one name are refused | grok-4.20-0309-reasoning listed `plate_t = 5` under both flanges and `hole_d = 5` under both holes, and the run stopped after a paid read. |
+| D39 | The fix prompt gets build errors renumbered to the body's lines, with the failing line quoted | The body follows a 14-line header in `part.py`, and build123d messages such as "Expected floats" don't say where; a live grok-4.20 run failed both fixes looking at the wrong line, and built after one fix once the line was quoted. |
+| D40 | `eval/run.py --spend-file/--project-cap/--recordings` | `eval/spend.json` is the maintainers' ledger; a clone should not inherit their spend, nor write recordings into the tree by default when testing. |
 
 ## Evidence
 
@@ -83,10 +93,12 @@ commands that produced them, the dependency and license audit, and what review f
 
 ### Tests, lint and types
 
-- `python -m pytest -q`: **179 passed, 1 deselected** (the deselected one is the live test,
-  `-m live`, which needs `XAI_API_KEY` and `PHOTO_TO_PART_LIVE=1`).
+- `python -m pytest -q`: **198 passed, 1 skipped, 1 deselected**. The deselected one is the live
+  test (`-m live`, which needs `XAI_API_KEY` and `PHOTO_TO_PART_LIVE=1`). The skipped one needs
+  `unshare -rn`, which the container used here does not allow; it runs where network namespaces
+  are available.
 - `ruff check .`: "All checks passed!"; `ruff format --check .`: all files formatted.
-- `mypy` (strict, over `src`, `tests`, `eval` and `scripts`): "Success: no issues found in 41
+- `mypy` (strict, over `src`, `tests`, `eval` and `scripts`): "Success: no issues found in 42
   source files".
 
 ### Dependency and license audit
@@ -151,7 +163,7 @@ Cost per part: min $0.225, median $0.443, max $1.154. Time per part: min 615 s, 
   whole bearing (balls, shield), which fails the manifold and thin-wall checks. On the 2020
   extrusion it built the bore cutter inside `BuildPart`, which adds the cutter to the part: a
   20 mm pin under the part, reproduced in isolation with build123d 0.15. The review round
-  missed it. D29 and D30 respond to this; of the live steps, only the DIN rail's third review ran with them.
+  missed it. D29 and D30 respond to this, and D31 to D33 to the other misses; see the rerun below.
 - **Reasoning tokens.** The 33 recorded calls used 565 to 77,257 reasoning tokens. The median
   of the 29 high-effort calls was 19,998 and of the 4 low-effort ones 1,983, against the
   3,000 and 600 the replay estimates had assumed. D19 now uses the measured medians.
@@ -160,12 +172,36 @@ Cost per part: min $0.225, median $0.443, max $1.154. Time per part: min 615 s, 
   `mounting_hole_spacing` had matched the wrong features. D28 fixed the scorer; the offline
   replay scores the same as before (30/30, 0.5%).
 
+### Live rerun after the fixes
+
+The four parts that went wrong live were run again on 2026-12-19 with D29 to D33 in place
+(`eval/recordings/20261219-fixes/`, scores in `eval/results-live.md`). Each reused its read
+step from `20261219-092948` with `--resume`; write, build, review and revise ran fresh. The
+added cost was $2.18, bringing the project total to $9.30 of the $10 cap (`eval/spend.json`).
+Cost and time include the reused read.
+
+| Object | Before: mean error | Before: bounding box | Before: printable | After: mean error | After: bounding box | After: printable | Rounds (kept) | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2020-extrusion | 4.8% | 52.5% | no | 4.8% | 0.0% | yes | 2 (2) | $0.817 |
+| 608-bearing | 0.0% | 2.9% | no | 0.0% | 1.2% | yes | 1 (1) | $0.366 |
+| din-rail | 25.0% | 100.0% | yes | 0.0% | 0.0% | yes | 1 (1) | $0.957 |
+| shelf-pin | 21.1% | 32.9% | no | 21.1% | 35.3% | yes | 3 (2) | $0.693 |
+
+- **2020 extrusion.** No stray pin; the bounding box is exact. The 4.8% is the centre bore,
+  read as 5.0 mm against 4.2, from the reused read.
+- **608.** Modelled as a plain bushing at 8 x 22 x 7 mm, printable in one round.
+- **DIN rail.** The review left the hidden 7.5 mm depth alone, where before it changed it to 15.
+- **Shelf pin.** Printable. The pin length (14.2 mm against 8) comes from the reused read. The
+  reviews disagreed with each other on the tab: the first asked for it full height, the second
+  for 3.2 mm. The second also asked for a 0.8 mm collar, under the PETG minimum, so round 3
+  failed the wall check and round 2 was kept (D31). D34 came from this and is not yet tested live.
+
 ## Review
 
 The code was reviewed three times before release: an independent read of the spec against the
 build, a focused correctness review of the changes, and a security pass over the sandbox, photo
-handling, output paths, the HTML report and key handling. Every verified finding was fixed and
-has a test where one applies:
+handling, output paths, the HTML report and key handling. Rows 19 to 22 came later, from the
+live runs. Every verified finding was fixed and has a test where one applies:
 
 | # | Finding | Fix |
 | --- | --- | --- |
@@ -189,6 +225,8 @@ has a test where one applies:
 | 18 | The demo script crashed on a round that failed to build | Unbuilt rounds are skipped |
 | 19 | Live: a high-effort call ran past the 900 s deadline and was retried, so one step could take 45 minutes | D25. `test_a_timed_out_call_is_not_retried`, `test_an_unavailable_api_is_retried`, `test_three_unavailable_answers_give_up` |
 | 20 | Live: the eval crashed outright on an API error instead of failing that one part | API errors fail the part and the run goes on (D26) |
+| 21 | Live, with a wrong key: the CLI printed a full gRPC traceback, and the eval runner would have stopped, because gRPC's error is not a `RuntimeError` | D35. `test_a_refused_call_is_one_clear_error_not_a_grpc_dump`; checked against the API with an invalid key |
+| 22 | Live rerun: a review suggested a 0.8 mm PETG collar, under the minimum wall | D34. `test_review_never_suggests_a_wall_under_the_material_minimum` |
 
 ## Known limits
 
@@ -197,5 +235,8 @@ has a test where one applies:
   pins at nominal size), hidden internal features and depths seen only face-on (taken from
   standards or guessed, marked `assumed` with questions).
 - Live calls are slow: each high-effort step takes minutes, almost all of it reasoning.
+- Reviews can disagree from one round to the next about a size the photos show only loosely
+  (the shelf pin's tab height). D13 and D31 keep the best round, but they can't tell which
+  review was right.
 - The 3MF writer drives lib3mf through ctypes, so the audit hook allows ctypes during the export
   phase, and only while no model-written code is on the call stack (`sandbox_child.py`).

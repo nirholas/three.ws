@@ -9,7 +9,7 @@ Key facts:
 - Edit a dimension without the model: `photo-to-part rebuild output/<name>/part.py --set hole_d=5.4`.
 - Materials: PLA, PETG, ABS, ASA, TPU, NYLON, RESIN (set fit clearances and minimum wall).
 - Model-written code runs behind an AST allowlist, a restricted child interpreter with an audit hook, OS limits with no network, and allowlisted outputs.
-- Live test set (8 objects with known dimensions, grok-4.7): 30/30 features found, 11.0% mean dimensional error, 5/8 printable; visible sizes are usually exact, hidden ones are guessed from standards.
+- Live test set (8 objects with known dimensions, grok-4.7): 30/30 features found, 11.0% mean dimensional error, 5/8 printable; visible sizes are usually exact, hidden ones are guessed from standards. A live rerun of the four misses after fixes made all four printable.
 - Good for prismatic parts (brackets, plates, clips, knobs, spacers, rings); not for organic shapes. Threads are modelled as plain holes or pins.
 
 ## Docs

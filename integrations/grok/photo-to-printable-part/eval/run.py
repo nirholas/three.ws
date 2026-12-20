@@ -12,9 +12,13 @@ results-offline.md. Live runs record Grok's answers into
 eval/recordings/<timestamp>/<object>/ and write results-live.md. Replaying a
 recording with --fixtures costs nothing, reports the time Grok took when it was
 recorded, and writes results-replay.md. Live runs add their cost to eval/spend.json,
-which carries the running total for the whole project against the $10 cap. A live
-run's cap is split evenly between its parts, so parts can run in parallel (--jobs)
-without sharing a budget.
+which carries the running total for the whole project against the $10 cap. That ledger is
+the maintainers' own: in a fresh clone, point --spend-file at a ledger of your own (it is
+created if missing) and set --project-cap to your budget. A live run's cap is split evenly
+between its parts, so parts can run in parallel (--jobs) without sharing a budget.
+
+    python eval/run.py --live --spend-file ~/ptp-spend.json --project-cap 5 \
+        --recordings /tmp/ptp-recordings --jobs 8
 """
 
 from __future__ import annotations
@@ -49,26 +53,23 @@ from score import Score, score_run
 
 HERE = Path(__file__).parent
 PROJECT_CAP_USD = 10.0
+SPEND_FILE = HERE / "spend.json"
+RECORDINGS = HERE / "recordings"
 
 
-def spend_file() -> Path:
-    return HERE / "spend.json"
-
-
-def spent_so_far() -> float:
-    path = spend_file()
+def spent_so_far(path: Path = SPEND_FILE) -> float:
     if not path.exists():
         return 0.0
     return float(json.loads(path.read_text(encoding="utf-8"))["total_usd"])
 
 
-def record_spend(amount: float, note: str) -> None:
-    path = spend_file()
+def record_spend(amount: float, note: str, path: Path = SPEND_FILE) -> None:
     data: dict[str, Any] = (
         json.loads(path.read_text(encoding="utf-8"))
         if path.exists()
         else {"total_usd": 0.0, "runs": []}
     )
+    path.parent.mkdir(parents=True, exist_ok=True)
     data["total_usd"] = round(data["total_usd"] + amount, 6)
     data["runs"].append(
         {
@@ -128,6 +129,7 @@ def run_object(
     stamp: str,
     out_root: Path,
     resume: bool = False,
+    recordings: Path = RECORDINGS,
 ) -> dict[str, Any]:
     """Run and score one object. Top level so a process pool can call it."""
     truth: dict[str, Any] = json.loads((obj / "truth.json").read_text(encoding="utf-8"))
@@ -136,7 +138,7 @@ def run_object(
     resuming: ResumingModel | None = None
     if budget is not None:
         recording = RecordingModel(
-            XaiModel(model_name, budget=budget), HERE / "recordings" / stamp / obj.name
+            XaiModel(model_name, budget=budget), recordings / stamp / obj.name
         )
         model = recording
         if resume:
@@ -168,6 +170,10 @@ def run_object(
     except (PipelineError, FileNotFoundError, ValueError, RuntimeError) as error:
         # RuntimeError covers API failures, such as a call cut off by the timeout.
         outcome["error"] = str(error)
+    except Exception as error:
+        # Anything else still ends this part only: its spend must reach the ledger, and the
+        # other parts in the pool must go on.
+        outcome["error"] = f"{type(error).__name__}: {error}"
     outcome["spent"] = budget.spent_usd if budget else 0.0
     if budget is None:
         outcome["origins"] = sorted(replay.origins)
@@ -213,6 +219,25 @@ def main() -> None:
         help="live: go on with eval/recordings/STAMP, replaying the steps it already recorded",
     )
     parser.add_argument("--model", default=os.environ.get("XAI_MODEL", "grok-4.7"))
+    parser.add_argument(
+        "--spend-file",
+        type=Path,
+        default=SPEND_FILE,
+        help="live: the spend ledger checked against --project-cap and added to "
+        "(default eval/spend.json, the maintainers' ledger; created if missing)",
+    )
+    parser.add_argument(
+        "--project-cap",
+        type=float,
+        default=PROJECT_CAP_USD,
+        help=f"live: refuse to start once the ledger reaches this (default {PROJECT_CAP_USD:.0f})",
+    )
+    parser.add_argument(
+        "--recordings",
+        type=Path,
+        default=RECORDINGS,
+        help="live: where answers are recorded, in STAMP/OBJECT/ (default eval/recordings)",
+    )
     args = parser.parse_args()
 
     objects = sorted(p for p in (HERE / "objects").iterdir() if (p / "truth.json").exists())
@@ -225,26 +250,36 @@ def main() -> None:
     if args.resume:
         if not args.live:
             raise SystemExit("--resume goes with --live.")
-        if not (HERE / "recordings" / args.resume).is_dir():
-            raise SystemExit(f"No recordings at eval/recordings/{args.resume}.")
+        if not (args.recordings / args.resume).is_dir():
+            raise SystemExit(f"No recordings at {args.recordings / args.resume}.")
         stamp = args.resume
 
     per_part = 0.0
     if args.live:
         if not os.environ.get("XAI_API_KEY"):
             raise SystemExit("--live needs XAI_API_KEY. Create a key at https://console.x.ai.")
-        left = PROJECT_CAP_USD - spent_so_far()
+        left = args.project_cap - spent_so_far(args.spend_file)
         cap = min(left, args.max_usd) if args.max_usd is not None else left
         if cap <= 0:
             raise SystemExit(
-                f"The ${PROJECT_CAP_USD:.0f} project cap is used up (see eval/spend.json)."
+                f"The ${args.project_cap:.2f} project cap is used up (see {args.spend_file}). "
+                "In a fresh clone, use --spend-file with a ledger of your own."
             )
         # An even share per part keeps the run under its cap with no budget shared between
         # processes (each part stops before a call once its share is spent).
         per_part = cap / len(objects)
         print(f"Live run, cap ${cap:.2f} (${per_part:.2f} per part).", flush=True)
 
-    common = (args.live, args.fixtures, args.model, per_part, stamp, out_root, bool(args.resume))
+    common = (
+        args.live,
+        args.fixtures,
+        args.model,
+        per_part,
+        stamp,
+        out_root,
+        bool(args.resume),
+        args.recordings,
+    )
 
     outcomes: dict[str, dict[str, Any]] = {}
 
@@ -252,7 +287,9 @@ def main() -> None:
         # Only this process writes eval/spend.json, so parallel parts can't race on it.
         if args.live:
             resumed = " (resumed)" if args.resume else ""
-            record_spend(outcome["spent"], f"eval {stamp}{resumed} {outcome['name']}")
+            record_spend(
+                outcome["spent"], f"eval {stamp}{resumed} {outcome['name']}", args.spend_file
+            )
         status = outcome["error"] or "done"
         print(f"== {outcome['name']}: {status}", flush=True)
         outcomes[outcome["name"]] = outcome

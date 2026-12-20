@@ -150,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     model: Model
+    live: XaiModel | None = None
     if args.replay:
         model = ReplayModel(args.replay, name=args.model)
     else:
@@ -174,17 +175,31 @@ def main(argv: list[str] | None = None) -> int:
         out_root=args.out,
     )
     try:
-        result = run(request, model)
+        # Flushed, so progress shows when the output goes to a file or a pipe: a live run takes
+        # minutes per step.
+        result = run(request, model, say=lambda message: print(message, flush=True))
     except (PipelineError, PhotoError, BudgetExceededError, FileNotFoundError) as error:
         print(f"photo-to-part: {error}", file=sys.stderr)
+        _say_spend(live)
         return 1
     except (RuntimeError, ValidationError) as error:  # API failures, malformed fixtures
         print(f"photo-to-part: {type(error).__name__}: {error}", file=sys.stderr)
+        _say_spend(live)
         return 1
     total = result.report["usage"]["total"]
     label = "estimated" if total["cost_source"] != "api" else "API-reported"
     print(f"Done: {result.out_dir / 'report.html'} ({label} cost ${total['cost_usd']:.4f})")
     return 0
+
+
+def _say_spend(live: XaiModel | None) -> None:
+    """After a failed live run, what it spent: the calls before the failure were billed."""
+    if live is not None and live.budget.spent_usd:
+        print(
+            f"photo-to-part: this run spent ${live.budget.spent_usd:.4f} before it stopped "
+            "(API-reported, plus upper bounds for any cut-off calls).",
+            file=sys.stderr,
+        )
 
 
 def rebuild(argv: list[str]) -> int:

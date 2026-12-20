@@ -4,14 +4,17 @@ read      Grok looks at the photos and returns a PartSpec.
 write     Grok turns the spec into a build123d program body.
 build     The sandbox runs it; on an error, Grok fixes it (up to 2 tries).
 review    The renders go back to Grok next to the photos; it lists mismatches.
+          Each round's printability is checked too, and a failed check is added
+          as a high-severity mismatch, so a thin wall or a broken mesh gets fixed.
 revise    If every important mismatch is a parameter change, apply those
           numbers directly. Otherwise Grok rewrites the body. Repeat.
-finish    Keep the best round, check printability, write the outputs.
+finish    Keep the best round (printable first), write the outputs.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import time
 from collections.abc import Callable
@@ -27,10 +30,11 @@ from .grok import Image, Model, ReplayModel, Usage, written_by_grok
 from .materials import Material
 from .params import Known, find_parameters, format_number, safe_name, set_parameters
 from .photos import Photo, load_photos
+from .printability import Report as PrintReport
 from .printability import analyze
 from .render import contact_sheet, load_mesh, render_photo_views, render_views
 from .sandbox import SandboxError, run_program
-from .spec import CadProgram, PartSpec, Review, Revision
+from .spec import CadProgram, Mismatch, PartSpec, Review, Revision
 
 MAX_FIXES = 2
 DEFAULT_ROUNDS = 3
@@ -66,6 +70,8 @@ class RoundRecord:
     next_step: str = ""  # how the next round's program was made: parameters, model, or stop
     changes: list[str] = field(default_factory=list)
     network_isolation: str = ""  # how the sandbox cut off the network: unshare, sandbox-exec, none
+    printable: bool | None = None  # None until the round's mesh has been checked
+    print_failures: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -137,6 +143,7 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
 
         bodies: dict[int, str] = {}
         reviews: dict[int, Review] = {}
+        stress = [a for a in spec.stress_axes if a != "none"]
         for number in range(1, request.rounds + 1):
             round_dir = out_dir / "rounds" / str(number)
             record, body = _build_round(number, header, body, round_dir, model, say)
@@ -144,7 +151,13 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
             if not record.built:
                 break
             bodies[number] = body
-            review = _review_round(number, spec, body, photos, round_dir, out_dir, record, model)
+            review = _review_round(
+                number, spec, body, photos, round_dir, out_dir, record, model, request.material
+            )
+            check = analyze(
+                load_mesh(round_dir / "part.stl"), request.material, request.bed, stress
+            )
+            review = _add_printability(review, check, request.material, record)
             reviews[number] = review
             say(
                 f"Round {number}: {record.high} high, {record.medium} medium, "
@@ -165,7 +178,7 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
                 out_dir, _base_report(request, spec, photos, rounds, model, started) | {"ok": False}
             )
             raise PipelineError(f"no round built. Last error: {rounds[-1].error}")
-        best = min(built, key=lambda r: (r.high, r.medium, -r.number))
+        best = best_round(built)
         say(f"Keeping round {best.number}.")
 
         # --- finish -------------------------------------------------------------------------------
@@ -183,7 +196,6 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
         photo_views = render_photo_views(
             mesh, [v.model_dump() for v in spec.photo_views], len(photos), out_dir / "renders"
         )
-        stress = [a for a in spec.stress_axes if a != "none"]
         printability = analyze(mesh, request.material, request.bed, stress)
         say(
             f"Printability: {'printable' if printability.printable else 'needs attention'}; "
@@ -214,6 +226,46 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
                 | {"ok": False, "error": f"{type(error).__name__}: {error}"},
             )
         raise
+
+
+def best_round(built: list[RoundRecord]) -> RoundRecord:
+    """The round to keep: printable first, then the fewest high and medium mismatches, then the
+    latest. A printable part that is a little off beats one that matches but can't be printed."""
+    return min(built, key=lambda r: (r.printable is False, r.high, r.medium, -r.number))
+
+
+def printability_mismatches(check: PrintReport, material: Material) -> list[Mismatch]:
+    """Each failed printability check, as a high-severity mismatch for the revise step."""
+    return [
+        Mismatch(
+            feature="printability",
+            kind="wrong_size",
+            severity="high",
+            description=(
+                f"Printability check '{c['name']}' failed ({c['value']}). {c['detail']} "
+                f"Walls must be at least {format_number(material.min_wall_mm)} mm thick in "
+                f"{material.name}, and the part must be one closed solid."
+            ),
+            parameter="",
+            suggested_value_mm=None,
+        )
+        for c in check.checks
+        if c["status"] == "fail"
+    ]
+
+
+def _add_printability(
+    review: Review, check: PrintReport, material: Material, record: RoundRecord
+) -> Review:
+    record.printable = check.printable
+    extra = printability_mismatches(check, material)
+    if not extra:
+        return review
+    record.print_failures = [m.description for m in extra]
+    record.high += len(extra)
+    combined = review.model_copy(update={"mismatches": [*review.mismatches, *extra]})
+    record.review = combined.model_dump()
+    return combined
 
 
 def _build_round(
@@ -252,7 +304,7 @@ def _build_round(
         fixed, _ = model.ask(
             f"fix-{number}-{attempt + 1}",
             prompts.WRITE_SYSTEM,
-            [prompts.fix_prompt(body, message)],
+            [prompts.fix_prompt(body, error_in_body(message, header, body))],
             CadProgram,
             effort="low",
         )
@@ -261,6 +313,26 @@ def _build_round(
     round_dir.mkdir(parents=True, exist_ok=True)
     (round_dir / "part.py").write_text(header + body, encoding="utf-8")
     return record, body
+
+
+def error_in_body(error: str, header: str, body: str) -> str:
+    """The build error as Grok should read it: it wrote only the body, but the error counts
+    lines of part.py, header included. Renumber each line reference to the body's, and quote
+    the first one, since build123d's own messages ("Expected floats") rarely say where."""
+    offset = header.count("\n")
+    lines = body.splitlines()
+    quoted: list[str] = []
+
+    def renumber(match: re.Match[str]) -> str:
+        n = int(match.group(2)) - offset
+        if not 1 <= n <= len(lines):
+            return match.group(0)
+        if not quoted:
+            quoted.append(f"Line {n} of the body is: {lines[n - 1].strip()}")
+        return f"line {n}"
+
+    text = re.sub(r"(?:part\.py )?(line )(\d+)", renumber, error)
+    return "\n".join([text, *quoted])
 
 
 def _review_round(
@@ -272,6 +344,7 @@ def _review_round(
     out_dir: Path,
     record: RoundRecord,
     model: Model,
+    material: Material,
 ) -> Review:
     mesh = load_mesh(round_dir / "part.stl")
     sheet_path = round_dir / "sheet.png"
@@ -296,7 +369,7 @@ def _review_round(
     parts.append(Image(_jpeg(sheet_path), "Four views of the model (front, right, top, iso):"))
     (x0, y0, z0), (x1, y1, z1) = (map(float, corner) for corner in mesh.bounds)
     bounds = ((x0, y0, z0), (x1, y1, z1))
-    parts.append(prompts.review_prompt(spec, body, matched, bounds))
+    parts.append(prompts.review_prompt(spec, body, matched, bounds, material))
     review, _ = model.ask(f"review-{number}", prompts.REVIEW_SYSTEM, parts, Review)
     record.review = review.model_dump()
     record.high = len(review.high())
