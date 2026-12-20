@@ -23,7 +23,7 @@ const EXAMPLES = [
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STAGE_TEXT = {
-	writing: 'Claude is writing the machine',
+	writing: 'Writing the machine',
 	repairing: 'Fixing the spec',
 	saving: 'Saving',
 };
@@ -353,7 +353,7 @@ function showDesign(design, warnings = []) {
 	setShareState(design);
 	const notes = [];
 	if (!design.id) notes.push('Saving is unavailable right now, so this machine has no shareable link. Copy the spec to keep it.');
-	if (warnings.some((w) => /ran out of room/.test(w))) notes.push('Claude ran out of room on this one, so a few parts may be missing.');
+	if (warnings.some((w) => /ran out of room/.test(w))) notes.push('This machine hit the length limit, so a few parts may be missing.');
 	$('#anpWarn').hidden = !notes.length;
 	$('#anpWarn').textContent = notes.join(' ');
 	app.root.focus({ preventScroll: true });
@@ -394,7 +394,7 @@ async function startGenerate(promptIn) {
 	showDesignShell();
 	setHeader('New machine', '', prompt);
 	$('#anpSkeleton').hidden = false;
-	$('#anpSkeletonText').textContent = 'Claude is designing the machine. Parts appear here as they are written.';
+	$('#anpSkeletonText').textContent = 'Designing the machine. Parts appear here as they are written.';
 	setStatus(STAGE_TEXT.writing);
 
 	const ctrl = new AbortController();

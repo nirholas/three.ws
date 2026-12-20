@@ -5,7 +5,7 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 	<title>Anatomy · See how any machine works · three.ws</title>
-	<meta name="description" content="Describe a machine in one line and Claude builds it as an interactive isometric cutaway: real moving parts, fire, water and plasma shaders, an exploded view, a section cut and a guided tour." />
+	<meta name="description" content="Describe a machine in one line and get it as an interactive isometric cutaway: real moving parts, fire, water and plasma shaders, an exploded view, a section cut and a guided tour." />
 	<link rel="canonical" href="https://three.ws/anatomy" />
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content="Anatomy · three.ws" />
@@ -90,9 +90,9 @@
 			<section class="anp-agent" aria-labelledby="anpAgentTitle">
 				<div>
 					<h2 id="anpAgentTitle">Use it from your agent</h2>
-					<p>Anatomy ships as an open-source agent skill. Claude Code writes the spec itself, publishes it here and hands you the link. Type <code>/anatomy</code> followed by any machine.</p>
+					<p>Anatomy ships as an open-source agent skill. Your coding agent writes the spec itself, publishes it here and hands you the link. Type <code>/anatomy</code> followed by any machine.</p>
 				</div>
-				<pre class="anp-code"><code>cp -r .agents/skills/anatomy ~/your-project/.claude/skills/
+				<pre class="anp-code"><code>cp -r .agents/skills/anatomy ~/your-project/.agents/skills/
 
 /anatomy explain how a big airliner turbofan engine like the A380's makes thrust, interactive</code></pre>
 				<p class="anp-agent__links"><a class="anp-link" href="https://github.com/nirholas/three.ws/tree/main/.agents/skills/anatomy" rel="noopener" target="_blank">The skill on GitHub</a><a class="anp-link" href="/docs/anatomy">Spec reference and API</a></p>
@@ -127,7 +127,7 @@
 			<div id="anpStage" class="anp-stage">
 				<div id="anpSkeleton" class="anp-skeleton" hidden>
 					<div class="anp-skeleton__iso" aria-hidden="true"><span></span><span></span><span></span></div>
-					<p id="anpSkeletonText">Claude is designing the machine. Parts appear here as they are written.</p>
+					<p id="anpSkeletonText">Designing the machine. Parts appear here as they are written.</p>
 				</div>
 			</div>
 			<div id="anpDesignError" class="anp-empty anp-empty--page" hidden></div>
