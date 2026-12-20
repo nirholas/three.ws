@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>three.ws: Coinbase meeting brief</title>
+<!--
+	Generated from docs/partners/coinbase-meeting-brief.md. Do not edit by hand.
+	Rebuild: node scripts/coinbase-brief/build-one-pager.mjs
+	Every number carries its source and date in the Sources list of the Markdown.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+	@page { size: Letter; margin: 0; }
+	:root {
+		--bg: #08090d;
+		--ink: #f2f3f5;
+		--ink-dim: #a3a9b6;
+		--paper: #ffffff;
+		--paper-ink: #0d0f14;
+		--paper-dim: #545b69;
+		--rule: #e3e5ea;
+		--green: #15803d;
+		--blue: #1d4ed8;
+		--display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+		--body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+		--mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+	}
+	* { box-sizing: border-box; }
+	html, body { margin: 0; background: #d9dbe0; }
+	body { font-family: var(--body); color: var(--paper-ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.page { width: 8.5in; height: 11in; margin: 0 auto; background: var(--paper); display: flex; flex-direction: column; overflow: hidden; }
+	@media screen { .page { margin: 24px auto; box-shadow: 0 8px 40px rgba(0,0,0,.18); } }
+	a { color: inherit; text-decoration: none; border-bottom: 1px solid #b9bec9; }
+	a:hover, a:focus-visible { border-bottom-color: currentColor; outline: none; }
+	code { font-family: var(--mono); font-size: 0.92em; }
+	p { margin: 0; }
+
+	header { background: var(--bg); color: var(--ink); padding: 0.4in 0.5in 0.32in; }
+	header .lockup { height: 26px; display: block; margin-bottom: 14px; }
+	header h1 { font-family: var(--display); font-weight: 700; font-size: 25px; line-height: 1.12; letter-spacing: -0.01em; margin: 0 0 6px; }
+	header .date { font-size: 10px; color: var(--ink-dim); margin-bottom: 10px; }
+	header .intro p { font-size: 12px; line-height: 1.55; color: #d0d4dc; max-width: 6.6in; }
+	header a { border-bottom-color: rgba(255,255,255,.35); }
+	header code { color: var(--ink); }
+
+	h2 { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 7px; }
+	sup { font-size: 0.7em; line-height: 0; color: var(--paper-dim); }
+
+	.demos { padding: 0.22in 0.5in 0.16in; border-bottom: 1px solid var(--rule); }
+	.demo-grid { display: grid; grid-template-columns: 2.35in 1fr; gap: 0.26in; align-items: start; }
+	.demo-list { display: grid; gap: 9px; }
+	.demo { font-size: 11px; line-height: 1.52; padding-top: 9px; border-top: 1px solid var(--rule); }
+	.demo:first-child { padding-top: 0; border-top: 0; }
+	.demo strong { font-family: var(--display); font-size: 13px; font-weight: 700; display: inline-block; margin-right: 4px; }
+	.demos figure { margin: 0; }
+	.demos figure img { width: 100%; aspect-ratio: 487 / 520; object-fit: cover; border-radius: 10px; display: block; background: #181b24; }
+	.demos figcaption { font-size: 8.4px; color: var(--paper-dim); margin-top: 4px; }
+	.status { font-family: var(--mono); font-size: 7.8px; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 5px; border-radius: 3px; white-space: nowrap; vertical-align: 2px; }
+	.status.live { color: var(--green); background: #e9f8ef; }
+	.status.fork { color: var(--blue); background: #e8eefc; }
+
+	main { padding: 0.26in 0.5in 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.32in; flex: 1; }
+	main section + section { margin-top: 14px; }
+	main p { font-size: 10.8px; line-height: 1.5; }
+	main ul, main ol { margin: 0; padding: 0; }
+	main ul { list-style: none; }
+	main li { font-size: 10.8px; line-height: 1.45; padding: 6px 0; border-top: 1px solid var(--rule); }
+	main ol { list-style: none; counter-reset: ask; }
+	main ol li { counter-increment: ask; padding-left: 20px; position: relative; }
+	main ol li::before { content: counter(ask); position: absolute; left: 0; top: 5px; font-family: var(--mono); font-size: 8.6px; color: var(--paper-dim); }
+	.asks > p { margin-bottom: 7px; color: var(--paper-dim); }
+
+	footer { padding: 0.16in 0.5in 0.3in; display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.32in; align-items: end; }
+	.contact { background: var(--bg); color: var(--ink); border-radius: 10px; padding: 12px 16px; }
+	.contact h2 { margin-bottom: 4px; }
+	.contact p { font-size: 9.8px; line-height: 1.6; color: #d0d4dc; }
+	.contact a { color: var(--ink); border-bottom-color: rgba(255,255,255,.35); }
+	.sources h2 { font-size: 9px; color: var(--paper-dim); margin-bottom: 3px; }
+	.sources ol { margin: 0; padding-left: 14px; }
+	.sources li { font-size: 7.8px; line-height: 1.45; color: var(--paper-dim); }
+
+	@media screen and (max-width: 860px) {
+		html, body { background: var(--paper); }
+		.page { width: auto; height: auto; margin: 0; box-shadow: none; }
+		header, .demos, main, footer { padding-left: 16px; padding-right: 16px; }
+		header h1 { font-size: 22px; }
+		header .intro p, .demo, main p, main li { font-size: 14px; }
+		.demo strong { font-size: 16px; }
+		.sources li { font-size: 12px; }
+		.contact p { font-size: 14px; }
+		.demo-grid, main, footer { grid-template-columns: 1fr; gap: 18px; }
+		.demos figure img { aspect-ratio: 4 / 3; }
+		main { padding-top: 18px; }
+		footer { padding-bottom: 24px; }
+	}
+</style>
+</head>
+<body>
+<div class="page">
+	<header>
+		<img class="lockup" src="../../../public/brand/three-ws-lockup-on-dark.png" alt="three.ws">
+		<h1>three.ws: brief for the Coinbase meeting</h1>
+		<div class="date">20 December 2026. Contact only: nothing is agreed with Coinbase.</div>
+		<div class="intro"><p>three.ws makes 3D agents anyone can put on a web page with one tag, <code>&lt;agent-3d&gt;</code>, that pay and get paid. Solana is our home rail and Base runs beside it: our MCP server quotes 0.001 USDC per call on Solana and on Base over x402.<sup>1</sup></p>
+</div>
+	</header>
+
+	<section class="demos">
+		<h2>Three demos</h2>
+		<div class="demo-grid">
+			<figure><img src="checkout-model.jpg" alt="The model delivered on 16 December"><figcaption>The model delivered on 16 December</figcaption></figure>
+			<div class="demo-list">
+				<article class="demo"><p><strong>Checkout agent</strong> <span class="status live">Live</span> Pay for a described 3D model in USDC on Base; the agent hires a 3D seller over x402 and delivers it. On 16 December: $0.52 paid, $0.15 to the seller, the model ready 33 seconds later.<sup>2</sup> <a href="https://demo.three.ws">demo.three.ws</a></p>
+</article>
+				<article class="demo"><p><strong>Agent Stage</strong> <span class="status live">Live</span> A 3D agent on a shared screen that any MCP assistant drives: it shows a Coinbase payment link as a QR code, asks the room to approve payouts and checks them on Base. It holds no keys.<sup>3</sup> Next: a watercooler where assistants trade x402 resources and settle through Base&#39;s escrow, proven on Base Sepolia. <a href="https://agent-stage.nirholas-api.workers.dev">agent-stage</a></p>
+</article>
+				<article class="demo"><p><strong>Agent Tab</strong> <span class="status fork">Proven on a fork</span> A visitor signs once, with no gas, to hold up to $2 USDC in Base&#39;s audited escrow; each reply pays the platform and the owner; closing returns the rest. In Chromium on a Base Sepolia fork: $2.00 held, five replies, two payouts, $1.98848 back.<sup>4</sup> Live on Base Sepolia after test funding and a deploy. <a href="https://github.com/nirholas/three.ws/blob/main/docs/agent-tab.md">Guide</a></p>
+</article>
+			</div>
+		</div>
+	</section>
+
+	<main>
+		<div>
+			<section>
+				<h2>Also built, not yet live</h2>
+				<p>Pay per reply from a Solana wallet; agent jobs paid by milestone through the escrow; an agent passport and a monthly allowance on spend permissions; buy-ahead on the watch; credits that refill under a mandate; a Wallet MCP plugin draft for nine paid 3D tools, held until our 3D backend recovers.</p>
+
+			</section>
+			<section>
+				<h2>What we build on</h2>
+				<ul>
+<li><a href="https://github.com/base/commerce-payments">AuthCaptureEscrow</a>, audited: Agent Tab, jobs, watercooler deals.</li>
+<li><a href="https://github.com/coinbase/spend-permissions">Spend Permissions</a>, audited: passport, allowance.</li>
+<li><a href="https://github.com/x402-foundation/x402">x402</a>: <code>exact</code> on Solana and Base, <code>bazaar</code> discovery.</li>
+<li><a href="https://docs.cdp.coinbase.com/coinbase-business/checkout-apis/accept-x402-payments">Coinbase Business Checkouts API</a>: the checkout agent.</li>
+</ul>
+
+			</section>
+		</div>
+		<section class="asks">
+			<h2>What we ask</h2>
+			<p>Details: <a href="https://github.com/nirholas/three.ws/blob/main/docs/partners/coinbase-2026-12.md#what-to-ask-for">What to ask for</a>.</p>
+<ol>
+<li>Review of our Wallet MCP plugin; how outside plugins get in now.</li>
+<li>A place in the curated x402 catalog and discovery bundles.</li>
+<li>Mandates access.</li>
+<li>Payment Acceptance for recurring charges.</li>
+<li>Whether third parties may use the Wallet MCP key sign-in.</li>
+<li>Onramp production access for Apple Pay top-ups.</li>
+<li>A look at the watch demo, and sharing the video.</li>
+<li>A date for <code>clearing</code> on Base mainnet.</li>
+<li>Whether SpendRouter will be deployed.</li>
+</ol>
+
+		</section>
+	</main>
+
+	<footer>
+		<div class="contact">
+			<h2>Contact</h2>
+			<p>nich, founder: <a href="mailto:nich@three.ws">nich@three.ws</a>, <a href="https://github.com/nirholas/three.ws">github.com/nirholas/three.ws</a></p>
+
+		</div>
+		<div class="sources">
+			<h2>Sources</h2>
+			<ol>
+<li>402 of <code>POST https://three.ws/api/mcp</code>, 2026-12-20.</li>
+<li>Base transactions <code>0xbcc010d0</code> and <code>0xef4053c3</code>, status 1, read 2026-12-20.</li>
+<li>MCP <code>tools/list</code> on a new stage, 2026-12-20.</li>
+<li><code>npm run test:agent-tab:e2e</code>, 2026-12-20 (<a href="https://github.com/nirholas/three.ws/blob/main/docs/agent-tab.md#the-demo-page">record</a>).</li>
+</ol>
+
+		</div>
+	</footer>
+</div>
+</body>
+</html>

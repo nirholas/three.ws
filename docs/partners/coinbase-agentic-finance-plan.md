@@ -194,6 +194,8 @@ Since 2026-12-20 tabs are stored and served: the tables, `api/_lib/agent-tab/ser
 
 ## For the meeting
 
+One-page brief (2026-12-20): [coinbase-meeting-brief.md](coinbase-meeting-brief.md), printable as [coinbase/one-pager.pdf](coinbase/one-pager.pdf).
+
 - **Show:**
   - Agent Tab on Base Sepolia at [/agent-tab](https://three.ws/agent-tab): sign once, chat, watch both legs of each payout land, close and get the rest back ([how to switch it on](../agent-tab.md#the-demo-page); `npm run test:agent-tab:e2e` rehearses it on a fork);
   - the checkout agent, which made a real payment on 12-16 (`demo.three.ws`);

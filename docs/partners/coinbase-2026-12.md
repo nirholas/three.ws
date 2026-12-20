@@ -2,7 +2,7 @@
 
 Where we stand with Coinbase, what they do and do not offer for co-marketing, and what we have built to show them. Researched on 2026-12-16 from Coinbase's own documentation unless a line says otherwise.
 
-Earlier outreach to the Base side is in [base-outreach-2026-12.md](./base-outreach-2026-12.md). How we plan to stand out with Coinbase's own tools (2026-12-18): [the plan](./coinbase-agentic-finance-plan.md), [what their open-source code can do](./coinbase-open-source-reference.md), and [the to-do list](./coinbase-todo.md). Programs and their status are in [crypto-programs.md](./crypto-programs.md#coinbase).
+Earlier outreach to the Base side is in [base-outreach-2026-12.md](./base-outreach-2026-12.md). How we plan to stand out with Coinbase's own tools (2026-12-18): [the plan](./coinbase-agentic-finance-plan.md), [what their open-source code can do](./coinbase-open-source-reference.md), and [the to-do list](./coinbase-todo.md). The one-page brief for the meeting (2026-12-20): [coinbase-meeting-brief.md](./coinbase-meeting-brief.md), printable as [coinbase/one-pager.pdf](./coinbase/one-pager.pdf). Programs and their status are in [crypto-programs.md](./crypto-programs.md#coinbase).
 
 ## Contact
 
