@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Connect to Grok from your API dashboard",
+			"summary": "API & Embed now has a Connect to Grok button beside Connect to Claude. It gives the exact setup for every Grok surface in one place: the sentence to send Grok Bot (with sign-in, or with a key stored as a Bot secret for schedules), the grok.com custom connector URL, the Grok Build command and .mcp.json, and the xAI Responses API tools entry, each with a copy button and your key filled in. It prefers a For an AI agent key, which can never spend. The page's dialogs also open centered in view again instead of under the top bar.",
+			"tags": [
+				"feature"
+			],
+			"link": "/dashboard/api"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Pole Club: every dancer is herself, tips show while the room loads, and the walk-in controls stop overlapping",
 			"summary": "Dylan and Boss Vernington now dance as their own avatars. Before, both were quietly swapped for the same default model, after the page had downloaded 22 MB of avatars it then threw away. The tip feed and each pole's tips-today count now appear straight away instead of after the whole 3D room has loaded, and they still work if part of the room fails to load. Picking an avatar that can't dance in the club now says so and keeps the dancer's look, instead of saving the pick and showing someone else. The Mannequin option, which has no skeleton and could never dance, is gone from both avatar pickers. The payment window now names the dancer and the style you picked. On laptops, tablets and phones, the walk-in controls no longer sit on top of each other.",
 			"tags": ["fix"],

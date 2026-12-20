@@ -1,7 +1,7 @@
 // dashboard-next — API & Embed page.
 //
 // Five sections:
-//   0. Agent Toolkit      — Connect to Claude (one-click MCP), Skill/CLI/MCP resources
+//   0. Agent Toolkit      : Connect to Claude / Connect to Grok, Skill/CLI/MCP resources
 //   1. API keys           — list, create (with one-shot secret reveal), revoke
 //   2. MCP setup          — Claude Desktop / Cursor / Generic JSON configs
 //   3. Embed snippets     — Script tag / iframe / web-component with live preview
@@ -108,7 +108,6 @@ const KEY_PLACEHOLDER = 'YOUR_API_KEY';
 			<div class="dn-panel" data-section="embed"><div class="dn-skeleton" style="height:240px"></div></div>
 			<div class="dn-panel" data-section="policy"><div class="dn-skeleton" style="height:160px"></div></div>
 		</div>
-		<div data-slot="modals"></div>
 		<div data-slot="toasts" class="dn-toasts"></div>
 	`;
 	injectStyles();
@@ -249,7 +248,11 @@ function copyToClipboard(text, btnEl) {
 }
 
 function openModal(html) {
-	const host = document.querySelector('[data-slot="modals"]');
+	// Mount on <body>, not inside the page: .dn-main-inner carries a transform,
+	// which makes it the containing block for position:fixed, so a backdrop
+	// inside it covered the whole scrolled column instead of the viewport and
+	// the modal opened off-screen, its heading hidden under the top bar.
+	const host = document.body;
 	const wrap = document.createElement('div');
 	wrap.className = 'dn-modal-backdrop';
 	wrap.innerHTML = `<div class="dn-modal" role="dialog" aria-modal="true">${html}</div>`;
@@ -320,6 +323,8 @@ async function reloadAgents(state) {
 //   MCP   → https://<host>/api/mcp                       (hosted streamable HTTP)
 // "Connect to Claude" opens a modal with the exact `claude mcp add` one-liner
 // and the Claude Desktop config, pre-filled with the active key prefix.
+// "Connect to Grok" does the same for every Grok surface (Grok Bot, grok.com,
+// Grok Build, the xAI API) against the Grok server at /api/mcp-grok.
 
 function toolkitResources() {
 	return [
@@ -357,11 +362,15 @@ function renderToolkit(host, state) {
 			<div class="dn-toolkit-copy">
 				<div class="dn-toolkit-eyebrow">Agent Toolkit</div>
 				<h2 class="dn-toolkit-h">Connect your agent to three.ws.</h2>
-				<p class="dn-toolkit-sub">Drive 3D avatars, query live market intel, and pay per call — straight from Claude, Cursor, your CLI, or any MCP client.</p>
+				<p class="dn-toolkit-sub">Drive 3D avatars, query live market intel, and pay per call, straight from Claude, Grok, Cursor, your CLI, or any MCP client.</p>
 				<div class="dn-toolkit-cta">
 					<button class="dn-btn primary dn-connect-claude" data-act="connect-claude">
 						<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.7 16.6 9 5.4h2.1l4.3 11.2h-2.05l-1-2.74H7.7l-1 2.74H4.7Zm3.55-4.4h3.4L10 7.2l-1.75 5Zm9.05 4.4V5.4h1.95v11.2H17.3Z"/></svg>
 						Connect to Claude
+					</button>
+					<button class="dn-btn primary dn-connect-claude" data-act="connect-grok">
+						<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.2 5.6A8 8 0 1 0 19.8 12M20 4 8.5 15.5"/></svg>
+						Connect to Grok
 					</button>
 					<a class="dn-btn" href="/docs/mcp">Builder docs <span aria-hidden="true">→</span></a>
 				</div>
@@ -394,6 +403,7 @@ function renderToolkit(host, state) {
 	`;
 
 	host.querySelector('[data-act="connect-claude"]').addEventListener('click', () => openConnectClaudeModal(state));
+	host.querySelector('[data-act="connect-grok"]').addEventListener('click', () => openConnectGrokModal(state));
 	host.querySelector('[data-act="jump-keys"]').addEventListener('click', () => {
 		document.querySelector('[data-section="keys"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 	});
@@ -455,6 +465,157 @@ function openConnectClaudeModal(state) {
 		</div>
 	`);
 
+	el.querySelectorAll('[data-copy]').forEach((b) => {
+		b.addEventListener('click', () => {
+			const code = el.querySelector(`[data-snippet="${b.dataset.copy}"]`)?.textContent || '';
+			copyToClipboard(code, b);
+		});
+	});
+	const makeKeyBtn = el.querySelector('[data-act="make-key"]');
+	if (makeKeyBtn) {
+		makeKeyBtn.addEventListener('click', () => {
+			el.closest('.dn-modal-backdrop')?.remove();
+			document.querySelector('[data-section="keys"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			document.querySelector('[data-act="new-key"]')?.click();
+		});
+	}
+}
+
+// Every Grok surface connects to the Grok server, /api/mcp-grok (docs/grok.md).
+// The OAuth form (?auth=oauth) answers an anonymous client with a 401 challenge,
+// which is what starts sign-in, so it needs no key. The key forms carry a
+// three.ws API key; `token` is the key prefix (or the placeholder) because the
+// full secret is only ever shown once, at creation.
+export function grokConnectSnippets(base, token) {
+	const url = `${base}/api/mcp-grok`;
+	const oauthUrl = `${url}?auth=oauth`;
+	return {
+		url,
+		oauthUrl,
+		botOauth: `Add a custom MCP server called three-ws-grok at ${oauthUrl} with OAuth authentication`,
+		botKey: `Add a custom MCP server called three-ws-grok at ${url} with API key authentication`,
+		build: `grok mcp add --transport http three-ws-grok "${oauthUrl}"`,
+		buildJson: JSON.stringify({
+			mcpServers: { 'three-ws-grok': { type: 'http', url: oauthUrl } },
+		}, null, 2),
+		xaiTool: JSON.stringify({
+			tools: [{
+				type: 'mcp',
+				server_url: url,
+				server_label: 'three-ws-grok',
+				authorization: token,
+			}],
+		}, null, 2),
+	};
+}
+
+const GROK_TABS = [
+	{ id: 'bot',   label: 'Grok Bot' },
+	{ id: 'web',   label: 'grok.com' },
+	{ id: 'build', label: 'Grok Build' },
+	{ id: 'api',   label: 'xAI API' },
+];
+
+// `wrap` is for one-line prose and URLs (the Grok Bot sentences), which would
+// otherwise run on under the Copy button; JSON keeps its indentation.
+function grokCodeBlock(id, text, label, wrap = false) {
+	return `
+		<div class="dn-code-block${wrap ? ' dn-code-wrap' : ''}">
+			<pre><code data-snippet="${esc(id)}">${esc(text)}</code></pre>
+			<button type="button" class="dn-code-copy" data-copy="${esc(id)}" aria-label="Copy ${esc(label)}">Copy</button>
+		</div>
+	`;
+}
+
+function openConnectGrokModal(state) {
+	// A Grok Bot secret should be a connector key: it can never spend. Prefer
+	// one; otherwise fall back to any usable key for the xAI API snippet.
+	const usable = state.keys.filter((k) => !keyStatus(k).dead);
+	const selected = usable.find(isConnectorKey) || usable[0] || null;
+	const token = selected ? `${selected.prefix}…` : KEY_PLACEHOLDER;
+	const snip = grokConnectSnippets(origin(), token);
+
+	const keyNote = selected
+		? `<p class="dn-modal-hint">Using key <strong>${esc(selected.name)}</strong> (<code>${esc(selected.prefix)}…</code>). Swap the prefix for the full secret shown once at creation.${isConnectorKey(selected) ? '' : ' For a bot secret, create a <strong>For an AI agent</strong> key instead: it can never spend.'}</p>`
+		: `<p class="dn-modal-hint">No API key yet. Create one with <strong>For an AI agent</strong>, which can never spend, then paste it where this shows <code>${esc(KEY_PLACEHOLDER)}</code>.</p>`;
+
+	const panels = {
+		bot: `
+			<div class="dn-modal-block">
+				<div class="dn-modal-block-label">Send this in Grok Bot chat</div>
+				<p class="dn-modal-hint">Grok Bot confirms the server, then opens three.ws sign-in once. No key needed.</p>
+				${grokCodeBlock('grok-bot-oauth', snip.botOauth, 'Grok Bot chat message', true)}
+			</div>
+			<div class="dn-modal-block">
+				<div class="dn-modal-block-label">Or with a key, for schedules</div>
+				<p class="dn-modal-hint">Send this instead and store your key as a Bot secret, so routines run without a sign-in.</p>
+				${grokCodeBlock('grok-bot-key', snip.botKey, 'Grok Bot key message', true)}
+				${keyNote}
+			</div>
+		`,
+		web: `
+			<div class="dn-modal-block">
+				<div class="dn-modal-block-label">Custom connector URL</div>
+				<p class="dn-modal-hint">At <a class="dn-link" href="https://grok.com/connectors" target="_blank" rel="noopener">grok.com/connectors</a> choose <strong>New Connector</strong>, then <strong>Custom</strong>, paste this URL and pick OAuth. Grok opens three.ws sign-in once.</p>
+				${grokCodeBlock('grok-web-url', snip.oauthUrl, 'grok.com connector URL', true)}
+			</div>
+		`,
+		build: `
+			<div class="dn-modal-block">
+				<div class="dn-modal-block-label">One command</div>
+				<p class="dn-modal-hint">Add <code>--scope project</code> to share it with a repository. <code>/mcps</code> in <code>grok</code> confirms it is connected.</p>
+				${grokCodeBlock('grok-build-cli', snip.build, 'Grok Build command', true)}
+			</div>
+			<div class="dn-modal-block">
+				<div class="dn-modal-block-label">Or a project <code>.mcp.json</code></div>
+				${grokCodeBlock('grok-build-json', snip.buildJson, 'Grok Build .mcp.json')}
+			</div>
+		`,
+		api: `
+			<div class="dn-modal-block">
+				<div class="dn-modal-block-label">Responses API <code>tools</code> entry</div>
+				<p class="dn-modal-hint">xAI calls three.ws from its side with your three.ws key. Your own xAI key goes in the request header as usual.</p>
+				${grokCodeBlock('grok-xai-tool', snip.xaiTool, 'xAI API tools entry')}
+				${keyNote}
+			</div>
+		`,
+	};
+
+	const { el } = openModal(`
+		<div class="dn-modal-head">
+			<h2>Connect to Grok</h2>
+			<button type="button" class="dn-btn ghost" data-modal-close aria-label="Close">×</button>
+		</div>
+		<p class="dn-modal-body" style="margin-bottom:14px">Give Grok a 3D studio and your agents: text or a photo to a 3D model, rigged avatars, agent memory and skills, and read-only market intel. The Grok server never lists a tool that spends.</p>
+
+		<div class="dn-tabs" role="tablist" aria-label="Grok surfaces">
+			${GROK_TABS.map((t, i) => `
+				<button type="button" class="dn-tab ${i === 0 ? 'active' : ''}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" data-grok-tab="${esc(t.id)}">${esc(t.label)}</button>
+			`).join('')}
+		</div>
+		${GROK_TABS.map((t, i) => `
+			<div class="dn-grok-panel" role="tabpanel" data-grok-panel="${esc(t.id)}" ${i === 0 ? '' : 'hidden'}>${panels[t.id]}</div>
+		`).join('')}
+
+		<div class="dn-modal-foot">
+			${!selected ? `<button type="button" class="dn-btn" data-act="make-key">Create an API key</button>` : ''}
+			<a class="dn-btn ghost" href="/grok#install" target="_blank" rel="noopener">Grok setup guide ↗</a>
+			<button type="button" class="dn-btn primary" data-modal-close data-autofocus>Done</button>
+		</div>
+	`);
+
+	el.querySelectorAll('[data-grok-tab]').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			el.querySelectorAll('[data-grok-tab]').forEach((b) => {
+				const on = b === btn;
+				b.classList.toggle('active', on);
+				b.setAttribute('aria-selected', on ? 'true' : 'false');
+			});
+			el.querySelectorAll('[data-grok-panel]').forEach((p) => {
+				p.hidden = p.dataset.grokPanel !== btn.dataset.grokTab;
+			});
+		});
+	});
 	el.querySelectorAll('[data-copy]').forEach((b) => {
 		b.addEventListener('click', () => {
 			const code = el.querySelector(`[data-snippet="${b.dataset.copy}"]`)?.textContent || '';
@@ -751,7 +912,7 @@ function openKeyRevealModal(key) {
 		${isConnectorKey(key) ? `
 		<div class="dn-modal-block dn-agent-next">
 			<div class="dn-modal-block-label">Give it to your agent</div>
-			<p class="dn-modal-hint">Add a custom MCP server at <code>${esc(origin())}/api/mcp</code> and store this key as its API key (in Grok Bot, a Bot secret). The agent can then work with your avatars, agents and their memory on a schedule. Anything that moves funds answers with a link back to three.ws, where you approve it yourself. <a class="dn-link" href="/docs/grok#your-account-with-a-connector-key" target="_blank" rel="noopener">Grok Bot setup</a></p>
+			<p class="dn-modal-hint">Add a custom MCP server at <code>${esc(origin())}/api/mcp</code> and store this key as its API key (in Grok Bot, a Bot secret). The agent can then work with your avatars, agents and their memory on a schedule. Anything that moves funds answers with a link back to three.ws, where you approve it yourself. <a class="dn-link" href="/docs/grok#your-account-on-the-same-url" target="_blank" rel="noopener">Grok Bot setup</a></p>
 		</div>` : ''}
 		<div class="dn-modal-foot">
 			<button type="button" class="dn-btn primary" data-modal-close data-autofocus>I've saved it</button>
@@ -1509,6 +1670,8 @@ function injectStyles() {
 		.dn-code-block code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; color: #d8dbe5; white-space: pre; }
 		.dn-code-copy { position: absolute; top: 8px; right: 8px; background: rgba(20,21,28,0.85); border: 1px solid var(--nxt-stroke); color: var(--nxt-ink-dim); font-size: 11px; padding: 4px 10px; border-radius: var(--nxt-radius-sm); cursor: pointer; opacity: 0.4; transition: opacity 0.12s ease, color 0.12s ease; backdrop-filter: blur(8px); }
 		.dn-code-block:hover .dn-code-copy { opacity: 1; }
+		.dn-code-wrap pre { padding-right: 68px; }
+		.dn-code-wrap code { white-space: pre-wrap; overflow-wrap: anywhere; }
 		.dn-code-copy:hover { color: var(--nxt-ink); }
 		.dn-code-copy.copied { color: var(--nxt-success); }
 

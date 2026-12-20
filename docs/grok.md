@@ -128,6 +128,11 @@ code --add-mcp '{"name":"three-ws-grok","type":"http","url":"https://three.ws/ap
 
 Every other client, step by step: [Connect AI clients](/connect).
 
+**Signed in?** [Dashboard, API & Embed](/dashboard/api) has a **Connect to Grok**
+button with the same Grok Bot, grok.com, Grok Build and xAI API values, each
+with a copy button and your key's prefix filled in where a key goes. It prefers
+a **For an AI agent** key, which can never spend.
+
 **xAI API.** The Responses API calls the server from xAI's side with a three.ws
 API key; full request and SDK examples are in [xAI API](#xai-api).
 
