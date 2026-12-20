@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Internal: compare Grok models as the Anatomy spec writer. Reads XAI_API_KEY
 // from the environment (internal key only, localhost), never stores it.
-//   node scripts/anatomy-grok-bakeoff.mjs --model grok-4.7 --effort low --prompt "..." --out dir
+//   node scripts/anatomy-grok-bakeoff.mjs --model grok-4.7 --effort low --prompt "..." --out dir [--max 60000] [--tag name]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { systemPrompt, parseSpecText } from '../api/_lib/anatomy/service.js';
 import { specStats } from '../src/anatomy/spec.js';
@@ -15,7 +15,7 @@ const key = process.env.XAI_API_KEY;
 if (!key) throw new Error('XAI_API_KEY missing');
 
 const body = {
-	model, stream: true, max_tokens: 16000, temperature: 0.4,
+	model, stream: true, max_tokens: Number(arg("max", 16000)), temperature: 0.4,
 	stream_options: { include_usage: true },
 	messages: [
 		{ role: 'system', content: systemPrompt() },
@@ -44,7 +44,7 @@ for await (const chunk of res.body) {
 }
 const total = Date.now() - t0;
 mkdirSync(out, { recursive: true });
-const tag = `${model}${effort ? '-' + effort : ''}-${prompt.slice(0, 20).replace(/\W+/g, '_')}`;
+const tag = arg('tag','') || `${model}${effort ? '-' + effort : ''}-${prompt.slice(0, 20).replace(/\W+/g, '_')}`;
 writeFileSync(`${out}/${tag}.txt`, text);
 let result;
 try {

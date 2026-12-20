@@ -1,0 +1,13 @@
+This revision is a big improvement: keep it. The tower, catch arms, booster in the arms, ship close-ups and the tour text are right. Fix only these:
+
+1. Separation. From the camera corner (+X, +Y, +Z) the ship projects straight onto the booster, so in the wide shot they read as one shape (see 01-open.png and step-01.png). Screen-horizontal position is roughly x minus z. The booster is at x minus z of about 2. Move the whole ship assembly so its x minus z is about 7.5 to 8 (for example position near [6.5, 9.5, -1.5]), keeping its base a little above the booster's top, upright, so a clear gap of dark background shows between the booster and the ship in the wide shot. Keep every ship child relative to the ship so nothing else moves.
+
+2. The ship's landing-burn plumes must stay clear of the booster: length about 2.5 units, pointing straight down from the three sea-level engines.
+
+3. Give the booster's 33 engine bells a warm cooling glow (glow 0.4 to 0.6) and a small fading exhaust under the booster (length about 1, intensity about 1), so the caught booster also reads as just landed.
+
+4. Reduce the bright glow blob at the launch mount (deluge/steam at the pad) to a modest steam effect so it does not dominate the base of the shot.
+
+5. Every step that focuses only on the ship (orbit, reentry, flip, ship catch) should also include "ship" itself, and the final step should focus tower, booster and ship together.
+
+Return the complete revised JSON object only.

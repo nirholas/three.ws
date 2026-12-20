@@ -1,0 +1,17 @@
+Issues to fix:
+
+1. Remove view.section entirely (no cutaway plane). The z cut slices away the near half of the booster and the ship, so the hero shot shows a half-empty tower. Use glass shells on both vehicles' tanks instead, so the interior still reads. Keep view.explode at 0.
+
+2. Remove the orbit ring and its satellites from the scene. It sits far above everything, so the camera has to zoom out and the vehicles become tiny. Keep the orbit and the 24 Starlink V3 deploy in the tour text, and show the satellite stack inside the ship's payload bay instead (a glass payload bay with a linear repeat of flat satellites, slot door open).
+
+3. Compact the diorama so it fills the frame. Tower at the origin, booster held in the closed catch arms against the tower's +X face with its engine section about 3 to 4 units above the pad deck, ship hovering upright beside the tower at +X and +Z, slightly higher than the booster top, landing-burn exhaust pointing down. The whole scene should fit inside roughly 16 units tall and 10 units wide. Both vehicles must read clearly as large stainless cylinders at a glance, the same visual weight as the tower.
+
+4. The tower currently reads as thin lines. Give it real presence: four solid square legs plus bracing as a linear repeat of X-braces, stacked sections, and the catch-arm carriage as a solid block on the rails. The catch arms must be long and clearly wrap the booster just below its grid fins.
+
+5. Labels: set label true on only 9 parts (tower, catch arms, booster, grid fins, booster engines, hot-staging ring, ship, ship flaps, payload bay) and label false on everything else.
+
+6. Tour focus: each step must include the large parent part it is about (for example "booster" or "ship" or "tower") together with the detail parts, so the framed view is never mostly empty. The first step should focus on tower, booster and ship together.
+
+7. Effects: make the ship's landing-burn exhaust bright and visible (3 plumes from the sea-level engines, intensity 2 or more), keep a cooling glow on the booster's engines, keep the deluge steam at the pad. Put the reentry plasma along the ship's heat-shield side but faint, and focus it only in the reentry step.
+
+8. Keep every accurate fact and number from your draft. Keep the tour wording careful: the outcome of Flight 16 is not known, so describe the plan.

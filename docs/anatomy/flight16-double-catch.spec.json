@@ -1,0 +1,3027 @@
+{
+ "version": 1,
+ "title": "Starship Flight 16 double catch",
+ "subtitle": "Booster 23 and Ship 43, the planned first try to catch both stages",
+ "summary": "Flight 16 is the first planned attempt to catch both stages of one Starship flight with the launch tower. Booster 23 would come back about 6.5 minutes after liftoff. Ship 43 would deploy 24 Starlink V3 satellites, survive reentry, and try for the same tower only if controllers judge the ship and the tower healthy, about 22 hours 32 minutes after launch.\n\nThis diorama shows the plan, not a result. The window opens Sunday 20 December 2026 at 3:00 p.m. Central on Orbital Launch Pad 2 at Starbase. Vehicles are Block 3 with Raptor 3 engines.",
+ "parts": [
+  {
+   "id": "pad-slab",
+   "name": "Pad deck",
+   "description": "Orbital Launch Pad 2 deck. In this scene the booster is already up in the arms, not sitting on the mount.",
+   "group": "Pad",
+   "parent": null,
+   "shape": {
+    "type": "box",
+    "size": [
+     9.2,
+     0.16,
+     7.2
+    ],
+    "radius": 0.02
+   },
+   "position": [
+    2.2,
+    0.08,
+    1.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#6e756c",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "flame-deflector",
+   "name": "Flame deflector",
+   "description": "Steel deflector under the mount. At liftoff it turns the 33-engine plume sideways and takes the deluge water that becomes steam.",
+   "group": "Pad",
+   "parent": null,
+   "shape": {
+    "type": "box",
+    "size": [
+     2.6,
+     0.42,
+     2
+    ],
+    "radius": 0.06
+   },
+   "position": [
+    1.7,
+    0.38,
+    0.35
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#8a6848",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "deluge-ring",
+   "name": "Deluge ring",
+   "description": "Water ring around the mount. A high-flow deluge floods the deck at engine start so the plume does not excavate the pad.",
+   "group": "Pad",
+   "parent": null,
+   "shape": {
+    "type": "torus",
+    "axis": "y",
+    "radius": 1.05,
+    "tube": 0.07,
+    "arc": 360
+   },
+   "position": [
+    1.7,
+    0.62,
+    0.35
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#3d8fd4",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "mount-ring",
+   "name": "Launch mount ring",
+   "description": "Ring table the booster stands on before liftoff. A ring of hold-down clamps releases together so the stack rises straight.",
+   "group": "Pad",
+   "parent": null,
+   "shape": {
+    "type": "tube",
+    "axis": "y",
+    "outerRadius": 0.72,
+    "innerRadius": 0.46,
+    "length": 0.22
+   },
+   "position": [
+    1.7,
+    0.95,
+    0.35
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#9aa3a8",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "hold-down",
+   "name": "Hold-down clamp",
+   "description": "One clamp in the ring of hold-down clamps. They grip the booster skirt until thrust is confirmed, then swing clear.",
+   "group": "Pad",
+   "parent": "mount-ring",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.14,
+     0.18,
+     0.24
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.64,
+    0.12,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#c4a15a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 20,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "tower",
+   "name": "Catch tower",
+   "description": "Square steel truss on Pad 2, about 145 m tall. It holds the chopsticks, the quick-disconnect arm, and the load of a hanging booster.",
+   "group": "Tower",
+   "parent": null,
+   "shape": {
+    "type": "box",
+    "size": [
+     1.7,
+     0.28,
+     1.7
+    ],
+    "radius": 0
+   },
+   "position": [
+    0,
+    0.32,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#8d96a0",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "leg-pp",
+   "name": "Tower leg",
+   "description": "Corner chord of the catch tower. Four solid legs and the X-braces take the catch load.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.28,
+     12.2,
+     0.28
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.72,
+    6.2,
+    0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#b7c0c8",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "leg-pn",
+   "name": "Tower leg",
+   "description": "Second corner chord.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.28,
+     12.2,
+     0.28
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.72,
+    6.2,
+    -0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#b7c0c8",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "leg-np",
+   "name": "Tower leg",
+   "description": "Third corner chord, on the side away from the booster.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.28,
+     12.2,
+     0.28
+    ],
+    "radius": 0
+   },
+   "position": [
+    -0.72,
+    6.2,
+    0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#a8b1ba",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "leg-nn",
+   "name": "Tower leg",
+   "description": "Fourth corner chord. The square is wide enough that the arms can reach a 9 m booster.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.28,
+     12.2,
+     0.28
+    ],
+    "radius": 0
+   },
+   "position": [
+    -0.72,
+    6.2,
+    -0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#a8b1ba",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "band-z",
+   "name": "Tower band",
+   "description": "Horizontal belt on one face, repeated up the shaft so the tower reads as stacked bays.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     1.7,
+     0.1,
+     0.1
+    ],
+    "radius": 0
+   },
+   "position": [
+    0,
+    1.3,
+    0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#8e98a2",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 8,
+    "mode": "linear",
+    "offset": [
+     0,
+     1.35,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "band-x",
+   "name": "Face band",
+   "description": "Horizontal belt on the booster-facing side.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.1,
+     0.1,
+     1.7
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.72,
+    1.3,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#8e98a2",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 8,
+    "mode": "linear",
+    "offset": [
+     0,
+     1.35,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "brace-a",
+   "name": "X-brace",
+   "description": "Diagonal in one face. X-bracing keeps the tower from racking when the arms take the booster.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     1.85,
+     0.08,
+     0.08
+    ],
+    "radius": 0
+   },
+   "position": [
+    0,
+    1.9,
+    0.78
+   ],
+   "rotation": [
+    0,
+    0,
+    48
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#6d7680",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 6,
+    "mode": "linear",
+    "offset": [
+     0,
+     1.8,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "brace-b",
+   "name": "X-brace cross",
+   "description": "Opposite diagonal, crossing the first in each bay.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     1.85,
+     0.08,
+     0.08
+    ],
+    "radius": 0
+   },
+   "position": [
+    0,
+    1.9,
+    0.84
+   ],
+   "rotation": [
+    0,
+    0,
+    -48
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#6d7680",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 6,
+    "mode": "linear",
+    "offset": [
+     0,
+     1.8,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "brace-c",
+   "name": "Face X-brace",
+   "description": "Diagonal on the face the chopsticks reach through.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.08,
+     0.08,
+     1.85
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.78,
+    2.4,
+    0
+   ],
+   "rotation": [
+    48,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#656e78",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 5,
+    "mode": "linear",
+    "offset": [
+     0,
+     1.8,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "tower-crown",
+   "name": "Tower crown",
+   "description": "Top cap. The carriage cannot climb past this stop. A mast above bonds lightning into the tower.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     1.9,
+     0.22,
+     1.9
+    ],
+    "radius": 0
+   },
+   "position": [
+    0,
+    12.35,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#c5ccd2",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "lightning-rod",
+   "name": "Lightning mast",
+   "description": "Mast above the crown. Coastal storms make a tall steel tower a lightning target.",
+   "group": "Tower",
+   "parent": "tower-crown",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.03,
+    "radiusBottom": 0.07,
+    "length": 0.9,
+    "open": false
+   },
+   "position": [
+    0,
+    0.55,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d5dbe0",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "qd-boom",
+   "name": "Quick-disconnect arm",
+   "description": "Swing arm that mates propellant, power, and data to the ship before launch, then pulls back at liftoff.",
+   "group": "Tower",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     1.8,
+     0.14,
+     0.22
+    ],
+    "radius": 0
+   },
+   "position": [
+    1.15,
+    5.6,
+    -0.2
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#9aa3ad",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "qd-plate",
+   "name": "QD plate",
+   "description": "Plate at the end of the arm. It must clear the stack as the engines come up.",
+   "group": "Tower",
+   "parent": "qd-boom",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.16,
+     0.42,
+     0.32
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.95,
+    0,
+    0.04
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d0d6dc",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "rail-a",
+   "name": "Catch rail",
+   "description": "Vertical rail on the booster-facing side. The arm carriage rides the rails from a high stow down to catch height.",
+   "group": "Catch arms",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.12,
+     8.4,
+     0.14
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.92,
+    8.4,
+    0.55
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e4e8ec",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "rail-b",
+   "name": "Catch rail",
+   "description": "Second rail. Two rails keep the carriage from twisting when the arms close.",
+   "group": "Catch arms",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.12,
+     8.4,
+     0.14
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.92,
+    8.4,
+    -0.15
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e4e8ec",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "carriage",
+   "name": "Catch-arm carriage",
+   "description": "Solid sled on the rails, closed on Booster 23. A slow bob stands in for the last tracking corrections.",
+   "group": "Catch arms",
+   "parent": "tower",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.62,
+     0.72,
+     1.35
+    ],
+    "radius": 0.04
+   },
+   "position": [
+    1.05,
+    9.15,
+    0.2
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e6b15a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "y",
+     "kind": "translate",
+     "amplitude": 0.06,
+     "frequency": 0.16,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "chopstick-a",
+   "name": "Catch arms",
+   "description": "Long catch arm, closed under the booster pins just below the grid fins. The pair must meet the vehicle within a fraction of a metre after a supersonic return.",
+   "group": "Catch arms",
+   "parent": "carriage",
+   "shape": {
+    "type": "box",
+    "size": [
+     3.3,
+     0.18,
+     0.22
+    ],
+    "radius": 0.03
+   },
+   "position": [
+    1.7,
+    0.16,
+    0.48
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#f0c36a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "chopstick-b",
+   "name": "Catch arm",
+   "description": "Second arm, parallel to the first, so the two load pins share the booster weight.",
+   "group": "Catch arms",
+   "parent": "carriage",
+   "shape": {
+    "type": "box",
+    "size": [
+     3.3,
+     0.18,
+     0.22
+    ],
+    "radius": 0.03
+   },
+   "position": [
+    1.7,
+    0.16,
+    -0.48
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#f0c36a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "catch-saddle",
+   "name": "Catch saddle",
+   "description": "Contact pad where a booster pin lands. The pin, not the grid fin, takes the hanging load.",
+   "group": "Catch arms",
+   "parent": "chopstick-a",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.36,
+     0.1,
+     0.2
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.55,
+    0.12,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#2c3136",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "booster",
+   "name": "Booster 23",
+   "description": "Block 3 Super Heavy, about 72.3 m tall and 9 m across. Caught under the pins just below the grid fins. Engines are shut down and still glowing. The real attempt's outcome is not known.",
+   "group": "Booster",
+   "parent": null,
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.62,
+    "radiusBottom": 0.62,
+    "length": 6.5,
+    "open": false
+   },
+   "position": [
+    2.15,
+    6.55,
+    0.2
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d5dbe3",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "b-ch4",
+   "name": "Liquid methane tank",
+   "description": "Upper main tank. Subcooled methane is denser than boiling methane, so more propellant fits in the same tank. The downcomer takes it through the oxygen tank below.",
+   "group": "Booster tanks",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.5,
+    "radiusBottom": 0.5,
+    "length": 2.7,
+    "open": false
+   },
+   "position": [
+    0,
+    1.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e0a24a",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-common-dome",
+   "name": "Common dome",
+   "description": "Shared dome between methane above and oxygen below.",
+   "group": "Booster tanks",
+   "parent": "booster",
+   "shape": {
+    "type": "sphere",
+    "radius": 0.5,
+    "hemisphere": true,
+    "axis": "y"
+   },
+   "position": [
+    0,
+    -0.25,
+    0
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#c9d6de",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-lox",
+   "name": "Liquid oxygen tank",
+   "description": "Lower main tank. Each engine burns about 3.6 kg of oxygen for each 1 kg of methane, so this is the larger propellant load even when the cutaway keeps both tanks easy to read.",
+   "group": "Booster tanks",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.5,
+    "radiusBottom": 0.5,
+    "length": 1.9,
+    "open": false
+   },
+   "position": [
+    0,
+    -1.35,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#5ec8e6",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-downcomer",
+   "name": "Methane downcomer",
+   "description": "Pipe from the upper methane tank down through the oxygen tank to the engines, so the two fluids meet only in the injectors.",
+   "group": "Booster tanks",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.07,
+    "radiusBottom": 0.07,
+    "length": 4.6,
+    "open": false
+   },
+   "position": [
+    0.12,
+    0.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#f0b85a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-thrust-puck",
+   "name": "Thrust puck",
+   "description": "Thrust structure under the aft dome. All 33 Raptor 3 loads collect here.",
+   "group": "Booster engines",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.42,
+    "radiusBottom": 0.42,
+    "length": 0.2,
+    "open": false
+   },
+   "position": [
+    0,
+    -2.85,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#8d949c",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-skirt",
+   "name": "Aft skirt",
+   "description": "Skirt around the engine bay. Block 3 Raptor 3 engines sit more exposed than earlier Raptors.",
+   "group": "Booster engines",
+   "parent": "booster",
+   "shape": {
+    "type": "tube",
+    "axis": "y",
+    "outerRadius": 0.58,
+    "innerRadius": 0.5,
+    "length": 0.55
+   },
+   "position": [
+    0,
+    -3.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#c5ccd4",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-hot-ring",
+   "name": "Hot-staging ring",
+   "description": "Vented ring on the booster nose. Ship engines light while the booster is still thrusting. Vents dump that plume sideways.",
+   "group": "Booster",
+   "parent": "booster",
+   "shape": {
+    "type": "tube",
+    "axis": "y",
+    "outerRadius": 0.6,
+    "innerRadius": 0.42,
+    "length": 0.38
+   },
+   "position": [
+    0,
+    3.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#c47a45",
+   "style": "solid",
+   "glow": 0.3,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "b-vent",
+   "name": "Staging vent",
+   "description": "Vent opening in the hot-staging ring.",
+   "group": "Booster",
+   "parent": "b-hot-ring",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.1,
+     0.18,
+     0.16
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.5,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#2a2420",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 10,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "b-gridfin",
+   "name": "Grid fins",
+   "description": "One of four lattice fins just above the catch pins. They steer the booster in the atmosphere. The centre engines do the fine aim in the last seconds.",
+   "group": "Booster",
+   "parent": "booster",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.7,
+     0.48,
+     0.1
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.78,
+    2.55,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#5b6570",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 4,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "b-pin",
+   "name": "Catch pin",
+   "description": "Load pin just below the grid fins. The chopsticks close under these pins and the booster hangs.",
+   "group": "Booster",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "z",
+    "radiusTop": 0.07,
+    "radiusBottom": 0.07,
+    "length": 0.32,
+    "open": false
+   },
+   "position": [
+    0.58,
+    2.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#f0c36a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 2,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 180
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "r3-outer",
+   "name": "Outer Raptor 3",
+   "description": "One of 20 fixed outer engines. They do most of the liftoff work and do not gimbal. They are not part of the 13-engine return set.",
+   "group": "Booster engines",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.05,
+    "radiusBottom": 0.05,
+    "length": 0.18,
+    "open": false
+   },
+   "position": [
+    0.46,
+    -3.45,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d9dde2",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 20,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "r3-outer-bell",
+   "name": "Outer bell",
+   "description": "Sea-level nozzle, still warm after the flight even though this ring was not the landing set.",
+   "group": "Booster engines",
+   "parent": "r3-outer",
+   "shape": {
+    "type": "cone",
+    "axis": "y",
+    "radius": 0.075,
+    "length": 0.14
+   },
+   "position": [
+    0,
+    -0.15,
+    0
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#ff7a3c",
+   "style": "solid",
+   "glow": 0.45,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "r3-mid",
+   "name": "Middle Raptor 3",
+   "description": "One of 10 gimballing middle-ring engines. With the 3 centre engines they make the 13 that do boostback and the start of the landing burn. A small rock shows the gimbal. Shut down in this caught state.",
+   "group": "Booster engines",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.05,
+    "radiusBottom": 0.05,
+    "length": 0.18,
+    "open": false
+   },
+   "position": [
+    0.26,
+    -3.45,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d0d5db",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 10,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "z",
+     "kind": "rotate",
+     "amplitude": 4,
+     "frequency": 0.35,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "r3-mid-bell",
+   "name": "Middle bell",
+   "description": "Nozzle on a middle-ring engine, cooling after the flight.",
+   "group": "Booster engines",
+   "parent": "r3-mid",
+   "shape": {
+    "type": "cone",
+    "axis": "y",
+    "radius": 0.075,
+    "length": 0.14
+   },
+   "position": [
+    0,
+    -0.15,
+    0
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#ff8a4a",
+   "style": "solid",
+   "glow": 0.5,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "r3-inner",
+   "name": "Booster engines",
+   "description": "One of 3 inner Raptor 3 engines. The 13 inner and middle engines do boostback and the start of the landing burn, then the burn narrows to these three. They gimbal for the final aim into the arms. Raptor 3 is the shorter, higher-thrust engine, on the order of 280 tonnes-force at sea level.",
+   "group": "Booster engines",
+   "parent": "booster",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.055,
+    "radiusBottom": 0.055,
+    "length": 0.2,
+    "open": false
+   },
+   "position": [
+    0.1,
+    -3.48,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e8ecef",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 3,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "z",
+     "kind": "rotate",
+     "amplitude": 6,
+     "frequency": 0.4,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "r3-inner-bell",
+   "name": "Centre bell",
+   "description": "Landing-burn nozzle, hottest of the set because these three just shut down. The plume is fading. Heat remains.",
+   "group": "Booster engines",
+   "parent": "r3-inner",
+   "shape": {
+    "type": "cone",
+    "axis": "y",
+    "radius": 0.08,
+    "length": 0.16
+   },
+   "position": [
+    0,
+    -0.17,
+    0
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#ff5a1f",
+   "style": "solid",
+   "glow": 0.6,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "r3-tpump",
+   "name": "Raptor 3 turbopump",
+   "description": "Preburner turbopump on a centre engine, spinning down. Raptor 3 packs this machinery tighter than Raptor 2.",
+   "group": "Booster engines",
+   "parent": "r3-inner",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.03,
+    "radiusBottom": 0.03,
+    "length": 0.07,
+    "open": false
+   },
+   "position": [
+    0.03,
+    0.08,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#7eb0ff",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "spin",
+     "axis": "y",
+     "speed": 1.2,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "ship",
+   "name": "Ship 43",
+   "description": "Block 3 ship, about 52 m tall and 9 m across, upright after the flip and on final approach clear of the tower. Three sea-level engines are in the landing burn. A catch is allowed only if reentry, burn, and tower approach all look healthy.",
+   "group": "Ship",
+   "parent": null,
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.62,
+    "radiusBottom": 0.62,
+    "length": 4.6,
+    "open": false
+   },
+   "position": [
+    6.5,
+    12.2,
+    -1.5
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d5dbe3",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "s-nose",
+   "name": "Nose cone",
+   "description": "Stainless nose. The oxygen header sits in the tip so landing propellant stays available if the main tanks are unsettled.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "cone",
+    "axis": "y",
+    "radius": 0.62,
+    "length": 1.15
+   },
+   "position": [
+    0,
+    2.55,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#d5dbe3",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-lox-header",
+   "name": "Oxygen header tank",
+   "description": "Small liquid oxygen tank in the nose tip. It feeds the landing burn so a bubble in the main tank cannot starve an engine.",
+   "group": "Ship tanks",
+   "parent": "ship",
+   "shape": {
+    "type": "sphere",
+    "radius": 0.2,
+    "hemisphere": false,
+    "axis": "y"
+   },
+   "position": [
+    0,
+    2.75,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#5ec8e6",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-ch4-header",
+   "name": "Methane header tank",
+   "description": "Methane header just below the oxygen header. Both are settled by the flip, then pressed into the three sea-level engines.",
+   "group": "Ship tanks",
+   "parent": "ship",
+   "shape": {
+    "type": "capsule",
+    "axis": "y",
+    "radius": 0.16,
+    "length": 0.4
+   },
+   "position": [
+    0,
+    2.35,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e0a24a",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-payload",
+   "name": "Payload bay",
+   "description": "Bay under the nose that carried 24 Starlink V3 satellites at launch. The slot door is the Pez dispenser: satellites leave one at a time.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.5,
+    "radiusBottom": 0.5,
+    "length": 1.25,
+    "open": false
+   },
+   "position": [
+    0,
+    1.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#b7c3ce",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "s-pez",
+   "name": "Slot door",
+   "description": "Narrow payload door, open in this teaching view. On orbit it cycles for each satellite. It is closed for reentry.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.08,
+     0.7,
+     0.28
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.62,
+    1.15,
+    0.15
+   ],
+   "rotation": [
+    0,
+    28,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#8a939c",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-sat",
+   "name": "Starlink V3",
+   "description": "One flat satellite in the launch stack of 24. No markings are drawn. The plan is to deploy all 24 on orbit before the ship returns.",
+   "group": "Ship",
+   "parent": "s-payload",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.55,
+     0.04,
+     0.22
+    ],
+    "radius": 0
+   },
+   "position": [
+    0,
+    -0.55,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e7eef6",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 24,
+    "mode": "linear",
+    "offset": [
+     0,
+     0.045,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-main-ch4",
+   "name": "Ship methane tank",
+   "description": "Forward main methane tank. Ascent and the deorbit burn draw from here. Landing uses the nose header.",
+   "group": "Ship tanks",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.5,
+    "radiusBottom": 0.5,
+    "length": 0.85,
+    "open": false
+   },
+   "position": [
+    0,
+    0.15,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e0a24a",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-main-lox",
+   "name": "Ship oxygen tank",
+   "description": "Aft main liquid oxygen tank, mostly emptied by the landing burn. Header tanks, not this tank, feed the three landing engines.",
+   "group": "Ship tanks",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.5,
+    "radiusBottom": 0.5,
+    "length": 0.85,
+    "open": false
+   },
+   "position": [
+    0,
+    -0.85,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#5ec8e6",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-tiles",
+   "name": "Heat-shield tiles",
+   "description": "Hexagonal ceramic tiles on the windward side. They take reentry heat so the steel behind stays well below melting.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.06,
+     0.32,
+     0.7
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.6,
+    -0.6,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#2a2e33",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 8,
+    "mode": "linear",
+    "offset": [
+     0,
+     0.34,
+     0
+    ]
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-ff-l",
+   "name": "Ship flaps",
+   "description": "Forward flap. In the belly-flop the four flaps fly the ship by changing drag, then fold toward the body for the flip and the catch approach.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.55,
+     0.72,
+     0.08
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.15,
+    1.45,
+    0.7
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#4d5966",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "x",
+     "kind": "rotate",
+     "amplitude": 10,
+     "frequency": 0.22,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": true
+  },
+  {
+   "id": "s-ff-r",
+   "name": "Forward flap",
+   "description": "Matching forward flap. They trim in opposition for roll and together for pitch.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.55,
+     0.72,
+     0.08
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.15,
+    1.45,
+    -0.7
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#4d5966",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "x",
+     "kind": "rotate",
+     "amplitude": 10,
+     "frequency": 0.22,
+     "phase": 180
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-af-l",
+   "name": "Aft flap",
+   "description": "Aft flap, with a larger lever arm for pitch. The hinge root sits in the hot flow on the way down.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.72,
+     0.85,
+     0.08
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.2,
+    -1.15,
+    0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#45515e",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "z",
+     "kind": "rotate",
+     "amplitude": 8,
+     "frequency": 0.2,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-af-r",
+   "name": "Aft flap",
+   "description": "Aft flap on the other side.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "box",
+    "size": [
+     0.72,
+     0.85,
+     0.08
+    ],
+    "radius": 0
+   },
+   "position": [
+    0.2,
+    -1.15,
+    -0.72
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#45515e",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "z",
+     "kind": "rotate",
+     "amplitude": 8,
+     "frequency": 0.2,
+     "phase": 40
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-pin",
+   "name": "Ship catch pin",
+   "description": "Catch pin near the top of the ship. The same chopsticks would close under these only after a healthy approach. Not engaged yet.",
+   "group": "Ship",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "z",
+    "radiusTop": 0.06,
+    "radiusBottom": 0.06,
+    "length": 0.28,
+    "open": false
+   },
+   "position": [
+    0.58,
+    1.85,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#f0c36a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 2,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 180
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-header-lox-line",
+   "name": "Header oxygen line",
+   "description": "Oxygen line from the nose header down to the sea-level engines for the landing burn.",
+   "group": "Ship tanks",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.03,
+    "radiusBottom": 0.03,
+    "length": 3.6,
+    "open": false
+   },
+   "position": [
+    0.4,
+    0.4,
+    0.12
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#3ec6e8",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-header-ch4-line",
+   "name": "Header methane line",
+   "description": "Methane line from the nose header to the same three engines.",
+   "group": "Ship tanks",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.028,
+    "radiusBottom": 0.028,
+    "length": 3.4,
+    "open": false
+   },
+   "position": [
+    0.4,
+    0.3,
+    -0.1
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e0a24a",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-sl",
+   "name": "Sea-level Raptor 3",
+   "description": "One of three sea-level engines lit for the landing burn. They gimbal to null horizontal speed before the arms close. Only these three land the ship.",
+   "group": "Ship engines",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.055,
+    "radiusBottom": 0.055,
+    "length": 0.18,
+    "open": false
+   },
+   "position": [
+    0.14,
+    -2.45,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#e8ecef",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 3,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [
+    {
+     "type": "oscillate",
+     "axis": "z",
+     "kind": "rotate",
+     "amplitude": 3,
+     "frequency": 0.45,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-sl-bell",
+   "name": "Sea-level bell",
+   "description": "Firing nozzle. The landing-burn plume is parented here so each of the three points straight down.",
+   "group": "Ship engines",
+   "parent": "s-sl",
+   "shape": {
+    "type": "cone",
+    "axis": "y",
+    "radius": 0.09,
+    "length": 0.16
+   },
+   "position": [
+    0,
+    -0.16,
+    0
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#ff5a1f",
+   "style": "solid",
+   "glow": 0.95,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-sl-pump",
+   "name": "Ship turbopump",
+   "description": "Turbopump on a landing engine, spinning while the burn is underway.",
+   "group": "Ship engines",
+   "parent": "s-sl",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.028,
+    "radiusBottom": 0.028,
+    "length": 0.06,
+    "open": false
+   },
+   "position": [
+    0.03,
+    0.08,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#7eb0ff",
+   "style": "solid",
+   "glow": 0,
+   "repeat": null,
+   "motion": [
+    {
+     "type": "spin",
+     "axis": "y",
+     "speed": 1.6,
+     "phase": 0
+    }
+   ],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-vac",
+   "name": "Vacuum Raptor 3",
+   "description": "One of three vacuum engines. The large bell is for space. At sea level the exhaust would separate inside that nozzle, so these stay shut down for the landing.",
+   "group": "Ship engines",
+   "parent": "ship",
+   "shape": {
+    "type": "cylinder",
+    "axis": "y",
+    "radiusTop": 0.045,
+    "radiusBottom": 0.045,
+    "length": 0.16,
+    "open": false
+   },
+   "position": [
+    0.32,
+    -2.25,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#c5ccd4",
+   "style": "solid",
+   "glow": 0,
+   "repeat": {
+    "count": 3,
+    "mode": "radial",
+    "axis": "y",
+    "angle": 360
+   },
+   "motion": [],
+   "explode": null,
+   "label": false
+  },
+  {
+   "id": "s-vac-bell",
+   "name": "Vacuum bell",
+   "description": "Large vacuum nozzle beside the sea-level bells. At sea level the exhaust flow would separate inside this nozzle, so only the three sea-level engines land the ship. It stays cold here.",
+   "group": "Ship engines",
+   "parent": "s-vac",
+   "shape": {
+    "type": "cone",
+    "axis": "y",
+    "radius": 0.16,
+    "length": 0.38
+   },
+   "position": [
+    0,
+    -0.26,
+    0
+   ],
+   "rotation": [
+    180,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#9aa8b8",
+   "style": "glass",
+   "glow": 0,
+   "repeat": null,
+   "motion": [],
+   "explode": null,
+   "label": false
+  }
+ ],
+ "effects": [
+  {
+   "id": "ship-plume",
+   "type": "exhaust",
+   "name": "Landing-burn plume",
+   "description": "Three sea-level plumes under Ship 43, pointing straight down and clear of the caught booster. This is the burn that would have to kill the last vertical speed before the arms close.",
+   "parent": "s-sl",
+   "position": [
+    0,
+    -0.42,
+    0
+   ],
+   "axis": "y",
+   "direction": -1,
+   "radius": 0.1,
+   "radiusEnd": 0.38,
+   "length": 2.5,
+   "size": null,
+   "color": "#ffb060",
+   "color2": "#ff4a1a",
+   "intensity": 2.2,
+   "speed": 2.4,
+   "count": 160
+  },
+  {
+   "id": "booster-plume",
+   "type": "exhaust",
+   "name": "Booster burn fading",
+   "description": "Short fading exhaust under the three centre engines. The landing burn has just shut down. The booster is hanging, not hovering.",
+   "parent": "r3-inner",
+   "position": [
+    0,
+    -0.4,
+    0
+   ],
+   "axis": "y",
+   "direction": -1,
+   "radius": 0.08,
+   "radiusEnd": 0.22,
+   "length": 1,
+   "size": null,
+   "color": "#ffb070",
+   "color2": "#ff6a30",
+   "intensity": 1,
+   "speed": 1.2,
+   "count": 160
+  },
+  {
+   "id": "booster-cool",
+   "type": "glow",
+   "name": "Booster bells cooling",
+   "description": "Heat still in the centre bells after the landing burn has just shut down.",
+   "parent": "r3-inner",
+   "position": [
+    0,
+    -0.22,
+    0
+   ],
+   "axis": "y",
+   "direction": 1,
+   "radius": 0.22,
+   "radiusEnd": 0.22,
+   "length": 1,
+   "size": null,
+   "color": "#ff6a2a",
+   "color2": "#ff8a1f",
+   "intensity": 1.1,
+   "speed": 1,
+   "count": 160
+  },
+  {
+   "id": "reentry-plasma",
+   "type": "plasma",
+   "name": "Reentry plasma",
+   "description": "Faint plasma along the heat-shield face. It belongs to the reentry pass, not to the moment at the tower. Peak heating is on the belly tiles.",
+   "parent": "ship",
+   "position": [
+    0.7,
+    0.1,
+    0
+   ],
+   "axis": "y",
+   "direction": 1,
+   "radius": 0.16,
+   "radiusEnd": 0.16,
+   "length": 2.8,
+   "size": null,
+   "color": "#ff7a3a",
+   "color2": "#ffd0a0",
+   "intensity": 0.35,
+   "speed": 0.8,
+   "count": 160
+  },
+  {
+   "id": "pad-steam",
+   "type": "steam",
+   "name": "Deflector steam",
+   "description": "A modest wisp of steam from deluge water on a hot deflector, left from liftoff. The catch itself is high on the tower.",
+   "parent": "flame-deflector",
+   "position": [
+    0.2,
+    0.28,
+    0
+   ],
+   "axis": "y",
+   "direction": 1,
+   "radius": 0.35,
+   "radiusEnd": 0.35,
+   "length": 0.55,
+   "size": null,
+   "color": "#d5e6f2",
+   "color2": "#cfd8e0",
+   "intensity": 0.35,
+   "speed": 0.35,
+   "count": 10
+  }
+ ],
+ "flows": [
+  {
+   "id": "b-lox-flow",
+   "name": "Booster oxygen",
+   "description": "Subcooled liquid oxygen leaving the lower tank and dropping to the engines. Cyan marks oxygen.",
+   "path": [
+    [
+     2.15,
+     5.8,
+     0.2
+    ],
+    [
+     2.5,
+     4.8,
+     0.2
+    ],
+    [
+     2.15,
+     3.5,
+     0.2
+    ]
+   ],
+   "color": "#3ec6e8",
+   "speed": 0.22,
+   "count": 24,
+   "size": 1.1,
+   "closed": false
+  },
+  {
+   "id": "b-ch4-flow",
+   "name": "Booster methane",
+   "description": "Liquid methane from the upper tank, down the downcomer through the oxygen tank, to the engine manifold. Amber marks methane.",
+   "path": [
+    [
+     2.27,
+     8.4,
+     0.2
+    ],
+    [
+     2.27,
+     6.8,
+     0.2
+    ],
+    [
+     2.27,
+     5.2,
+     0.2
+    ],
+    [
+     2.27,
+     3.8,
+     0.2
+    ],
+    [
+     2.15,
+     3.4,
+     0.2
+    ]
+   ],
+   "color": "#e0a24a",
+   "speed": 0.18,
+   "count": 18,
+   "size": 1,
+   "closed": false
+  },
+  {
+   "id": "s-lox-flow",
+   "name": "Ship header oxygen",
+   "description": "Landing oxygen from the nose header down to the three sea-level engines.",
+   "path": [
+    [
+     6.5,
+     14.95,
+     -1.38
+    ],
+    [
+     6.9,
+     13.8,
+     -1.38
+    ],
+    [
+     6.9,
+     11.6,
+     -1.38
+    ],
+    [
+     6.64,
+     9.75,
+     -1.5
+    ]
+   ],
+   "color": "#3ec6e8",
+   "speed": 0.28,
+   "count": 20,
+   "size": 1,
+   "closed": false
+  },
+  {
+   "id": "s-ch4-flow",
+   "name": "Ship header methane",
+   "description": "Landing methane from the header under the oxygen tip to the same three engines.",
+   "path": [
+    [
+     6.5,
+     14.55,
+     -1.6
+    ],
+    [
+     6.9,
+     13.4,
+     -1.6
+    ],
+    [
+     6.9,
+     11.2,
+     -1.6
+    ],
+    [
+     6.64,
+     9.7,
+     -1.5
+    ]
+   ],
+   "color": "#e0a24a",
+   "speed": 0.26,
+   "count": 16,
+   "size": 1,
+   "closed": false
+  }
+ ],
+ "steps": [
+  {
+   "title": "Both stages, one tower",
+   "body": "The plan for Flight 16 is a double catch. Booster 23 hangs in the chopsticks. Ship 43 is upright off to the side, on its landing burn, with a clear gap between the two vehicles. Between those two moments the ship would have gone to orbit and deployed 24 Starlink V3 satellites. Nothing here is a claimed result. The window opens 20 December 2026 at 3:00 p.m. Central on Pad 2.",
+   "focus": [
+    "tower",
+    "booster",
+    "ship",
+    "chopstick-a",
+    "carriage"
+   ]
+  },
+  {
+   "title": "Stack and tower on Pad 2",
+   "body": "Before launch the ship sits on the booster, and the booster sits on the mount ring at Orbital Launch Pad 2. The tower is a square steel truss about 145 m tall. A ring of hold-down clamps keeps the stack down until the engines are up. The quick-disconnect arm feeds the ship, then swings clear.",
+   "focus": [
+    "tower",
+    "mount-ring",
+    "hold-down",
+    "qd-boom",
+    "flame-deflector",
+    "booster"
+   ]
+  },
+  {
+   "title": "Subcooled propellant",
+   "body": "Both stages burn liquid oxygen and liquid methane, loaded colder than their boiling points so more mass fits in the same volume. On the booster the methane tank is the upper main tank and the oxygen tank is the lower one. A downcomer carries methane down through the oxygen tank so the fluids meet only in the injectors. On the ship the methane tank is forward and the oxygen tank is aft. Landing propellant waits in two small header tanks in the nose.",
+   "focus": [
+    "booster",
+    "b-lox",
+    "b-ch4",
+    "b-downcomer",
+    "ship",
+    "s-lox-header",
+    "s-ch4-header",
+    "b-lox-flow",
+    "b-ch4-flow"
+   ]
+  },
+  {
+   "title": "Liftoff on 33 Raptor 3s",
+   "body": "Booster 23 is Block 3, with 33 Raptor 3 engines: 20 fixed on the outside, 10 gimballing in the middle, 3 gimballing in the centre. Raptor 3 is the shorter, higher-thrust engine, on the order of 280 tonnes-force at sea level. The deluge floods the deflector as they light. Clamps release and the stack leaves as one piece.",
+   "focus": [
+    "booster",
+    "tower",
+    "r3-outer",
+    "r3-mid",
+    "r3-inner",
+    "flame-deflector",
+    "pad-steam"
+   ]
+  },
+  {
+   "title": "Booster cutoff, with reserve",
+   "body": "Most booster engines shut down near T+2:18, about one second earlier than on the previous flight. Cutting sooner leaves more methane and oxygen for the return. Flight 15's booster ended its boostback early on low propellant and was lost in the Gulf. That reserve is the lesson this flight is built around.",
+   "focus": [
+    "booster",
+    "b-ch4",
+    "b-lox",
+    "r3-outer",
+    "b-ch4-flow"
+   ]
+  },
+  {
+   "title": "Hot staging",
+   "body": "The ship lights its engines while the booster is still under thrust. A vented ring on the booster nose lets that plume escape sideways instead of crushing the tank dome. The ship pulls ahead. The booster, now lighter, is free to flip for the return.",
+   "focus": [
+    "booster",
+    "ship",
+    "b-hot-ring",
+    "b-vent",
+    "s-sl"
+   ]
+  },
+  {
+   "title": "Boostback",
+   "body": "The booster flips and relights the 13 inner and middle-ring engines to kill downrange speed and point back at the tower. The outer 20 stay off. The burn has to end with enough propellant left for a landing burn. That is the margin Flight 15 did not keep.",
+   "focus": [
+    "booster",
+    "tower",
+    "r3-inner",
+    "r3-mid",
+    "b-gridfin",
+    "b-ch4"
+   ]
+  },
+  {
+   "title": "Landing burn and the booster catch",
+   "body": "About 6.5 minutes after liftoff the booster is back at the tower. Grid fins steer it in the thick air. The landing burn starts on the same 13 engines, then narrows to the three centre engines, which gimbal for the final aim into the arms. They shut down as the pins settle onto the chopsticks. The booster hangs. It does not touch the mount. First booster catch was flight 5, on 13 October 2024.",
+   "focus": [
+    "booster",
+    "tower",
+    "b-gridfin",
+    "b-pin",
+    "chopstick-a",
+    "r3-inner",
+    "r3-mid",
+    "carriage",
+    "booster-cool",
+    "booster-plume"
+   ]
+  },
+  {
+   "title": "Orbit and 24 satellites",
+   "body": "Ship 43 continues to orbit with 24 Starlink V3 satellites stacked in the payload bay. The slot door, the Pez dispenser, opens and lets them out one at a time. The door must close and seal before the ship comes back. The stack drawn here is the load at launch.",
+   "focus": [
+    "ship",
+    "s-payload",
+    "s-pez",
+    "s-sat"
+   ]
+  },
+  {
+   "title": "Deorbit and the heat shield",
+   "body": "A deorbit burn drops the perigee into the atmosphere. The ship meets the air belly-first so the tiled windward side takes the heat. Plasma wraps that face. Tiles are the difference between a ship that can fly again and a steel shell that softens. The faint plasma here is a reminder of that pass, not something present at the tower.",
+   "focus": [
+    "ship",
+    "s-tiles",
+    "reentry-plasma",
+    "s-ff-l",
+    "s-af-l"
+   ]
+  },
+  {
+   "title": "Belly-flop, then the flip",
+   "body": "Flaps hold a near-horizontal fall, trading speed for heat and control. Near the tower the ship must flip upright so the engines point down. Header tanks keep the propellant at the inlets while the vehicle rotates.",
+   "focus": [
+    "ship",
+    "s-ff-l",
+    "s-af-l",
+    "s-lox-header",
+    "s-ch4-header"
+   ]
+  },
+  {
+   "title": "Ship burn, then a conditional catch",
+   "body": "Three sea-level Raptor 3s fire for the landing burn. The vacuum bells stay dark: at sea level the exhaust would separate inside those large nozzles. Header oxygen and methane run down the long lines. The plan puts the ship at the tower about 22 hours 32 minutes after launch. Controllers commit only if reentry, the landing burn, and the tower approach all look healthy. Flight 15, in November 2026, caught a ship for the first time. If the call is no-go, the ship does not get to improvise a catch.",
+   "focus": [
+    "ship",
+    "tower",
+    "s-sl",
+    "s-vac",
+    "ship-plume",
+    "s-pin",
+    "chopstick-a",
+    "s-lox-flow"
+   ]
+  },
+  {
+   "title": "Why both catches matter",
+   "body": "Catching the booster saves the engines and the tanks that did the hard boost. Catching the ship saves the heat shield, flaps, and payload bay that did orbit and reentry. Together they are full reuse: no expended booster in the Gulf, no expended ship in the ocean. Flight 16 is the first attempt to catch both stages on one flight. The outcome is still ahead, and a catch happens only when the systems say it should.",
+   "focus": [
+    "tower",
+    "booster",
+    "ship",
+    "chopstick-a",
+    "b-pin",
+    "s-pin"
+   ]
+  }
+ ],
+ "view": {
+  "speed": 1,
+  "explode": 0,
+  "section": null
+ }
+}

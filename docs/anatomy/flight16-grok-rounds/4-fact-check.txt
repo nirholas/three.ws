@@ -1,0 +1,12 @@
+The layout is now right: do not move the tower, the booster, the ship, the arms or the camera framing. This round is an engineering fact check. Fix these errors in geometry, descriptions, flows and tour text, and keep everything else exactly as it is:
+
+1. Booster tank order is backwards. On Super Heavy the liquid METHANE tank is the UPPER main tank and the liquid OXYGEN tank is the LOWER main tank. The methane downcomer runs from the methane tank down through the oxygen tank to the engines (that is why it exists). Swap the two tanks' positions (keep the common dome between them), fix their descriptions, fix step 3, and reroute the booster oxygen and methane flows so oxygen leaves the lower tank and methane comes down the downcomer.
+2. Ship main tanks: the liquid oxygen tank is the AFT (lower) main tank and the methane tank is the FORWARD (upper) main tank. Check positions and descriptions match that.
+3. Sizes: booster about 72 m tall (72.3 m), ship about 52 m, both 9 m across. Fix "71 m".
+4. Hold-down clamps: do not state a clamp count for Pad 2's mount. Say "a ring of hold-down clamps" in text (the drawn repeat can stay).
+5. Vacuum Raptor 3 bells: the reason they stay off for landing is that at sea level the exhaust flow would separate inside the large nozzle, so only the three sea-level engines land the ship. Remove "too wide to fire next to the pad".
+6. Booster return: boostback and the start of the landing burn use the 13 inner and middle-ring engines, then the landing burn narrows to the 3 centre engines for the final aim into the arms. Say that in steps 7 and 8 and the engine descriptions.
+7. Step 13: this ship carries satellites, not crew. Replace "cabin" with "payload bay".
+8. Visitor text must not mention coordinates or axes such as "+X". Describe sides in words ("the windward side", "the side facing the tower").
+
+Return the complete revised JSON object only.
