@@ -9,7 +9,8 @@
 //   PUT   /api/agents/:id/token-budget        { hourly, daily, per_run }
 //   POST  /api/agents/:id/token-budget/resume
 //   POST  /api/agents/:id/token-budget/extend { window?, extra_tokens? }
-// Doc: docs/inference-billing.md.
+//   PATCH /api/agents/:id                     { tabMarkup: { markup_bps, payout_address? } | null }
+// Doc: docs/inference-billing.md; the Agent Tab markup: docs/agent-tab.md.
 
 import { apiFetch } from './api.js';
 import { escNotif as esc, relTime } from './notifications.js';
@@ -23,6 +24,7 @@ const state = {
 	agent: '',
 	days: 30,
 	editing: new Set(),
+	tabEditing: new Set(),
 	busy: new Set(),
 	formMsg: new Map(),
 };
@@ -249,6 +251,146 @@ function capForm(a) {
 		</form>`;
 }
 
+// ── Agent Tab markup ────────────────────────────────────────────────────────
+// What a visitor paying with an Agent Tab adds for the owner on each reply,
+// and where it is paid (docs/agent-tab.md, "Owner markup"). Saved with
+// PATCH /api/agents/:id { tabMarkup: { markup_bps, payout_address } }.
+
+const short = (addr) => (addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : '');
+const pctOfBps = (bps) => `${(bps / 100).toFixed(bps % 100 ? (bps % 10 ? 2 : 1) : 0)}%`;
+const EVM_RE = /^0x[0-9a-fA-F]{40}$/;
+
+// Per-message amounts are fractions of a cent; show them to the USDC unit.
+function micro(n) {
+	const v = Number(n) || 0;
+	return v > 0 && v < 0.01 ? `$${v.toFixed(6).replace(/0+$/, '')}` : usd(v);
+}
+
+const CHAIN_NAME = { 8453: 'Base', 84532: 'Base Sepolia' };
+
+/** The visitor price, owner share and platform price for `bps`, from the server's example. */
+function tabExample(ex, bps) {
+	if (!ex) return null;
+	const price = Math.round(ex.price_usd * 1e6);
+	const units = Math.ceil((price * (10_000 + bps)) / 10_000);
+	const share = bps > 0 ? Math.floor((bps * 10_000) / (10_000 + bps)) : 0;
+	const owner = Math.floor((units * share) / 10_000);
+	return { visitor: units / 1e6, owner: owner / 1e6, platform: (units - owner) / 1e6 };
+}
+
+function tabExampleLine(t, bps, payoutAddr) {
+	const ex = t.example;
+	if (!ex) return 'Visitors\' messages run on a free model, so a tab pays nothing for them and there is nothing to mark up.';
+	const n = tabExample(ex, payoutAddr ? bps : 0);
+	const msg = `One example message on <span class="mono">${esc(ex.model)}</span> (${ex.input_tokens.toLocaleString()} tokens in, ${ex.output_tokens.toLocaleString()} out)`;
+	if (!payoutAddr || !bps) return `${msg}: the visitor pays <b>${micro(n.visitor)}</b>.`;
+	return `${msg}: the visitor pays <b>${micro(n.visitor)}</b>, you get <b>${micro(n.owner)}</b>, three.ws keeps ${micro(n.platform)}.`;
+}
+
+function tabSection(a) {
+	const t = a.tab;
+	if (!t) return '';
+	const editing = state.tabEditing.has(a.id);
+	const payout = t.payout?.address || null;
+	const status = !t.enabled
+		? '<span class="pill">Off on this server</span>'
+		: t.markup_bps && !payout ? '<span class="pill pill-paused">Markup not applied</span>'
+			: `<span class="pill${t.effective_markup_bps ? ' pill-running' : ''}">${t.effective_markup_bps ? `${pctOfBps(t.effective_markup_bps)} markup` : 'No markup'}</span>`;
+	const payoutLine = payout
+		? `Your markup is paid in USDC on ${CHAIN_NAME[t.chain_id] || 'Base'} to <span class="mono" title="${esc(payout)}">${esc(short(payout))}</span> (${t.payout.source === 'setting' ? 'the address you set' : 'this agent\'s payout wallet'}).`
+		: '<strong>Add an EVM payout address to earn a markup.</strong> Without one, visitors pay only the model price.';
+	return `
+		<div class="sp-tab" data-agent="${esc(a.id)}">
+			<div class="sp-tab-head">
+				<h4>Visitors who pay with a tab</h4>
+				${status}
+				${editing ? '' : `<button type="button" class="btn btn-sm" data-act="tab-edit" data-agent="${esc(a.id)}">${t.markup_bps ? 'Edit markup' : 'Set a markup'}</button>`}
+			</div>
+			${editing ? tabForm(a) : `
+				<p class="sp-tab-line">${tabExampleLine(t, t.markup_bps, payout)}</p>
+				<p class="sp-tab-line ${payout ? '' : 'is-warn'}">${payoutLine}</p>
+				${t.enabled ? '' : '<p class="sp-tab-line is-dim">Agent Tab is not switched on for this server yet. What you save here applies to tabs visitors open once it is.</p>'}`}
+		</div>`;
+}
+
+function tabForm(a) {
+	const t = a.tab;
+	const msg = state.formMsg.get(`tab:${a.id}`);
+	const busy = state.busy.has(`tab:${a.id}`);
+	const pct = t.markup_bps ? String(t.markup_bps / 100) : '';
+	return `
+		<form class="sp-form sp-tab-form" data-agent="${esc(a.id)}" novalidate>
+			<div class="sp-field">
+				<label for="tab-markup-${esc(a.id)}">Markup (%)</label>
+				<input id="tab-markup-${esc(a.id)}" type="number" min="0" max="100" step="0.5" inputmode="decimal" name="markup_pct" value="${esc(pct)}" placeholder="0">
+				<small>0 to 100. Added on top of the model price, paid to you.</small>
+			</div>
+			<div class="sp-field sp-field-wide">
+				<label for="tab-payout-${esc(a.id)}">Payout address (EVM)</label>
+				<input id="tab-payout-${esc(a.id)}" type="text" name="payout_address" value="${esc(t.payout_address || '')}" placeholder="${esc(t.payout?.source === 'payout_wallet' ? `${t.payout.address} (payout wallet)` : '0x…')}" autocomplete="off" spellcheck="false">
+				<small>Leave empty to use this agent's payout wallet${t.payout?.source === 'payout_wallet' ? ` (${esc(short(t.payout.address))})` : ''}.</small>
+			</div>
+			<p class="sp-tab-line sp-tab-preview" data-tab-preview>${tabExampleLine(t, t.markup_bps, t.payout_address || walletPayout(t))}</p>
+			<div class="sp-form-foot">
+				<span class="sp-form-msg ${msg?.kind || ''}" role="status">${esc(msg?.text || 'Tabs already open keep the markup they were opened with.')}</span>
+				<span class="sp-card-actions">
+					<button type="button" class="btn btn-sm" data-act="tab-cancel" data-agent="${esc(a.id)}" ${busy ? 'disabled' : ''}>Cancel</button>
+					<button type="submit" class="btn btn-sm btn-primary" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Save markup'}</button>
+				</span>
+			</div>
+		</form>`;
+}
+
+/** The agent's own payout wallet, which receives the markup when no address is set. */
+function walletPayout(t) {
+	return t.payout?.source === 'payout_wallet' ? t.payout.address : null;
+}
+
+function readTabForm(form) {
+	const f = new FormData(form);
+	const rawPct = String(f.get('markup_pct') ?? '').trim();
+	const pct = rawPct === '' ? 0 : Number(rawPct);
+	const addr = String(f.get('payout_address') ?? '').trim();
+	const errors = [];
+	if (!Number.isFinite(pct) || pct < 0 || pct > 100) errors.push('The markup must be between 0 and 100 percent.');
+	if (addr && !EVM_RE.test(addr)) errors.push('The payout address must be 0x followed by 40 hex characters.');
+	return { bps: Number.isFinite(pct) ? Math.round(pct * 100) : 0, addr, errors };
+}
+
+function previewTab(form) {
+	const a = agentById(form.dataset.agent);
+	const out = form.querySelector('[data-tab-preview]');
+	if (!a?.tab || !out) return;
+	const { bps, addr, errors } = readTabForm(form);
+	out.innerHTML = errors.length ? esc(errors[0]) : tabExampleLine(a.tab, bps, addr || walletPayout(a.tab));
+	out.classList.toggle('is-warn', errors.length > 0);
+}
+
+async function saveTab(form) {
+	const id = form.dataset.agent;
+	const a = agentById(id);
+	if (!a) return;
+	const key = `tab:${id}`;
+	const { bps, addr, errors } = readTabForm(form);
+	if (errors.length) {
+		setFormMsg(key, errors[0], 'err');
+		return render();
+	}
+	state.busy.add(key);
+	render();
+	const tabMarkup = bps === 0 && !addr ? null : { markup_bps: bps, ...(addr ? { payout_address: addr } : {}) };
+	const r = await request(`/api/agents/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ tabMarkup }), headers: { 'content-type': 'application/json' } });
+	state.busy.delete(key);
+	if (!r.ok) {
+		setFormMsg(key, r.message, 'err');
+		return render();
+	}
+	state.tabEditing.delete(id);
+	state.formMsg.delete(key);
+	flash(bps ? `Markup of ${pctOfBps(bps)} saved for ${a.name || 'the agent'}.` : `Markup removed for ${a.name || 'the agent'}.`);
+	await load({ silent: true });
+}
+
 function agentCard(a) {
 	const meters = [];
 	for (const w of a.usd.windows) {
@@ -270,6 +412,7 @@ function agentCard(a) {
 			${pauseBanner(a)}
 			${meters.length ? `<div class="sp-meters">${meters.join('')}</div>` : (editing ? '' : '<p class="sp-empty-caps">No caps on this agent. It can spend whatever credits the account holds. Set a daily dollar cap or an hourly token ceiling to be warned at 50 and 80 percent and paused at 100.</p>')}
 			${editing ? capForm(a) : ''}
+			${tabSection(a)}
 		</div>`;
 }
 
@@ -538,6 +681,15 @@ function wire() {
 				state.editing.delete(id);
 				state.formMsg.delete(id);
 				return render();
+			case 'tab-edit':
+				state.tabEditing.add(id);
+				render();
+				document.querySelector(`.sp-tab-form[data-agent="${CSS.escape(id)}"] input`)?.focus();
+				return;
+			case 'tab-cancel':
+				state.tabEditing.delete(id);
+				state.formMsg.delete(`tab:${id}`);
+				return render();
 			case 'resume':
 				return resume(id);
 			case 'extend':
@@ -552,7 +704,12 @@ function wire() {
 		const form = e.target.closest('.sp-form');
 		if (!form) return;
 		e.preventDefault();
-		saveCaps(form);
+		if (form.classList.contains('sp-tab-form')) saveTab(form);
+		else saveCaps(form);
+	});
+	els.main.addEventListener('input', (e) => {
+		const form = e.target.closest('.sp-tab-form');
+		if (form) previewTab(form);
 	});
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'visible' && state.data) load({ silent: true });

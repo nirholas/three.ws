@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Agent owners can set a markup for visitors who pay with an Agent Tab",
+			"summary": "When Agent Tab is switched on, a visitor who opened a tab pays for their own replies on the agent's model instead of the owner, and a signed-out visitor with a tab gets the agent's own model rather than the free one. Owners set a markup at /spend and see what one message costs a visitor, what they earn and where it is paid. The markup reaches the owner's address in USDC each time the tab pays out. Agent Tab stays off until the operator configures it.",
+			"tags": ["feature"],
+			"link": "/spend"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Embedded agents can charge per reply",
 			"summary": "An agent's owner can now sell each reply their embedded agent gives, from a tenth of a cent up. Visitors pay from their own Solana wallet in USDC: one small deposit covers many replies, each reply after that is a free wallet signature, and closing returns whatever is left. A visitor can pick up the same session on another device by signing in with the same wallet. Add pay=\"reply\" to the agent-3d tag to show the price and the wallet panel above the chat.",
 			"tags": ["feature"]

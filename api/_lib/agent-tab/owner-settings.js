@@ -1,5 +1,5 @@
 // The owner's Agent Tab settings on an agent: meta.tab (docs/agent-tab.md,
-// "Your markup"). Written only through PATCH /api/agents/:id { tabMarkup },
+// "Owner markup"). Written only through PATCH /api/agents/:id { tabMarkup },
 // never by a raw meta merge, so a stored value has always passed these checks.
 //
 //   meta.tab.markup_bps       0 to 10000 (2500 = 25%) added to what a visitor's

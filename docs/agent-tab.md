@@ -48,11 +48,31 @@ await wallet.writeContract({
 
 ## For agent owners
 
-### Your markup
+### What a visitor's reply costs
 
-Set `meta.tab.markup_bps` on your agent (0 to 10000, so 2500 is 25%) and, optionally, `meta.tab.payout_address`. A visitor paying with a tab then pays the price times (1 + markup). Your markup reaches you as the escrow's fee leg on each payout, to `meta.tab.payout_address` or else the first `0x` address among your payout wallets ([api/_lib/agent-payout-wallets.js](../api/_lib/agent-payout-wallets.js)). With no EVM payout address the markup is not applied, so a visitor is never charged for money nobody would receive.
+A visitor's tab pays for their replies on your agent's own model, on the agent page chat (`/api/chat`), agent questions (`/api/agent-ask`) and site embeds (`/api/llm/anthropic`, what `<agent-3d>` uses). Each reply is priced exactly as a credit charge ([AI charges](./ai-charges.md#who-pays-when-an-agent-uses-its-own-model): same rules, same margin, never more than the model picked), your markup is added, and the total is recorded on the tab in USDC units, rounded up to the unit. Your credits are never held and your visitor budget is never touched for a reply a tab pays. A signed-out visitor holding a tab gets your agent's own model instead of the free tier.
+
+Before the reply starts, the server checks that the tab can cover the expected price. If it cannot, the reply falls back to the usual owner rules (your visitor budget, else a free model), and the response says why in `x-agent-tab-status`:
+
+| `x-agent-tab-status` | Meaning |
+|---|---|
+| `billing` | The tab pays for this reply (`x-agent-tab-remaining` is what was left before it) |
+| `exhausted` | Too little left on the tab; the owner rules answered |
+| `inactive` | Not an open tab for this agent (wrong token, closed, expired, or within 10 minutes of expiry) |
+| `off` | Agent Tab is not switched on for this server |
+| `unused` | The reply costs nothing (a free model), so the tab is not charged |
+
+`/api/chat` also puts the outcome in its final `done` event as `tab` (`status`, `charged_usd`, `remaining_usd`).
+
+### Owner markup
+
+Set it at [/spend](https://three.ws/spend): each agent card has a "Visitors who pay with a tab" block with the markup in percent and an optional payout address, a live preview of what one example message costs a visitor, what you get and what three.ws keeps, and the address that will be paid. With no EVM address it says "Add an EVM payout address to earn a markup". From code, `PATCH /api/agents/:id` with `{ "tabMarkup": { "markup_bps": 2500, "payout_address": "0x..." } }` (or `null` to clear it); the address is checksummed, `markup_bps` must be a whole number from 0 to 10000, and an API key needs the spend scope to change it. `meta.tab` is never written by a plain `meta` merge.
+
+It is stored as `meta.tab.markup_bps` on your agent (0 to 10000, so 2500 is 25%) and, optionally, `meta.tab.payout_address`. A visitor paying with a tab then pays the price times (1 + markup). Your markup reaches you as the escrow's fee leg on each payout, to `meta.tab.payout_address` or else the first `0x` address among your payout wallets ([api/_lib/agent-payout-wallets.js](../api/_lib/agent-payout-wallets.js)). With no EVM payout address the markup is not applied, so a visitor is never charged for money nobody would receive.
 
 The markup and payout address are copied onto each tab when it opens (`markup_bps`, `owner_payout`), so changing them later never changes a tab a visitor already signed. The share of each charge that pays the markup is `floor(markup_bps * 10000 / (10000 + markup_bps))` (25% markup: 20% of the charge), which always fits under the signed 80% cap.
+
+Worked example at a 25% markup: a reply we price at $0.000308 costs the visitor $0.000385 (385 USDC units, rounded up). At payout the owner gets the fee, floor(385 x 20%) = 77 units, and the treasury 308, exactly our price. Rounding always favors the platform price: the owner's share is floored, so three.ws never keeps less than its own price and the visitor never pays more than one unit above price x (1 + markup).
 
 ### Creator shares
 
@@ -117,7 +137,7 @@ curl -s -X POST https://three.ws/api/tab/$TAB/close -H "x-agent-tab: $TAB.$TOKEN
 
 ### Server code
 
-[api/_lib/agent-tab/service.js](../api/_lib/agent-tab/service.js) exports `agentTabConfig`, `openTab`, `activateTab`, `chargeTab`, `settleTab`, `closeTab`, `getTab`, `findActiveTab`, `parseAgentTabHeader`, `canUseTab` and `sweepTabs`. No public route charges a tab: server code that bills a use calls `findActiveTab({ agentId, tabId, token })` with the visitor's `x-agent-tab` header, then `chargeTab({ tabId, amountUnits, creator, creatorShareBps, memo, callId })`. Amounts are USDC base units (6 decimals, $1 = 1,000,000). `callId` makes a retry free; two charges racing for the last of a tab cannot both pass, because the insert runs under a row lock and re-checks what is left.
+[api/_lib/agent-tab/service.js](../api/_lib/agent-tab/service.js) exports `agentTabConfig`, `openTab`, `activateTab`, `chargeTab`, `settleTab`, `closeTab`, `getTab`, `findActiveTab`, `parseAgentTabHeader`, `canUseTab` and `sweepTabs`. No route charges a tab directly. The chat routes read the visitor's header with `readTabHeader(req)` ([api/_lib/agent-tab/header.js](../api/_lib/agent-tab/header.js)) and pass it to `openAgentCharge` ([api/_lib/ai-billing.js](../api/_lib/ai-billing.js)), which calls `findActiveTab({ agentId, tabId, token })` before the reply and `chargeTab({ tabId, amountUnits, creator, creatorShareBps, memo, callId })` with the real usage after it (memo `<provider>/<model>`, creator the tab's `owner_payout` when it carries a markup). Other server code that bills a use does the same two calls. Amounts are USDC base units (6 decimals, $1 = 1,000,000). `callId` makes a retry free; two charges racing for the last of a tab cannot both pass, because the insert runs under a row lock and re-checks what is left.
 
 Settlement never captures twice: before paying out, the service compares the escrow's own record of what was captured with ours, and if they differ (a payout landed but its receipt was lost) it captures nothing more for that tab and logs `agent_tab.capture_drift`. Closing still voids everything left to the visitor.
 
@@ -171,4 +191,6 @@ On 2026-12-20 (fork block 72,752,042) it ended with the payer at $4.56 of $5.00 
 
 `npm run agent-tab:sepolia` ([scripts/agent-tab-sepolia-run.mjs](../scripts/agent-tab-sepolia-run.mjs)) runs the same checks on Base Sepolia with real signatures and blocks: hold, replay refused, three payouts to two creators and the treasury, fee and over-capture refused, void, a refund from the operator float, and a payer reclaim on a 120 s tab once the chain's clock passes it. Its five fresh keys stay in `~/.config/three-ws/agent-tab/sepolia.json` (mode 600). It asks the CDP faucet when `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` are set; otherwise it prints the addresses to fund and exits 2. With `API` and a local `DATABASE_URL` it also drives `/api/tab/*` on a server started with the same operator and treasury. `RPC=<anvil fork of Base Sepolia> FORK_FUND=1` rehearses it locally; that rehearsal passed on 2026-12-20, and the live run waits on test funds ([plan](./partners/coinbase-agentic-finance-plan.md#agent-tab-status)).
 
-Offline tests: [tests/agent-tab.test.js](../tests/agent-tab.test.js) (the escrow and meter helpers) and [tests/agent-tab-service.test.js](../tests/agent-tab-service.test.js) (the whole lifecycle on an in-process Postgres). Background and the original fork test: [docs/partners/coinbase-agentic-finance-plan.md](./partners/coinbase-agentic-finance-plan.md#agent-tab-status).
+The billing hook was proven the same way on 2026-12-20 against a fork of Base Sepolia (`AGENT_TAB_CHAIN_ID=84532`): a tab opened, signed and activated through the routes, one embed reply through `/api/llm/anthropic` with `x-agent-tab` answered with `x-agent-tab-status: billing` and recorded one `agent_tab_charges` row of 385 units (a $0.000308 reply plus a 25% markup) with the owner's address and a 2000 bps share; closing captured 385 units with a 77 unit fee to the owner and voided the rest. The same request without the header left the tab untouched.
+
+Offline tests: [tests/ai-billing-agent-tab.test.js](../tests/ai-billing-agent-tab.test.js) (the billing hook, markup math and owner settings), [tests/agent-tab.test.js](../tests/agent-tab.test.js) (the escrow and meter helpers) and [tests/agent-tab-service.test.js](../tests/agent-tab-service.test.js) (the whole lifecycle on an in-process Postgres). Background and the original fork test: [docs/partners/coinbase-agentic-finance-plan.md](./partners/coinbase-agentic-finance-plan.md#agent-tab-status).

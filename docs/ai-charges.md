@@ -70,6 +70,7 @@ The agent's owner does.
 
 - **The owner talking to their agent** pays from their credits.
 - **Anyone else talking to it** is paid for by the owner only once the owner has set a dollar budget on that agent at [/spend](https://three.ws/spend). Without one, a free model answers visitors.
+- **A visitor who brings an [Agent Tab](./agent-tab.md)** for this agent (USDC on Base they signed for once, sent as `x-agent-tab`) pays for themselves: the reply is priced exactly as a credit charge (same rules, same 1.2x margin, never more than the model they picked), the owner's markup is added on top, and the total is recorded on the tab. Nothing is held from the owner's credits and the owner's budget is not touched, even when one is set. A signed-out visitor holding a tab gets the agent's own model, not the free tier. If the tab cannot cover the expected price (too little left, closed, expired, or Agent Tab is off), the turn falls back to the two rules above, and the reply says why in `x-agent-tab-status`. One reply is never billed to both.
 - **When the owner runs out** of credits or budget, a free model answers. The owner is told, at most once a day.
 - **When the owner saved their own key** for the model (Grok, under AI Provider Keys), turns that key answers are free. If xAI refuses the key (revoked, out of credit), the platform key answers that turn instead, and the turn is charged by the rules above. When nobody can pay for it, the platform key is skipped and the free chain answers.
 
@@ -87,9 +88,9 @@ An embed that sells replies ([pay per reply](x402-batch-settlement.md#pay-per-re
 | `/api/v1/chat/completions` | The `three-ws/agent` rate |
 | Voice synthesis, 3D generation, other fixed-price actions | [api/_lib/pricing/catalog.js](../api/_lib/pricing/catalog.js) |
 | Grok voice sessions, hero clips, features that pick their own model | Not charged |
-| A visitor's [Agent Tab](./agent-tab.md) (USDC on Base, off until configured) | The visitor's signed ceiling in escrow, not the owner's credits: each use is a charge on the tab, paid out to the treasury and creators at settlement. Nothing charges a tab until a billing path calls `chargeTab` |
+| A visitor's [Agent Tab](./agent-tab.md) (USDC on Base, off until configured) | The visitor's signed ceiling in escrow, not the owner's credits: each reply on the agent's own model on `/api/chat`, `/api/agent-ask` and site embeds (`/api/llm/anthropic`) is a charge on the tab, the price by these rules plus the owner's markup, paid out to the treasury and the owner at settlement |
 
-To charge a new path, call `openAiCharge()` before the model, then `settle()` and `close()` after it. For an agent's own model call `openAgentCharge()`. Both are in [api/_lib/ai-billing.js](../api/_lib/ai-billing.js).
+To charge a new path, call `openAiCharge()` before the model, then `settle()` and `close()` after it. For an agent's own model call `openAgentCharge()`, passing `tab: readTabHeader(req)` ([api/_lib/agent-tab/header.js](../api/_lib/agent-tab/header.js)) so a visitor's tab can pay. Both are in [api/_lib/ai-billing.js](../api/_lib/ai-billing.js).
 
 ## Before you switch it on
 

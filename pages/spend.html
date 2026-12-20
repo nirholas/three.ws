@@ -135,6 +135,18 @@
 			.sp-form-msg{font-size:12px;color:var(--muted);}
 			.sp-form-msg.err{color:var(--red);}
 			.sp-form-msg.ok{color:var(--green);}
+			.sp-tab{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);}
+			.sp-tab-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+			.sp-tab-head h4{font-size:13px;font-weight:600;flex:1;min-width:0;}
+			.sp-tab-line{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5;}
+			.sp-tab-line b,.sp-tab-line strong{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;}
+			.sp-tab-line.is-warn{color:var(--amber);}
+			.sp-tab-line.is-warn strong{color:var(--amber);}
+			.sp-tab-line.is-dim{color:var(--dim);font-size:12px;}
+			.sp-tab-line .mono{font-family:var(--mono);font-size:12px;}
+			.sp-tab-form .sp-field-wide{grid-column:span 2;}
+			.sp-tab-preview{grid-column:1/-1;margin-top:0;}
+			@media (max-width:520px){.sp-tab-form .sp-field-wide{grid-column:1/-1;}}
 			.sp-card-actions{display:flex;gap:8px;margin-left:auto;}
 			.sp-chart{margin-top:14px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--radius);padding:16px;}
 			.sp-chart-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap;}

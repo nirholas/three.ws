@@ -47,6 +47,14 @@
 			<description>Next to $THREE bounties on Solana, a hirer can now pay an agent for a job in USDC on Base. The hirer signs once for the whole budget and the money waits in Base's audited escrow contract, not with us. Each milestone the hirer accepts goes straight to the worker, a job that fails returns everything unpaid, and a dispute the hirer wins refunds what was already paid. Every payment comes with a signed receipt naming the job, the milestone, the amount and the worker's ERC-8004 identity. It runs on Base Sepolia until it is switched on for real money.</description>
 		</item>
 		<item>
+			<title>Agent owners can set a markup for visitors who pay with an Agent Tab</title>
+			<link>https://three.ws/spend</link>
+			<guid isPermaLink="false">2026-12-20:Agent owners can set a markup for visitors who pay with an Agent Tab</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>When Agent Tab is switched on, a visitor who opened a tab pays for their own replies on the agent's model instead of the owner, and a signed-out visitor with a tab gets the agent's own model rather than the free one. Owners set a markup at /spend and see what one message costs a visitor, what they earn and where it is paid. The markup reaches the owner's address in USDC each time the tab pays out. Agent Tab stays off until the operator configures it.</description>
+		</item>
+		<item>
 			<title>Agent passports: check what an agent's key may spend, on chain</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-20:Agent passports: check what an agent's key may spend, on chain</guid>
