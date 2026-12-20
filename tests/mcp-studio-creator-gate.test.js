@@ -173,6 +173,9 @@ describe('studio creator tools need an account', () => {
 			expect(text).toMatch(/search_catalog/);
 			expect(text).toMatch(/Do not hand-build a substitute/);
 			expect(text).toMatch(/"draft"/);
+			// The IP rule rides along, so a model cautions before it sends a prompt.
+			expect(text).toMatch(/no copyrighted or trademarked characters/);
+			expect(text).toContain('https://three.ws/terms');
 			const challenge = r.result._meta['mcp/www_authenticate'];
 			expect(Array.isArray(challenge)).toBe(true);
 			expect(challenge[0]).toMatch(/^Bearer resource_metadata="https:\/\/three\.ws\/\.well-known\/oauth-protected-resource[^"]*"/);

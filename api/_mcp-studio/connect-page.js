@@ -212,7 +212,7 @@ const DRAFT_FIRST = 'Once they are signed in, use the free "draft" quality tier 
 
 /** The sentences a sign-in result carries; `catalog` is false on a server with no catalog tools. */
 export function signedOutGuidance({ catalog = true } = {}) {
-	return [STOP, ...(catalog ? [CATALOG_MEANWHILE] : []), NO_SUBSTITUTE, NOT_CONNECTED, DRAFT_FIRST];
+	return [STOP, ...(catalog ? [CATALOG_MEANWHILE] : []), NO_SUBSTITUTE, NOT_CONNECTED, DRAFT_FIRST, IP_POLICY];
 }
 
 // The content rule the studio instructions state, so a model cautions before it
