@@ -135,6 +135,14 @@
 			<description>Next to the Solana budgets that agent owners already set, anyone can now give an agent a monthly USDC allowance from their own Base account. Pick an amount on the agent's page, scan the QR code, and approve once in the Base app. The money stays in your account, the agent can draw up to that amount each month and no more, and you can cancel any time in your wallet. The card shows whether it is waiting, approved, or active with what is left, read straight from the chain. Sites can add the same button with the allowance attribute on the web component. It runs on Base Sepolia test USDC for now.</description>
 		</item>
 		<item>
+			<title>Pole Club: every dancer is herself, tips show while the room loads, and the walk-in controls stop overlapping</title>
+			<link>https://three.ws/club</link>
+			<guid isPermaLink="false">2026-12-20:Pole Club: every dancer is herself, tips show while the room loads, and the walk-in controls stop overlapping</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Dylan and Boss Vernington now dance as their own avatars. Before, both were quietly swapped for the same default model, after the page had downloaded 22 MB of avatars it then threw away. The tip feed and each pole's tips-today count now appear straight away instead of after the whole 3D room has loaded, and they still work if part of the room fails to load. Picking an avatar that can't dance in the club now says so and keeps the dancer's look, instead of saving the pick and showing someone else. The Mannequin option, which has no skeleton and could never dance, is gone from both avatar pickers. The payment window now names the dancer and the style you picked. On laptops, tablets and phones, the walk-in controls no longer sit on top of each other.</description>
+		</item>
+		<item>
 			<title>Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page</title>
 			<link>https://three.ws/docs/mcp-studio</link>
 			<guid isPermaLink="false">2026-12-20:Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page</guid>

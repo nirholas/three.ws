@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Pole Club: every dancer is herself, tips show while the room loads, and the walk-in controls stop overlapping",
+			"summary": "Dylan and Boss Vernington now dance as their own avatars. Before, both were quietly swapped for the same default model, after the page had downloaded 22 MB of avatars it then threw away. The tip feed and each pole's tips-today count now appear straight away instead of after the whole 3D room has loaded, and they still work if part of the room fails to load. Picking an avatar that can't dance in the club now says so and keeps the dancer's look, instead of saving the pick and showing someone else. The Mannequin option, which has no skeleton and could never dance, is gone from both avatar pickers. The payment window now names the dancer and the style you picked. On laptops, tablets and phones, the walk-in controls no longer sit on top of each other.",
+			"tags": ["fix"],
+			"link": "/club"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "3D Toolkit 0.1.1: no leftover processes, clearer blank-canvas fixes",
 			"summary": "Version 0.1.1 of the 3D Toolkit is on npm. The server now exits, and closes its headless browser, when your coding agent's session ends; 0.1.0 could leave both running after every session that rendered a model. When a three.js page shows nothing, the toolkit now names a missing meshopt, Draco or KTX2 decoder and gives the exact line to add, gives complete code for lighting a model with an environment map, and tells the agent when nothing on the page has changed since its last check, so it learns that its fix never reached the page. Models with glass or amber now render with what is inside them. Grok Build users get the most reliable fixes with grok-4.3. Run npx -y @three-ws/3d-toolkit@0.1.1 install-browser once, or update the plugin.",
 			"tags": ["sdk", "fix"],

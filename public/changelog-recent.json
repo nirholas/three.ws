@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T07:24:07.377Z",
+	"generated_at": "2026-12-20T08:41:01.291Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5241,
+	"total": 5242,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -168,6 +168,16 @@
 			"link": "/docs/agent-allowance",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Pole Club: every dancer is herself, tips show while the room loads, and the walk-in controls stop overlapping",
+			"summary": "Dylan and Boss Vernington now dance as their own avatars. Before, both were quietly swapped for the same default model, after the page had downloaded 22 MB of avatars it then threw away. The tip feed and each pole's tips-today count now appear straight away instead of after the whole 3D room has loaded, and they still work if part of the room fails to load. Picking an avatar that can't dance in the club now says so and keeps the dancer's look, instead of saving the pick and showing someone else. The Mannequin option, which has no skeleton and could never dance, is gone from both avatar pickers. The payment window now names the dancer and the style you picked. On laptops, tablets and phones, the walk-in controls no longer sit on top of each other.",
+			"link": "/club",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1529,17 +1539,6 @@
 			"link": "/desktop",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The x402-fetch buyer resends the request body on a paid retry and tells you whether a call was charged",
-			"summary": "A paid POST made through @three-ws/x402-fetch with a Request object or a streamed body failed right after the payment was signed: the first send used up the body, so the paid retry crashed and never went out. The wrapper now keeps a replayable copy before the first send, so the paid request carries the same bytes. A new getPaymentReceipt helper reads the settlement receipt a seller attaches to a response and returns null when nothing was settled, so you can tell a charged failure from an uncharged one. The package README now explains when a payment is actually charged. Thanks to mithgalalfayez for the report that prompted it.",
-			"link": "/docs/x402",
-			"tags": [
-				"fix",
-				"sdk"
 			]
 		}
 	]
