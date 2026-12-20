@@ -1,0 +1,105 @@
+{
+ "title": "Grok makes 3D. three.ws makes it real.",
+ "segments": [
+  {
+   "start": 0.4,
+   "text": "Someone typed: a victory dance.",
+   "shows": "hero character dancing"
+  },
+  {
+   "start": 4.2,
+   "text": "Grok makes 3D. three.ws makes it real.",
+   "shows": "title card"
+  },
+  {
+   "start": 7.75,
+   "text": "Type a move.",
+   "shows": "section card"
+  },
+  {
+   "start": 9.6,
+   "text": "Grok plans the shot.",
+   "shows": "app planning"
+  },
+  {
+   "start": 12.4,
+   "text": "Grok Imagine films a person doing it.",
+   "shows": "app filming"
+  },
+  {
+   "start": 16.8,
+   "text": "Your browser finds the pose in every frame,",
+   "shows": "pose capture"
+  },
+  {
+   "start": 21.0,
+   "text": "and the motion lands on a rigged character you can download.",
+   "shows": "result: video beside 3D character"
+  },
+  {
+   "start": 25.5,
+   "text": "Two minutes forty-four. Eighty-seven cents. First take.",
+   "shows": "hero with stats"
+  },
+  {
+   "start": 29.45,
+   "text": "Film anyone.",
+   "shows": "section card"
+  },
+  {
+   "start": 31.3,
+   "text": "One MCP call turns a dance video into a 3D character.",
+   "shows": "video to motion"
+  },
+  {
+   "start": 36.8,
+   "text": "Every frame tracked. Same moves, any rig.",
+   "shows": "robot retarget"
+  },
+  {
+   "start": 42.25,
+   "text": "Snap a broken part.",
+   "shows": "section card"
+  },
+  {
+   "start": 44.1,
+   "text": "One photo, one measurement. Grok builds real CAD.",
+   "shows": "photo to part"
+  },
+  {
+   "start": 49.1,
+   "text": "STEP, STL and 3MF, checked to print.",
+   "shows": "printability"
+  },
+  {
+   "start": 54.95,
+   "text": "Grok Build fixes your 3D.",
+   "shows": "section card"
+  },
+  {
+   "start": 57.1,
+   "text": "Why is my 3D page black? Grok looks at the real page: no lights.",
+   "shows": "black canvas then fixed"
+  },
+  {
+   "start": 63.9,
+   "text": "Fixed. Then the model drops from 16.7 megabytes to 3.7, with no visible change.",
+   "shows": "optimization proof"
+  },
+  {
+   "start": 71.0,
+   "text": "Built with Grok. Live today.",
+   "shows": "hero"
+  },
+  {
+   "start": 73.9,
+   "text": "Every shot is a live run.",
+   "shows": "close card"
+  },
+  {
+   "start": 76.2,
+   "text": "three.ws slash grok.",
+   "shows": "close card url"
+  }
+ ]
+}

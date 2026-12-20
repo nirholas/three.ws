@@ -1,0 +1,127 @@
+[
+ {
+  "id": "title",
+  "kind": "card",
+  "kicker": "Built with Grok · live today",
+  "titleHtml": "Grok makes 3D.<br><em>three.ws makes it real.</em>",
+  "sub": "Four tools that turn words, videos and photos into 3D you can download, animate and print."
+ },
+ {
+  "id": "title3",
+  "kind": "card",
+  "kicker": "Built with Grok · live today",
+  "titleHtml": "Grok makes 3D.<br><em>three.ws makes it real.</em>",
+  "sub": "Three tools that turn words and videos into 3D you can download, animate and ship."
+ },
+ {
+  "id": "s1",
+  "kind": "card",
+  "kicker": "01",
+  "title": "Type a move.",
+  "sub": "Get a rigged, animated 3D character."
+ },
+ {
+  "id": "s2",
+  "kind": "card",
+  "kicker": "02",
+  "title": "Film anyone.",
+  "sub": "Their motion, on any 3D character."
+ },
+ {
+  "id": "s3",
+  "kind": "card",
+  "kicker": "03",
+  "title": "Snap a broken part.",
+  "sub": "Get a part you can 3D-print."
+ },
+ {
+  "id": "s4",
+  "kind": "card",
+  "kicker": "04",
+  "title": "Grok Build fixes your 3D.",
+  "sub": "Black canvas to finished page, 17 MB to 3.7 MB."
+ },
+ {
+  "id": "close",
+  "kind": "card",
+  "kicker": "three.ws/grok",
+  "titleHtml": "Every shot is a <em>live run.</em>",
+  "sub": "With the cost and time of every run published.",
+  "stat": "three.ws/grok"
+ },
+ {
+  "id": "legal",
+  "kind": "card",
+  "title": "three.ws",
+  "sub": "A community project, not affiliated with xAI or X."
+ },
+ {
+  "id": "l2a",
+  "kind": "lower",
+  "kicker": "three.ws Video to Motion",
+  "title": "A dance video in",
+  "sub": "motion.three.ws: one MCP call from Grok Bot, Claude or Cursor"
+ },
+ {
+  "id": "l2b",
+  "kind": "lower",
+  "kicker": "retarget_motion",
+  "title": "Same moves, any rig",
+  "stat": "100% of frames tracked · 0 low-confidence"
+ },
+ {
+  "id": "l3a",
+  "kind": "lower",
+  "kicker": "Photo to Printable Part",
+  "title": "Grok reads the photo",
+  "sub": "one photo + one measurement (the 5 mm hole)"
+ },
+ {
+  "id": "l3b",
+  "kind": "lower",
+  "kicker": "Real CAD, not a mesh",
+  "title": "STEP · STL · 3MF",
+  "stat": "Printability checked: manifold, walls, overhangs, bed fit"
+ },
+ {
+  "id": "l4a",
+  "kind": "lower",
+  "kicker": "three.ws 3D Toolkit in Grok Build",
+  "title": "\"Why is my 3D page black?\"",
+  "sub": "Grok probes the real page and finds it: no lights"
+ },
+ {
+  "id": "l4b",
+  "kind": "lower",
+  "kicker": "Fixed and verified",
+  "title": "16.7 MB → 3.7 MB",
+  "stat": "No visible change: SSIM 0.97 or better on every view"
+ },
+ {
+  "id": "l0",
+  "kind": "lower",
+  "kicker": "Typed",
+  "title": "“a victory dance”"
+ },
+ {
+  "id": "l1a",
+  "kind": "lower",
+  "kicker": "prompt-to-3d-animation",
+  "title": "Grok plans it, Grok Imagine films it",
+  "sub": "then the browser finds the pose in every frame"
+ },
+ {
+  "id": "l1c",
+  "kind": "lower",
+  "kicker": "Rigged, animated GLB",
+  "title": "2 min 44 s · $0.87",
+  "stat": "First take, passed Grok's own check: 74/100"
+ },
+ {
+  "id": "s4n",
+  "kind": "card",
+  "kicker": "03",
+  "title": "Grok Build fixes your 3D.",
+  "sub": "Black canvas to finished page, 17 MB to 3.7 MB."
+ }
+]

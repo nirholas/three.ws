@@ -1,0 +1,29 @@
+{
+  "name": "Victory dance",
+  "prompt": "Photorealistic video of exactly one person performing a victory dance in a plain, empty, evenly lit studio with a light plain floor and a light plain wall, and nothing else in the scene. Static locked-off shot from about waist height: no pan, tilt, zoom, cut, shake, or slow motion. The view stays fixed and never follows the person. Front view. The whole body stays in frame the entire time, from the top of the head to the feet, filling about two thirds of the frame height, with a little room above the head and below the feet. Nobody is cut off by the frame and nobody leaves it. Frame for the highest point: when the arms rise overhead, the head and raised hands stay fully in frame with clear room above them. The person wears a fitted dark solid-color top and fitted light solid-color trousers that contrast with the pale background and with each other, sleeves and trousers that do not hide the elbows and knees, and plain shoes. At a natural speed they repeat a smooth victory dance: a side-to-side celebratory bounce, weight shifting from one foot to the other, both arms rising into a V overhead and pumping back down, the cycle repeating smoothly so the end matches the start. Photographic realism. No text, logos, music-video effects, or motion blur.",
+  "view": "front",
+  "seconds": 6,
+  "loop": true,
+  "key_poses": [
+    {
+      "at": 0,
+      "pose": "Feet apart, arms down, ready to bounce"
+    },
+    {
+      "at": 1.5,
+      "pose": "Both fists overhead in a V, heels lifted"
+    },
+    {
+      "at": 3,
+      "pose": "Arms pump down, weight shifts to one side"
+    },
+    {
+      "at": 4.5,
+      "pose": "Fists overhead again, weight on the other side"
+    },
+    {
+      "at": 6,
+      "pose": "Feet apart, arms down, matching the start"
+    }
+  ]
+}

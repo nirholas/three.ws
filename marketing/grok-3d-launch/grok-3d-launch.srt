@@ -1,0 +1,111 @@
+1
+00:00:00,520 --> 00:00:02,490
+Someone typed: a victory dance.
+
+2
+00:00:04,320 --> 00:00:05,210
+Grok makes 3D.
+
+3
+00:00:05,460 --> 00:00:07,010
+three.ws makes it real.
+
+4
+00:00:07,810 --> 00:00:08,610
+Type a move.
+
+5
+00:00:09,680 --> 00:00:10,850
+Grok plans the shot.
+
+6
+00:00:12,480 --> 00:00:14,910
+Grok Imagine films a person doing it.
+
+7
+00:00:16,900 --> 00:00:17,880
+Your browser finds the
+
+8
+00:00:17,920 --> 00:00:19,270
+pose in every frame,
+
+9
+00:00:21,100 --> 00:00:22,630
+and the motion lands on a rigged
+
+10
+00:00:22,690 --> 00:00:23,990
+character you can download.
+
+11
+00:00:25,600 --> 00:00:27,060
+Two minutes forty-four.
+
+12
+00:00:27,150 --> 00:00:27,980
+Eighty-seven cents.
+
+13
+00:00:28,360 --> 00:00:29,160
+First take.
+
+14
+00:00:29,550 --> 00:00:30,350
+Film anyone.
+
+15
+00:00:31,460 --> 00:00:33,340
+One MCP call turns a dance
+
+16
+00:00:33,390 --> 00:00:35,110
+video into a 3D character.
+
+17
+00:00:36,900 --> 00:00:38,060
+Every frame tracked.
+
+18
+00:00:38,540 --> 00:00:40,010
+Same moves, any rig.
+
+19
+00:00:42,230 --> 00:00:43,830
+Grok Build fixes your 3D.
+
+20
+00:00:44,380 --> 00:00:46,140
+Why is my 3D page black?
+
+21
+00:00:46,700 --> 00:00:48,950
+Grok looks at the real page: no lights.
+
+22
+00:00:51,160 --> 00:00:51,960
+Fixed.
+
+23
+00:00:52,100 --> 00:00:54,650
+Then the model drops from 16.7 megabytes
+
+24
+00:00:54,690 --> 00:00:57,150
+to 3.7, with no visible change.
+
+25
+00:00:58,300 --> 00:00:59,180
+Built with Grok.
+
+26
+00:00:59,670 --> 00:01:00,470
+Live today.
+
+27
+00:01:01,220 --> 00:01:02,650
+Every shot is a live run.
+
+28
+00:01:03,500 --> 00:01:05,510
+three.ws slash grok.

@@ -1,0 +1,204 @@
+{
+  "move": "a victory dance",
+  "name": "Victory dance",
+  "settings": {
+    "mode": "text",
+    "model": "grok-imagine-video-1.5"
+  },
+  "plan": {
+    "name": "Victory dance",
+    "prompt": "Photorealistic video of exactly one person performing a victory dance in a plain, empty, evenly lit studio with a light plain floor and a light plain wall, and nothing else in the scene. Static locked-off shot from about waist height: no pan, tilt, zoom, cut, shake, or slow motion. The view stays fixed and never follows the person. Front view. The whole body stays in frame the entire time, from the top of the head to the feet, filling about two thirds of the frame height, with a little room above the head and below the feet. Nobody is cut off by the frame and nobody leaves it. Frame for the highest point: when the arms rise overhead, the head and raised hands stay fully in frame with clear room above them. The person wears a fitted dark solid-color top and fitted light solid-color trousers that contrast with the pale background and with each other, sleeves and trousers that do not hide the elbows and knees, and plain shoes. At a natural speed they repeat a smooth victory dance: a side-to-side celebratory bounce, weight shifting from one foot to the other, both arms rising into a V overhead and pumping back down, the cycle repeating smoothly so the end matches the start. Photographic realism. No text, logos, music-video effects, or motion blur.",
+    "view": "front",
+    "seconds": 6,
+    "loop": true,
+    "key_poses": [
+      {
+        "at": 0,
+        "pose": "Feet apart, arms down, ready to bounce"
+      },
+      {
+        "at": 1.5,
+        "pose": "Both fists overhead in a V, heels lifted"
+      },
+      {
+        "at": 3,
+        "pose": "Arms pump down, weight shifts to one side"
+      },
+      {
+        "at": 4.5,
+        "pose": "Fists overhead again, weight on the other side"
+      },
+      {
+        "at": 6,
+        "pose": "Feet apart, arms down, matching the start"
+      }
+    ]
+  },
+  "takes": [
+    {
+      "take": 1,
+      "prompt": "Photorealistic video of exactly one person performing a victory dance in a plain, empty, evenly lit studio with a light plain floor and a light plain wall, and nothing else in the scene. Static locked-off shot from about waist height: no pan, tilt, zoom, cut, shake, or slow motion. The view stays fixed and never follows the person. Front view. The whole body stays in frame the entire time, from the top of the head to the feet, filling about two thirds of the frame height, with a little room above the head and below the feet. Nobody is cut off by the frame and nobody leaves it. Frame for the highest point: when the arms rise overhead, the head and raised hands stay fully in frame with clear room above them. The person wears a fitted dark solid-color top and fitted light solid-color trousers that contrast with the pale background and with each other, sleeves and trousers that do not hide the elbows and knees, and plain shoes. At a natural speed they repeat a smooth victory dance: a side-to-side celebratory bounce, weight shifting from one foot to the other, both arms rising into a V overhead and pumping back down, the cycle repeating smoothly so the end matches the start. Photographic realism. No text, logos, music-video effects, or motion blur.",
+      "requestId": "38a21f6a-b69d-99b6-b532-25778bc095cc",
+      "video": "take-1.mp4",
+      "checking": false,
+      "checked": true,
+      "verdict": {
+        "parts": [
+          {
+            "part": "head",
+            "score": 9,
+            "note": "Faces the camera and stays upright with the person"
+          },
+          {
+            "part": "torso",
+            "score": 9,
+            "note": "Upright and facing forward throughout"
+          },
+          {
+            "part": "left_arm",
+            "score": 8,
+            "note": "Raises and lowers with the person; slightly more bent"
+          },
+          {
+            "part": "right_arm",
+            "score": 8,
+            "note": "Matches the up, down, and out positions well"
+          },
+          {
+            "part": "left_leg",
+            "score": 7,
+            "note": "Stance is a bit wider than the person's in later frames"
+          },
+          {
+            "part": "right_leg",
+            "score": 6,
+            "note": "Knee bends and foot lifts while the person stands planted"
+          }
+        ],
+        "problems": [
+          {
+            "kind": "wrong_pose",
+            "part": "right_leg",
+            "moments": [
+              5,
+              6
+            ],
+            "detail": "Right leg is bent with the foot off the floor while both of the person's feet stay planted"
+          },
+          {
+            "kind": "wrong_pose",
+            "part": "left_leg",
+            "moments": [
+              5,
+              6
+            ],
+            "detail": "Left foot is set wider apart than the person's closed stance"
+          }
+        ],
+        "score": 74,
+        "summary": "The victory-dance arm motion and facing are captured well, but the right leg lifts and bends in the later standing poses while the person keeps both feet planted.",
+        "retry_prompt": ""
+      },
+      "secondOpinion": false,
+      "passed": true,
+      "motion": {
+        "fullBody": 1,
+        "noiseDegPerSecond": 20.46107252900068,
+        "footSlideAfterCm": 0.2012525087792249
+      }
+    }
+  ],
+  "motion": {
+    "capture": {
+      "fps": 24,
+      "width": 960,
+      "height": 540,
+      "frames": 145,
+      "delegate": "CPU",
+      "workers": 4,
+      "msPerFrame": 628.2744827592168,
+      "seconds": 65.7645
+    },
+    "motion": {
+      "frames": 145,
+      "fps": 24,
+      "seconds": 3.875,
+      "found": 1,
+      "fullBody": 1,
+      "valid": 1,
+      "jitterDegPerSecond": 66.2313048997722,
+      "noiseDegPerSecond": 20.46107252900068,
+      "footSlideBeforeCm": 0.9078739471863175,
+      "footSlideAfterCm": 0.2012525087792249,
+      "plantedFrames": 81,
+      "floorTilted": false,
+      "scale": 1.0504805963060808,
+      "loop": {
+        "from": 32,
+        "to": 125
+      }
+    },
+    "exportedMotion": {
+      "frames": 145,
+      "fps": 24,
+      "seconds": 3.875,
+      "found": 1,
+      "fullBody": 1,
+      "valid": 1,
+      "jitterDegPerSecond": 66.2313048997722,
+      "noiseDegPerSecond": 20.46107252900068,
+      "footSlideBeforeCm": 0.9078739471863175,
+      "footSlideAfterCm": 0.2012525087792249,
+      "plantedFrames": 81,
+      "floorTilted": false,
+      "scale": 1.0504805963060808,
+      "loop": {
+        "from": 32,
+        "to": 125
+      }
+    },
+    "character": "mannequin",
+    "rootMotion": "root",
+    "keptTake": 1,
+    "takes": [
+      {
+        "take": 1,
+        "score": 74,
+        "passed": true,
+        "checkError": null
+      }
+    ]
+  },
+  "costs": [
+    {
+      "step": "plan",
+      "model": "grok-4.7",
+      "usd": 0.014812,
+      "detail": {
+        "input_tokens": 2207,
+        "output_tokens": 2021,
+        "reasoning_tokens": 1613
+      }
+    },
+    {
+      "step": "video",
+      "model": "grok-imagine-video-1.5",
+      "usd": 0.84,
+      "detail": {
+        "seconds": 6,
+        "resolution": "720p"
+      }
+    },
+    {
+      "step": "check",
+      "model": "grok-4.7",
+      "usd": 0.012116,
+      "detail": {
+        "input_tokens": 4243,
+        "output_tokens": 893,
+        "reasoning_tokens": 609
+      }
+    }
+  ],
+  "totalUsd": 0.866928
+}

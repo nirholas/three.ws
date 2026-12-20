@@ -1,0 +1,18 @@
+{
+  "fixture": false,
+  "move": "a victory dance",
+  "marks": {
+    "recording": 1.253,
+    "open": 1.431,
+    "start": 5.805,
+    "planned": 44.612,
+    "filmed": 82.204,
+    "capturing": 89.326,
+    "captured": 148.657,
+    "checked": 170.06,
+    "saved": 170.072,
+    "play": 171.622,
+    "scrubbed": 184.921,
+    "end": 199.843
+  }
+}
