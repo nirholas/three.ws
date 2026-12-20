@@ -25,7 +25,7 @@ When the site that embeds an agent adds `tab="on"`, the chat shows a small "Pay 
 
 The tab id and its token stay in this browser tab's session storage, so a reload keeps your tab and closing the browser tab forgets the token (you can still reclaim the money, below). With no browser wallet the bar says what you need and the agent keeps chatting as usual. When the operator has Agent Tab switched off, no bar is drawn at all.
 
-The control is [src/agent-tab/tab-control.js](../src/agent-tab/tab-control.js), loaded only when `tab="on"`; it hands the element a fetch that adds `x-agent-tab` to every chat request. `GET /api/tab/open?agent_id=<id>` is what it reads first: `{ chain_id, chain_name, usdc, explorer, min_usd, max_usd, markup_bps, hours }`, or `503 agent_tab_not_configured`.
+The control is [src/agent-tab/tab-control.js](../src/agent-tab/tab-control.js), loaded only when `tab="on"`; it hands the element a fetch that adds `x-agent-tab` to every chat request. `GET /api/tab/open?agent_id=<id>` is what it reads first: `{ chain_id, chain_name, usdc, explorer, min_usd, max_usd, max_uses, markup_bps, hours }` (`max_uses` is null when tabs have no use limit), or `503 agent_tab_not_configured`. When a tab has a use limit the bar shows the replies left and, once they are used, says so and offers Close or Open again.
 
 Try it by hand: `public/agent-3d-tab-harness.html?agent=<agent id>&brain=<the agent's paid embed model>` on a dev server that proxies to an API with Agent Tab configured. The end to end test, [tests/e2e/agent-3d-agent-tab.spec.js](../tests/e2e/agent-3d-agent-tab.spec.js), drives that page with a test wallet (a fresh key answering over an injected EIP-1193 provider) against a server on a Base Sepolia fork; its header says how to run it.
 

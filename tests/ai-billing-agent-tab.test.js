@@ -296,7 +296,8 @@ describe('what an embed reads before it offers a tab', () => {
 			usdc: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
 			explorer: 'https://sepolia.basescan.org',
 			min_usd: 0.5,
-			max_usd: 50,
+			max_usd: 2,
+			max_uses: 20,
 			markup_bps: 2500,
 			hours: 24,
 		});

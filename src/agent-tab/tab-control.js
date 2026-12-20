@@ -194,6 +194,19 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 	const panel = el('div', { class: 'agent-tab', part: 'agent-tab', role: 'region', 'aria-label': 'Pay with a tab', 'aria-live': 'polite' });
 	composer.prepend(panel);
 
+	// The element's "Running ..." pill floats a fixed distance above the
+	// composer; keep it above this bar instead of over its text.
+	const indicator = shadowRoot.querySelector('.tool-indicator');
+	if (indicator && typeof ResizeObserver === 'function') {
+		const lift = () => {
+			if (!panel.offsetHeight) return indicator.style.removeProperty('bottom');
+			const gap = shadowRoot.host.getBoundingClientRect().bottom - panel.getBoundingClientRect().top + 8;
+			if (gap > 96) indicator.style.bottom = `${Math.round(gap)}px`;
+			else indicator.style.removeProperty('bottom');
+		};
+		new ResizeObserver(lift).observe(panel);
+	}
+
 	const saved = store(agentId);
 	const state = {
 		phase: 'idle',
@@ -206,6 +219,7 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 		session: saved.read(),
 		message: null,
 		closed: null,
+		uses: null,
 	};
 	const chainName = terms.chain_name;
 	const docsUrl = api('/docs/agent-tab#taking-your-money-back-without-us');
@@ -269,7 +283,7 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 			el('div', { class: 'at-row' }, el('span', { class: 'at-title', text: 'Pay for your replies with a tab' }), ...chips, custom, openBtn),
 			el('p', {
 				class: 'at-note',
-				text: `You sign once, with no gas. Unused money comes back when you close or after ${terms.hours} hours. USDC on ${chainName}, ${formatUsd(terms.min_usd)} to ${formatUsd(terms.max_usd)}.${markupNote}`,
+				text: `You sign once, with no gas. Unused money comes back when you close or after ${terms.hours} hours. USDC on ${chainName}, ${formatUsd(terms.min_usd)} to ${formatUsd(terms.max_usd)}${terms.max_uses ? `, up to ${terms.max_uses} replies per tab` : ''}.${markupNote}`,
 			}),
 			msg(),
 		);
@@ -309,6 +323,8 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 		const pct = held > 0 ? Math.max(0, Math.min(100, (left / held) * 100)) : 0;
 		const expires = t.expires_at ? new Date(t.expires_at) : null;
 		const used = state.phase === 'exhausted';
+		const left_uses = usesLeft();
+		const outOfUses = used && left_uses === 0;
 		show(
 			el(
 				'div',
@@ -322,8 +338,8 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 				'p',
 				{ class: 'at-note' },
 				used
-					? `Too little is left for another reply, so replies are back on the agent's usual model rules. Close to get ${formatUsd(left)} back to ${short(t.payer)}, or close and open a new tab.`
-					: `Replies are paid from ${short(t.payer)} on ${chainName}.${expires ? ` Open until ${expires.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : ''} `,
+					? `${outOfUses ? (terms.max_uses === 1 ? 'This tab has paid for its one reply' : `This tab has paid for all ${terms.max_uses} of its replies`) : 'Too little is left for another reply'}, so replies are back on the agent's usual model rules. Close to get ${formatUsd(left)} back to ${short(t.payer)}, or close and open a new tab. `
+					: `Replies are paid from ${short(t.payer)} on ${chainName}.${left_uses !== null ? ` ${left_uses} of ${terms.max_uses} replies left.` : ''}${expires ? ` Open until ${expires.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : ''} `,
 				used || !t.authorize_url ? null : el('a', { href: t.authorize_url, target: '_blank', rel: 'noopener', text: 'Hold transaction' }),
 				used || !t.authorize_url ? null : ' · ',
 				el('a', { href: docsUrl, target: '_blank', rel: 'noopener', text: 'Reclaim it yourself after expiry' }),
@@ -409,7 +425,14 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 
 	async function readTab() {
 		const body = await request(`/api/tab/${state.session.tab_id}`, { method: 'GET', headers: tabHeaders() });
+		state.uses = Array.isArray(body.charges) ? body.charges.length : null;
 		return body.tab;
+	}
+
+	// A tab can carry a use limit (testnets default to 20 replies).
+	function usesLeft() {
+		if (!terms.max_uses || state.uses === null || state.uses === undefined) return null;
+		return Math.max(0, terms.max_uses - state.uses);
 	}
 
 	function forget(text) {
@@ -555,7 +578,8 @@ export async function mountAgentTab({ composer, shadowRoot, apiOrigin, agentId }
 				return forget(`This tab is ${tab.status}. Open a new one to keep paying for your replies.`);
 			}
 			state.tab = tab;
-			if (state.phase !== 'exhausted') state.phase = 'active';
+			if (usesLeft() === 0) state.phase = 'exhausted';
+			else if (state.phase !== 'exhausted') state.phase = 'active';
 			render();
 		} catch (err) {
 			if (err.code === 'not_found' || err.code === 'tab_token_required') forget('This tab is no longer available. Open a new one.');

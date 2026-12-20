@@ -238,6 +238,7 @@ export async function agentTabTerms(agentId) {
 		explorer: CHAINS[config.chainId].explorer,
 		min_usd: Number(config.minUnits) / UNITS_PER_USD,
 		max_usd: Number(config.maxUnits) / UNITS_PER_USD,
+		max_uses: config.maxCharges || null,
 		markup_bps: markupBps,
 		hours: 24,
 	};

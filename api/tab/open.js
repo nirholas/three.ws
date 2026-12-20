@@ -1,5 +1,5 @@
 // GET  /api/tab/open?agent_id=<id>
-//   -> 200 { chain_id, chain_name, usdc, explorer, min_usd, max_usd, markup_bps, hours }
+//   -> 200 { chain_id, chain_name, usdc, explorer, min_usd, max_usd, max_uses, markup_bps, hours }
 // POST /api/tab/open  { agent_id, payer, max_usd }
 //   -> 201 { tab, typed_data, payment_info, token }
 //
