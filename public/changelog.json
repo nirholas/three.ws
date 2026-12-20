@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-20T05:50:11.814Z",
+	"generated_at": "2026-12-20T05:51:46.080Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -114,6 +114,16 @@
 			"link": "/docs/agent-allowance",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page",
+			"summary": "When 3D Studio needs you to sign in, the link your assistant gives you now opens a short Connect three.ws to your AI app page with the steps for Claude Code, Claude Desktop, Cursor and Grok and where to get a connector key, instead of an error in the browser. Your assistant is also told to stop and hand you that link, offer the free ready-made catalog meanwhile and start on the fast draft tier, and setup messages now name the command that works: npx @three-ws/cli setup.",
+			"link": "/docs/mcp-studio",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -15077,7 +15087,7 @@
 			"date": "2026-09-29",
 			"type": "launch",
 			"title": "Docs · three-ws CLI",
-			"summary": "Connect Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes to three.ws in one command: npx three-ws setup signs you in, writes every client's MCP config and verifies each server with a live tools/list.",
+			"summary": "Connect Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes to three.ws in one command: npx @three-ws/cli setup signs you in, writes every client's MCP config and verifies each server with a live tools/list.",
 			"link": "/docs/cli",
 			"tags": [
 				"launch"
@@ -15295,7 +15305,7 @@
 			"date": "2026-09-22",
 			"type": "launch",
 			"title": "Authorize the three-ws CLI",
-			"summary": "Approve a sign-in started by npx three-ws in your terminal. Check the code matches, choose what the new API key may do (money-moving permissions are flagged and can be removed), and the CLI finishes setup on its own.",
+			"summary": "Approve a sign-in started by npx @three-ws/cli in your terminal. Check the code matches, choose what the new API key may do (money-moving permissions are flagged and can be removed), and the CLI finishes setup on its own.",
 			"link": "/cli/authorize",
 			"tags": [
 				"launch"

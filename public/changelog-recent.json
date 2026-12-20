@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T05:50:11.852Z",
+	"generated_at": "2026-12-20T05:51:46.162Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5235,
+	"total": 5236,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -117,6 +117,16 @@
 			"link": "/docs/agent-allowance",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page",
+			"summary": "When 3D Studio needs you to sign in, the link your assistant gives you now opens a short Connect three.ws to your AI app page with the steps for Claude Code, Claude Desktop, Cursor and Grok and where to get a connector key, instead of an error in the browser. Your assistant is also told to stop and hand you that link, offer the free ready-made catalog meanwhile and start on the fast draft tier, and setup messages now name the command that works: npx @three-ws/cli setup.",
+			"link": "/docs/mcp-studio",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1531,17 +1541,6 @@
 			"link": "/docs/post-quantum",
 			"tags": [
 				"security"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "x402-server: one paid route can now offer $THREE next to USDC",
-			"summary": "The paid() route wrapper in the x402 server SDK ignored its acceptThree, threeAmount and mimeType settings, so a route that asked to accept $THREE as well as USDC still advertised USDC only. paid() now passes all three through to the payment challenge it builds, the same way buildChallenge() already did. USDC stays first in the list, so a client that takes the first option still pays in USDC.",
-			"link": null,
-			"tags": [
-				"fix",
-				"sdk"
 			]
 		}
 	]

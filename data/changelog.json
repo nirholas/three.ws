@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page",
+			"summary": "When 3D Studio needs you to sign in, the link your assistant gives you now opens a short Connect three.ws to your AI app page with the steps for Claude Code, Claude Desktop, Cursor and Grok and where to get a connector key, instead of an error in the browser. Your assistant is also told to stop and hand you that link, offer the free ready-made catalog meanwhile and start on the fast draft tier, and setup messages now name the command that works: npx @three-ws/cli setup.",
+			"tags": ["fix"],
+			"link": "/docs/mcp-studio"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Agent owners can set a markup for visitors who pay with an Agent Tab",
 			"summary": "When Agent Tab is switched on, a visitor who opened a tab pays for their own replies on the agent's model instead of the owner, and a signed-out visitor with a tab gets the agent's own model rather than the free one. Owners set a markup at /spend and see what one message costs a visitor, what they earn and where it is paid. The markup reaches the owner's address in USDC each time the tab pays out. Agent Tab stays off until the operator configures it.",
 			"tags": ["feature"],
