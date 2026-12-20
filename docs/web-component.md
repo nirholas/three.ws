@@ -386,6 +386,28 @@ el.clearProps();
 
 At most 12 props, counting those still loading. Props are freed when the element is removed or its body reloads; to keep a scene across a body change, read `getProps()` first and add them again.
 
+### Walking among the props
+
+The avatar can walk through its props ([src/world/stage-walker.js](../src/world/stage-walker.js)): driven by the visitor in third person, or sent to a prop on its own. It walks around every prop (each is its footprint box; a prop flatter than about 10 cm, a rug, is walked over), stays on a round stage around where it started that grows to hold every prop, and plays the shared library's walk, jog and idle clips on any rig. Props added after it walks away are still laid out around where it started, so a slot means the same place wherever the avatar stands.
+
+```js
+await el.enterWalk(); // follow camera; drag the stage to look, wheel or pinch to zoom
+el.walkInput(0, -1); // walk away from the camera; walkInput(0, 0) stops
+el.walkInput(1, 0, { run: true }); // jog to the right
+const r = await el.walkTo('lamp'); // { status: 'arrived', distance_m, ms }
+el.exitWalk(); // the camera eases back to the orbit view
+```
+
+| Method | Returns | What it does |
+|--------|---------|--------------|
+| `enterWalk()` | `Promise<boolean>` | Walk mode: a follow camera behind the avatar takes over from the orbit controls, a faint ring shows the stage's edge, and `walkInput()` moves the avatar. |
+| `exitWalk()` | `void` | Eases the camera back to the orbit view it had, then refits the scene. The avatar stays where it walked to. |
+| `walkMode` (property) | `boolean` | True in walk mode. |
+| `walkInput(x, z, opts?)` | `void` | Movement relative to the follow camera: `x` right (+) or left (-), `z` towards the camera (+) or away from it (-), each in [-1, 1]; `{ run: true }` jogs. Any input takes over from a `walkTo()` under way. |
+| `walkTo(target)` | `Promise<object>` | Walks to a prop (id or name; one resting on another walks up to what holds it) or back to where it started (`'start'`), around whatever is in the way, then turns to face it. Works in walk mode and in the orbit view (the camera stays put). Resolves `{ status }`: `arrived` (with `distance_m` and `ms`), `blocked` (something stopped it), `no_path`, `cancelled` (`reason`: `took_over`, `replaced`, `stopped`) or `not_found`. |
+| `stopWalk()` | `boolean` | Stops a `walkTo()` where the avatar stands. |
+| `walkState()` | `object \| null` | Where the avatar is and what it walks around, in world units: `{ mode, position, home, offset_m, heading, radius, stageRadius, cameraYaw, obstacles, routing, animation }`. |
+
 ---
 
 ### `sign(text)`
@@ -652,6 +674,8 @@ All events bubble and are `composed: true`, meaning they cross shadow DOM bounda
 | `agent:prop-added` | `{ id, title, url, slot, onTopOf }` | A prop finished loading and is in the scene ([props](#props-around-the-avatar)). |
 | `agent:prop-removed` | `{ id, title }` | A prop left the scene (once per prop, including those resting on a removed one). |
 | `agent:lighting` | `{ mood, sky }` | `setLighting()` finished. `sky` is a CSS background a page can paint behind a transparent canvas. |
+| `agent:walk-mode` | `{ active }` | Walk mode turned on or off ([walking](#walking-among-the-props)). |
+| `agent:walk` | `{ status, reason, target }` | A `walkTo()` started (`walking`) or ended (`arrived`, `blocked`, `cancelled`). |
 
 ### Brain events
 

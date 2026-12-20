@@ -215,6 +215,14 @@
 			<description>On the Grok voice pages, a line you typed or a starter you tapped in the moment the conversation was still connecting could vanish with no answer. It is now held and sent as soon as the connection opens, and the same goes for a line typed while a dropped connection comes back.</description>
 		</item>
 		<item>
+			<title>Walk through the world you just talked into existence</title>
+			<link>https://three.ws/voice/grok/world</link>
+			<guid isPermaLink="false">2026-12-20:Walk through the world you just talked into existence</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>On /voice/grok/world, press Walk and walk the avatar through the scene Grok built, in third person: WASD or the arrow keys on a computer (Shift to jog, drag to look around), or an on-screen pad on a phone. The avatar walks around every object instead of through it, slides along edges, and stays on the stage, which grows as the world does. Say &quot;walk over to the lamp&quot; and Grok walks there itself, around whatever is in the way, and turns to face it, saying it arrived only once it has. Esc brings back the orbit view. A shared world link is walkable by anyone, with or without a Grok session.</description>
+		</item>
+		<item>
 			<title>Docs · 3D critique: a reviewer for any GLB</title>
 			<link>https://three.ws/docs/3d-critique</link>
 			<guid isPermaLink="false">2026-12-19:Docs · 3D critique: a reviewer for any GLB</guid>

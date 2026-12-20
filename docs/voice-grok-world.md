@@ -7,6 +7,11 @@ table. "Make it night" and the light falls. "Do a little dance" and the avatar
 dances. Ask about something happening right now and Grok looks it up on X or
 the web before it builds. No typing is needed, and typing works too.
 
+Then walk it: press **Walk** and walk the avatar through the world you just
+described, in third person, with WASD or the arrow keys on a computer or the
+on-screen pad on a phone. Or say "walk over to the lamp" and Grok walks there
+itself, around whatever is in the way, and turns to face it.
+
 It runs on Grok Voice realtime (xAI's speech-to-speech model,
 `grok-voice-latest`), the same session broker and lip-synced avatar as
 [/voice/grok](voice-grok.md), plus realtime function tools that the visitor's
@@ -21,7 +26,7 @@ visitor          browser (/voice/grok/world)                 three.ws           
                                                                mint client secret ──────▶ /v1/realtime/client_secrets
                  ◀─ { client_secret, session{instructions, tools}, studio_token }
                  open wss://api.x.ai/v1/realtime ────────────────────────────────────────▶
-                 session.update { tools: 7 function tools + x_search + web_search } ─────▶
+                 session.update { tools: 8 function tools + x_search + web_search } ─────▶
 "put a table" ─▶ mic PCM16 16 kHz ───────────────────────────────────────────────────────▶
                  ◀──────────────────────────────── response.function_call_arguments.done
                  find_object {query:"wooden table"}
@@ -65,6 +70,7 @@ visitor          browser (/voice/grok/world)                 three.ws           
 | `place_object` | Move an object: left, right, front, behind, center, or on top of another | Whatever rests on it moves with it. |
 | `remove_object` | Remove one object and anything resting on it | |
 | `clear_world` | Remove everything | |
+| `walk_to` | Walk the avatar over to an object (`target`: a prop id or name, or `start`) | Plans a route around every other object, walks it with the walk clip and turns to face the object; something resting on another object is reached at what holds it. Answers `arrived` (with `distance_m`) only once the avatar is there, a few seconds later, or `blocked`, `no_path`, or `stopped` when the visitor took over with the keys or the pad. Works in walk mode and in the orbit view. |
 | `perform` | Make the avatar wave, bow, nod, shrug, think, point, clap, cheer, celebrate, flex, jump, backflip, dance, shuffle or samba | Clips from the shared animation library, retargeted to any rig. Dances play for 8 s, then the avatar settles back to idle. A rig that cannot take a clip says so, and a visitor whose device asks for reduced motion gets no moves. |
 | `set_lighting` | Day, sunset, night or studio light | Built-in viewer presets only; the model can never hand the viewer a URL. |
 | `x_search`, `web_search` | Look something up before building | Run by xAI, not by the page. |
@@ -94,10 +100,50 @@ builder can make 3 new models in one conversation, and they are used up.
 Ready-made objects from the catalog still work." Prompts to `forge_free` go
 through Forge's own content checks; a refused prompt comes back as a sentence.
 
-Every session minute is billed to the platform at xAI's published voice price,
-and every mint attempt is recorded in `usage_events` under `xai-voice` with
-`meta.mode: "world"`. xAI bills `x_search` and `web_search` calls on its own
-pricing page.
+Visitors talk on their own saved xAI key, so every session minute is billed
+to the visitor's own xAI account at xAI's published voice price (the platform
+key serves only internal testers). Every mint attempt is recorded in
+`usage_events` under `xai-voice` with `meta.mode: "world"`. xAI bills
+`x_search` and `web_search` calls to the same key, on its own pricing page.
+
+## Walk it
+
+**Walk** (beside Share world) hands the avatar to the visitor
+([src/world/stage-walker.js](../src/world/stage-walker.js), through
+`<agent-3d>.enterWalk()`):
+
+| Input | What it does |
+|-------|--------------|
+| `W` `A` `S` `D` or the arrow keys | Walk, relative to the camera: `W` walks away from it. The avatar turns to face where it walks. |
+| `Shift` | Jog instead of walk (the library's `jog` clip). |
+| Drag the stage | Turn the follow camera around the avatar and tilt it. The wheel or a pinch moves it in and out. |
+| The pad (phones and tablets) | Shown bottom left on a touch screen in walk mode; how far it is pushed is how fast the avatar walks. |
+| `Esc`, **Exit walk** or **Walk** again | Back to the orbit view: the camera eases to where it was and refits the scene. The avatar stays where it walked to. |
+
+- **Collision.** Every object on the floor is its footprint box (objects are
+  never rotated), the avatar is a circle a fifth of its height across, and
+  each step pushes the circle out of any box it overlaps, so the avatar slides
+  along a sofa instead of sticking to it. Something flatter than about 10 cm,
+  a rug, is walked over. Objects resting on others add nothing: what holds
+  them is already in the way.
+- **The stage** is a disc around where the avatar started, at least three
+  avatar heights across in radius and grown to hold every object with room to
+  walk past it. A faint ring on the floor marks its edge in walk mode and
+  glows when the avatar walks into it.
+- **Routes** (`walk_to`, and `walkTo()` on the element) are planned on a grid
+  over the same boxes ([src/world/walk-nav.js](../src/world/walk-nav.js)): A*
+  to the nearest spot the avatar can stand at the object, then straightened
+  into a few legs checked against the real boxes. A walled-in object answers
+  `no_path`; an avatar that stops making progress answers `blocked`.
+- **Building while walking.** Grok keeps placing objects around the spot where
+  the avatar started (PropStage reads the walker's layout), so "on the left"
+  means the same place wherever the avatar stands, and a shared link rebuilds
+  exactly what was built. An object that lands where the avatar stands nudges
+  it aside.
+- **Shared links.** Walk needs no Grok session: a shared world opens with a
+  **Walk it** button in its banner for anyone, signed in or not.
+- **Limits** are unchanged: 12 objects, 3 new models and 10 minutes of talk
+  per session. Walking is free and has no time limit.
 
 ## Props on any `<agent-3d>`
 
@@ -114,7 +160,9 @@ await agent.performClip('wave');
 
 `addProp`, `moveProp`, `removeProp`, `clearProps`, `getProps`, `setLighting`,
 `performClip` and `stageCanvas` are documented in
-[web-component.md](web-component.md#props-around-the-avatar).
+[web-component.md](web-component.md#props-around-the-avatar), and the walking
+methods (`enterWalk`, `walkInput`, `walkTo`, `exitWalk`, `walkState`) in
+[web-component.md](web-component.md#walking-among-the-props).
 
 ## Share a world
 
@@ -208,7 +256,16 @@ is answered at the network boundary with the documented event shapes, and the
 studio calls go to the real `/api/mcp-studio` and the real CC0 catalog. The
 script types the starter lines, asserts each object lands in the scene and in
 the activity feed, measures the time from the tool call to the prop on screen,
-and saves screenshots and a JSON report under `prompts/grok-world/_generated/`.
+and saves screenshots and a JSON report under `prompts/grok-world/_generated/`
+(`--out <dir>` to put them elsewhere).
+
+It then walks the world: "Walk over to the lamp" must leave the avatar standing
+at the table under the lamp; Walk turns walk mode on; held keys must move the
+avatar; driving it into the sofa must stop it at the edge of whatever it walks
+into without ever entering any object; jogging for the edge must keep it inside
+the stage; `Esc` must hand the camera back. The shared link is then walked by
+a visitor with no Grok session (the banner's **Walk it**), and on a 390 px
+touch screen with the on-screen pad (`--no-phone` skips that step).
 
 Live, on a server with Grok Voice enabled and a signed-in browser profile:
 
@@ -240,7 +297,9 @@ Tests: [tests/grok-world-tools.test.js](../tests/grok-world-tools.test.js),
 [tests/grok-world-props.test.js](../tests/grok-world-props.test.js),
 [tests/grok-world-share.test.js](../tests/grok-world-share.test.js),
 [tests/grok-world-session.test.js](../tests/grok-world-session.test.js),
-[tests/grok-world-studio-caps.test.js](../tests/grok-world-studio-caps.test.js) and
+[tests/grok-world-studio-caps.test.js](../tests/grok-world-studio-caps.test.js),
+[tests/grok-world-walk-nav.test.js](../tests/grok-world-walk-nav.test.js),
+[tests/grok-world-walker.test.js](../tests/grok-world-walker.test.js) and
 [tests/grok-voice-realtime-tools.test.js](../tests/grok-voice-realtime-tools.test.js).
 
 ## Extend it
