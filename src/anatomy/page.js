@@ -1,11 +1,15 @@
 // Anatomy page controller: /anatomy (describe + gallery) and /anatomy/:id
-// (one machine). A new machine is drawn while Claude writes it: every part
-// that finishes streaming is added to the explorer immediately.
+// (one machine). A new machine is drawn while it is written: every part that
+// finishes streaming is added to the explorer immediately. Claude writes it on
+// the server, or Grok writes it in this browser on the visitor's own xAI key
+// (src/anatomy/grok.js), and Grok answers questions about any machine while
+// the explorer frames the parts it names.
 
-import { AnatomyApiError, fetchDesign, fetchGallery, generateDesign, requestNarration } from './api.js';
+import { AnatomyApiError, fetchDesign, fetchGallery, generateDesign, publishSpec, requestNarration } from './api.js';
+import { GrokError, askAboutMachine, costOf, forgetKey, formatUsd, loadKey, normalizeKey, saveKey, writeMachine } from './grok.js';
 import { mountAnatomy } from './runtime.js';
 import { mountExplorerOrStill } from './still.js';
-import { scanPartialSpec } from './stream.js';
+import { parseSpecText, scanPartialSpec } from './stream.js';
 import { showSharePanel } from '../shared/share.js';
 
 const EXAMPLES = [
@@ -27,6 +31,12 @@ const STAGE_TEXT = {
 	repairing: 'Fixing the spec',
 	saving: 'Saving',
 };
+const GROK_STAGE_TEXT = {
+	writing: 'Grok is writing the machine',
+	repairing: 'Grok is fixing the spec',
+	saving: 'Saving',
+};
+const WRITER_KEY = 'anatomy.writer';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -37,6 +47,10 @@ const state = {
 	abort: null,
 	galleryQuery: '',
 	galleryToken: 0,
+	writer: 'claude',
+	// What the last Grok build cost on the visitor's key, shown in the credit.
+	buildCost: null,
+	ask: { history: [], abort: null, busy: false, cost: 0 },
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -110,6 +124,7 @@ function route() {
 function teardownExplorer() {
 	state.abort?.abort();
 	state.abort = null;
+	closeAsk({ reset: true });
 	state.app?.dispose();
 	state.app = null;
 	state.design = null;
@@ -153,6 +168,100 @@ function setBusy(busy) {
 	for (const chip of document.querySelectorAll('.anp-chip')) chip.disabled = busy;
 }
 
+// ── who writes it: Claude on the server, or Grok on the visitor's key ───────
+
+function initialWriter() {
+	const asked = new URLSearchParams(location.search).get('writer');
+	if (asked === 'grok' || asked === 'claude') return asked;
+	try {
+		const saved = localStorage.getItem(WRITER_KEY);
+		if (saved === 'grok' || saved === 'claude') return saved;
+	} catch {
+		// Storage blocked: fall through to the default.
+	}
+	return loadKey().key ? 'grok' : 'claude';
+}
+
+function setWriter(writer, { persist = true } = {}) {
+	state.writer = writer === 'grok' ? 'grok' : 'claude';
+	for (const opt of document.querySelectorAll('.anp-writer__opt')) {
+		const on = opt.dataset.writer === state.writer;
+		opt.setAttribute('aria-checked', String(on));
+		opt.tabIndex = on ? 0 : -1;
+	}
+	const grok = state.writer === 'grok';
+	$('#anpGrokKey').hidden = !grok;
+	$('#anpWriterNote').textContent = grok ? 'Grok writes it live in your browser, on your xAI account.' : 'three.ws builds it for you, no key needed.';
+	$('#anpSubmit').querySelector('.anp-btn__label').textContent = grok ? 'Build it with Grok' : 'Build it';
+	if (persist) {
+		try {
+			localStorage.setItem(WRITER_KEY, state.writer);
+		} catch {
+			// Storage blocked: the choice lasts for this page view.
+		}
+	}
+}
+
+/** The key to use: what is typed in the panel if it is valid, else the saved one. */
+function currentKey() {
+	return normalizeKey($('#anpGrokKeyInput').value) || loadKey().key;
+}
+
+function renderKeyState() {
+	const typed = $('#anpGrokKeyInput').value.trim();
+	const stored = loadKey();
+	const node = $('#anpGrokKeyState');
+	node.classList.remove('is-bad');
+	$('#anpGrokForget').hidden = !stored.key;
+	if (typed && !normalizeKey(typed)) {
+		node.textContent = 'That does not look like an xAI key. It starts with xai-.';
+		node.classList.add('is-bad');
+	} else if (stored.key) node.textContent = stored.remembered ? 'Key saved on this device' : 'Key kept for this tab';
+	else node.textContent = '';
+}
+
+function storeTypedKey() {
+	const key = normalizeKey($('#anpGrokKeyInput').value);
+	if (key) saveKey(key, $('#anpGrokRemember').checked);
+	renderKeyState();
+	return key;
+}
+
+function initKeyPanel() {
+	const input = $('#anpGrokKeyInput');
+	const stored = loadKey();
+	input.value = stored.key;
+	$('#anpGrokRemember').checked = stored.remembered;
+	input.addEventListener('input', storeTypedKey);
+	$('#anpGrokRemember').addEventListener('change', storeTypedKey);
+	$('#anpGrokForget').addEventListener('click', () => {
+		forgetKey();
+		input.value = '';
+		$('#anpAskKeyInput').value = '';
+		$('#anpGrokRemember').checked = false;
+		renderKeyState();
+		toast('Key forgotten. It is no longer stored in this browser.');
+		input.focus();
+	});
+	renderKeyState();
+
+	const opts = [...document.querySelectorAll('.anp-writer__opt')];
+	for (const opt of opts) {
+		opt.addEventListener('click', () => {
+			setWriter(opt.dataset.writer);
+			if (state.writer === 'grok' && !currentKey()) input.focus();
+		});
+		opt.addEventListener('keydown', (e) => {
+			if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+			e.preventDefault();
+			const next = opts[(opts.indexOf(opt) + 1) % opts.length];
+			setWriter(next.dataset.writer);
+			next.focus();
+		});
+	}
+	setWriter(initialWriter(), { persist: false });
+}
+
 function galleryCard(d) {
 	const s = d.stats || {};
 	const facts = [plural(s.instances || s.parts || 0, 'part'), s.moving ? `${s.moving} moving` : null, s.effects ? plural(s.effects, 'effect') : null].filter(Boolean);
@@ -162,7 +271,7 @@ function galleryCard(d) {
 		el('span', { class: 'anp-card__glyph', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')),
 		el('span', { class: 'anp-card__title', text: d.title }),
 		d.subtitle ? el('span', { class: 'anp-card__subtitle', text: d.subtitle }) : null,
-		el('span', { class: 'anp-card__facts' }, ...facts.map((f) => el('span', { text: f }))),
+		el('span', { class: 'anp-card__facts' }, ...facts.map((f) => el('span', { text: f })), d.source === 'grok' ? el('span', { class: 'anp-card__grok', text: 'Built by Grok' }) : null),
 		el('span', { class: 'anp-card__meta', text: [relativeTime(d.createdAt), d.views ? plural(d.views, 'view') : null].filter(Boolean).join(' · ') }),
 	);
 }
@@ -243,8 +352,24 @@ function showDesignShell() {
 	$('#anpCopyLink').hidden = true;
 	$('#anpCopySpec').hidden = true;
 	$('#anpSources').hidden = true;
+	$('#anpAskOpen').hidden = true;
+	setCredit(null);
 	setShareState(null);
 	window.scrollTo(0, 0);
+}
+
+/** "Built by Grok" over the title when Grok wrote the machine. */
+function setCredit(design, { building = false } = {}) {
+	const node = $('#anpCredit');
+	const grok = building || design?.source === 'grok';
+	node.hidden = !grok;
+	if (!grok) return;
+	// "xai:grok-4.20-0309-non-reasoning" reads as "grok-4.20".
+	const model = String(design?.model || '')
+		.replace(/^xai:/, '')
+		.replace(/-\d{4}(-(non-)?reasoning)?$/, '');
+	const bits = [building ? 'Grok is building this' : 'Built by Grok', model || null, state.buildCost != null && !building ? `${formatUsd(state.buildCost)} on your xAI key` : null];
+	$('#anpCreditText').textContent = bits.filter(Boolean).join(' · ');
 }
 
 // Share (X, Ask @grok, Teams, LinkedIn) needs a saved design: a permalink to
@@ -351,9 +476,11 @@ function showDesign(design, warnings = []) {
 	$('#anpCopySpec').hidden = false;
 	$('#anpCopyLink').hidden = !design.url;
 	$('#anpSources').hidden = !design.featured;
+	$('#anpAskOpen').hidden = false;
+	setCredit(design);
 	setShareState(design);
 	const notes = [];
-	if (!design.id) notes.push('Saving is unavailable right now, so this machine has no shareable link. Copy the spec to keep it.');
+	if (!design.id) notes.push(design.saveError ? `${design.saveError} Copy the spec to keep this machine.` : 'Saving is unavailable right now, so this machine has no shareable link. Copy the spec to keep it.');
 	if (warnings.some((w) => /ran out of room/.test(w))) notes.push('This machine hit the length limit, so a few parts may be missing.');
 	$('#anpWarn').hidden = !notes.length;
 	$('#anpWarn').textContent = notes.join(' ');
@@ -377,6 +504,48 @@ async function openDesign(id) {
 	}
 }
 
+/**
+ * Grok writes the machine in this browser, then three.ws saves the finished
+ * spec so it gets a permalink. Same events as the server stream: onStage and
+ * onText (the whole text so far, '' to clear the stage).
+ */
+async function buildWithGrok({ prompt, key, signal, onStage, onText }) {
+	onStage('writing');
+	let written = await writeMachine({ key, prompt, onText, signal });
+	let cost = costOf(written.usage) ?? 0;
+	let parsed;
+	try {
+		parsed = parseSpecText(written.text);
+	} catch (err) {
+		// One repair round, as the server writer does: show Grok what failed.
+		onStage('repairing');
+		onText('');
+		const instruction =
+			written.finish === 'length'
+				? 'Your answer was cut off before the JSON closed. Write the complete spec again, more compactly: fewer, well-chosen parts (use repeat and parent hierarchies instead of listing copies) and shorter descriptions, so it fits.'
+				: `Your answer could not be used: ${err.message} Write the complete spec again as one valid JSON object.`;
+		written = await writeMachine({ key, prompt, onText, signal, repair: { text: written.text, instruction } });
+		cost += costOf(written.usage) ?? 0;
+		try {
+			parsed = parseSpecText(written.text);
+		} catch {
+			throw new GrokError('failed', 'Grok could not produce a working machine for that. Try rephrasing it, or name a specific machine.');
+		}
+	}
+	state.buildCost = cost;
+	onStage('saving');
+	const model = written.model;
+	try {
+		const { design, warnings } = await publishSpec({ spec: parsed.spec, prompt, writer: model });
+		return { design, warnings: [...parsed.warnings, ...(warnings || [])] };
+	} catch (err) {
+		// The machine is real and on screen; only the permalink failed.
+		const saveError = err instanceof AnatomyApiError && err.status === 429 ? 'Saving is rate limited right now, so this machine has no link yet.' : 'This machine could not be saved, so it has no shareable link.';
+		const design = { id: null, url: null, title: parsed.spec.title, subtitle: parsed.spec.subtitle, prompt, spec: parsed.spec, source: 'grok', model: `xai:${model}`, saveError };
+		return { design, warnings: parsed.warnings };
+	}
+}
+
 async function startGenerate(promptIn) {
 	const prompt = String(promptIn || '').trim();
 	const formError = $('#anpFormError');
@@ -388,6 +557,16 @@ async function startGenerate(promptIn) {
 		return;
 	}
 	if (state.busy) return;
+	const grok = state.writer === 'grok';
+	const key = grok ? storeTypedKey() || loadKey().key : '';
+	if (grok && !key) {
+		formError.textContent = 'Paste your xAI API key to build with Grok, or switch to three.ws.';
+		formError.hidden = false;
+		$('#anpGrokKeyInput').focus();
+		return;
+	}
+	const stageText = grok ? GROK_STAGE_TEXT : STAGE_TEXT;
+	state.buildCost = null;
 
 	teardownExplorer();
 	setBusy(true);
@@ -395,8 +574,9 @@ async function startGenerate(promptIn) {
 	showDesignShell();
 	setHeader('New machine', '', prompt);
 	$('#anpSkeleton').hidden = false;
-	$('#anpSkeletonText').textContent = 'Designing the machine. Parts appear here as they are written.';
-	setStatus(STAGE_TEXT.writing);
+	$('#anpSkeletonText').textContent = grok ? 'Grok is designing the machine. Parts appear here as they are written.' : 'Designing the machine. Parts appear here as they are written.';
+	setStatus(stageText.writing);
+	if (grok) setCredit(null, { building: true });
 
 	const ctrl = new AbortController();
 	state.abort = ctrl;
@@ -418,16 +598,16 @@ async function startGenerate(promptIn) {
 			ensureExplorer().update(partial, { progressive: true });
 		}
 		const bits = [partial.parts.length ? plural(partial.parts.length, 'part') : null, partial.effects.length ? plural(partial.effects.length, 'effect') : null, partial.steps.length ? plural(partial.steps.length, 'tour step') : null].filter(Boolean);
-		setStatus(`${STAGE_TEXT[stage] || STAGE_TEXT.writing}${bits.length ? ` · ${bits.join(', ')}` : ''}`);
+		setStatus(`${stageText[stage] || stageText.writing}${bits.length ? ` · ${bits.join(', ')}` : ''}`);
 	};
 
 	try {
-		const result = await generateDesign({
+		const handlers = {
 			prompt,
 			signal: ctrl.signal,
 			onStage: (s) => {
 				stage = s;
-				setStatus(STAGE_TEXT[s] || STAGE_TEXT.writing);
+				setStatus(stageText[s] || stageText.writing);
 			},
 			onText: (text) => {
 				pendingText = text;
@@ -437,7 +617,8 @@ async function startGenerate(promptIn) {
 				}
 				raf ||= requestAnimationFrame(render);
 			},
-		});
+		};
+		const result = grok ? await buildWithGrok({ ...handlers, key }) : await generateDesign(handlers);
 		if (ctrl.signal.aborted) return;
 		cancelAnimationFrame(raf);
 		const { design, warnings } = result;
@@ -448,17 +629,241 @@ async function startGenerate(promptIn) {
 		if (ctrl.signal.aborted || err?.name === 'AbortError') return;
 		cancelAnimationFrame(raf);
 		const msg = err instanceof AnatomyApiError && err.status === 429 ? err.message || 'You are building machines quickly. Try again in a few minutes.' : err.message;
-		showDesignError(new Error(msg), { retry: err?.status === 429 ? null : () => startGenerate(prompt) });
+		// A bad key or an empty balance is fixed on the home form, not by retrying.
+		const fixOnForm = err instanceof GrokError && (err.code === 'key' || err.code === 'credits');
+		if (err instanceof GrokError && err.code === 'key') {
+			forgetKey();
+			renderKeyState();
+		}
+		$('#anpPrompt').value = prompt;
+		showDesignError(new Error(msg), { retry: err?.status === 429 || fixOnForm ? null : () => startGenerate(prompt) });
 	} finally {
 		if (state.abort === ctrl) state.abort = null;
 		setBusy(false);
 	}
 }
 
+// ── Ask Grok ────────────────────────────────────────────────────────────────
+// Grok answers questions about the machine on screen and names the parts its
+// answer is about; the explorer frames those parts and fades the rest.
+
+function askSuggestions(spec) {
+	const moving = spec.parts.find((p) => p.motion?.length && p.name);
+	const hot = spec.parts.find((p) => p.glow > 0.3 && p.name);
+	return [
+		'Walk me through how this works, start to finish',
+		moving ? `Why does the ${moving.name.toLowerCase()} move like that?` : null,
+		hot && hot !== moving ? `What makes the ${hot.name.toLowerCase()} so hot?` : null,
+		'What part fails first, and why?',
+	].filter(Boolean).slice(0, 3);
+}
+
+function partLabel(spec, id) {
+	const item = [...spec.parts, ...spec.effects, ...spec.flows].find((x) => x.id === id);
+	return item?.name || id;
+}
+
+/** Frame and highlight what Grok named; [] or null shows the whole machine. */
+function showParts(ids) {
+	const app = state.app;
+	if (!app?.viewer) return;
+	app.setStep(-1);
+	app.viewer.setFocus(ids?.length ? ids : null);
+}
+
+function renderAskEmpty() {
+	const log = $('#anpAskLog');
+	const spec = state.app?.spec || state.design?.spec;
+	if (!spec || log.childElementCount) return;
+	log.append(
+		el(
+			'div',
+			{ class: 'anp-ask__empty' },
+			el('p', { text: 'Ask anything about this machine. Grok answers and the model turns to show the parts it is talking about.' }),
+			el(
+				'div',
+				{ class: 'anp-ask__chips' },
+				...askSuggestions(spec).map((q) => el('button', { type: 'button', class: 'anp-chip', text: q, onclick: () => ask(q) })),
+			),
+		),
+	);
+}
+
+function renderAskKey() {
+	const has = !!loadKey().key;
+	$('#anpAskKey').hidden = has;
+	if (!has) $('#anpAskKeyInput').value = '';
+}
+
+function openAsk() {
+	const panel = $('#anpAsk');
+	// Sit over the explorer's canvas, clear of its side panel and toolbar.
+	const host = state.app?.root?.querySelector('.anx-stage') || $('#anpStage');
+	if (panel.parentElement !== host) host.append(panel);
+	panel.hidden = false;
+	$('#anpAskOpen').setAttribute('aria-expanded', 'true');
+	renderAskKey();
+	renderAskEmpty();
+	(loadKey().key ? $('#anpAskInput') : $('#anpAskKeyInput')).focus({ preventScroll: true });
+}
+
+function closeAsk({ reset = false } = {}) {
+	const panel = $('#anpAsk');
+	const ask = state.ask;
+	ask.abort?.abort();
+	ask.abort = null;
+	ask.busy = false;
+	panel.hidden = true;
+	$('#anpAskOpen').setAttribute('aria-expanded', 'false');
+	if (reset) {
+		ask.history = [];
+		ask.cost = 0;
+		$('#anpAskLog').replaceChildren();
+		$('#anpAskCost').textContent = '';
+		$('#anpAskInput').value = '';
+		// Park the panel outside the explorer so disposing it keeps the markup.
+		$('#anpDesign').append(panel);
+	} else if (state.app?.viewer) state.app.viewer.setFocus(null);
+}
+
+function setAskBusy(busy) {
+	state.ask.busy = busy;
+	$('#anpAskSend').disabled = busy;
+	$('#anpAsk').classList.toggle('is-busy', busy);
+	for (const chip of $('#anpAskLog').querySelectorAll('.anp-chip')) chip.disabled = busy;
+}
+
+async function ask(questionIn) {
+	const question = String(questionIn || '').trim();
+	const spec = state.app?.spec || state.design?.spec;
+	if (!question || !spec || state.ask.busy) return;
+	const typedKey = normalizeKey($('#anpAskKeyInput').value);
+	if (typedKey) {
+		saveKey(typedKey, loadKey().remembered);
+		$('#anpGrokKeyInput').value = typedKey;
+		renderKeyState();
+	}
+	const key = typedKey || loadKey().key;
+	const log = $('#anpAskLog');
+	if (!key) {
+		renderAskKey();
+		$('#anpAskKey').hidden = false;
+		$('#anpAskKeyInput').focus();
+		log.querySelector('.anp-ask__msg--error')?.remove();
+		log.append(el('p', { class: 'anp-ask__msg anp-ask__msg--error', text: $('#anpAskKeyInput').value.trim() ? 'That does not look like an xAI key. It starts with xai-.' : 'Paste your xAI API key first. Grok answers on your own account.' }));
+		return;
+	}
+	renderAskKey();
+	log.querySelector('.anp-ask__empty')?.remove();
+	log.querySelector('.anp-ask__msg--error')?.remove();
+	$('#anpAskInput').value = '';
+
+	log.append(el('p', { class: 'anp-ask__msg anp-ask__msg--you', text: question }));
+	const body = el('p', { class: 'anp-ask__text' });
+	const answer = el('div', { class: 'anp-ask__msg anp-ask__msg--grok is-streaming' }, body);
+	log.append(answer);
+	log.scrollTop = log.scrollHeight;
+
+	const ctrl = new AbortController();
+	state.ask.abort = ctrl;
+	setAskBusy(true);
+	try {
+		const result = await askAboutMachine({
+			key,
+			spec,
+			question,
+			history: state.ask.history,
+			signal: ctrl.signal,
+			onText: (prose) => {
+				body.textContent = prose;
+				log.scrollTop = log.scrollHeight;
+			},
+		});
+		if (ctrl.signal.aborted) return;
+		body.textContent = result.prose || 'Grok did not say anything. Try asking another way.';
+		state.ask.history.push({ role: 'user', content: question }, { role: 'assistant', content: result.text });
+		const ids = result.ids || [];
+		showParts(ids);
+		if (ids.length) {
+			// Copies that share a name (front and rear bearing) are one chip.
+			const byName = new Map();
+			for (const id of ids) {
+				const name = partLabel(spec, id);
+				byName.set(name, [...(byName.get(name) || []), id]);
+			}
+			answer.append(
+				el(
+					'div',
+					{ class: 'anp-ask__parts', 'aria-label': 'Parts in this answer' },
+					el('span', { class: 'anp-ask__label', text: 'Showing' }),
+					...[...byName].map(([name, group]) =>
+						el('button', {
+							type: 'button',
+							class: 'anp-ask__part',
+							text: group.length > 1 ? `${name} ×${group.length}` : name,
+							onclick: () => {
+								showParts(group);
+								if (group.length === 1 && spec.parts.some((p) => p.id === group[0])) state.app?.select?.(group[0]);
+							},
+						}),
+					),
+					el('button', { type: 'button', class: 'anp-ask__part anp-ask__part--all', text: 'Whole machine', onclick: () => showParts(null) }),
+				),
+			);
+		}
+		const usd = costOf(result.usage);
+		if (usd != null) {
+			state.ask.cost += usd;
+			$('#anpAskCost').textContent = `${formatUsd(state.ask.cost)} on your key`;
+		}
+	} catch (err) {
+		if (ctrl.signal.aborted || err?.name === 'AbortError') return;
+		answer.remove();
+		log.append(el('p', { class: 'anp-ask__msg anp-ask__msg--error', role: 'alert', text: err.message || 'Grok did not answer. Try again.' }));
+		if (err instanceof GrokError && err.code === 'key') {
+			forgetKey();
+			renderKeyState();
+			renderAskKey();
+			$('#anpAskKeyInput').focus();
+		}
+	} finally {
+		answer.classList.remove('is-streaming');
+		if (state.ask.abort === ctrl) state.ask.abort = null;
+		setAskBusy(false);
+		log.scrollTop = log.scrollHeight;
+		if (!$('#anpAsk').hidden && $('#anpAskKey').hidden) $('#anpAskInput').focus({ preventScroll: true });
+	}
+}
+
+function initAsk() {
+	$('#anpAskOpen').addEventListener('click', () => ($('#anpAsk').hidden ? openAsk() : closeAsk()));
+	$('#anpAskClose').addEventListener('click', () => {
+		closeAsk();
+		$('#anpAskOpen').focus();
+	});
+	$('#anpAskForm').addEventListener('submit', (e) => {
+		e.preventDefault();
+		ask($('#anpAskInput').value);
+	});
+	$('#anpAskKeyInput').addEventListener('keydown', (e) => {
+		if (e.key !== 'Enter') return;
+		e.preventDefault();
+		if (normalizeKey(e.target.value)) $('#anpAskInput').focus();
+	});
+	$('#anpAsk').addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape') return;
+		e.stopPropagation();
+		closeAsk();
+		$('#anpAskOpen').focus();
+	});
+}
+
 // ── wiring ──────────────────────────────────────────────────────────────────
 
 function init() {
 	renderExamples();
+	initKeyPanel();
+	initAsk();
 	const form = $('#anpForm');
 	const input = $('#anpPrompt');
 	form.addEventListener('submit', (e) => {

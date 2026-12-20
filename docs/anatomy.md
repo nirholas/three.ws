@@ -4,7 +4,7 @@ Describe a machine in one line and get an interactive isometric wireframe cutawa
 
 > explain how a big airliner turbofan engine like the A380's makes thrust, interactive
 
-The page writes the machine as a spec, draws it while it is being written, and saves it to a permalink (`/anatomy/<id>`). Every machine has:
+The page writes the machine as a spec, draws it while it is being written, and saves it to a permalink (`/anatomy/<id>`). Claude writes it on the server by default, or [Grok writes it in your browser on your own xAI key](#grok-on-your-own-key). Every machine has:
 
 - **Real 3D motion.** Individual parts spin, rock, pulse or run on true slider-crank travel. Children inherit their parent's motion, so blades turn with their shaft.
 - **Shader effects.** WebGL shaders draw flame, exhaust plumes with shock diamonds, plasma, water, smoke, steam, sparks, electric arcs and glow.
@@ -43,7 +43,7 @@ The skill has two paths:
 | Request | Response |
 | --- | --- |
 | `POST /api/anatomy { action: "generate", prompt, stream? }` | `{ design, warnings }`. With `stream: true`, Server-Sent Events: `stage`, `delta { text }`, `reset`, then `done { design, warnings }` or `error`. |
-| `POST /api/anatomy { action: "publish", spec, prompt? }` | `{ design, warnings }`. No model call. |
+| `POST /api/anatomy { action: "publish", spec, prompt?, writer? }` | `{ design, warnings }`. No model call. `writer` is the Grok model id that wrote the spec in the browser; the design is then saved with `source: "grok"` and `model: "xai:<id>"`. Anything that is not a Grok model id is ignored. |
 | `GET /api/anatomy?id=<uuid>` | `{ design }` including the full spec. |
 | `POST /api/anatomy { action: "narrate", id, step }` | `{ narration: { text, source, model, audioUrl, audio, cached } }`. `source` is `grok` or `authored`. `audioUrl` is a CDN mp3 when object storage is configured; otherwise `audio` carries `{ base64, contentType }`. See [Grok narration](#grok-narration). |
 | `GET /api/anatomy?list=recent[&q=][&limit=]` | `{ designs, featured, storage }`, newest first, without specs. `featured` lists the hand-written featured cutaways that match `q`. |
@@ -94,6 +94,26 @@ During a tour, **Listen** (or N) speaks the current step.
 
 Code: [api/_lib/anatomy/narrate.js](../api/_lib/anatomy/narrate.js), the `narrate` action in [api/anatomy.js](../api/anatomy.js), `requestNarration` in [src/anatomy/api.js](../src/anatomy/api.js), and the `narrate` option of `mountAnatomy` in [src/anatomy/runtime.js](../src/anatomy/runtime.js). Tests: `tests/anatomy-narrate.test.js`.
 
+## Grok on your own key
+
+Pick **Grok** under the prompt (or open `/anatomy?writer=grok`), paste an xAI API key and build. Two things run on that key:
+
+- **Grok writes the machine.** The browser sends the same system prompt the server's writer uses (`systemPrompt()` and `machineRequest()` in [guide.js](../api/_lib/anatomy/guide.js)) straight to `api.x.ai`, streams the answer into the same progressive drawing, parses it with the same salvage rules (`parseSpecText` in [stream.js](../src/anatomy/stream.js)), runs one repair round if the JSON is unusable, and publishes the finished spec with `writer` set, so the permalink reads **Built by Grok** with the model and what the build cost on the key. If saving fails, the machine stays on screen with Copy spec.
+- **Ask Grok** (button beside Share, on every machine, featured ones included). Grok gets the machine as text: every part, effect and flow with its id, name, group, parent and description, plus the tour. It answers in a few sentences and ends with a `SHOW:` line naming the ids its answer is about. The page strips that line, frames and highlights those parts in the explorer (`viewer.setFocus`), fades the rest and lists them as chips; a chip frames one part, **Whole machine** resets. Follow-up questions keep the last four exchanges.
+
+**The key.** It is kept for the tab by default (`sessionStorage`), on the device only when **Remember on this device** is ticked, under `twx_xai_byok`, the same name `/video-to-motion` uses. Every xAI call goes from the browser to `api.x.ai` (which allows any origin), so three.ws never receives the key and the platform's xAI key is never used. A key xAI rejects is forgotten and the visitor is asked for it again; an empty balance, a rate limit and an unreachable xAI each get their own message.
+
+**Model.** Both calls use `grok-4.20-0309-non-reasoning` (`WRITER_MODEL`, `ASK_MODEL` in [grok.js](../src/anatomy/grok.js)). Measured 2026-12-20 on "A V8 engine" with `scripts/anatomy-grok-bakeoff.mjs`:
+
+| Model | First token | Total | Parts | Cost |
+| --- | --- | --- | --- | --- |
+| grok-4.20-0309-non-reasoning | 1.8 s | 41 s | 40 | $0.027 |
+| grok-4.3, reasoning off | 1.4 s | 46 s | 21 | $0.015 |
+| grok-4.7, low effort | 205 s | 327 s | 86 | $0.151 |
+| grok-4.7, default effort | 1352 s | 1492 s | 78, cut off at 16k tokens, no tour | $0.634 |
+
+grok-4.7 writes the most detailed machine but reasons for over three minutes before the first part appears, so the stage would sit empty. In the browser run a turbocharger took 23 s and a V8 38 s, with the first part on stage at about 4 s; Ask Grok answers in 2 to 3 s for under a cent.
+
 ## How it is built
 
 | Piece | File |
@@ -104,7 +124,8 @@ Code: [api/_lib/anatomy/narrate.js](../api/_lib/anatomy/narrate.js), the `narrat
 | Effect and flow shaders | [src/anatomy/effects.js](../src/anatomy/effects.js) |
 | Renderer, camera, picking, explode, section, focus | [src/anatomy/viewer.js](../src/anatomy/viewer.js) |
 | Toolbar, parts panel, tour and keyboard UI (`mountAnatomy`) | [src/anatomy/runtime.js](../src/anatomy/runtime.js), [src/anatomy/anatomy.css](../src/anatomy/anatomy.css) |
-| Page: prompt, gallery, permalinks | [pages/anatomy.html](../pages/anatomy.html), [src/anatomy/page.js](../src/anatomy/page.js) |
+| Page: prompt, gallery, permalinks, Ask Grok panel | [pages/anatomy.html](../pages/anatomy.html), [src/anatomy/page.js](../src/anatomy/page.js) |
+| Grok on the visitor's key: writer, Ask Grok, key storage | [src/anatomy/grok.js](../src/anatomy/grok.js) |
 | Endpoint | [api/anatomy.js](../api/anatomy.js) |
 | Service, writer ladder, store, spec guide | [api/_lib/anatomy/](../api/_lib/anatomy) |
 
@@ -122,5 +143,7 @@ Code: [api/_lib/anatomy/narrate.js](../api/_lib/anatomy/narrate.js), the `narrat
 
 - `npx vitest run tests/anatomy.test.js` covers the normalizer, the streaming scanner, salvage, the writer's stream readers, the opening cutaway, the rotor line budget and skill drift.
 - `node scripts/verify-anatomy-browser.mjs --base http://localhost:3000 --id <design uuid>` drives the gallery, a machine, the tour, explode, section, x-ray, a part click, the light theme, a phone viewport and the not-found state in a real browser. It fails on any console error.
+- `npx vitest run tests/anatomy-grok.test.js` covers the key storage, the streamed xAI reader and its error mapping, the writer prompt parity with the server, the machine context and `SHOW:` parsing, and the Grok credit on publish.
+- `node scripts/verify-anatomy-grok-browser.mjs --base http://127.0.0.1:3017 --out <dir>` builds a machine with Grok and asks it two questions in a real browser, failing on console errors, a leaked `SHOW:` line, or the key appearing in any request to three.ws. `--id <uuid>` asks about a saved or featured machine instead, `--bad-key` checks the rejected-key path for free, and `--no-webgl` uses the still drawing when software GL is too slow. It needs `XAI_API_KEY` in the environment (internal key, localhost only). Run Vite with `DEV_API_PROXY` pointing at a local `node server/index.mjs`, because the default proxy sends `/api` to production and the publish would land in the live gallery.
 - `npx vitest run tests/anatomy-featured.test.js tests/anatomy-narrate.test.js` covers the featured specs, their sourcing, the share cards and narration (facts, guard, Grok request, `xai-anatomy` attribution, and the no-key, 401 and 400 fallbacks).
 - `node scripts/anatomy-featured-shots.mjs --base http://localhost:3000 --out <dir> [--og] [--tti]` captures every state of both featured designs (open, tour, exploded, section, x-ray, share panel, Sources, phone), checks the share text and phone overflow, and with `--tti` measures time to interactive on a throttled mid-range phone profile. It writes `results.json` and exits 1 on any problem.

@@ -4,9 +4,9 @@
 // these, so a machine written on the page and one published by an agent are
 // the same record with the same permalink.
 
-import { AnatomySpecError, extractSpecJson, normalizeSpec, specStats } from '../../../src/anatomy/spec.js';
-import { scanPartialSpec } from '../../../src/anatomy/stream.js';
-import { OUTPUT_RULES, SPEC_GUIDE } from './guide.js';
+import { extractSpecJson, normalizeSpec, specStats } from '../../../src/anatomy/spec.js';
+import { parseSpecText } from '../../../src/anatomy/stream.js';
+import { OUTPUT_RULES, machineRequest, systemPrompt } from './guide.js';
 import { streamSpec } from './writer.js';
 import { anatomyStoreEnabled, getDesign, newDesignId, saveDesign } from './store.js';
 import { featuredDesign } from './featured/index.js';
@@ -15,9 +15,6 @@ const SITE = process.env.PUBLIC_BASE_URL || 'https://three.ws';
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_PROMPT_LEN = 600;
 export const MAX_SPEC_BYTES = 400_000;
-// A spec cut off by the token limit still carries every part that finished.
-// Past this many, the salvaged machine is worth showing rather than retrying.
-const SALVAGE_MIN_PARTS = 12;
 
 export class AnatomyError extends Error {
 	constructor(code, message, status = 400, detail = null) {
@@ -46,35 +43,9 @@ export function cleanPrompt(raw) {
 	return prompt;
 }
 
-export function systemPrompt() {
-	return [
-		'You are Anatomy, an engineer and illustrator who explains how machines work by building them as interactive 3D cutaways.',
-		'Given a request, design the machine as an Anatomy spec: accurate geometry, the real moving parts in motion, the physics made visible with effects and flows, and a guided tour that teaches it step by step.',
-		'Write for a curious, smart reader who is not an engineer: plain words, concrete numbers, no filler. Never use the em dash or en dash characters.',
-		SPEC_GUIDE,
-		OUTPUT_RULES,
-	].join('\n\n');
-}
-
-function userMessage(prompt) {
-	return `Build this machine: ${prompt}\n\nIf the request names a specific real machine, model it on that machine. If it is vague, choose the most iconic real example and say which in the subtitle.`;
-}
-
-/**
- * Turn model text into a normalized spec. Tries the whole document first,
- * then salvages every complete element when the text was cut short.
- * Returns { spec, warnings, salvaged } or throws AnatomySpecError.
- */
-export function parseSpecText(text) {
-	const raw = extractSpecJson(text);
-	if (raw) return { ...normalizeSpec(raw), salvaged: false };
-	const partial = scanPartialSpec(text);
-	if (partial.parts.length >= SALVAGE_MIN_PARTS) {
-		const { spec, warnings } = normalizeSpec(partial);
-		return { spec, warnings: ['The model ran out of room; the machine shows every part it finished.', ...warnings], salvaged: true };
-	}
-	throw new AnatomySpecError(partial.parts.length ? `The spec was cut off after ${partial.parts.length} parts.` : 'The model did not return a JSON spec.');
-}
+// The writer's prompts live beside the guide so the browser (Grok on the
+// visitor's own key, src/anatomy/grok.js) sends exactly what the server does.
+export { systemPrompt, parseSpecText };
 
 function specSize(spec) {
 	return Buffer.byteLength(JSON.stringify(spec), 'utf8');
@@ -109,7 +80,7 @@ async function persist({ spec, prompt, source, model, user }) {
  */
 export async function generateDesign({ prompt, user = null, onEvent = () => {} }) {
 	const system = systemPrompt();
-	const messages = [{ role: 'user', content: userMessage(prompt) }];
+	const messages = [{ role: 'user', content: machineRequest(prompt) }];
 	const track = { userId: user?.id ?? null };
 
 	onEvent({ type: 'stage', stage: 'writing' });
@@ -153,11 +124,23 @@ export async function generateDesign({ prompt, user = null, onEvent = () => {} }
 	return { design, warnings: parsed.warnings };
 }
 
+// A machine Grok wrote in the visitor's browser on their own xAI key is
+// published with the model that wrote it, so the page can credit Grok. The
+// claim is self-reported (the server never sees the key or the call), so it
+// only ever names a Grok model id and changes nothing but the credit.
+const GROK_WRITER_RE = /^grok-[a-z0-9][a-z0-9.-]{0,47}$/;
+
+export function grokWriter(raw) {
+	const model = String(raw ?? '').trim().toLowerCase();
+	return GROK_WRITER_RE.test(model) ? model : null;
+}
+
 /**
- * Save a spec an agent wrote itself (the anatomy skill, MCP). No model call.
+ * Save a spec an agent wrote itself (the anatomy skill, MCP), or one Grok wrote
+ * in the browser (writer: a Grok model id). No model call.
  * Returns { design, warnings }.
  */
-export async function publishDesign({ spec: raw, prompt = null, user = null }) {
+export async function publishDesign({ spec: raw, prompt = null, user = null, writer = null }) {
 	let input = raw;
 	if (typeof input === 'string') {
 		input = extractSpecJson(input);
@@ -172,7 +155,8 @@ export async function publishDesign({ spec: raw, prompt = null, user = null }) {
 	if (specSize(normalized.spec) > MAX_SPEC_BYTES) throw new AnatomyError('spec_too_large', `The spec is over ${MAX_SPEC_BYTES / 1000} KB after normalizing.`, 413);
 	if (!anatomyStoreEnabled()) throw new AnatomyError('storage_unavailable', 'Publishing needs the database, which is not configured on this deployment.', 503);
 	const cleanedPrompt = prompt ? String(prompt).replace(/\s+/g, ' ').trim().slice(0, MAX_PROMPT_LEN) || null : null;
-	const design = await persist({ spec: normalized.spec, prompt: cleanedPrompt, source: 'published', model: null, user });
+	const grok = grokWriter(writer);
+	const design = await persist({ spec: normalized.spec, prompt: cleanedPrompt, source: grok ? 'grok' : 'published', model: grok ? `xai:${grok}` : null, user });
 	if (!design.id) throw new AnatomyError('storage_unavailable', 'The design could not be saved right now. Try again.', 503);
 	return { design, warnings: normalized.warnings };
 }

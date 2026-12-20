@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Anatomy: Grok builds the machine live, then answers questions about it",
+			"summary": "Anatomy has a Grok option. Paste your own xAI key and Grok writes the cutaway in your browser: the first parts land on the stage in about 4 seconds and a full machine is done in under a minute, usually for a few cents. The saved machine is credited Built by Grok. Every machine, including the featured rocket cutaways, now has an Ask Grok button: ask why a part moves or what fails first, and the model turns to frame the parts Grok is talking about and fades the rest. Your key goes straight from your browser to xAI and three.ws never receives it.",
+			"tags": [
+				"feature"
+			],
+			"link": "/anatomy"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Connect to Grok from your API dashboard",
 			"summary": "API & Embed now has a Connect to Grok button beside Connect to Claude. It gives the exact setup for every Grok surface in one place: the sentence to send Grok Bot (with sign-in, or with a key stored as a Bot secret for schedules), the grok.com custom connector URL, the Grok Build command and .mcp.json, and the xAI Responses API tools entry, each with a copy button and your key filled in. It prefers a For an AI agent key, which can never spend. The page's dialogs also open centered in view again instead of under the top bar.",
 			"tags": [

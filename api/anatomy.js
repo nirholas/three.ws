@@ -9,7 +9,7 @@
  *       so far), then one `done` { design, warnings } or `error`. Otherwise
  *       one JSON body { design, warnings }.
  *
- *   POST /api/anatomy { action:'publish', spec, prompt? }
+ *   POST /api/anatomy { action:'publish', spec, prompt?, writer? }
  *       Saves a spec an agent wrote itself (the anatomy skill, MCP) and
  *       returns its permalink. No model call. → { design, warnings }
  *
@@ -188,7 +188,7 @@ async function handlePublish(req, res, body) {
 	if (!rl.success) return rateLimited(res, rl, 'Publishing too fast. Give it a moment.');
 	const user = await getSessionUser(req).catch(() => null);
 	try {
-		const payload = await publishDesign({ spec: body.spec, prompt: body.prompt, user });
+		const payload = await publishDesign({ spec: body.spec, prompt: body.prompt, writer: body.writer, user });
 		return json(res, 201, payload);
 	} catch (err) {
 		return sendError(res, err, null);

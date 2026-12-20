@@ -26,7 +26,7 @@ export async function fetchGallery({ limit = 24, q = '' } = {}) {
 }
 
 /**
- * Generate a machine, streaming the spec as Claude writes it.
+ * Generate a machine on the server, streaming the spec as Claude writes it.
  *   onStage(stage)   'writing' | 'repairing' | 'saving'
  *   onText(text)     the full spec text so far (after any reset)
  * Resolves with { design, warnings }; rejects with AnatomyApiError.
@@ -98,4 +98,19 @@ export async function requestNarration(id, step) {
 	const src = narration?.audioUrl || (narration?.audio?.base64 ? `data:${narration.audio.contentType || 'audio/mpeg'};base64,${narration.audio.base64}` : null);
 	if (!src) throw new AnatomyApiError(502, { error: 'no_audio', message: 'Narration came back without audio. The step text is above.' });
 	return { text: narration.text, source: narration.source, src };
+}
+
+/**
+ * Save a spec written outside the server (Grok in this browser). writer is the
+ * Grok model id that wrote it, so the permalink credits Grok.
+ * Resolves { design, warnings }; rejects with AnatomyApiError.
+ */
+export async function publishSpec({ spec, prompt, writer }) {
+	return readJsonResponse(
+		await fetch('/api/anatomy', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ action: 'publish', spec, prompt, writer }),
+		}),
+	);
 }

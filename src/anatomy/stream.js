@@ -1,10 +1,13 @@
 // Read a spec while it is still being written.
 //
-// Claude streams the spec as one JSON document. Waiting for the closing brace
+// The writer (Claude on the server, or Grok in the browser) streams the spec
+// as one JSON document. Waiting for the closing brace
 // would leave the stage empty for a minute, so the page scans the text so far
 // and pulls out every array element that is already complete: each finished
 // part appears the moment its closing brace arrives. The scanner tracks
 // strings and escapes, so braces inside descriptions never confuse it.
+
+import { AnatomySpecError, extractSpecJson, normalizeSpec } from './spec.js';
 
 const ARRAY_KEYS = new Set(['parts', 'effects', 'flows', 'steps']);
 const STRING_KEYS = new Set(['title', 'subtitle', 'summary']);
@@ -97,4 +100,25 @@ export function scanPartialSpec(source) {
 		}
 	}
 	return out;
+}
+
+// A spec cut off by the token limit still carries every part that finished.
+// Past this many, the salvaged machine is worth showing rather than retrying.
+export const SALVAGE_MIN_PARTS = 12;
+
+/**
+ * Turn model text into a normalized spec. Tries the whole document first,
+ * then salvages every complete element when the text was cut short. The server
+ * writer and Grok in the browser (src/anatomy/grok.js) both use it.
+ * Returns { spec, warnings, salvaged } or throws AnatomySpecError.
+ */
+export function parseSpecText(text) {
+	const raw = extractSpecJson(text);
+	if (raw) return { ...normalizeSpec(raw), salvaged: false };
+	const partial = scanPartialSpec(text);
+	if (partial.parts.length >= SALVAGE_MIN_PARTS) {
+		const { spec, warnings } = normalizeSpec(partial);
+		return { spec, warnings: ['The model ran out of room; the machine shows every part it finished.', ...warnings], salvaged: true };
+	}
+	throw new AnatomySpecError(partial.parts.length ? `The spec was cut off after ${partial.parts.length} parts.` : 'The model did not return a JSON spec.');
 }

@@ -57,6 +57,28 @@
 						</button>
 					</div>
 				</form>
+				<div class="anp-writer">
+					<div class="anp-writer__switch" role="radiogroup" aria-label="Who builds the machine">
+						<button type="button" role="radio" class="anp-writer__opt" data-writer="grok" aria-checked="false" tabindex="-1">
+							<svg class="anp-grok-mark" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+							Grok <span class="anp-writer__byok">your xAI key</span>
+						</button>
+						<button type="button" role="radio" class="anp-writer__opt" data-writer="claude" aria-checked="true">three.ws</button>
+					</div>
+					<span id="anpWriterNote" class="anp-hint">three.ws builds it for you, no key needed.</span>
+				</div>
+				<div id="anpGrokKey" class="anp-grokkey" hidden>
+					<div class="anp-grokkey__row">
+						<label for="anpGrokKeyInput" class="anp-sr">Your xAI API key</label>
+						<input id="anpGrokKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Your xAI API key (xai-...)" aria-describedby="anpGrokKeyNote" />
+						<button id="anpGrokForget" type="button" class="anp-btn anp-btn--ghost anp-btn--small" hidden>Forget key</button>
+					</div>
+					<div class="anp-grokkey__row anp-grokkey__meta">
+						<label class="anp-check"><input id="anpGrokRemember" type="checkbox" /> Remember on this device</label>
+						<span id="anpGrokKeyState" class="anp-grokkey__state" role="status"></span>
+					</div>
+					<p id="anpGrokKeyNote" class="anp-grokkey__note">Grok writes the machine in your browser on your own xAI account, then you can ask it anything about the parts. Your browser sends the key straight to xAI; three.ws never receives it. A machine costs about 3 cents. Make a key at <a class="anp-link" href="https://console.x.ai" target="_blank" rel="noopener">console.x.ai</a>.</p>
+				</div>
 				<p id="anpFormError" class="anp-notice anp-notice--error" role="alert" hidden></p>
 				<div id="anpExamples" class="anp-chips" aria-label="Example machines"></div>
 
@@ -107,6 +129,7 @@
 					<span>Anatomy</span>
 				</a>
 				<div class="anp-bar__title">
+					<p id="anpCredit" class="anp-credit" hidden><svg class="anp-grok-mark" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span id="anpCreditText">Built by Grok</span></p>
 					<h1 id="anpTitle" class="anp-title"></h1>
 					<p id="anpSubtitle" class="anp-subtitle"></p>
 				</div>
@@ -115,6 +138,7 @@
 					<span id="anpStatusText"></span>
 				</div>
 				<div class="anp-bar__actions">
+					<button id="anpAskOpen" type="button" class="anp-btn anp-btn--grok" aria-controls="anpAsk" aria-expanded="false" hidden><svg class="anp-grok-mark" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Ask Grok</button>
 					<button id="anpShare" type="button" class="anp-btn anp-btn--ghost" aria-haspopup="dialog" hidden>Share</button>
 					<button id="anpCopyLink" type="button" class="anp-btn anp-btn--ghost" hidden>Copy link</button>
 					<button id="anpCopySpec" type="button" class="anp-btn anp-btn--ghost" hidden>Copy spec</button>
@@ -131,6 +155,25 @@
 				</div>
 			</div>
 			<div id="anpDesignError" class="anp-empty anp-empty--page" hidden></div>
+			<!-- Ask Grok: mounted over the explorer's canvas by src/anatomy/page.js -->
+			<section id="anpAsk" class="anp-ask" aria-label="Ask Grok about this machine" hidden>
+				<header class="anp-ask__head">
+					<span class="anp-ask__title"><svg class="anp-grok-mark" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 4l16 16M20 4L4 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Ask Grok</span>
+					<span id="anpAskCost" class="anp-ask__cost"></span>
+					<button id="anpAskClose" type="button" class="anp-ask__close" aria-label="Close Ask Grok"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+				</header>
+				<div id="anpAskLog" class="anp-ask__log" aria-live="polite"></div>
+				<div id="anpAskKey" class="anp-ask__key" hidden>
+					<label for="anpAskKeyInput" class="anp-sr">Your xAI API key</label>
+					<input id="anpAskKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your xAI API key (xai-...)" />
+					<p class="anp-ask__fine">Grok answers on your own xAI account, straight from this browser. three.ws never receives the key. Get one at <a class="anp-link" href="https://console.x.ai" target="_blank" rel="noopener">console.x.ai</a>.</p>
+				</div>
+				<form id="anpAskForm" class="anp-ask__form" autocomplete="off">
+					<label for="anpAskInput" class="anp-sr">Your question</label>
+					<input id="anpAskInput" type="text" maxlength="600" placeholder="Why does this part spin so fast?" />
+					<button id="anpAskSend" type="submit" class="anp-ask__send" aria-label="Ask"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+				</form>
+			</section>
 		</section>
 		<div id="anpToast" class="anp-toast" role="status" aria-live="polite" hidden></div>
 	</main>

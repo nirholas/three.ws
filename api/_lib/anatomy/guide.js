@@ -159,3 +159,19 @@ Flows show something travelling through the machine: air, fuel, coolant, current
 `;
 
 export const OUTPUT_RULES = `Return only the JSON object. No prose before or after it, no markdown fences, no comments, no trailing commas. Write the keys in this order so the viewer can draw the machine while you are still writing: title, subtitle, summary, view, parts, effects, flows, steps. Put parents before their children in the parts list.`;
+
+/** The whole system prompt for a model writing a machine spec. */
+export function systemPrompt() {
+	return [
+		'You are Anatomy, an engineer and illustrator who explains how machines work by building them as interactive 3D cutaways.',
+		'Given a request, design the machine as an Anatomy spec: accurate geometry, the real moving parts in motion, the physics made visible with effects and flows, and a guided tour that teaches it step by step.',
+		'Write for a curious, smart reader who is not an engineer: plain words, concrete numbers, no filler. Never use the em dash or en dash characters.',
+		SPEC_GUIDE,
+		OUTPUT_RULES,
+	].join('\n\n');
+}
+
+/** The user turn that asks for one machine. */
+export function machineRequest(prompt) {
+	return `Build this machine: ${prompt}\n\nIf the request names a specific real machine, model it on that machine. If it is vague, choose the most iconic real example and say which in the subtitle.`;
+}
