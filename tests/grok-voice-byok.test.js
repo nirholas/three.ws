@@ -142,6 +142,34 @@ describe('minting on the user\'s own key', () => {
 	});
 });
 
+describe('a saved key that xAI refuses', () => {
+	it('names the visitor\'s own key, never "the server key", and says which key it was', async () => {
+		globalThis.fetch = vi.fn(async (url, init) => {
+			fetchCalls.push({ url: String(url), init });
+			return jsonRes(400, { code: 'Client specified an invalid argument', error: 'Incorrect API key provided.' });
+		});
+		const r = await call({ body: { mode: 'world' } });
+		expect(r.status).toBe(503);
+		expect(r.body.error).toBe('grok_voice_key_rejected');
+		expect(r.body.key_source).toBe('own');
+		expect(r.body.error_description).toMatch(/your saved xAI key/);
+		expect(r.body.error_description).not.toMatch(/server key/);
+		expect(r.raw).not.toContain(OWN_KEY);
+	});
+
+	it('still calls it the server key for an internal account', async () => {
+		state.key = SERVER_KEY;
+		state.ownKeys = {};
+		state.allow = ['owner-1'];
+		globalThis.fetch = vi.fn(async () => jsonRes(401, { error: 'No credentials presented.' }));
+		const r = await call({ body: {} });
+		expect(r.body.error).toBe('grok_voice_key_rejected');
+		expect(r.body.key_source).toBe('platform');
+		expect(r.body.error_description).toMatch(/server key/);
+		expect(r.raw).not.toContain(SERVER_KEY);
+	});
+});
+
 describe('the platform key is for internal testers only', () => {
 	it('a signed-in user with no saved key never spends the server key', async () => {
 		state.key = SERVER_KEY;

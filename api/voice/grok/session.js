@@ -88,6 +88,18 @@ async function sessionKey(user) {
 	return null;
 }
 
+/**
+ * What to tell the caller when xAI refuses the key. A visitor's own key is
+ * theirs to replace, so the answer says so; the platform key is the server's.
+ * The key itself is never echoed.
+ */
+function keyRejectedMessage(source, upstreamStatus) {
+	const status = upstreamStatus ? ` (HTTP ${upstreamStatus})` : '';
+	return source === 'own'
+		? `xAI rejected your saved xAI key${status}. Paste a working key from console.x.ai to replace it.`
+		: `xAI rejected the server key${status}.`;
+}
+
 const NOT_CONFIGURED =
 	'Grok voice runs on your own xAI key here. Sign in and add it in account settings (/dashboard/account) to use it; the standard voice chain is still available.';
 
@@ -158,6 +170,7 @@ async function handleMint(req, res) {
 			latencyMs: Date.now() - started,
 			meta: { ...meta, error: e.code, upstream_status: e.upstreamStatus },
 		});
+		if (e.code === 'grok_voice_key_rejected') return error(res, e.status, e.code, keyRejectedMessage(key.source, e.upstreamStatus), { key_source: key.source });
 		return error(res, e.status, e.code, e.message);
 	}
 

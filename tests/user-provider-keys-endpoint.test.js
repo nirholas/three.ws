@@ -126,6 +126,21 @@ describe('PATCH /api/user/provider-keys', () => {
 		expect(sqlCalls.filter((c) => /UPDATE users/i.test(c.query))).toHaveLength(1);
 	});
 
+	it('refuses a Grok key that is not an xAI key, so Grok Voice never mints on it later', async () => {
+		const pasted = 'sk-proj-openai-key-pasted-in-the-wrong-box-0123';
+		const res = await call('PATCH', { grok: pasted });
+		expect(res.statusCode).toBe(400);
+		expect(res._b).not.toContain(pasted);
+		expect(res.json().message || res.json().error_description || '').toMatch(/xai-/);
+		expect(sqlCalls).toHaveLength(0);
+	});
+
+	it('stores a well-formed xAI key', async () => {
+		const res = await call('PATCH', { grok: 'xai-0123456789abcdefghijklmnop' });
+		expect(res.statusCode).toBe(200);
+		expect(sqlCalls.filter((c) => /UPDATE users/i.test(c.query))).toHaveLength(1);
+	});
+
 	it('still lets a geometry-provider key be removed', async () => {
 		const res = await call('PATCH', { meshy: null });
 		expect(res.statusCode).toBe(200);

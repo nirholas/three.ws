@@ -31,6 +31,10 @@ export const KEY_SHAPES = Object.freeze({
 	rodin: { label: 'Rodin', prefix: '' },
 	stability: { label: 'Stability', prefix: 'sk-' },
 	replicate: { label: 'Replicate', prefix: 'r8_' },
+	// Not a Forge lane: the Account key registry's Grok key, which Grok Voice
+	// mints sessions on. Checked here so a pasted non-xAI key is refused at
+	// save time instead of failing later inside a voice session.
+	grok: { label: 'xAI', prefix: 'xai-', article: 'An' },
 });
 
 const KEY_MIN = 12;
@@ -70,7 +74,7 @@ export function keyShapeProblem(provider, key) {
 	if (shape.prefix && !key.startsWith(shape.prefix)) {
 		return {
 			reason: 'prefix',
-			message: `A ${label} key starts with ${shape.prefix}. Copy it again from your ${label} dashboard.`,
+			message: `${shape.article || 'A'} ${label} key starts with ${shape.prefix}. Copy it again from your ${label} dashboard.`,
 		};
 	}
 	if (key.length < KEY_MIN) {
