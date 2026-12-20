@@ -11,10 +11,14 @@
 // set, reads its authored step text. `source` says which happened ('grok' or
 // 'authored'), so the page never credits Grok with text it did not write.
 //
-// Audio comes from the repo's free Edge TTS lane (api/_lib/voice-providers.js).
-// Each narration (text and audio) is cached in object storage per design, step
-// and content hash, so a step is written and synthesized once, then served from
-// the CDN. Without object storage the clip rides back inline as base64.
+// Audio comes from the platform voice lanes in api/_lib/voice-providers.js,
+// tried in order (NARRATION_LANES). Each narration (text and audio) is cached
+// in object storage per design, step and content hash, so a step is written
+// and synthesized once, then served from the CDN. Without object storage the
+// clip rides back inline as base64. When no lane answers, the narration comes
+// back as text only (audio and audioUrl null, audioError set) and the page
+// reads it with the browser's own speech synthesis; that answer is not stored,
+// so the clip is made once a lane recovers.
 //
 // Spend: Grok calls record usage with client_id 'xai-anatomy' through
 // llmComplete's track, and in the xai_usage ledger through recordLlmSpend.
@@ -37,6 +41,12 @@ const GROK_TIMEOUT_MS = 25_000;
 // without even a HEAD request.
 const memo = new Map();
 const MEMO_MAX = 400;
+// Server voice lanes, best first. Grok voice is left out: the platform xAI key
+// is internal only. A lane that is not configured fails fast and the next runs.
+export const NARRATION_LANES = ['gemini', 'nvidia', 'openai'];
+// A text-only answer (every lane down) is remembered briefly so a Grok-worded
+// step is not re-billed on every click, then retried for audio.
+const TEXT_ONLY_TTL_MS = 10 * 60_000;
 
 export const NARRATION_SYSTEM_PROMPT = [
 	'You narrate one step of an interactive engineering cutaway for a curious listener who is not an engineer.',
@@ -145,10 +155,20 @@ export async function grokNarration({ facts, designTitle, step, designId, comple
 	}
 }
 
-function remember(key, value) {
+function remember(key, value, ttlMs = 0) {
 	if (memo.size >= MEMO_MAX) memo.delete(memo.keys().next().value);
-	memo.set(key, value);
+	memo.set(key, { value, expires: ttlMs ? Date.now() + ttlMs : 0 });
 	return value;
+}
+
+function recall(key) {
+	const entry = memo.get(key);
+	if (!entry) return null;
+	if (entry.expires && entry.expires < Date.now()) {
+		memo.delete(key);
+		return null;
+	}
+	return entry.value;
 }
 
 async function cacheKeys({ designId, step, facts, source }) {
@@ -158,7 +178,8 @@ async function cacheKeys({ designId, step, facts, source }) {
 }
 
 async function readCached(keys) {
-	if (memo.has(keys.json)) return memo.get(keys.json);
+	const memoed = recall(keys.json);
+	if (memoed) return memoed;
 	if (!objectStorageConfigured()) return null;
 	const head = await headObject(keys.json).catch(() => null);
 	if (!head) return null;
@@ -170,15 +191,33 @@ async function readCached(keys) {
 	}
 }
 
-async function synthesize(text) {
-	try {
-		return await synthesizeVoice({ provider: 'gemini', voiceId: NARRATION_VOICE, text });
-	} catch (err) {
-		throw new AnatomyError('narration_audio_failed', 'The voice lane did not answer. The narration text is shown instead; try again in a minute.', 502, String(err?.message || '').slice(0, 200));
+/**
+ * Speak the text on the first lane that answers. Returns the clip, or null
+ * with the reasons logged when every lane failed (the caller answers text only).
+ */
+export async function synthesize(text, lanes = NARRATION_LANES) {
+	const failures = [];
+	for (const provider of lanes) {
+		try {
+			const clip = await synthesizeVoice({ provider, voiceId: NARRATION_VOICE, text, format: 'mp3' });
+			if (clip?.audio?.length) return clip;
+			failures.push(`${provider}: empty clip`);
+		} catch (err) {
+			failures.push(`${provider}: ${err?.code || ''} ${String(err?.message || '').slice(0, 160)}`.trim());
+		}
 	}
+	console.warn(`[anatomy/narrate] no voice lane answered, sending text only: ${failures.join(' | ')}`);
+	return null;
+}
+
+function textOnly(keys, record) {
+	const out = { ...record, voice: null, audioUrl: null, audio: null, audioError: 'voice_unavailable' };
+	remember(keys.json, out, TEXT_ONLY_TTL_MS);
+	return out;
 }
 
 async function store(keys, record, clip) {
+	if (!clip) return textOnly(keys, record);
 	if (!objectStorageConfigured()) return { ...record, audioUrl: null, audio: { base64: clip.audio.toString('base64'), contentType: clip.contentType } };
 	try {
 		await putObject({ key: keys.audio, body: clip.audio, contentType: clip.contentType, metadata: { 'created-at': new Date().toISOString() } });

@@ -443,11 +443,18 @@ export function mountAnatomy(el, specIn, opts = {}) {
 	// ----------------------------------------------------------- narration
 	//
 	// One <audio> element for the whole tour: after the first click the
-	// browser lets it keep playing as the tour advances on its own.
+	// browser lets it keep playing as the tour advances on its own. When the
+	// server sends text without a clip (no voice lane answered), the browser's
+	// own speech synthesis reads it instead.
 
 	function createNarration(load) {
 		const audio = new Audio();
 		audio.preload = 'auto';
+		const speech = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function' ? window.speechSynthesis : null;
+		const silence = () => {
+			audio.pause();
+			speech?.cancel();
+		};
 		const clips = new Map();
 		let on = false;
 		let current = -1;
@@ -483,7 +490,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			button.setAttribute('aria-label', on ? 'Stop narration (N)' : 'Listen to this step (N)');
 			if (!on) {
 				token++;
-				audio.pause();
+				silence();
 				setCaption(null, '');
 			}
 		}
@@ -491,15 +498,29 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		async function play(i) {
 			const mine = ++token;
 			current = i;
-			audio.pause();
+			silence();
 			setCaption('loading', 'Preparing the narration');
 			try {
 				const out = await clip(i);
 				if (mine !== token || !on) return;
+				if (!out.src && !speech) throw new Error('Narration audio is unavailable right now. The step text is above.');
 				setCaption('playing', out.source === 'grok' ? 'Narrated by Grok from this step\'s verified facts' : 'Reading this step aloud');
 				if (out.source === 'grok' && out.text) caption.append(h('p', { class: 'anx-narration-transcript', text: out.text }));
-				audio.src = out.src;
-				await audio.play();
+				if (out.src) {
+					audio.src = out.src;
+					await audio.play();
+				} else {
+					const utterance = new SpeechSynthesisUtterance(out.text);
+					utterance.lang = 'en-US';
+					utterance.onend = () => {
+						if (mine === token) finished();
+					};
+					utterance.onerror = (e) => {
+						if (mine !== token || !on || e?.error === 'interrupted' || e?.error === 'canceled') return;
+						setCaption('error', 'Your browser could not read this step aloud. The step text is above.', () => play(i));
+					};
+					speech.speak(utterance);
+				}
 				if (i + 1 < spec.steps.length) clip(i + 1).catch(() => {});
 			} catch (err) {
 				if (mine !== token || !on) return;
@@ -508,14 +529,15 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			}
 		}
 
-		audio.addEventListener('ended', () => {
+		function finished() {
 			if (!on || current !== step) return;
 			if (step + 1 < spec.steps.length) setStep(step + 1);
 			else {
 				enable(false);
 				setCaption('done', 'End of the tour');
 			}
-		});
+		}
+		audio.addEventListener('ended', finished);
 
 		return {
 			button,
@@ -527,7 +549,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			},
 			stop() {
 				token++;
-				audio.pause();
+				silence();
 				current = -1;
 			},
 			reset() {
@@ -535,7 +557,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			},
 			dispose() {
 				token++;
-				audio.pause();
+				silence();
 				audio.removeAttribute('src');
 				audio.load();
 			},

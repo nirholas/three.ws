@@ -84,8 +84,10 @@ export async function generateDesign({ prompt, onStage = () => {}, onText = () =
 
 /**
  * Speak one tour step. Resolves with { text, source, src } for the explorer's
- * narration: `src` is the cached clip URL, or a data: URL when the server
- * answered inline (no object storage on this deployment).
+ * narration: `src` is the cached clip URL, a data: URL when the server
+ * answered inline (no object storage on this deployment), or null when no
+ * server voice answered; the explorer then reads `text` with the browser's
+ * own speech synthesis.
  */
 export async function requestNarration(id, step) {
 	const { narration } = await readJsonResponse(
@@ -96,7 +98,7 @@ export async function requestNarration(id, step) {
 		}),
 	);
 	const src = narration?.audioUrl || (narration?.audio?.base64 ? `data:${narration.audio.contentType || 'audio/mpeg'};base64,${narration.audio.base64}` : null);
-	if (!src) throw new AnatomyApiError(502, { error: 'no_audio', message: 'Narration came back without audio. The step text is above.' });
+	if (!src && !narration?.text) throw new AnatomyApiError(502, { error: 'no_audio', message: 'Narration came back without audio. The step text is above.' });
 	return { text: narration.text, source: narration.source, src };
 }
 

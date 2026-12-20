@@ -189,6 +189,46 @@ describe('narrateStep', () => {
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
+	it('moves to the next voice lane when the first one fails', async () => {
+		delete process.env.GROK_API_KEY;
+		delete process.env.XAI_API_KEY;
+		synthesizeVoice.mockImplementationOnce(async () => {
+			throw Object.assign(new Error('Gemini TTS failed: no credentials'), { code: 'provider_error' });
+		});
+		const out = await narrate.narrateStep({ design: ENGINE, step: 4, verified: true });
+		expect(synthesizeVoice.mock.calls.map(([o]) => o.provider)).toEqual(['gemini', 'nvidia']);
+		expect(out.audio.base64.length).toBeGreaterThan(0);
+		expect(out.audioError).toBeUndefined();
+	});
+
+	it('answers with the text and no audio when every voice lane is down, instead of failing', async () => {
+		// Live on 2026-12-20 every platform lane was down at once (Gemini had no
+		// credentials, NVIDIA could not reach a worker, OpenAI billing was off)
+		// and each Listen click came back as a 502. The step text still speaks
+		// in the browser, so the server sends it.
+		delete process.env.GROK_API_KEY;
+		delete process.env.XAI_API_KEY;
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		synthesizeVoice.mockImplementation(async ({ provider }) => {
+			throw Object.assign(new Error(`${provider} down`), { code: 'provider_error' });
+		});
+		try {
+			const out = await narrate.narrateStep({ design: ENGINE, step: 5, verified: true });
+			expect(synthesizeVoice.mock.calls.map(([o]) => o.provider)).toEqual(narrate.NARRATION_LANES);
+			expect(out).toMatchObject({ source: 'authored', audio: null, audioUrl: null, voice: null, audioError: 'voice_unavailable' });
+			expect(out.text).toBe(narrate.authoredNarration(narrate.stepFacts(ENGINE.spec, 5)));
+			expect(warn.mock.calls.flat().join(' ')).toMatch(/no voice lane answered/);
+			// Remembered briefly, so a second click does not hammer the dead lanes.
+			synthesizeVoice.mockClear();
+			const again = await narrate.narrateStep({ design: ENGINE, step: 5, verified: true });
+			expect(again.audioError).toBe('voice_unavailable');
+			expect(synthesizeVoice).not.toHaveBeenCalled();
+		} finally {
+			synthesizeVoice.mockImplementation(async ({ text }) => ({ audio: Buffer.from(`mp3:${text.length}`), contentType: 'audio/mpeg' }));
+			warn.mockRestore();
+		}
+	});
+
 	it('rejects a step outside the tour', async () => {
 		await expect(narrate.narrateStep({ design: ENGINE, step: 40, verified: true })).rejects.toMatchObject({ code: 'invalid_step', status: 400 });
 	});
