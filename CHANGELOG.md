@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-20
+
+- **3D Studio for teams: a sign-in page that works**: When 3D Studio needs you to sign in, it now links a short How to connect page with the steps for Grok Bot, Claude Code and other MCP clients, instead of a server address that showed an error in a browser. Opening the studio's server address in a browser shows the same page. (`/docs/grok-bot-3d-studio`) `[fix]`
+
 ## 2026-12-19
 
 - **Docs · 3D critique: a reviewer for any GLB** (`/docs/3d-critique`): Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.

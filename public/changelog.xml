@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>3D Studio for teams: a sign-in page that works</title>
+			<link>https://three.ws/docs/grok-bot-3d-studio</link>
+			<guid isPermaLink="false">2026-12-20:3D Studio for teams: a sign-in page that works</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When 3D Studio needs you to sign in, it now links a short How to connect page with the steps for Grok Bot, Claude Code and other MCP clients, instead of a server address that showed an error in a browser. Opening the studio's server address in a browser shows the same page.</description>
+		</item>
+		<item>
 			<title>Docs · 3D critique: a reviewer for any GLB</title>
 			<link>https://three.ws/docs/3d-critique</link>
 			<guid isPermaLink="false">2026-12-19:Docs · 3D critique: a reviewer for any GLB</guid>
