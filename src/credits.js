@@ -17,6 +17,7 @@ import { resolveTokenProgramId } from './shared/spl-token-program.js';
 import { solToUsd, getTokenPriceUsd } from './shared/usd-price.js';
 import { leaveAppForPayment } from './shared/native-handoff.js';
 import { confirmEarlyStart } from './shared/early-start.js';
+import { mountAutorefillCard } from './credit-autorefill-card.js';
 
 // Paying on Coinbase's hosted page. It sits in the same picker as the wallet
 // assets but is not one: there is no transfer to sign here, so the amount is in
@@ -62,6 +63,7 @@ let state = {
 	prices: {},
 	ledgerCursor: null,
 	loadingMore: false,
+	autorefill: null,
 };
 
 function fmtAmount(n, max = 6) {
@@ -102,6 +104,7 @@ const PURCHASE_LABEL = {
 
 function ledgerActivity(row) {
 	if (row.kind === 'deposit' && row.ref_type === 'deposit_coinbase') return 'Deposit · Coinbase';
+	if (row.kind === 'deposit' && row.ref_type === 'deposit_coinbase_mandate') return 'Automatic refill · Coinbase';
 	if (row.kind === 'deposit') return `Deposit · ${row.asset || ''}`.trim();
 	if (row.action === 'deposit.coinbase_refund') return 'Coinbase payment refunded';
 	if (PURCHASE_LABEL[row.action]) return `${PURCHASE_LABEL[row.action]}${row.kind === 'refund' ? ' · refunded' : ''}`;
@@ -480,6 +483,7 @@ async function refresh() {
 	}
 	const data = await r.json();
 	state.deposit = data.deposit;
+	state.autorefill = data.autorefill || null;
 	state.assets = [
 		...(Array.isArray(data.deposit?.assets) ? data.deposit.assets : []),
 		...coinbaseOption(data.deposit?.coinbase),
@@ -863,6 +867,8 @@ async function main() {
 			onAmountChange();
 		}
 		settleCoinbase();
+		// Off (null) until Coinbase Mandates are configured; the card stays hidden.
+		if (state.autorefill) mountAutorefillCard({ host: $('autorefill-card'), options: state.autorefill, onChange: () => refresh().catch(() => {}) });
 	} catch (err) {
 		showError(err?.message);
 	}
