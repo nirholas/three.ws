@@ -126,6 +126,11 @@ const SKIP = [
 	// is upstream's, pinned to a commit, and never edited here. Our own contracts,
 	// tests and scripts next to them are still scanned.
 	/^contracts\/(.+\/)?lib\//,
+	// The ML-DSA-44 verifier vendored byte for byte beside the EIP-8130
+	// authenticator, for the same reason. Its SHA-256 per file is pinned in
+	// SOURCE.md there and checked by tests/pq-eip8130.test.js; the authenticator,
+	// tests and scripts around it are still scanned.
+	/^contracts\/src\/eip8130\/vendor\//,
 	// Patched third-party packages vendored byte-identical beside an app or SDK
 	// (minimatch, elliptic, deepmerge, bigint-buffer, lodash.set, faker).
 	// Upstream's comments are not ours to rewrite; the copies are pinned by

@@ -35,6 +35,39 @@ remappings = [
     "forge-std/=lib/forge-std/src/",
 ]
 
+# The EIP-8130 ML-DSA-44 authenticator (src/eip8130), testnet only. Its vendored
+# verifier needs solc >= 0.8.25 and via_ir, so it builds in its own profile the
+# way the erc8004 registries do; the default profile never compiles it.
+# Settings follow the ones the verifier is measured with (0.8.30, via_ir,
+# 10,000 runs), with evm_version "prague" so the bytecode runs on Base Sepolia
+# (it needs MCOPY and nothing newer). Run:
+#   FOUNDRY_PROFILE=eip8130 forge test --match-path 'test/eip8130/*'
+[profile.eip8130]
+src = "src/eip8130"
+test = "test/eip8130"
+script = "script/eip8130"
+out = "out-eip8130"
+libs = ["lib"]
+solc_version = "0.8.30"
+evm_version = "prague"
+optimizer = true
+optimizer_runs = 10000
+via_ir = true
+bytecode_hash = "none"
+cbor_metadata = false
+fs_permissions = [
+    { access = "read", path = "./src/eip8130/vendor/mldsa44" },
+    { access = "read", path = "./test/eip8130/fixtures" },
+]
+remappings = [
+    "forge-std/=lib/forge-std/src/",
+]
+
+# The vendored verifier is kept byte-for-byte, so the linter's style notes on it
+# are not acted on; `forge lint src/eip8130/MLDSA44Authenticator.sol` still works.
+[profile.eip8130.lint]
+lint_on_build = false
+
 [rpc_endpoints]
 base_sepolia = "${BASE_SEPOLIA_RPC_URL}"
 base = "${BASE_RPC_URL}"
