@@ -150,6 +150,11 @@
 			.vtm-export-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 			@media (max-width: 420px) { .vtm-export-grid { grid-template-columns: 1fr; } }
 			.vtm-export-grid .vtm-btn { width: 100%; }
+			.vtm-ar-go { width: 100%; }
+			.vtm-ar-out { margin-top: 12px; }
+			.vtm-ar-qr { display: flex; justify-content: center; margin-bottom: 10px; }
+			.vtm-ar-qr svg { width: 168px; height: 168px; border-radius: 8px; }
+			#vtm-ar-open { display: flex; justify-content: center; width: 100%; text-decoration: none; box-sizing: border-box; }
 
 			.vtm-save-row { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 			.vtm-save-row select { background: var(--surface-1, #121212); color: var(--text, #f6f6f6); border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
@@ -456,6 +461,20 @@
 								Any rigged humanoid GLB works, including rigs from other platforms: Mixamo,
 								VRM/VRoid, Daz, MakeHuman, or one you <a href="/create">generated here</a>.
 							</p>
+						</div>
+
+						<div class="vtm-card" id="vtm-ar-card">
+							<h2 data-i18n="video_to_motion.ar_title">See it in your room</h2>
+							<button class="vtm-btn vtm-btn--primary vtm-ar-go" id="vtm-export-ar" type="button" disabled data-i18n="video_to_motion.ar_go">View in AR</button>
+							<div class="vtm-ar-out" id="vtm-ar-out" hidden aria-live="polite">
+								<div id="vtm-ar-ready" hidden>
+									<div class="vtm-ar-qr" id="vtm-ar-qr" hidden role="img" aria-label="QR code that opens this move in AR on your phone"></div>
+									<a class="vtm-btn" id="vtm-ar-open" href="#" target="_blank" rel="noopener" data-i18n="video_to_motion.ar_open">Open in AR</a>
+									<p class="vtm-note" data-i18n="video_to_motion.ar_scan">Scan with your phone's camera, or open the link on it. iPhone and Android both play the move.</p>
+								</div>
+								<p class="vtm-note" id="vtm-ar-signin" hidden data-i18n-html="video_to_motion.ar_sign_in"><a href="/login">Sign in</a> to send this move to your phone. On an iPhone it opens in AR right here, no account needed.</p>
+							</div>
+							<p class="vtm-note" style="margin-top: 10px" data-i18n="video_to_motion.ar_note">Stand the avatar on your floor, doing the move, life size. On an iPhone the AR file is built on the phone. From Android or a computer the move is hosted so the phone can open it, which needs an account.</p>
 						</div>
 
 						<div class="vtm-card">

@@ -25,6 +25,9 @@ import {
 } from './motion-360.js';
 import { COLOURS, drawSkeletons } from './group-mocap/overlay.js';
 import { createGrokFilm } from './video-to-motion-grok.js';
+import { detectArDevice } from './ar-links.js';
+import { renderQRToSVG } from './erc8004/qr.js';
+import { arRoute, hostGlb, moveArLink, SignInRequired } from './video-to-motion-ar.js';
 
 const STOCK_AVATARS = [
 	{ id: 'default', name: 'Standard', url: '/avatars/default.glb' },
@@ -69,7 +72,7 @@ let grok = null;
 let captureTitle = '';
 let failTitle = '';
 
-const EXPORT_BUTTONS = ['vtm-export-glb', 'vtm-export-bvh', 'vtm-export-fbx', 'vtm-export-video'];
+const EXPORT_BUTTONS = ['vtm-export-ar', 'vtm-export-glb', 'vtm-export-bvh', 'vtm-export-fbx', 'vtm-export-video'];
 
 function setStatus(text, kind = 'info') {
 	const el = $('vtm-status');
@@ -682,6 +685,52 @@ const exportGlb = () =>
 		downloadBlob(await glbOf(id), `${name}.glb`);
 	});
 
+// "See it in your room": the move, on the avatar, in AR (src/video-to-motion-ar.js).
+const arDevice = detectArDevice({ userAgent: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints });
+let arUsdzUrl = null;
+
+function showArOut({ link = null, signIn = false } = {}) {
+	const out = $('vtm-ar-out');
+	out.hidden = !link && !signIn;
+	$('vtm-ar-signin').hidden = !signIn;
+	$('vtm-ar-ready').hidden = !link;
+	if (!link) return;
+	$('vtm-ar-open').href = link;
+	const qr = $('vtm-ar-qr');
+	qr.hidden = arRoute(arDevice) !== 'qr';
+	if (!qr.hidden) qr.innerHTML = renderQRToSVG(link, { scale: 4, margin: 2 });
+}
+
+const exportAr = () =>
+	withButton('vtm-export-ar', 'Preparing…', async () => {
+		const { id } = exportTarget();
+		showArOut();
+		const glb = await glbOf(id);
+		if (arRoute(arDevice) === 'quicklook') {
+			setStatus('Building the AR file on this phone…');
+			const [{ glbBlobToAnimatedUsdzBlob, MOTION_AR_OPTIONS }, { openQuickLook }] = await Promise.all([
+				import('./usdz-animated.js'),
+				import('./ar/quick-look.js'),
+			]);
+			const usdz = await glbBlobToAnimatedUsdzBlob(glb, MOTION_AR_OPTIONS);
+			if (arUsdzUrl) URL.revokeObjectURL(arUsdzUrl);
+			arUsdzUrl = URL.createObjectURL(usdz);
+			setStatus('');
+			openQuickLook(arUsdzUrl);
+			return;
+		}
+		setStatus('Hosting the move so your phone can open it…');
+		try {
+			const url = await hostGlb(glb);
+			showArOut({ link: moveArLink(url, { title: 'Your move', origin: location.origin }) });
+			setStatus('');
+		} catch (err) {
+			if (!(err instanceof SignInRequired)) throw err;
+			setStatus('');
+			showArOut({ signIn: true });
+		}
+	});
+
 const exportBvh = () =>
 	withButton('vtm-export-bvh', '', async () => {
 		const { ids, name } = exportTarget();
@@ -1086,6 +1135,7 @@ function wireUI() {
 		state.trimEnd = Math.min(state.duration, Math.max(v, state.trimStart + 0.1));
 	});
 
+	$('vtm-export-ar').addEventListener('click', exportAr);
 	$('vtm-export-glb').addEventListener('click', exportGlb);
 	$('vtm-export-bvh').addEventListener('click', exportBvh);
 	$('vtm-export-fbx').addEventListener('click', exportFbx);
