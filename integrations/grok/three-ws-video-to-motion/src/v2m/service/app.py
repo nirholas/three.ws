@@ -18,6 +18,7 @@ import base64
 import contextlib
 import hmac
 import json
+import logging
 import os
 import socket
 import time
@@ -943,9 +944,31 @@ def _message_page(text: str, refresh: bool = False) -> str:
             f"<body><main class=message><h1>three.ws Video to Motion</h1><p>{h.escape(text)}</p></main></body></html>")
 
 
+log = logging.getLogger("v2m.service")
+
+# Bodies the gate reads to find an initialize; a larger body is counted as one (MCP messages here are small).
+_GATE_BODY_MAX = 256 * 1024
+
+
+def _initialize_of(body: bytes) -> dict | None:
+    """The initialize message in a JSON-RPC body (single or batch), {} for an unreadable body that may be one, else
+    None. Only initialize opens a session; anything else without a session id is refused by the MCP app for free."""
+    if len(body) > _GATE_BODY_MAX:
+        return {}
+    try:
+        msg = json.loads(body)
+    except ValueError:
+        return None
+    for m in msg if isinstance(msg, list) else [msg]:
+        if isinstance(m, dict) and m.get("method") == "initialize":
+            return m
+    return None
+
+
 class SessionGate:
-    """In front of the MCP app: new sessions (requests without an Mcp-Session-Id) are limited per IP, so nobody can
-    use up the server's session slots; requests within a session pass straight through."""
+    """In front of the MCP app: new sessions (initialize requests without an Mcp-Session-Id) are limited per IP, so
+    nobody can use up the server's session slots. Requests within a session, and session-less requests that open no
+    session, pass straight through with their body intact."""
 
     def __init__(self, inner: Any, app: App):
         self.inner = inner
@@ -955,15 +978,41 @@ class SessionGate:
         if scope["type"] == "http" and scope.get("method") == "POST" and scope.get("path", "").rstrip("/") == "/mcp":
             headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
             if "mcp-session-id" not in headers:
-                ip = self.app.client_ip(Request(scope))
-                ok, retry = self.app.limiter.win.check(f"sess:{ip}", self.app.s.sessions_per_ip_per_min, 60.0)
-                if not ok:
-                    self.app.store.metric_add("v2m_rejected_total", 1, reason="sessions")
-                    resp = JSONResponse({"jsonrpc": "2.0", "id": None, "error": {
-                        "code": -32000, "message": f"Too many new sessions from your network; retry in {retry:.0f} s."}},
-                        status_code=429, headers={"Retry-After": str(int(retry) + 1)})
-                    await resp(scope, receive, send)
-                    return
+                body, more = b"", True
+                while more:
+                    event = await receive()
+                    if event["type"] != "http.request":
+                        break
+                    body += event.get("body", b"")
+                    more = event.get("more_body", False)
+                    if len(body) > _GATE_BODY_MAX:
+                        break
+                replayed = False
+
+                async def replay() -> dict:
+                    nonlocal replayed
+                    if not replayed:
+                        replayed = True
+                        return {"type": "http.request", "body": body, "more_body": more}
+                    return await receive()
+
+                init = _initialize_of(body)
+                if init is not None:
+                    ip = self.app.client_ip(Request(scope))
+                    ok, retry = self.app.limiter.win.check(f"sess:{ip}", self.app.s.sessions_per_ip_per_min, 60.0)
+                    if not ok:
+                        self.app.store.metric_add("v2m_rejected_total", 1, reason="sessions")
+                        info = (init.get("params") or {}).get("clientInfo") or {}
+                        log.warning("new_session_refused client=%s/%s ua=%s retry_s=%.0f",
+                                    str(info.get("name", "?"))[:60], str(info.get("version", "?"))[:20],
+                                    headers.get("user-agent", "-")[:120], retry)
+                        resp = JSONResponse({"jsonrpc": "2.0", "id": init.get("id"), "error": {
+                            "code": -32000, "message": f"Too many new sessions from your network; retry in {retry:.0f} s."}},
+                            status_code=429, headers={"Retry-After": str(int(retry) + 1)})
+                        await resp(scope, replay, send)
+                        return
+                await self.inner(scope, replay, send)
+                return
         await self.inner(scope, receive, send)
 
 

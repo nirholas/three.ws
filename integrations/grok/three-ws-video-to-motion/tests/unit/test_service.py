@@ -453,10 +453,62 @@ def test_new_mcp_sessions_limited_per_ip(tmp_path, monkeypatch):
     monkeypatch.setenv("V2M_SESSIONS_PER_IP_PER_MIN", "3")
     app = App()
     client = TestClient(SessionGate(PlainTextResponse("ok"), app))
-    codes = [client.post("/mcp", json={}).status_code for _ in range(5)]
+    init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+    codes = [client.post("/mcp", json=init).status_code for _ in range(5)]
     assert codes == [200, 200, 200, 429, 429]
     # requests inside an existing session are not counted
-    assert client.post("/mcp", json={}, headers={"Mcp-Session-Id": "abcdef123456"}).status_code == 200
+    assert client.post("/mcp", json=init, headers={"Mcp-Session-Id": "abcdef123456"}).status_code == 200
+
+
+def _echo_app():
+    from starlette.requests import Request
+    from starlette.responses import Response
+
+    async def app(scope, receive, send):
+        body = await Request(scope, receive).body()
+        await Response(body, media_type="application/json")(scope, receive, send)
+
+    return app
+
+
+def test_only_initialize_counts_as_a_new_session(tmp_path, monkeypatch):
+    """A session-less request that is not initialize opens no session (the MCP app refuses it for free), so it must
+    not use up the budget: 184 refusals were seen live on 2026-12-19 while at most 12 sessions a minute were made."""
+    from starlette.testclient import TestClient
+
+    from v2m.service.app import App, SessionGate
+
+    monkeypatch.setenv("V2M_DATA", str(tmp_path))
+    monkeypatch.setenv("V2M_SESSIONS_PER_IP_PER_MIN", "2")
+    client = TestClient(SessionGate(_echo_app(), App()))
+    stray = {"jsonrpc": "2.0", "id": 7, "method": "tools/list"}
+    for _ in range(10):
+        r = client.post("/mcp", json=stray)
+        assert r.status_code == 200 and r.json() == stray  # passed through, body intact
+    init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}
+    assert [client.post("/mcp", json=init).status_code for _ in range(3)] == [200, 200, 429]
+    # a batch that carries an initialize counts too; garbage is passed through for the app to refuse
+    assert client.post("/mcp", json=[init]).status_code == 429
+    assert client.post("/mcp", content=b"not json", headers={"content-type": "application/json"}).status_code == 200
+
+
+def test_new_session_refusal_is_logged_without_the_ip(tmp_path, monkeypatch, caplog):
+    import logging
+
+    from starlette.testclient import TestClient
+
+    from v2m.service.app import App, SessionGate
+
+    monkeypatch.setenv("V2M_DATA", str(tmp_path))
+    monkeypatch.setenv("V2M_SESSIONS_PER_IP_PER_MIN", "1")
+    client = TestClient(SessionGate(_echo_app(), App()))
+    init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"clientInfo": {"name": "probe-client", "version": "9"}}}
+    with caplog.at_level(logging.WARNING, logger="v2m.service"):
+        client.post("/mcp", json=init, headers={"user-agent": "ExampleBot/1.0"})
+        assert client.post("/mcp", json=init, headers={"user-agent": "ExampleBot/1.0"}).status_code == 429
+    line = " ".join(r.getMessage() for r in caplog.records)
+    assert "new_session_refused" in line and "ExampleBot/1.0" in line and "probe-client" in line
+    assert "testclient" not in line  # the client address is never logged
 
 
 def test_active_jobs_capped_per_client(tmp_path):

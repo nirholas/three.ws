@@ -124,7 +124,7 @@ the ones you are most likely to change:
 | `V2M_IP_JOBS_PER_HOUR` | 120 | per-IP backstop (agent platforms share IPs) |
 | `V2M_GLOBAL_JOBS_PER_HOUR` | 600 | whole service |
 | `V2M_MAX_ACTIVE_PER_CLIENT` / `V2M_MAX_ACTIVE_PER_IP` | 3 / 10 | unfinished jobs per session / per IP (IPv6 /64) |
-| `V2M_SESSIONS_PER_IP_PER_MIN` | 60 | new MCP sessions per IP per minute |
+| `V2M_SESSIONS_PER_IP_PER_MIN` | 60 | new MCP sessions (`initialize` requests) per IP per minute; refusals log `new_session_refused` (`docker logs motion-api`) |
 | `V2M_MODEL` | full | `lite`, `full` or `heavy` pose model (see [BUILD-NOTES.md](BUILD-NOTES.md#pose-benchmark)) |
 | `V2M_RESULT_TTL_HOURS` | 24 | result retention (PRIVACY.md must change with it) |
 | `V2M_JOB_TIMEOUT_S` | 900 | a job is killed after this |
