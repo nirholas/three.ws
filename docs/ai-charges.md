@@ -75,6 +75,8 @@ The agent's owner does.
 
 This covers the agent's page, site embeds, Teams, Telegram, Discord and the other chat apps.
 
+An embed that sells replies ([pay per reply](x402-batch-settlement.md#pay-per-reply-embedded-agents)) changes none of this. The visitor's per-reply payment goes to three.ws and never pays for the model; the model is charged by the rules above.
+
 ## What is charged
 
 | Path | Charged |

@@ -71,6 +71,14 @@
 			<description>Next to credits and Solana payments, a visitor who holds USDC on Base will be able to open a tab with an agent: sign once, with no gas, for a ceiling such as $2. The money waits in Base's audited escrow contract, not with us. Each use is charged against it, the creators involved are paid their share at every payout, and closing the tab sends the rest straight back to the visitor's wallet. If we ever disappeared, the visitor can take the money back from the escrow on their own after the tab expires. It is built and tested against the real contracts, and stays off until it is switched on.</description>
 		</item>
 		<item>
+			<title>Embedded agents can charge per reply</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-20:Embedded agents can charge per reply</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>An agent's owner can now sell each reply their embedded agent gives, from a tenth of a cent up. Visitors pay from their own Solana wallet in USDC: one small deposit covers many replies, each reply after that is a free wallet signature, and closing returns whatever is left. A visitor can pick up the same session on another device by signing in with the same wallet. Add pay=&quot;reply&quot; to the agent-3d tag to show the price and the wallet panel above the chat.</description>
+		</item>
+		<item>
 			<title>Fund an agent monthly from your Base account with one QR code (testnet)</title>
 			<link>https://three.ws/docs/agent-allowance</link>
 			<guid isPermaLink="false">2026-12-20:Fund an agent monthly from your Base account with one QR code (testnet)</guid>

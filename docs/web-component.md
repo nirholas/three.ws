@@ -77,6 +77,7 @@ Camera orbit and the lighting rig are managed by the built-in viewer; they are n
 | `instructions` | URL or inline text | from manifest | System prompt. Can be a URL ending in `.md` or an inline string. Overrides `manifest.brain.instructions`. |
 | `api-key` | string | — | API key injected directly. **Development use only.** Prefer `key-proxy` for any page that will be public. |
 | `key-proxy` | URL | — | URL of your backend that injects API keys into outbound LLM requests. |
+| `pay` | `reply` | unset | Visitors pay each reply from their own Solana wallet in USDC, when the agent's owner has turned on pay per reply. The element shows the price above the composer, opens one deposit on the first reply, signs later replies off-chain, and offers resume and refund. Agents that do not sell replies ignore it. See [Pay per reply](x402-batch-settlement.md#pay-per-reply-embedded-agents). |
 
 ### Voice
 

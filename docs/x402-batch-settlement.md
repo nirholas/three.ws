@@ -4,7 +4,7 @@
 
 All signing and channel accounting comes from the official `@x402/svm` (>= 2.32) `batch-settlement/{client,server,facilitator}` schemes. Nothing in this repo hand-rolls a voucher, a claim or a payout. The facilitator runs in-process, like the [`upto`](x402-upto.md) one. The sponsor key that backs the `exact` self-facilitator (`X402_FEE_PAYER_SECRET_BASE58`) co-signs opens and claims and is each channel's receiver authorizer.
 
-Solana only. There is no EVM leg.
+Solana only. There is no EVM leg yet, for a measured reason: `@x402/evm` 2.34 ships `batch-settlement/{client,server,facilitator}` and the public x402.org facilitator lists `batch-settlement` on Base Sepolia (`eip155:84532`), but the channel store, the redeem cron and the receiver-authorizer key here are built for the Solana payment-channels program. A Base leg needs its own Postgres channel store for the EVM scheme, its own receiver-authorizer key and its own redeem pass. Paying each sub-cent call with `exact` on Base instead would put every call on chain, which is the cost this scheme exists to remove.
 
 ## How a session flows
 
@@ -83,6 +83,36 @@ node scripts/x402-batch-devnet-proof.mjs --funder ~/.config/solana/devnet.json  
 
 It refuses any cluster that is not devnet (exit 2): first by URL, then by genesis hash, before it creates a key. The public devnet faucet is often rate-limited, so `--funder` pays from a devnet keypair you funded once at https://faucet.solana.com. Leftover SOL is returned to the funder at the end.
 
+## Pay per reply (embedded agents)
+
+An agent embedded on any site with `<agent-3d agent-id="..." pay="reply">` can sell each reply to the visitor. The visitor pays from their own Solana wallet (Phantom, Backpack, Solflare or any injected wallet) in USDC, over this scheme: one deposit opens a channel, every reply after that is one off-chain voucher the wallet signs, and the visitor closes the channel to get the unused part back. The reply price goes to the platform treasury (`X402_PAY_TO_SOLANA`). It does not change who pays for the model: the agent's brain is billed exactly as in [AI charges](ai-charges.md).
+
+**Turn it on (agent owner).** `PUT /api/agents/:id/reply-settings` with `{ "enabled": true, "price_usd": 0.002 }`. The price is floored at `EMBED_REPLY_FLOOR_USD` (default `0.001`) and capped at `0.25`. Only agents whose brain three.ws hosts can sell replies: a `key-proxy` brain answers `409 brain_not_hosted`. The agent's [embed policy](embedding.md#embed-policy) still applies, so a site that is not on the allowlist gets `403 embed_denied_origin` before any payment is asked for.
+
+```bash
+curl -X PUT https://three.ws/api/agents/$AGENT/reply-settings \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"enabled":true,"price_usd":0.002}'
+```
+
+**Routes.**
+
+| Route | What it does |
+|---|---|
+| `POST /api/agents/:id/reply` | The paid reply. Body is Anthropic Messages shape (`messages`, optional `system`, `tools`, `max_tokens` up to 1024). Unpaid, it answers the 402 with a Solana `batch-settlement` accept and a Solana `exact` accept. Paid, it answers whole as JSON (no stream) with a `payment` block: `price_usd`, `network`, `scheme`, `payer`, `channel` (`id`, `deposit_usd`, `charged_usd`) and `session` (`replies`, `paid_usd` for this payer and agent). A brain failure charges nothing. `404 pay_per_reply_off` when the owner has not turned it on. |
+| `GET /api/agents/:id/reply-session` | Resume on another device. Without a `SIGN-IN-WITH-X` header it answers `401 siwx_required` with the challenge. With a valid single-use proof from a Solana wallet it returns that wallet's open channel (id, config, deposit, charged amount and the wallet's own last voucher as proof) and its reply totals. Signing in never makes a reply free: it only lets the wallet keep paying into the channel it already opened. |
+| `GET/PUT/POST/DELETE /api/agents/:id/reply-settings` | Owner only. Read or set the price, register a site that earns a share (`POST { host, share_bps, payout_kind, payout_target }`), remove one (`DELETE ?host=`). The answer lists each site with what it has accrued and whether payouts are on. |
+
+**What the embed does.** With `pay="reply"` the element asks the reply route for its price before the first message and shows it above the composer. Without a wallet it says which wallets work. With one, the first reply asks the wallet to sign the deposit (100 replies' worth) and later replies ask only for a message signature, with no network fee. The panel keeps a running total and what is left in the channel, offers **Resume an earlier session** (SIWX) and **Close and refund the rest**. The wallet is held to the shown price: the client's spend cap is the price per reply and the deposit cap is that price times 100. Agents that do not sell replies ignore the attribute.
+
+**Sites that earn a share.** The owner registers a host with a share in basis points (capped by `EMBED_REPLY_SITE_SHARE_MAX_BPS`, default `3000`) and a payout target: a Coinbase user id, a Base address or a Solana address. Each paid reply is booked in `embed_reply_charges` with the host its `Origin` named and that site's share at the time. Once a day `/api/cron/embed-reply-payouts` pays each site whose unpaid share reaches `EMBED_PAYOUT_MIN_USD` (default `1`) through a Coinbase Disbursement, with a stable idempotency key per payout, then reconciles submitted payouts until Coinbase reports them settled. A failed disbursement releases its charges for the next pass and alerts ops. Payouts need the owner's Coinbase Business account: without `EMBED_PAYOUTS_ENABLED=true`, a `COINBASE_DISBURSEMENT_SOURCE_ACCOUNT_ID` (`account_...`) and `CDP_API_KEY_ID`/`CDP_API_KEY_SECRET`, the cron answers `503 disbursements_not_configured` and charges keep accruing. The cron is in `vercel.json` but production has no scheduler tick yet, so it does not fire until one is added.
+
+**Proof on a real cluster.** `scripts/embed-reply-channel-proof.mjs` runs the shipped reply route, the production facilitator and every store on a throwaway database against the payment-channels program on a local validator cloned from devnet (Agave 4.4 or newer; the header has the exact command). Fresh keys and a throwaway mint every run. It exits 0 only when five replies answered 200 with one on-chain open, the full deposit was escrowed, the close refunded deposit minus five prices, and the ledger holds five rows with the site's share. Last run (2026-12-20, Agave 4.4.2): deposit 40000, charged 10000, refund 30000, two transactions in total.
+
+```bash
+node scripts/embed-reply-channel-proof.mjs --rpc http://127.0.0.1:18899
+```
+
 ## Limits
 
 - **The sponsor key is a hot key.** It co-signs every open and claim and pays the claim, seal and payout fees. Keep it out of every `X402_PAY_TO_*` wallet and keep SOL on it. A dry sponsor wallet is exactly the case the near-forced-close alert exists for.
@@ -94,6 +124,8 @@ It refuses any cluster that is not devnet (exit 2): first by URL, then by genesi
 
 - `tests/x402-batch-store.test.js`: monotonic watermarks, concurrent writers, restart durability, idempotent redeem bookkeeping and scoped listing, on PGlite.
 - `tests/x402-batch-settlement.test.js`: `paidEndpoint()` driven by the real `@x402/svm` batch client and server schemes over a local facilitator (`tests/helpers/batch-local-facilitator.js`, real ed25519 checks against a local ledger). It covers the byte-identical 402 with the flag unset, the streaming refusal, the offer shape, N vouchered calls with one claim, refund, throwing handler, tampered and replayed vouchers, restart before redemption, the buyer's spend cap, and the redeem cron (schedule vs grace floor, auth, one full pass then nothing, the lease, the forced-close alert, the devnet RPC choice).
+
+- `tests/embed-reply.test.js`: pay per reply end to end on PGlite with the real batch client and a local facilitator: pricing and floor, site share cap, the gates before the 402 (off, origin, key-proxy brain), five vouchered replies with one open and the refund, an uncharged brain failure, SIWX resume on a second device with no new open, replay refused, and the Disbursements payout pass (off is 503, request body and idempotency key, reconcile, failure releases). `tests/api/embed-reply-brain.test.js` runs the real embed brain handler; `tests/runtime-provider-paid-fetch.test.js` covers the embed runtime's paying fetch.
 
 ## Related
 

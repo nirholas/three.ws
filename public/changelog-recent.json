@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T05:15:20.922Z",
+	"generated_at": "2026-12-20T05:41:39.678Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5233,
+	"total": 5234,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -84,6 +84,16 @@
 			"type": "update",
 			"title": "Agent Tab: pay an agent from one signed USDC ceiling on Base (not switched on yet)",
 			"summary": "Next to credits and Solana payments, a visitor who holds USDC on Base will be able to open a tab with an agent: sign once, with no gas, for a ceiling such as $2. The money waits in Base's audited escrow contract, not with us. Each use is charged against it, the creators involved are paid their share at every payout, and closing the tab sends the rest straight back to the visitor's wallet. If we ever disappeared, the visitor can take the money back from the escrow on their own after the tab expires. It is built and tested against the real contracts, and stays off until it is switched on.",
+			"link": null,
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Embedded agents can charge per reply",
+			"summary": "An agent's owner can now sell each reply their embedded agent gives, from a tenth of a cent up. Visitors pay from their own Solana wallet in USDC: one small deposit covers many replies, each reply after that is a free wallet signature, and closing returns whatever is left. A visitor can pick up the same session on another device by signing in with the same wallet. Add pay=\"reply\" to the agent-3d tag to show the price and the wallet panel above the chat.",
 			"link": null,
 			"tags": [
 				"feature"
@@ -1530,16 +1540,6 @@
 			"title": "Instant Agent: One Sentence to a Live 3D Agent",
 			"summary": "Describe an agent in one sentence and watch it stand up: a written character, a rigged 3D body from the library, a signature move, and a live conversation, with no account needed until you keep it.",
 			"link": "/instant",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-09",
-			"type": "launch",
-			"title": "Motion Score Reference: How Motion Studio Turns Words into Movement",
-			"summary": "The Motion Score format behind /motion and /api/motion: beats, poses and timing, the GET and POST endpoints, their limits, and how to edit a score and export the clip.",
-			"link": "/docs/motion",
 			"tags": [
 				"launch"
 			]
