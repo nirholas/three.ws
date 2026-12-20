@@ -251,6 +251,39 @@ For tool calls there are two lanes:
 Payment settles only after the work succeeds — a wholesale failure costs
 nothing, and the same signed payment cannot be replayed.
 
+"Free" in the last row means no per-call price. With no credentials at all,
+three tools answer free: `getting_started`, `generation_status` (poll the job
+you paid for) and `list_animations` (the clip names `apply_animation` takes).
+The other free tools need a three.ws account (OAuth) or, for an x402 caller
+with no account, the flat minimum of $0.001 per request.
+
+### Discovery and Coinbase Wallet MCP
+
+An unpaid `tools/call` of one priced tool gets a 402 whose x402 `bazaar`
+extension describes that tool as an MCP resource: `type: "mcp"`, the
+`toolName`, the tool's own `inputSchema` from the catalog, a static example
+and an example result (`api/_mcp3d/tool-discovery.js`). Bazaar catalogs key MCP
+rows on the resource plus the tool name, so a paid `text_to_3d` call is
+indexed as `text_to_3d`. The GET challenge, batches and unknown tool names keep
+the endpoint-level entry that describes a JSON-RPC `tools/call`. Examples are
+fixed text, never the caller's own arguments.
+
+Every priced tool is payable in USDC on Solana (first accept) and with `exact`
+on Base (`eip155:8453`, Base USDC, EIP-3009 domain `USD Coin` version `2`),
+which is the scheme Coinbase Wallet MCP tries first. The tools three.ws lists
+for Coinbase Wallet MCP, with prices and the plugin draft, are in
+[docs/partners/coinbase-wallet-mcp-plugin/](./partners/coinbase-wallet-mcp-plugin/listing.md);
+the list itself is `api/_mcp3d/wallet-mcp-listing.js`.
+
+Check it:
+
+```bash
+# Each listed tool's live 402 (MCP entry, exact on Base, Solana first) and the free tools
+node scripts/verify-x402-discovery.mjs --base=https://three.ws
+# Coinbase CDP's own readiness check of the endpoint (public, no key needed)
+npm run x402:cdp-validate
+```
+
 ## IBM Granite tools
 
 `direct_prompt` and `generate_material` call IBM Granite foundation models via

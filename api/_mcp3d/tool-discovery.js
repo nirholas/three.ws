@@ -27,7 +27,6 @@ import { STUDIO_TOOL_EXAMPLES } from './wallet-mcp-listing.js';
 // listing (wallet-mcp-listing.js) so the discovery checker can post them
 // without loading the tool catalog.
 const SAMPLE_GLB = STUDIO_TOOL_EXAMPLES.auto_rig_model.glb_url;
-const SAMPLE_IMAGE = STUDIO_TOOL_EXAMPLES.remove_background.image_url;
 
 export { STUDIO_TOOL_EXAMPLES };
 
@@ -36,7 +35,6 @@ const queued = (extra) => ({ job_id: 'pred_7k2m9q4x1c', status: 'queued', ...ext
 const STUDIO_RESULT_EXAMPLES = Object.freeze({
 	text_to_3d: queued({ prompt: 'a brass steampunk owl, full body', tier: 'draft' }),
 	image_to_3d: queued({ tier: 'standard' }),
-	remove_background: queued({ source_image_url: SAMPLE_IMAGE }),
 	auto_rig_model: queued({ source_glb_url: SAMPLE_GLB }),
 	apply_animation: {
 		ok: true,

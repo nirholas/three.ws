@@ -11,6 +11,10 @@
 // that does), needs no three.ws account, and cannot touch a wallet, a user's
 // saved data or any chain. Prices come from pricing.js (TOOL_PRICING and the
 // tier prices in forge-tiers.js); nothing here restates a number.
+//
+// remove_background is priced and safe but left out: generation_status does
+// not yet report a finished background-removal job (its result is an image,
+// not a GLB), so a paying agent could not collect the PNG.
 
 export const WALLET_MCP_ENDPOINT_PATH = '/api/mcp-3d';
 
@@ -18,7 +22,6 @@ export const WALLET_MCP_ENDPOINT_PATH = '/api/mcp-3d';
 export const WALLET_MCP_PAID_TOOLS = Object.freeze([
 	'text_to_3d',
 	'image_to_3d',
-	'remove_background',
 	'auto_rig_model',
 	'apply_animation',
 	'pose_model',
@@ -44,7 +47,6 @@ const SAMPLE_IMAGE = 'https://three.ws/cdn/forge/example/reference.png';
 export const STUDIO_TOOL_EXAMPLES = Object.freeze({
 	text_to_3d: { prompt: 'a brass steampunk owl, full body', tier: 'draft' },
 	image_to_3d: { image_url: SAMPLE_IMAGE, tier: 'standard' },
-	remove_background: { image_url: SAMPLE_IMAGE },
 	auto_rig_model: { glb_url: SAMPLE_GLB },
 	apply_animation: { model_url: SAMPLE_GLB, animation: 'walk' },
 	pose_model: { prompt: 'wave hello' },

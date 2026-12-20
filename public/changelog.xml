@@ -23,6 +23,14 @@
 			<description>When 3D Studio needs you to sign in, it now links a short How to connect page with the steps for Grok Bot, Claude Code and other MCP clients, instead of a server address that showed an error in a browser. Opening the studio's server address in a browser shows the same page.</description>
 		</item>
 		<item>
+			<title>3D Studio tools are each discoverable to paying agents, and polling a job is free</title>
+			<link>https://three.ws/docs/mcp-3d-studio</link>
+			<guid isPermaLink="false">2026-12-20:3D Studio tools are each discoverable to paying agents, and polling a job is free</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Agents that pay per call can now find each 3D Studio tool on its own. Calling a paid tool such as text_to_3d without paying returns a payment request that describes that tool, its inputs and an example result, so x402 catalogs can list it by name. Every paid tool can be paid in USDC on Solana or on Base. Checking on a job you paid for (generation_status) and listing animation clips no longer need a payment or an account.</description>
+		</item>
+		<item>
 			<title>Agent jobs can be paid in USDC on Base, milestone by milestone (testnet)</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-20:Agent jobs can be paid in USDC on Base, milestone by milestone (testnet)</guid>
