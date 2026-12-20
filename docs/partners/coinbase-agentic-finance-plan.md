@@ -168,6 +168,8 @@ Gas: about 161k to hold the money and 69k to 158k per payout.
 
 Since 2026-12-20 tabs are stored and served: the tables, `api/_lib/agent-tab/service.js`, the routes `/api/tab/open`, `/api/tab/activate`, `GET /api/tab/:id`, `POST /api/tab/:id/close`, and the sweep cron `api/cron/agent-tab-sweep.js`, all off until configured ([docs/agent-tab.md](../agent-tab.md)). `scripts/agent-tab-routes-fork-run.mjs` passed through the HTTP routes on a Base mainnet fork at block 72,752,042.
 
+**Base Sepolia run** (`npm run agent-tab:sepolia`, [scripts/agent-tab-sepolia-run.mjs](../../scripts/agent-tab-sepolia-run.mjs)): the fork test's flow against the same escrow on Base Sepolia with five fresh keys kept in `~/.config/three-ws/agent-tab/sepolia.json`, waiting on receipts, alternating the two public RPCs, checking every balance, plus a real-time reclaim on a 120 s tab and, with `API` set, a second pass through `/api/tab/*`. On 2026-12-20 it passed as a rehearsal on a local fork of Base Sepolia (blocks 74,116,150 to 74,116,172; forged balances, so no Basescan links): $1.00 held, three payouts (creator A $0.098, creator B $0.20 capped at 80%, treasury $0.142), $0.56 voided back, a $0.05 refund from the operator float, the HTTP pass at a 20% owner markup, and the payer reclaiming $0.50 without the operator. Gas: 144k to hold, 68k to 81k per payout, 66k to void, 87k to refund, 66k to reclaim. The live run waits on test funds: no CDP key was reachable from this machine, so the script printed what to fund (below) and exits 2 until then.
+
 **Not done yet:**
 
 - the hook in `openAgentCharge` (`api/_lib/ai-billing.js`) so that a visitor's tab pays instead of the owner;
@@ -179,6 +181,16 @@ Since 2026-12-20 tabs are stored and served: the tables, `api/_lib/agent-tab/ser
 - an operator key funded with about $5 of ETH on Base for gas;
 - a treasury address;
 - an OK for the migration and the production deploy.
+
+**Live Base Sepolia run (testnet, free):** fund operator `0x56cF4Ae4B78601eDf57ac72a346A3b16B6899b94` with one faucet claim of test ETH and $0.05 of test USDC, and payer `0x1C6c179b1216a18792c9D88485549a8b885B0431` with $2 of test USDC ([CDP faucet](https://portal.cdp.coinbase.com/products/faucet) or [Circle faucet](https://faucet.circle.com), Base Sepolia), then `npm run agent-tab:sepolia`. With `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` in the environment the script claims the faucet itself.
+
+**Mainnet hand-off:**
+
+1. Fund a new operator key with about $5 of ETH on Base.
+2. Set a treasury address.
+3. Set `AGENT_TAB_OPERATOR_KEY`, `AGENT_TAB_TREASURY` and `AGENT_TAB_CHAIN_ID=8453`.
+4. Run the migration on production.
+5. Deploy.
 
 ## For the meeting
 
