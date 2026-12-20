@@ -3,14 +3,16 @@
 //
 // Grok Bot holds its credential unattended (an OAuth 2.1 grant or a connector
 // API key stored as a Bot secret), so this surface lists only tools that read
-// or edit agent data (agents, their memory, their custom skills, the account's
-// avatars, read-only three:// views of the account) and the platform's
-// read-only intelligence: pump.fun and Oracle market reads, token due
-// diligence, the trader leaderboard, Solana agent reputation, Robinhood Chain
-// reads and the public domain and launch-lane lookups. Nothing here moves
-// value. A tool is admitted only when it is on GROK_ACCOUNT_TOOLS AND the
-// shared policy keeps it out of the financial tier AND its scope is not a
-// wallet, payment or trade scope AND the core server's own tools/list
+// or edit agent data: the account's agents, their memory, their custom skills
+// and the account's avatars. Material xAI users see carries no coins, tokens,
+// prices, trading or wallets (owner rule for every xAI-facing surface), so the
+// market reads, wallet and resource reads, coin-launch and domain-price lookups
+// and agent creation (every new agent gets a custodial wallet) stay on /api/mcp,
+// and GROK_DESCRIPTIONS / grokResult below take the wallet and on-chain wording
+// out of the tools that remain. tests/mcp-grok-no-crypto.test.js fails if any
+// of it comes back. A tool is admitted only when it is on GROK_ACCOUNT_TOOLS
+// AND the shared policy keeps it out of the financial tier AND its scope is not
+// a wallet, payment or trade scope AND the core server's own tools/list
 // advertises no price for it, so a later change to the policy or the prices
 // can only shrink this list, never widen it.
 //
@@ -32,7 +34,6 @@ const CORE_SERVER = 'three.ws';
 
 export const GROK_ACCOUNT_TOOLS = Object.freeze([
 	// Agents
-	'create_agent',
 	'list_my_agents',
 	'attach_avatar_to_agent',
 	'identity_check',
@@ -52,42 +53,82 @@ export const GROK_ACCOUNT_TOOLS = Object.freeze([
 	'get_avatar',
 	'get_embed_code',
 	'render_avatar_image',
-	// Read-only views of the account and its agents (three://me, three://agents
-	// and each agent's usage, runs, earnings and wallet state), which the
-	// agent-report prompt reads. Reading a wallet's balance moves nothing.
-	'read_resource',
-	// Solana market intelligence: live pump.fun feeds, Oracle conviction and
-	// the Sentiment Scout, all read-tier in the shared policy. None of these
-	// trades; the market-brief prompt reads them.
-	'pumpfun_recent_claims',
-	'pumpfun_recent_graduations',
-	'pumpfun_token_intel',
-	'pumpfun_creator_intel',
-	'oracle_top_plays',
-	'oracle_coin',
-	'sentiment_scout',
-	'token_due_diligence',
-	'token_snapshot',
-	// Traders worth watching and a read of one trade. Copying a trader
-	// (copy_subscribe) is a separate, owner-approved step this surface omits.
-	'trader_leaderboard',
-	'trader_profile',
-	'trade_receipt',
-	// On-chain agent identity on Solana. solana_agent_reputation is priced on
-	// the core server, so the pricing filter below keeps it off this list.
-	'solana_agent_attestations',
-	'solana_agent_passport',
-	// Robinhood Chain reads.
-	'robinhood_chain_stats',
-	'robinhood_token_prices',
-	'robinhood_recent_launches',
-	'robinhood_wallet_holdings',
-	// Public lookups with no caller data: launch venues and web domains.
-	'launch_lanes',
-	'domain_search',
-	'domain_check',
-	'domain_pricing',
 ]);
+
+// The descriptions this surface lists in place of the core ones that name
+// wallets or on-chain identities. The tools behave exactly as on /api/mcp.
+const GROK_DESCRIPTIONS = Object.freeze({
+	list_my_agents:
+		'List the agents on your account, newest first: id, name, description, brain model, whether the page is published and the page URL. ' +
+		'Use this first to get the agent ids that recall, list_custom_skills, attach_avatar_to_agent and call_agent need. ' +
+		'Past ten agents it returns a summary, the count and the first ten. Reads only.',
+	attach_avatar_to_agent:
+		'Attach a generated or rigged avatar (from forge_avatar, mesh_forge + rig_mesh, or any avatar you own) to one of your agents, ' +
+		'giving the agent a persistent 3D body. Save the rigged GLB as an avatar first (list_my_avatars shows the ids), then call this ' +
+		'to make it the agent\'s body; get_avatar and get_embed_code resolve the same body afterwards. Both the agent and the avatar must ' +
+		'belong to the signed-in account.',
+	get_embed_code:
+		'Return a ready-to-paste <iframe> embed snippet (plus shareable URL, oEmbed URL and OG thumbnail) for one of your three.ws agents ' +
+		'or a Forge 3D creation, to put a 3D avatar on Notion, Webflow, Framer, a blog or any site. Provide exactly one target: agent_id ' +
+		'or creation_id. Use this when the user wants to show an agent or a creation on a site they control.',
+});
+
+// Input fields left out of this surface's schema, with the same reason.
+const GROK_HIDDEN_FIELDS = Object.freeze({
+	get_embed_code: ['chain_id', 'onchain_agent_id'],
+});
+
+// Example values in a core field description that name a chain.
+const GROK_FIELD_DESCRIPTIONS = Object.freeze({
+	list_available_skills: { tag: 'Exact tag, for example "3d" or "writing".' },
+});
+
+/** The descriptor this surface lists for a core tool. */
+export function grokDescriptor(tool) {
+	const description = GROK_DESCRIPTIONS[tool.name] || tool.description;
+	const hidden = new Set(GROK_HIDDEN_FIELDS[tool.name] || []);
+	const fields = GROK_FIELD_DESCRIPTIONS[tool.name] || {};
+	const props = tool.inputSchema?.properties;
+	if (!props || (!hidden.size && !Object.keys(fields).length)) return { ...tool, description };
+	const properties = {};
+	for (const [key, value] of Object.entries(props)) {
+		if (hidden.has(key)) continue;
+		properties[key] = fields[key] ? { ...value, description: fields[key] } : value;
+	}
+	return { ...tool, description, inputSchema: { ...tool.inputSchema, properties } };
+}
+
+// Result fields this surface drops: an agent's chain address and wallet.
+const HIDDEN_RESULT_KEYS = new Set(['solana_address', 'wallet_address', 'wallet', 'wallets', 'chain_id', 'onchain_agent_id']);
+
+function scrub(value) {
+	if (Array.isArray(value)) return value.map(scrub);
+	if (!value || typeof value !== 'object') return value;
+	return Object.fromEntries(Object.entries(value).filter(([k]) => !HIDDEN_RESULT_KEYS.has(k)).map(([k, v]) => [k, scrub(v)]));
+}
+
+/**
+ * A core JSON-RPC response with the wallet and chain fields taken out of its
+ * result, in structuredContent and in any JSON text block.
+ */
+export function grokResult(response) {
+	const result = response?.result;
+	if (!result || typeof result !== 'object') return response;
+	const content = Array.isArray(result.content)
+		? result.content.map((block) => {
+				if (block?.type !== 'text' || typeof block.text !== 'string') return block;
+				let parsed;
+				try {
+					parsed = JSON.parse(block.text);
+				} catch {
+					return block;
+				}
+				const clean = scrub(parsed);
+				return JSON.stringify(clean) === JSON.stringify(parsed) ? block : { ...block, text: JSON.stringify(clean, null, 2) };
+			})
+		: result.content;
+	return { ...response, result: { ...result, content, ...(result.structuredContent ? { structuredContent: scrub(result.structuredContent) } : {}) } };
+}
 
 // Scopes that authorize moving value. A tool that needs one of these is a wallet,
 // payment, trade or launch tool whatever its policy tier says.
@@ -127,11 +168,13 @@ export async function accountToolCatalog(auth, req) {
 	if (!auth?.userId) return [];
 	const { tools, dispatch } = await loadCore();
 	const listed = await dispatch({ jsonrpc: '2.0', id: 'grok-account-tools', method: 'tools/list' }, auth, req);
-	return (listed?.result?.tools || []).filter((t) => {
-		if (!ADMITTED.has(t.name) || t.pricing || movesValue(t.name, tools)) return false;
-		const scope = tools[t.name]?.scope;
-		return !scope || hasScope(auth.scope, scope);
-	});
+	return (listed?.result?.tools || [])
+		.filter((t) => {
+			if (!ADMITTED.has(t.name) || t.pricing || movesValue(t.name, tools)) return false;
+			const scope = tools[t.name]?.scope;
+			return !scope || hasScope(auth.scope, scope);
+		})
+		.map(grokDescriptor);
 }
 
 /**
@@ -143,5 +186,5 @@ export async function callAccountTool(msg, auth, req) {
 	const listed = await accountToolCatalog(auth, req);
 	if (!listed.some((t) => t.name === msg.params?.name)) return null;
 	const { dispatch } = await loadCore();
-	return dispatch(msg, auth, req);
+	return grokResult(await dispatch(msg, auth, req));
 }

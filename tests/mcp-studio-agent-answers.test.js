@@ -101,14 +101,15 @@ describe('a refused submit tells the agent what happened, whether to retry, when
 		const r = await forgeFree({ prompt: 'a brass telescope' }, { account: null });
 		expectAgentFailure(r, { code: 'sign_in_required', retryable: false, help: 'https://three.ws/dashboard/api-keys' });
 		expect(r.structuredContent.status).toBe('sign_in_required');
-		expect(r.structuredContent.sign_in_url).toBe('https://three.ws/api/mcp-studio?auth=oauth');
+		expect(r.structuredContent.sign_in_url).toBe('https://three.ws/api/mcp-studio?connect');
+		expect(r.structuredContent.server_url).toBe('https://three.ws/api/mcp-studio?auth=oauth');
 		expect(r._meta['mcp/www_authenticate'][0]).toContain('resource_metadata=');
 	});
 
 	it('a read-only OAuth grant: insufficient_scope, not retryable, the reconnect link', async () => {
 		forgeAnswers({});
 		const r = await forgeFree({ prompt: 'a brass telescope' }, { account: { userId: '9a8b7c6d-0000-4000-8000-00000000c0de', source: 'oauth', scope: 'avatars:read' } });
-		expectAgentFailure(r, { code: 'insufficient_scope', retryable: false, help: 'https://three.ws/api/mcp-studio?auth=oauth' });
+		expectAgentFailure(r, { code: 'insufficient_scope', retryable: false, help: 'https://three.ws/api/mcp-studio?connect' });
 	});
 
 	it('a session that expired past the gate: the generator 401 becomes sign_in_required', async () => {

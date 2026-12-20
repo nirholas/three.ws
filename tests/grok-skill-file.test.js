@@ -123,13 +123,17 @@ describe('public/skill.md', () => {
 });
 
 describe('the shared skill facts', () => {
-	it('state the same server URLs and mint in both files', async () => {
+	it('state the same server URLs in both files, and the mint only in the general one', async () => {
 		const { values } = await skillFacts();
 		const skill = read('public/skill.md');
-		for (const key of ['FREE_MCP', 'MCP_DIRECTORY', 'THREE_MINT']) {
+		for (const key of ['FREE_MCP', 'MCP_DIRECTORY']) {
 			expect(skill, key).toContain(values[key]);
 			expect(grokSkill, key).toContain(values[key]);
 		}
+		// xAI-facing material names no coin (owner rule, 2026-12-20).
+		expect(skill).toContain(values.THREE_MINT);
+		expect(grokSkill).not.toContain(values.THREE_MINT);
+		expect(grokSkill).not.toMatch(/\$THREE\b|\bsolana\b|\bwallets?\b|\bcoins?\b|\btrad(?:e|es|ing|er|ers)\b/i);
 		expect(skill).toContain(`Up to ${values.FREE_GEN_PER_HOUR} generation calls an hour`);
 		expect(grokSkill).toContain(`and ${values.FREE_GEN_PER_HOUR} an hour`);
 	});

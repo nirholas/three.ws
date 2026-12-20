@@ -207,6 +207,6 @@ describe('grok per-session generation limits', () => {
 		expect(generate).not.toHaveBeenCalled();
 		const result = JSON.parse(out.body).result;
 		expect(result.isError).toBe(true);
-		expect(result.structuredContent).toMatchObject({ status: 'sign_in_required', sign_in_url: 'https://three.ws/api/mcp-grok?auth=oauth' });
+		expect(result.structuredContent).toMatchObject({ status: 'sign_in_required', sign_in_url: 'https://three.ws/api/mcp-grok?connect', server_url: 'https://three.ws/api/mcp-grok?auth=oauth' });
 	});
 });

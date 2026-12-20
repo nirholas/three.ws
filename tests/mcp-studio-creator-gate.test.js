@@ -163,7 +163,16 @@ describe('studio creator tools need an account', () => {
 			expect(r.result.isError).toBe(true);
 			expect(r.result.structuredContent).toMatchObject({ error: true, status: 'sign_in_required' });
 			expect(r.result.structuredContent.api_keys_url).toBe('https://three.ws/dashboard/api-keys');
-			expect(r.result.structuredContent.sign_in_url).toBe(`https://three.ws${path}?auth=oauth`);
+			// The sign-in link is a page a person can open; the ?auth=oauth URL is
+			// the connector setting and rides along as server_url.
+			expect(r.result.structuredContent.sign_in_url).toBe(`https://three.ws${path}?connect`);
+			expect(r.result.structuredContent.server_url).toBe(`https://three.ws${path}?auth=oauth`);
+			const text = r.result.content[0].text;
+			expect(text).toContain(`https://three.ws${path}?connect`);
+			expect(text).toMatch(/Stop here/);
+			expect(text).toMatch(/search_catalog/);
+			expect(text).toMatch(/Do not hand-build a substitute/);
+			expect(text).toMatch(/"draft"/);
 			const challenge = r.result._meta['mcp/www_authenticate'];
 			expect(Array.isArray(challenge)).toBe(true);
 			expect(challenge[0]).toMatch(/^Bearer resource_metadata="https:\/\/three\.ws\/\.well-known\/oauth-protected-resource[^"]*"/);
@@ -282,5 +291,51 @@ describe('studio HTTP handler resolves the account on every surface', () => {
 		await studioHandler(httpReq({ body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } }), res);
 		expect(res.statusCode).toBe(200);
 		expect(res.json.result.tools.some((t) => t.name === 'forge_free')).toBe(true);
+	});
+});
+
+// The sign-in link used to be the ?auth=oauth connector URL, which a browser
+// gets as a 405 JSON body (newcomer test, 2026-12-20). Opened in a browser, or
+// with ?connect, it is now a page; MCP clients and OAuth discovery see exactly
+// what they saw before.
+function getReq(url, accept, method = 'GET') {
+	return { method, url, headers: { host: 'three.ws', 'x-forwarded-proto': 'https', ...(accept === undefined ? {} : { accept }) }, socket: { remoteAddress: '203.0.113.9' } };
+}
+
+describe('a person who opens a studio sign-in link gets a page', () => {
+	const BROWSER = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8';
+	for (const [handlerName, path] of [['studio', '/api/mcp-studio'], ['grok', '/api/mcp-grok'], ['chatgpt', '/api/mcp-chatgpt']]) {
+		for (const [accept, url] of [[BROWSER, path], [BROWSER, `${path}?auth=oauth`], ['*/*', `${path}?connect`], [undefined, `${path}?connect`]]) {
+			it(`${handlerName}: GET ${url} (Accept ${accept ?? 'none'}) is the connect page`, async () => {
+				const handler = (await import(`../api/mcp-${handlerName}.js`)).default;
+				const res = httpRes();
+				await handler(getReq(url, accept), res);
+				expect(res.statusCode).toBe(200);
+				expect(String(res.getHeader('content-type'))).toMatch(/^text\/html/);
+				expect(res.body).toContain('<title>Connect three.ws to your AI app</title>');
+				expect(res.body).toContain(`claude mcp add --transport http`);
+				expect(res.body).toContain(`https://three.ws${path}?auth=oauth`);
+				expect(res.body).toContain('https://three.ws/dashboard/api');
+				expect(res.body).not.toContain('method_not_allowed');
+			});
+		}
+		for (const [accept, url, method] of [['text/event-stream', path], ['text/event-stream', `${path}?connect`], ['*/*', path], [undefined, path], [BROWSER, path, 'HEAD']]) {
+			it(`${handlerName}: ${method || 'GET'} ${url} (Accept ${accept ?? 'none'}) keeps the 405 an MCP client expects`, async () => {
+				const handler = (await import(`../api/mcp-${handlerName}.js`)).default;
+				const res = httpRes();
+				await handler(getReq(url, accept, method), res);
+				expect(res.statusCode).toBe(405);
+				expect(res.getHeader('allow')).toBe('POST, OPTIONS');
+			});
+		}
+	}
+
+	it('the 401 on ?auth=oauth and its challenge are unchanged for a POSTing client', async () => {
+		const handler = (await import('../api/mcp-grok.js')).default;
+		const res = httpRes();
+		await handler(httpReq({ url: '/api/mcp-grok?auth=oauth', body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } }), res);
+		expect(res.statusCode).toBe(401);
+		expect(String(res.getHeader('www-authenticate'))).toMatch(/^Bearer resource_metadata="https:\/\/three\.ws\/\.well-known\/oauth-protected-resource/);
+		expect(JSON.parse(res.body).setup.command).toBe('npx @three-ws/cli setup');
 	});
 });

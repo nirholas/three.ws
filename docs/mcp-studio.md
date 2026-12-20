@@ -18,6 +18,7 @@ any MCP client.
 | **URL** | `https://three.ws/api/mcp-studio` |
 | **Transport** | Streamable HTTP (JSON-RPC over `POST`) |
 | **Auth** | Free three.ws account for the tools that make, rig, refine or render a model, or save a persona: OAuth 2.1 at `https://three.ws/api/mcp-studio?auth=oauth`, or `Authorization: Bearer <API key>` with a key from [/dashboard/api-keys](https://three.ws/dashboard/api-keys). Every other tool is open. |
+| **Sign-in page** | [`https://three.ws/api/mcp-studio?connect`](https://three.ws/api/mcp-studio?connect) (and `/api/mcp-grok?connect`, `/api/mcp-chatgpt?connect`): the steps for Claude Code, Claude Desktop, Cursor, Grok and any other client. It is what a signed-out tool result sends a person to (`sign_in_url`, with the `?auth=oauth` URL as `server_url`), and what a browser gets on any of these URLs instead of the MCP endpoint's 405 |
 | **Protocol** | MCP `2025-06-18` |
 | **Manifest** | [`server-studio.json`](../server-studio.json) |
 
@@ -730,7 +731,7 @@ preview video and a poster for footage, a GLB and a PLY for a photo, plus a view
 
 MCP clients cannot stream multi-gigabyte files, so the start tools take a public URL.
 For a file on disk use the CLI, which uploads it in resumable parts and then starts the
-same job: `npx three-ws capture 360 <file>`. A footage job takes minutes, not seconds
+same job: `npx @three-ws/cli capture 360 <file>`. A footage job takes minutes, not seconds
 (roughly 10 to 25 for `preview`, 25 to 60 for `standard`, 60 to 120 for `high`, plus a
 few minutes of GPU start-up), so poll `pano_capture_status` about once a minute. When the
 capture service is not configured on a deployment the lane answers `unconfigured` and

@@ -704,14 +704,15 @@ export const PROMPTS = [
 					]
 				: [];
 			let account;
-			if (ctx.has('create_agent')) {
+			if (ctx.has('create_agent') || ctx.has('list_my_agents')) {
+				const first = ctx.has('create_agent') ? ctx.call('create_agent', { name: '<display name>', persona: '<who it is>' }) : ctx.call('list_my_agents', {});
 				account = [
-					`Manage the account's agents: ${ctx.call('create_agent', { name: '<display name>', persona: '<who it is>' })}${ctx.has('attach_avatar_to_agent') ? `, ${ctx.call('attach_avatar_to_agent', { agent_id: '<agent id>', avatar_id: '<avatar id>' })}` : ''}${ctx.hasAll('remember', 'recall') ? `, and their memory with ${ctx.tool('remember')} and ${ctx.tool('recall')}` : ''}.`,
+					`Manage the account's agents: ${first}${ctx.has('attach_avatar_to_agent') ? `, ${ctx.call('attach_avatar_to_agent', { agent_id: '<agent id>', avatar_id: '<avatar id>' })}` : ''}${ctx.hasAll('remember', 'recall') ? `, and their memory with ${ctx.tool('remember')} and ${ctx.tool('recall')}` : ''}.`,
 					ctx.has('read_resource') && ctx.hasResource('three://agents') && `List them: ${ctx.resource('three://agents')}.`,
 				];
 			} else if (ctx.server === 'mcp-grok') {
 				account = [
-					`To also manage a three.ws account's agents from this same URL, reconnect with a three.ws connector API key as the bearer token (made at ${ORIGIN}/dashboard/api, "For an AI agent"), or with OAuth 2.1 at ${SERVER_URLS['mcp-grok']}?auth=oauth. A connector can never spend.`,
+					`To make models and manage a three.ws account's agents from this same URL, the user signs in with a free account (the steps for each app are at ${SERVER_URLS['mcp-grok']}?connect), or the connector sends a three.ws connector API key as the bearer token (made at ${ORIGIN}/dashboard/api, "For an AI agent").`,
 				];
 			} else {
 				account = [`Account tools (agents, memory, skills) live on ${SERVER_URLS['mcp-grok']} once signed in, and on ${SERVER_URLS.mcp}.`];
@@ -880,7 +881,7 @@ export const PROMPTS = [
 		name: 'market-brief',
 		agent: true,
 		title: 'Solana market brief',
-		description: 'A read-only Solana market brief for a schedule: pump.fun graduations, Oracle conviction, sourced momentum, holder due diligence on the top picks and the traders worth watching. Never trades. Needs a signed-in connection on /api/mcp-grok.',
+		description: 'A read-only Solana market brief for a schedule: pump.fun graduations, Oracle conviction, sourced momentum, holder due diligence on the top picks and the traders worth watching. Never trades. Needs a signed-in connection.',
 		arguments: [
 			{ name: 'focus', description: 'A narrative or category to weight, for example "AI agents" (omit for the whole market).', required: false },
 			{ name: 'count', description: 'How many coins to dig into, 1 to 5 (default 3).', required: false },

@@ -1458,9 +1458,9 @@ const BASE_DEFS = [
 		name: 'forge_free',
 		title: 'Generate a 3D model from text',
 		description:
-			'Turn a text prompt into a textured, downloadable 3D model (GLB), free. Describe a single object, ' +
+			'Turn a text prompt into a textured, downloadable 3D model (GLB) on a free three.ws account. Describe a single object, ' +
 			'character, or creature; the studio generates an interactive model you can rotate, view, and download. ' +
-			'Optional quality tier (draft, standard, high); high is slower and may fall back to standard under load. ' +
+			'Pass tier "draft" (fastest) unless the user asks for more detail; high is slower and may fall back to standard under load. ' +
 			'Renders inline in an interactive 3D viewer. Use this when the user wants a new 3D object, character or creature from a text description.',
 		inputSchema: {
 			type: 'object',
@@ -1476,7 +1476,7 @@ const BASE_DEFS = [
 				tier: {
 					type: 'string',
 					enum: ['draft', 'standard', 'high'],
-					description: 'Detail level: draft (fastest), standard (default), or high (best, slower; may fall back to standard under load).',
+					description: 'Detail level: draft (fastest, the one to use unless the user asks for more detail), standard (used when omitted), or high (best, slower; may fall back to standard under load).',
 				},
 			},
 		},

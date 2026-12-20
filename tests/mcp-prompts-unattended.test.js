@@ -146,16 +146,13 @@ describe('free studio surfaces', () => {
 });
 
 describe('signed-in /api/mcp-grok', () => {
-	it('adds agent-report, and every tool it names is on the signed-in tools/list', async () => {
+	it('keeps agent-report off: it reads the agents resource, which the Grok connector does not carry', async () => {
 		const headers = await signedIn();
 		const call = (method, params) => grok(method, params, headers);
-		const names = await exerciseSurface('grok signed in', call, [...FREE_PROMPTS, ACCOUNT_PROMPT], () => call('tools/list'));
-		expect(names).toContain(ACCOUNT_PROMPT);
-		const report = await call('prompts/get', { name: ACCOUNT_PROMPT, arguments: {} });
-		const text = report.json.result.messages[0].content.text;
-		for (const tool of ['recall', 'list_custom_skills']) expect(text).toContain(`\`${tool}\``);
-		expect(text).toContain('three://agents');
-		expect(text).toContain('https://three.ws/dashboard');
+		const names = await exerciseSurface('grok signed in', call, FREE_PROMPTS, () => call('tools/list'));
+		expect(names).not.toContain(ACCOUNT_PROMPT);
+		const refused = await call('prompts/get', { name: ACCOUNT_PROMPT, arguments: {} });
+		expect(refused.json.error.code).toBe(-32602);
 	});
 
 	it('agent-get-started names the account tools only once signed in', async () => {
@@ -163,7 +160,7 @@ describe('signed-in /api/mcp-grok', () => {
 		expect(anon.json.result.messages[0].content.text).toContain('connector API key');
 		const headers = await signedIn();
 		const authed = await grok('prompts/get', { name: 'agent-get-started', arguments: {} }, headers);
-		expect(authed.json.result.messages[0].content.text).toContain('`create_agent`');
+		expect(authed.json.result.messages[0].content.text).toContain('`list_my_agents`');
 	});
 });
 

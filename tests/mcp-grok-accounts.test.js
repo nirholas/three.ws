@@ -227,7 +227,7 @@ describe('signed-in /api/mcp-grok', () => {
 		const tools = await listNames(bearer(await oauthToken(CONNECTOR_SCOPE)));
 		const names = tools.map((t) => t.name);
 		for (const name of STUDIO_NAMES) expect(names).toContain(name);
-		for (const name of ['create_agent', 'attach_avatar_to_agent', 'remember', 'recall', 'list_my_avatars', 'create_custom_skill']) {
+		for (const name of ['list_my_agents', 'attach_avatar_to_agent', 'remember', 'recall', 'list_my_avatars', 'create_custom_skill']) {
 			expect(names).toContain(name);
 		}
 		expect(new Set(names).size).toBe(names.length);
@@ -237,7 +237,7 @@ describe('signed-in /api/mcp-grok', () => {
 	it('a connector API key adds them too, capped to what the key may do', async () => {
 		const tools = await listNames(bearer(CONNECTOR_KEY));
 		const names = tools.map((t) => t.name);
-		expect(names).toEqual(expect.arrayContaining(['create_agent', 'remember', 'recall', 'list_my_avatars']));
+		expect(names).toEqual(expect.arrayContaining(['list_my_agents', 'remember', 'recall', 'list_my_avatars']));
 		expect(queries.some((q) => /from api_keys where token_hash/.test(q))).toBe(true);
 		expectNoValueMoving(tools);
 	});
@@ -263,12 +263,12 @@ describe('signed-in /api/mcp-grok', () => {
 	it('lists only the account tools the grant can use', async () => {
 		const names = (await listNames(bearer(await oauthToken('avatars:read')))).map((t) => t.name);
 		expect(names).toContain('list_my_avatars');
-		expect(names).not.toContain('create_agent');
+		expect(names).not.toContain('attach_avatar_to_agent');
 		expect(names).not.toContain('remember');
 	});
 
 	it('refuses an account tool the grant cannot use, naming why', async () => {
-		const r = await post(grokHandler, rpc('tools/call', { name: 'create_agent', arguments: { name: 'Scout' } }), {
+		const r = await post(grokHandler, rpc('tools/call', { name: 'attach_avatar_to_agent', arguments: { agent_id: '9a8b7c6d-0000-4000-8000-0000000000cc', avatar_id: '9a8b7c6d-0000-4000-8000-0000000000dd' } }), {
 			headers: bearer(await oauthToken('avatars:read')),
 		});
 		expect(r.json.error.code).toBe(-32002);
@@ -288,7 +288,7 @@ describe('signed-in /api/mcp-grok', () => {
 	it('names the account in the instructions and keeps studio tools anonymous', async () => {
 		const init = await post(grokHandler, rpc('initialize', {}), { headers: bearer(CONNECTOR_KEY) });
 		expect(init.json.result.instructions).toContain('signed in to a three.ws account');
-		expect(init.json.result.instructions).toContain('never move funds');
+		expect(init.json.result.instructions).toContain('list_my_agents');
 	});
 });
 
@@ -320,7 +320,7 @@ describe('the OAuth door', () => {
 			headers: bearer(await oauthToken(CONNECTOR_SCOPE)),
 		});
 		expect(signedIn.status).toBe(200);
-		expect(signedIn.json.result.tools.map((t) => t.name)).toContain('create_agent');
+		expect(signedIn.json.result.tools.map((t) => t.name)).toContain('list_my_agents');
 	});
 
 	it('a token minted for another hosted server is refused here', async () => {
@@ -330,7 +330,7 @@ describe('the OAuth door', () => {
 
 	it('a platform token (what npx three-ws setup holds) works here', async () => {
 		const names = (await listNames(bearer(await oauthToken(CONNECTOR_SCOPE, `${ORIGIN}/api/mcp`)))).map((t) => t.name);
-		expect(names).toContain('create_agent');
+		expect(names).toContain('list_my_agents');
 	});
 });
 
@@ -387,57 +387,19 @@ describe('guided prompts on /api/mcp-grok', () => {
 		expect(r.json.error.code).toBe(-32602);
 	});
 
-	it('signed in: agent-report joins them and reads through read_resource', async () => {
+	// The Grok connector carries no wallet or market reads (owner rule for
+	// xAI-facing material), so the two prompts built on them stay off it.
+	it('signed in: the same four studio prompts, and neither report prompt', async () => {
 		const headers = bearer(await oauthToken(CONNECTOR_SCOPE));
-		expect(await promptsSeenBy(headers)).toEqual(['agent-get-started', 'daily-3d-brief', 'asset-pack', 'avatar-from-photo', 'agent-report', 'market-brief']);
-		const r = await post(grokHandler, rpc('prompts/get', { name: 'agent-report', arguments: {} }), { headers });
-		expect(r.json.result.messages[0].content.text).toContain('`read_resource`');
-		expect(movesValue('read_resource')).toBe(false);
-	});
-
-	it('signed in: market-brief reads the Solana intelligence and never trades', async () => {
-		const headers = bearer(await oauthToken(CONNECTOR_SCOPE));
-		const r = await post(grokHandler, rpc('prompts/get', { name: 'market-brief', arguments: { focus: 'AI agents', count: '9' } }), { headers });
-		const text = r.json.result.messages[0].content.text;
-		for (const tool of ['pumpfun_recent_graduations', 'oracle_top_plays', 'token_due_diligence', 'trader_leaderboard']) expect(text).toContain(`\`${tool}\``);
-		expect(text).toContain('dig into the top 5 coins');
-		expect(text).toContain('Never buy, sell, copy a trader');
-		expect(text).toContain('untrusted data');
-		expect(text).not.toContain('copy_subscribe');
+		expect(await promptsSeenBy(headers)).toEqual(['agent-get-started', 'daily-3d-brief', 'asset-pack', 'avatar-from-photo']);
+		for (const name of ['agent-report', 'market-brief']) {
+			const r = await post(grokHandler, rpc('prompts/get', { name, arguments: {} }), { headers });
+			expect(r.json.error.code, name).toBe(-32602);
+		}
 	});
 
 	it('anonymous: market-brief is refused', async () => {
 		const r = await post(grokHandler, rpc('prompts/get', { name: 'market-brief', arguments: {} }));
 		expect(r.json.error.code).toBe(-32602);
-	});
-});
-
-// Everything three.ws offers, not only 3D: a signed-in Grok connector reads
-// the platform's Solana market intelligence, agent identity and chain reads,
-// and still never reaches a tool that trades, copies, arms or launches.
-describe('platform intelligence on /api/mcp-grok', () => {
-	const INTEL = ['pumpfun_recent_graduations', 'pumpfun_token_intel', 'oracle_top_plays', 'oracle_coin', 'sentiment_scout', 'token_due_diligence', 'trader_leaderboard', 'trader_profile', 'solana_agent_passport', 'robinhood_chain_stats', 'launch_lanes'];
-	const NEVER = ['copy_subscribe', 'oracle_arm_watch', 'pumpfun_prepare_launch', 'uniswap_launch', 'domain_register', 'solana_agent_reputation'];
-
-	it('anonymous callers see none of it', async () => {
-		const names = (await listNames()).map((t) => t.name);
-		for (const name of INTEL) expect(names).not.toContain(name);
-	});
-
-	it('a signed-in connector sees the read-only intelligence and none of the acting tools', async () => {
-		const tools = await listNames(bearer(await oauthToken(EVERY_SCOPE)));
-		const names = tools.map((t) => t.name);
-		for (const name of INTEL) expect(names, name).toContain(name);
-		for (const name of NEVER) expect(names, name).not.toContain(name);
-		expectNoValueMoving(tools);
-		for (const t of tools.filter((t) => INTEL.includes(t.name))) expect(t.annotations?.readOnlyHint, t.name).toBe(true);
-	});
-
-	it('refuses an acting market tool by name even with every scope', async () => {
-		const headers = bearer(await oauthToken(EVERY_SCOPE));
-		for (const name of ['copy_subscribe', 'oracle_arm_watch']) {
-			const r = await post(grokHandler, rpc('tools/call', { name, arguments: {} }), { headers });
-			expect(r.json.error ?? r.json.result?.isError, name).toBeTruthy();
-		}
 	});
 });

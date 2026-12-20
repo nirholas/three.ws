@@ -109,10 +109,13 @@ describe('shared facts', () => {
 	it('are used by both entry-point templates', () => {
 		const base = read('data/skill-md.template.md');
 		const grok = read('data/grok-skill-md.template.md');
-		for (const name of ['FREE_MCP', 'MCP_DIRECTORY', 'THREE_MINT']) {
+		for (const name of ['FREE_MCP', 'MCP_DIRECTORY']) {
 			expect(base, name).toContain(`{{${name}}}`);
 			expect(grok, name).toContain(`{{${name}}}`);
 		}
+		// The Grok skill is xAI-facing, so it names no coin (owner rule, 2026-12-20).
+		expect(base).toContain('{{THREE_MINT}}');
+		expect(grok).not.toContain('{{THREE_MINT}}');
 		for (const name of ['GROK_MCP', 'GROK_MCP_SIGN_IN', 'FREE_GEN_PER_MINUTE', 'FREE_GEN_PER_HOUR', 'GROK_CALL_BUDGET_SECONDS']) {
 			expect(grok, name).toContain(`{{${name}}}`);
 		}

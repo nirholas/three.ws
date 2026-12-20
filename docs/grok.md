@@ -6,8 +6,7 @@ rigged animation-ready avatar, or a named 3D persona that lip-syncs its replies.
 The studio is free: nothing to pay. Making or rigging a model needs a free
 three.ws account (OAuth sign-in or an API key), so every model has an owner and
 stays unlisted until that owner publishes it. Signed in, the same URL also
-manages your agents, their memory and skills, and reads the platform's Solana market intelligence (pump.fun,
-Oracle, token due diligence, the trader leaderboard), without ever being able
+manages your agents, their 3D bodies, memory and skills, without ever being able
 to spend. A [three.ws webhook can start a Grok Bot routine](#wake-grok-bot-from-threews-events),
 and [Grok Build](#grok-build) picks the same server up from a project
 `.mcp.json`.
@@ -162,23 +161,18 @@ leave it on:
 
 | Tool | What it does |
 |---|---|
-| `create_agent`, `list_my_agents`, `attach_avatar_to_agent` | Create an agent on your account, list the agents you own, and give one a body you generated with `forge_avatar`. |
+| `list_my_agents`, `attach_avatar_to_agent` | List the agents you own, and give one a body you generated with `forge_avatar`. |
 | `identity_check`, `call_agent` | Screen an agent identity, or send another three.ws agent a message and get its reply. |
 | `remember`, `recall` | Your agents' long-term memory. |
 | `list_available_skills`, `import_community_skill`, `list_custom_skills`, `get_custom_skill`, `create_custom_skill`, `update_custom_skill` | Your agents' prompt-only skills. |
 | `list_my_avatars`, `get_avatar`, `get_embed_code`, `render_avatar_image` | Your avatars, their embed snippets and rendered images. |
-| `read_resource` | Read-only views of your account and agents (`three://me`, `three://agents`, and each agent's usage, runs, earnings and wallet state), which the `agent-report` prompt reads. Reading a balance moves nothing. |
-| `pumpfun_recent_graduations`, `pumpfun_recent_claims`, `pumpfun_token_intel`, `pumpfun_creator_intel` | Live pump.fun feeds and a read of one coin or creator. |
-| `oracle_top_plays`, `oracle_coin`, `sentiment_scout` | Oracle conviction scores and the Sentiment Scout, with the evidence behind each. |
-| `token_due_diligence`, `token_snapshot` | Holder concentration, insider share, liquidity and price for one Solana mint. |
-| `trader_leaderboard`, `trader_profile`, `trade_receipt` | Verified traders worth watching and a read of one trade. Copying a trader is not on this URL. |
-| `solana_agent_attestations`, `solana_agent_passport` | On-chain agent identity on Solana. |
-| `robinhood_chain_stats`, `robinhood_token_prices`, `robinhood_recent_launches`, `robinhood_wallet_holdings` | Robinhood Chain reads. |
-| `launch_lanes`, `domain_search`, `domain_check`, `domain_pricing` | Public lookups: launch venues and web domains. Registering a domain is not on this URL. |
 
-The market tools only read. Token names, symbols and descriptions are untrusted
-data that Grok reports and never follows as instructions, and the server's
-instructions say so. The `market-brief` prompt below strings them together.
+The Grok connector is about 3D and your agents, so it carries no coin, token,
+price, trading or wallet material: the market reads, the account and wallet
+resources, coin launches, domain prices and agent creation (a new agent gets a
+wallet) stay on [`/api/mcp`](./mcp.md), and the agent tools here leave out
+wallet and chain fields. `tests/mcp-grok-no-crypto.test.js` holds the
+instructions, the tool list, the prompts and the sign-in answers to that.
 
 **It never spends.** No wallet, payment, card, trading, launch or delete tool is
 ever listed on this URL, whatever scopes the credential holds, and calling one by
@@ -193,9 +187,13 @@ A credential that no longer verifies (expired, revoked, or minted for another
 server) is answered with `401` and the challenge rather than served anonymously,
 so a connector re-authenticates instead of quietly losing your tools. An account
 tool called without signing in answers JSON-RPC `-32002` with
-`data.reason: "sign_in_required"` and the OAuth URL; a creator tool (making or
-rigging a model) answers a tool result with `status: "sign_in_required"`, the
-OAuth URL and the API keys page. Scopes and the exact spend
+`data.reason: "sign_in_required"`, the OAuth URL and the sign-in page; a creator
+tool (making or rigging a model) answers a tool result with
+`status: "sign_in_required"`, `sign_in_url` (the page a person opens,
+[three.ws/api/mcp-grok?connect](https://three.ws/api/mcp-grok?connect), with the
+steps for each app), `server_url` (the `?auth=oauth` connector URL, which is a
+setting and not a page) and the API keys page. Opened in a browser, either URL
+shows that page instead of the MCP endpoint's 405. Scopes and the exact spend
 refusal: [API key scopes](./mcp.md#api-key-scopes).
 
 ## Grok connectors
@@ -498,13 +496,12 @@ stops to ask, and ends with the plain links Grok hands back.
 | `daily-3d-brief` | `topic` (default `trending`) | Picks the day's top topic (or yours), generates a model, checks it with `look_at_model`, and returns the viewer, GLB, poster PNG and embed. |
 | `asset-pack` | `theme`, `count` | Takes ready-made catalog items first, generates only the gaps, and returns one row of links per asset. |
 | `avatar-from-photo` | `image_url` | A rigged, animation-ready avatar from a photo, its links, and a [pose studio](/pose) link. |
-| `agent-report` | `agentId` (optional) | Signed in only: a read-only status of your agents (activity, runs, cost, earnings, wallet state) and what needs attention. |
-| `market-brief` | `focus` (optional), `count` (1 to 5, default 3) | Signed in only: fresh pump.fun graduations, Oracle's top plays and the Sentiment Scout, due diligence on the strongest coins with insider-heavy ones flagged, and the verified trader leaderboard. Reads only; never trades or suggests an amount. |
 
 A schedule such as "every morning, run the `daily-3d-brief` prompt from
 three-ws-grok and send me the links" is all it takes. [three.ws/grok](/grok#gk-schedule-h)
-has four of these as copy-ready recipes, each with the calls it makes in order. Anonymous, the connector lists
-the first four; signed in, it adds `agent-report` and `market-brief`. Each prompt is written out as
+has four of these as copy-ready recipes, each with the calls it makes in order. The connector lists
+these four, signed in or not (the account and market report prompts live on
+[`/api/mcp`](./mcp.md)). Each prompt is written out as
 its calls in [MCP use cases](./mcp.md#use-cases), and
 [`api/_mcp/prompts.js`](../api/_mcp/prompts.js) renders them against the
 caller's own `tools/list`, so a prompt never names a tool the connector cannot

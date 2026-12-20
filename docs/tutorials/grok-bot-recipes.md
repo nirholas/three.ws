@@ -129,6 +129,8 @@ There's no guided prompt for this one yet: Grok Bot reads the post and its image
 
 ## Recipe 5: Weekly agent report (OAuth)
 
+> **Changed on 2026-12-20.** The Grok connector no longer lists the `agent-report` prompt or `read_resource`. On a signed-in Grok connector, ask for the same report in your own words ("list my agents, then recall open tasks and list the skills for each"): `list_my_agents`, `recall` and `list_custom_skills` are still there. The stored `agent-report` prompt runs on `https://three.ws/api/mcp`.
+
 **Say to Grok Bot:** "Use three-ws-grok to run the agent-report prompt for all my agents and tell me what needs attention."
 
 This recipe needs an authenticated connector; it was run with a connector API key carrying `agents:read`/`memory:read` scopes. The guided prompt:
@@ -166,6 +168,8 @@ Flagged for attention: no memory and no skills yet, both real gaps a weekly repo
 ---
 
 ## Recipe 6: $THREE market brief (Solana first)
+
+> **Changed on 2026-12-20.** The Grok connector (`/api/mcp-grok`) no longer carries token or market tools, so this recipe no longer runs there. The run below is kept as a record of 2026-10-10; the same tools and the `market-brief` prompt are on `https://three.ws/api/mcp`.
 
 **Say to Grok Bot:** "Give me a $THREE market brief. Lead with Solana; only mention other chains if I ask."
 
@@ -207,7 +211,7 @@ This one is hand-written rather than a stored guided prompt, to keep the Solana-
 
 ## What's next
 
-- **Want the no-code version of these?** → [three.ws/grok](/grok) has copy-ready "Ask Grok" buttons for the guided-prompt recipes, including the Solana market brief.
+- **Want the no-code version of these?** → [three.ws/grok](/grok) has copy-ready "Ask Grok" buttons for the guided-prompt recipes.
 - **Set these up on a schedule** → [docs/grok-bot.md](/docs/grok-bot.md#scheduled-tasks-guided-prompts) covers guided prompts, idempotency, and recurring runs.
 - **Start a recipe from a three.ws event** → give a Grok Bot routine a webhook trigger and register its URL and key as a webhook with a bearer token; see [docs/grok-bot.md](/docs/grok-bot.md#wake-grok-bot-from-threews-events).
 - **Build your own recipe** → [Generate 3D Models from Code](/tutorials/generate-3d-api) covers the same tools over the plain HTTP API.

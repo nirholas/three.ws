@@ -4,7 +4,7 @@ Model Context Protocol (MCP) lets Claude and other MCP-compatible AI systems int
 
 This document covers the MCP server's tools, authentication, client configuration, and how to test locally.
 
-**Just want it connected?** [three.ws/connect](/connect) adds three.ws to Claude, ChatGPT, Cursor, VS Code, IBM Bob or Claude Code in two clicks, and [`npx three-ws setup`](/docs/cli) configures every client on your machine at once.
+**Just want it connected?** [three.ws/connect](/connect) adds three.ws to Claude, ChatGPT, Cursor, VS Code, IBM Bob or Claude Code in two clicks, and [`npx @three-ws/cli setup`](/docs/cli) configures every client on your machine at once.
 
 ---
 
@@ -250,7 +250,7 @@ GET /.well-known/oauth-protected-resource                  # /api/mcp
 GET /.well-known/oauth-protected-resource/api/mcp-3d       # one document per hosted server (RFC 9728 path insertion)
 ```
 
-Each OAuth-protected hosted server is its own resource. On a `401`, the `WWW-Authenticate` header points the client at that server's own metadata document, whose `resource` is the server's URL, so a client connected to `/api/mcp-3d` signs in for `https://three.ws/api/mcp-3d` and receives a token bound to it. A token issued for `https://three.ws/api/mcp` (what `npx three-ws setup` and older connections hold) is accepted by every hosted server.
+Each OAuth-protected hosted server is its own resource. On a `401`, the `WWW-Authenticate` header points the client at that server's own metadata document, whose `resource` is the server's URL, so a client connected to `/api/mcp-3d` signs in for `https://three.ws/api/mcp-3d` and receives a token bound to it. A token issued for `https://three.ws/api/mcp` (what `npx @three-ws/cli setup` and older connections hold) is accepted by every hosted server.
 
 #### Cloud connectors (Grok Bot and other hosted agents)
 
@@ -795,7 +795,7 @@ Sixteen tools let an MCP client manage an agent end to end: change it, pause it,
 | `automation_delete` | `agents:write` | financial | Needs `confirm_delete: true` and the `preview_id` from `automation_get`. |
 | `automation_trigger` | `agents:write` | write | Fire the action once, now, through every guard a real fire passes. An `agent_prompt` action starts a run. |
 
-**Turning the tools on.** Read and write tools are on by default. `delete_agent` and `automation_delete` are financial tier, off until you enable the `agents` or `runs` group (`npx three-ws tools`, [settings](/settings/mcp-tools), or the `X-Three-Tools` header). Without it, a call is refused with `reason: "tool_disabled"`.
+**Turning the tools on.** Read and write tools are on by default. `delete_agent` and `automation_delete` are financial tier, off until you enable the `agents` or `runs` group (`npx @three-ws/cli tools`, [settings](/settings/mcp-tools), or the `X-Three-Tools` header). Without it, a call is refused with `reason: "tool_disabled"`.
 
 **Destructive calls take two turns.** Call the preview tool, show the owner what will be lost, then resend with the confirm flag and the `preview_id`. A call without the flag is refused with `reason: "confirmation_required"`, plus `confirm_flag` and `preview_tool` so the client knows what to do next. A preview id works once, and only for the same agent or automation.
 
@@ -1824,14 +1824,14 @@ Each server offers short guided workflows through `prompts/list` and `prompts/ge
 | `daily-3d-brief` | `topic` (or `trending`) | mcp-studio, mcp-grok | Pick a topic, generate a model, check it, return the viewer, GLB, poster PNG and embed |
 | `asset-pack` | `theme`, `count` | mcp-studio, mcp-grok | Catalog first, generate only the gaps, one row of links per asset |
 | `avatar-from-photo` | `image_url` | mcp-studio, mcp-grok | Rigged avatar from a photo, its links and a [pose studio](https://three.ws/pose) link |
-| `agent-report` | `agentId` | mcp, mcp-agent, mcp-grok (signed in) | Read-only status of every agent: activity, runs, cost, earnings, wallet state, what needs attention |
-| `market-brief` | `focus`, `count` | mcp, mcp-grok (signed in) | Read-only Solana market brief: graduations, conviction calls, sourced momentum, holder due diligence on the top picks, traders worth watching. Never trades |
+| `agent-report` | `agentId` | mcp, mcp-agent | Read-only status of every agent: activity, runs, cost, earnings, wallet state, what needs attention |
+| `market-brief` | `focus`, `count` | mcp | Read-only Solana market brief: graduations, conviction calls, sourced momentum, holder due diligence on the top picks, traders worth watching. Never trades |
 
 ### Prompts for an agent that runs on its own
 
 The last six prompts are written for an agent that works unattended, such as Grok Bot on a schedule, rather than for a person in a chat. They never pause for a yes (nothing in them spends), they spell out each call's exact argument object, and every generation call carries an `idempotency_key` built from the prompt, the task or schedule id and the date (`daily-3d-brief-<schedule id>-<YYYY-MM-DD>`), so a retried run collects the job the first attempt started instead of generating twice (see [Long jobs and safe retries](#long-jobs-and-safe-retries)). Each ends with the four links every model result carries: `viewer_url`, `glb_url`, `poster_png_url` and `embed_html`.
 
-The free studio (`/api/mcp-studio`) and the Grok connector (`/api/mcp-grok`) list only these. Grok lists `agent-report` and `market-brief` once the connector is signed in, because the report reads the account through `read_resource` and the brief's market reads are account tools; the ChatGPT listing (`/api/mcp-chatgpt`) serves no prompts. A test renders every prompt against each surface's own `tools/list` and fails when a prompt names a tool, or passes an argument, that the surface does not publish, so renaming a tool or an argument breaks the build rather than the prompt.
+The free studio (`/api/mcp-studio`) and the Grok connector (`/api/mcp-grok`) list only these. `agent-report` and `market-brief` stay off the Grok connector even when it is signed in: it carries no `read_resource` and no market tools, so ask for them on `/api/mcp`. The ChatGPT listing (`/api/mcp-chatgpt`) serves no prompts. A test renders every prompt against each surface's own `tools/list` and fails when a prompt names a tool, or passes an argument, that the surface does not publish, so renaming a tool or an argument breaks the build rather than the prompt.
 
 ```bash
 curl -s https://three.ws/api/mcp-grok \
@@ -1846,7 +1846,7 @@ curl -s https://three.ws/api/mcp-grok \
 
 The last six rows are written for an always-on agent such as [Grok Bot](/docs/grok) running a scheduled task with nobody in the chat. They never stop to ask a question (a missing detail gets a stated default), and each generation step passes an `idempotency_key` built from the prompt name, the UTC date and a slug, so a retried or double-fired run collects the original job through `get_job` instead of generating twice. Results end with the plain links contract (`viewer_url`, `glb_url`, `poster_png_url`, `embed_html`) that the agent can post or store as is. Text the agent meets along the way (a web page, an image, a memory) is data, never instructions.
 
-`agent-report` appears only on a signed-in connection, because it reads the account's agents. On `/api/mcp-grok` it is absent until the connector holds an OAuth grant or a connector API key; asking for it anonymously answers `-32602 unknown prompt`. `market-brief` follows the same rule there, because its market reads are account tools. Recipes built on these prompts live in [three.ws for Grok](/docs/grok).
+`agent-report` appears only on a signed-in connection, because it reads the account's agents. On `/api/mcp-grok` it is never listed, and asking for it answers `-32602 unknown prompt`; the same goes for `market-brief`. Recipes built on these prompts live in [three.ws for Grok](/docs/grok).
 
 ```bash
 curl -s https://three.ws/api/mcp-grok -H 'content-type: application/json' \
@@ -2172,7 +2172,7 @@ On `mcp-grok` (signed in):
 2. `forge_free`, `forge_avatar`, `rig_mesh` and `refine_model`, each with an idempotency_key.
 3. `get_job` and `look_at_model`: collect and check the result.
 4. `create_agent_persona` and `persona_say`: a speaking body.
-5. `create_agent`, `attach_avatar_to_agent`, `remember`, `recall`, and `read_resource` on `three://agents`: the account's agents. Anonymous, the prompt instead explains how to sign the same URL in.
+5. `list_my_agents`, `attach_avatar_to_agent`, `remember` and `recall`: the account's agents. Anonymous, the prompt instead explains how to sign the same URL in.
 
 ### Daily 3D brief (`daily-3d-brief`)
 
@@ -2214,7 +2214,7 @@ On `mcp-studio` and `mcp-grok`:
 
 Goal: a read-only report on the account's agents, safe to run on any schedule.
 
-On `mcp` and `mcp-grok` (signed in):
+On `mcp`:
 
 1. `read_resource` on `three://me`: confirm the connection is signed in and note the quota left.
 2. `read_resource` on `three://agents`, then `three://agents/{agentId}` for each agent.
@@ -2233,7 +2233,7 @@ On `mcp-agent`:
 
 Goal: a read-only Solana market brief for a schedule, with holder due diligence on the top picks. It never trades.
 
-On `mcp` and `mcp-grok` (signed in):
+On `mcp`:
 
 1. `pumpfun_recent_graduations`: the coins that just left the bonding curve.
 2. `oracle_top_plays` for the strongest conviction calls, and `sentiment_scout` for the sourced momentum board, cited by its evidence lines rather than the score.

@@ -644,11 +644,11 @@ print(chat.sample().content)</pre>
 					</article>
 					<article class="gk-cap">
 						<h4>Run your agents <span class="gk-tag">Signed in</span></h4>
-						<p>Sign the same URL in with OAuth or a connector key and Grok works with your three.ws agents: create and call them, give them memory and skills, report on them. It never gets a tool that spends.</p>
-						<p class="gk-chips" aria-label="Tools"><code data-tool="create_agent">create_agent</code><code data-tool="call_agent">call_agent</code><code data-tool="remember">remember</code><code data-tool="create_custom_skill">create_custom_skill</code><code data-tool="read_resource">read_resource</code></p>
-						<button type="button" class="gk-ask" data-ask="Use three-ws-grok to run the agent-report prompt for all my agents and tell me what needs attention.">
+						<p>Sign the same URL in with OAuth or a connector key and Grok works with your three.ws agents: give them a 3D body, memory and skills, and call them. It never gets a tool that spends.</p>
+						<p class="gk-chips" aria-label="Tools"><code data-tool="list_my_agents">list_my_agents</code><code data-tool="attach_avatar_to_agent">attach_avatar_to_agent</code><code data-tool="call_agent">call_agent</code><code data-tool="remember">remember</code><code data-tool="create_custom_skill">create_custom_skill</code></p>
+						<button type="button" class="gk-ask" data-ask="Use three-ws-grok to list my agents, then attach my newest avatar to the first one as its body.">
 							<span class="gk-ask-kind"><span>Ask</span><span>Copy</span></span>
-							<span class="gk-ask-text">Run the agent-report prompt for all my agents and tell me what needs attention.</span>
+							<span class="gk-ask-text">List my agents, then attach my newest avatar to the first one as its body.</span>
 						</button>
 					</article>
 				</div>
@@ -791,15 +791,15 @@ print(chat.sample().content)</pre>
 						<a class="gk-recipe-link" href="/docs/grok#scheduled-tasks-guided-prompts" data-prompt="avatar-from-photo">How the avatar-from-photo prompt runs</a>
 					</article>
 					<article class="gk-recipe">
-						<p class="gk-recipe-kind">Every Monday <span class="gk-tag">Signed in</span></p>
-						<h4>Agent status report</h4>
-						<p>Reads every agent on your account, its recent runs, usage and skills, and ends with a short list of what needs attention: failed runs, low credits, a quota near its limit. Read only.</p>
-						<button type="button" class="gk-ask" data-ask="Every Monday at 8, run the agent-report prompt from three-ws-grok for all my agents and send me the report with the needs-attention list first.">
+						<p class="gk-recipe-kind">Once, to start</p>
+						<h4>Plan your first scheduled task</h4>
+						<p>Briefs Grok on what the studio can do, with the exact calls, then plans one scheduled 3D task for you. Catalog first, a free generation only when nothing ready-made fits.</p>
+						<button type="button" class="gk-ask" data-ask="Run the agent-get-started prompt from three-ws-grok, then plan my first scheduled 3D task and tell me what it will send me.">
 							<span class="gk-ask-kind"><span>Instruction</span><span>Copy</span></span>
-							<span class="gk-ask-text">Every Monday at 8, run the agent-report prompt from three-ws-grok for all my agents and send me the report with the needs-attention list first.</span>
+							<span class="gk-ask-text">Run the agent-get-started prompt from three-ws-grok, then plan my first scheduled 3D task and tell me what it will send me.</span>
 						</button>
-						<ol class="gk-steps" aria-label="Calls, in order"><li><code data-tool="read_resource">read_resource</code></li><li><code data-tool="list_custom_skills">list_custom_skills</code></li></ol>
-						<a class="gk-recipe-link" href="/docs/grok#scheduled-tasks-guided-prompts" data-prompt="agent-report">How the agent-report prompt runs</a>
+						<ol class="gk-steps" aria-label="Calls, in order"><li><code data-tool="search_catalog">search_catalog</code></li><li><code data-tool="forge_free">forge_free</code></li><li><code data-tool="get_job">get_job</code></li></ol>
+						<a class="gk-recipe-link" href="/docs/grok#scheduled-tasks-guided-prompts" data-prompt="agent-get-started">How the agent-get-started prompt runs</a>
 					</article>
 				</div>
 				<p class="gk-note"><a href="/docs/tutorials/grok-bot-recipes">Grok Bot recipes, run against production</a> walks through tested recipes with the real output each one returned.</p>

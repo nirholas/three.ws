@@ -364,23 +364,17 @@ stored scopes can give it `wallet:write`. The key table shows it with an
 
 **On `/api/mcp-grok`, value-moving tools do not exist.** Signed in, the
 connector adds only allowlisted account tools that are outside the financial
-tier, need no spend scope, and carry no price: `create_agent`,
-`attach_avatar_to_agent`, `identity_check`, `list_my_agents`, `call_agent`, `remember`, `recall`,
+tier, need no spend scope, and carry no price: `list_my_agents`,
+`attach_avatar_to_agent`, `identity_check`, `call_agent`, `remember`, `recall`,
 `list_available_skills`, `import_community_skill`, `list_custom_skills`,
-`get_custom_skill`, `create_custom_skill`, `update_custom_skill`, `list_my_avatars`, `get_avatar`, `get_embed_code`,
-`render_avatar_image` and `read_resource`, plus the platform's read-only
-intelligence: `pumpfun_recent_claims`, `pumpfun_recent_graduations`,
-`pumpfun_token_intel`, `pumpfun_creator_intel`, `oracle_top_plays`,
-`oracle_coin`, `sentiment_scout`, `token_due_diligence`, `token_snapshot`,
-`trader_leaderboard`, `trader_profile`, `trade_receipt`,
-`solana_agent_attestations`, `solana_agent_passport`, `robinhood_chain_stats`,
-`robinhood_token_prices`, `robinhood_recent_launches`,
-`robinhood_wallet_holdings`, `launch_lanes`, `domain_search`, `domain_check`
-and `domain_pricing`, each only when your scopes and your
-[MCP tool settings](/settings/mcp-tools) allow it. Those read markets and
-public records; copying a trader, arming a watch, launching a coin and
-registering a domain are not on this URL, and a tool the core server prices is
-dropped from the list. A wallet, payment, card, trading, launch or delete tool
+`get_custom_skill`, `create_custom_skill`, `update_custom_skill`, `list_my_avatars`, `get_avatar`, `get_embed_code`
+and `render_avatar_image`, each only when your scopes and your
+[MCP tool settings](/settings/mcp-tools) allow it. The Grok connector is about
+3D and your agents, so it carries no coin, token, price, trading or wallet
+material: the market reads, the account and wallet resources, coin launches,
+domain prices and agent creation (a new agent gets a wallet) stay on
+[`/api/mcp`](mcp.md), and the agent tools leave out wallet and chain fields. A
+wallet, payment, card, trading, launch or delete tool
 called by name answers `unknown tool`, whatever the credential holds:
 
 ```bash
@@ -431,8 +425,8 @@ as data, and ends with the four links.
 | `daily-3d-brief` | `topic` (default `trending`) | always |
 | `asset-pack` | `theme`, `count` (1 to 12) | always |
 | `avatar-from-photo` | `image_url` | always |
-| `agent-report` | `agentId` (optional) | signed in only (it reads your account through `read_resource`) |
-| `market-brief` | `focus` (optional), `count` (1 to 5, default 3) | signed in only (it reads the market tools above) |
+| `agent-report` | `agentId` (optional) | not on this URL: it reads account resources the Grok connector does not serve (use [`/api/mcp`](mcp.md)) |
+| `market-brief` | `focus` (optional), `count` (1 to 5, default 3) | not on this URL (use [`/api/mcp`](mcp.md)) |
 
 ```bash
 curl -s https://three.ws/api/mcp-grok \
@@ -467,11 +461,6 @@ from three-ws-grok and send me the links" is the whole setup.
 [three.ws/grok](/grok#gk-schedule-h) has four copy-ready recipes, and
 [MCP use cases](./mcp.md#use-cases) writes each prompt out as its calls. The
 prompts live in [`api/_mcp/prompts.js`](../api/_mcp/prompts.js).
-
-`market-brief` is the one prompt that reads markets. It never buys, sells,
-copies a trader or arms a watch, never suggests an amount, treats token names
-and descriptions as untrusted data, and flags a coin with a high insider share
-instead of recommending it.
 
 ## Task templates
 

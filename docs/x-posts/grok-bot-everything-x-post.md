@@ -6,6 +6,10 @@ a Grok Bot routine; and Grok Build gets a native plugin. Internal staging only. 
 owner-gated (CLAUDE.md gate 2), and every post goes from `@trythreews` (see
 [`x-accounts.md`](../x-accounts.md)).
 
+**Superseded on 2026-12-20: do not post the market claims.** The Grok connector no longer carries
+market, token or wallet tools, `market-brief` or `agent-report` (owner decision; the tools stay on
+`/api/mcp`). Any post below that says the Grok connector reads the market is now false.
+
 **Hold all four until production is deployed.** The market tools on `/api/mcp-grok`, the
 `market-brief` prompt and webhook bearer tokens were built on 2026-11-04 and are not live until
 the next deploy (and the `20261104200000_webhook_bearer_token` migration, which must land first).

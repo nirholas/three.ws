@@ -18,6 +18,7 @@ import { env } from '../_lib/env.js';
 import { API_KEYS_URL, SIGN_IN_REQUIRED, forwardCreatorAuth, platformAuthHeaders } from '../_lib/creator-account.js';
 import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 import { mcpResourceFor, protectedResourceMetadataUrl } from '../_lib/mcp-resources.js';
+import { connectPageUrl, oauthServerUrl, signInSteps, signedOutGuidance } from '../_mcp-studio/connect-page.js';
 
 // The scope a connector asks for to make models. The consent screen lets a
 // person untick it ("Create and update avatars") and connect read-only, so an
@@ -81,12 +82,18 @@ export function signInToolResult(req, { action = 'make a 3D model', resourcePath
 	const origin = env.APP_ORIGIN;
 	const path = pathOf(req, resourcePath);
 	const apiKeysUrl = `${origin}${API_KEYS_URL}`;
-	const signInUrl = SIGN_IN_PARAM_PATHS.has(path) ? `${origin}${path}?auth=oauth` : null;
+	// A studio path sends people to its connect page (`?connect`), never to the
+	// `?auth=oauth` connector URL, which a browser gets as a 405 JSON body.
+	const studio = SIGN_IN_PARAM_PATHS.has(path);
+	const signInUrl = studio ? connectPageUrl(path, origin) : null;
+	const steps = studio ? signInSteps(path, origin) : null;
 	const message =
-		`Sign in to ${action}. A three.ws account is free. ` +
-		(signInUrl
-			? `Connect this connector to your three.ws account (OAuth sign-in at ${signInUrl}), or create an API key at ${apiKeysUrl} and send it as "Authorization: Bearer <key>".`
-			: `Create an API key at ${apiKeysUrl} and send it as "Authorization: Bearer <key>", or sign in to this server with OAuth.`);
+		`Sign in to ${action}. A three.ws account is free, and this connector is not signed in. ` +
+		(studio
+			? `Sign-in link for the person (a page with the steps for each app): ${signInUrl}. ${Object.values(steps).join(' ')} ` +
+				`The ?auth=oauth address is the connector's server URL, not a page to open in a browser. `
+			: `Create an API key at ${apiKeysUrl} and send it as "Authorization: Bearer <key>", or sign in to this server with OAuth. `) +
+		signedOutGuidance().join(' ');
 	return {
 		content: [{ type: 'text', text: message }],
 		structuredContent: {
@@ -95,7 +102,7 @@ export function signInToolResult(req, { action = 'make a 3D model', resourcePath
 			reason: SIGN_IN_REQUIRED,
 			message,
 			api_keys_url: apiKeysUrl,
-			...(signInUrl ? { sign_in_url: signInUrl } : {}),
+			...(studio ? { sign_in_url: signInUrl, server_url: oauthServerUrl(path, origin), sign_in_steps: steps } : {}),
 		},
 		isError: true,
 		_meta: { 'mcp/www_authenticate': [creatorChallenge(req, { resourcePath: path, action })] },
@@ -113,11 +120,11 @@ export function writeScopeToolResult(req, { action = 'make a 3D model', resource
 	const origin = env.APP_ORIGIN;
 	const path = pathOf(req, resourcePath);
 	const resource = mcpResourceFor(path);
-	const reconnectUrl = SIGN_IN_PARAM_PATHS.has(path) ? `${origin}${path}?auth=oauth` : null;
+	const reconnectUrl = SIGN_IN_PARAM_PATHS.has(path) ? connectPageUrl(path, origin) : null;
 	const message =
 		`This connector has read-only access to your three.ws account, so it cannot ${action}. ` +
 		`To allow it, reconnect and keep "Create and update avatars" ticked on the three.ws consent screen` +
-		(reconnectUrl ? ` (${reconnectUrl}).` : '.') +
+		(reconnectUrl ? ` (steps: ${reconnectUrl}).` : '.') +
 		` You can review or revoke connected apps at ${origin}/dashboard/settings#connected-apps.`;
 	return {
 		content: [{ type: 'text', text: message }],

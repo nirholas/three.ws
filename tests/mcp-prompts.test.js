@@ -115,7 +115,8 @@ describe('agent prompts for an unattended agent (x-grok order 031)', () => {
 	it('lists them on the right surfaces', () => {
 		expect(names('mcp-studio', freeStudio)).toEqual(['agent-get-started', 'daily-3d-brief', 'asset-pack', 'avatar-from-photo']);
 		expect(names('mcp-grok', grokAnon)).toEqual(['agent-get-started', 'daily-3d-brief', 'asset-pack', 'avatar-from-photo']);
-		expect(names('mcp-grok', grokSignedIn)).toEqual(AGENT_PROMPTS);
+		// The Grok connector carries no market or token tools, so the two prompts built on them stay on /api/mcp.
+		expect(names('mcp-grok', grokSignedIn)).toEqual(['agent-get-started', 'daily-3d-brief', 'asset-pack', 'avatar-from-photo']);
 		// The core server holds the account tools and no free generation.
 		expect(names('mcp', mainCatalog)).toEqual(expect.arrayContaining(['agent-get-started', 'agent-report', 'market-brief']));
 		for (const name of GENERATION_PROMPTS) expect(names('mcp', mainCatalog)).not.toContain(name);
@@ -138,13 +139,15 @@ describe('agent prompts for an unattended agent (x-grok order 031)', () => {
 	});
 
 	it('spells out argument objects that validate against each tool schema', () => {
-		const byName = new Map(grokSignedIn.map((t) => [t.name, t]));
-		for (const name of AGENT_PROMPTS) {
-			const def = PROMPTS.find((p) => p.name === name);
-			const text = renderPrompt('mcp-grok', grokSignedIn, name, sampleArgs(def)).messages[0].content.text;
-			for (const [, tool, json] of text.matchAll(/`([a-z_]+)` with `(\{[^`]*\})`/g)) {
-				const props = byName.get(tool).inputSchema.properties;
-				for (const key of Object.keys(JSON.parse(json))) expect(props, `${name}: ${tool}.${key}`).toHaveProperty(key);
+		for (const [server, catalog] of [['mcp-grok', grokSignedIn], ['mcp', mainCatalog]]) {
+			const byName = new Map(catalog.map((t) => [t.name, t]));
+			for (const name of names(server, catalog).filter((n) => AGENT_PROMPTS.includes(n))) {
+				const def = PROMPTS.find((p) => p.name === name);
+				const text = renderPrompt(server, catalog, name, sampleArgs(def)).messages[0].content.text;
+				for (const [, tool, json] of text.matchAll(/`([a-z_]+)` with `(\{[^`]*\})`/g)) {
+					const props = byName.get(tool).inputSchema.properties;
+					for (const key of Object.keys(JSON.parse(json))) expect(props, `${server} ${name}: ${tool}.${key}`).toHaveProperty(key);
+				}
 			}
 		}
 	});

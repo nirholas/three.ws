@@ -34,6 +34,7 @@
 // generation caps fail OPEN on a Redis outage, so a Redis blip never dead-ends a
 // free feature; real paid spend stays fail-closed one layer down in /api/forge.
 
+import { hasConnectPage, sendConnectPage, wantsConnectPage } from './connect-page.js';
 import { cors, wrap, readJson, rateLimited, setRateLimitHeaders } from '../_lib/http.js';
 import { limits, clientIp, STUDIO_LIMITS } from '../_lib/rate-limit.js';
 import { dispatch, PROTOCOL_VERSION, surfaceServer } from './dispatch.js';
@@ -357,9 +358,16 @@ export function studioHandler({ surface = 'full' } = {}) {
 	return wrap(async (req, res) => {
 		if (cors(req, res, { methods: 'GET,HEAD,POST,OPTIONS', origins: '*', payments: false })) return;
 
+		// A person who opened the connector URL (or the sign-in link, `?connect`)
+		// in a browser gets the "Connect three.ws to your AI app" page.
+		if (wantsConnectPage(req)) {
+			const pagePath = new URL(req.url || '/', 'http://localhost').pathname;
+			if (hasConnectPage(pagePath)) return sendConnectPage(res, pagePath);
+		}
 		// No server-initiated SSE stream, this server answers requests synchronously.
 		if (req.method === 'GET' || req.method === 'HEAD') {
 			res.statusCode = 405;
+			res.setHeader('vary', 'Accept');
 			res.setHeader('allow', 'POST, OPTIONS');
 			res.setHeader('content-type', 'application/json; charset=utf-8');
 			res.end(JSON.stringify({ error: 'method_not_allowed', error_description: 'POST JSON-RPC to this MCP endpoint' }));
