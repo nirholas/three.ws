@@ -10,6 +10,15 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Grok world builder: paste your xAI key on the page and start talking",
+			"summary": "The world builder at /voice/grok/world no longer sends you to account settings to add an xAI key. Signed in, you paste the key right on the page, it is checked and saved encrypted to your account, and Start talking is ready with no reload. A key that is not an xAI key is refused when you save it instead of failing later inside a voice session, and if xAI turns a saved key down, the page says it was your key and asks for a working one instead of offering the same failing start again.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/voice/grok/world"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Put a captured move in your room, and iPhone AR moves play at the right speed",
 			"summary": "Video to Motion has a new See it in your room button. On an iPhone it builds the AR file on the phone and opens the move in Quick Look, life size and dancing, with no account. On Android or a computer it hosts the move and opens it in Scene Viewer or WebXR, or shows a QR code for your phone. /ar/view now plays a rigged model's own animation in iPhone AR instead of a still pose. Fixed: animated iPhone AR files, including the idle on avatar AR pages, played too fast and then froze on the last frame.",
 			"tags": ["feature", "fix"],

@@ -35,6 +35,8 @@ import { StudioMcpClient, WORLD_LIMITS, WORLD_TOOL_SCHEMAS, createWorldTools } f
 import { WorldRecorder, pickRecordingMime } from './voice/world-recorder.js';
 import { ShareError, decodeWorld, encodeWorld, worldFromHash, SHARE_PARAM } from './world/share.js';
 import { getMe } from './account.js';
+import { createXaiKeyForm } from './voice/xai-key-form.js';
+import { GROK_VOICE_PRICE_PER_MINUTE } from '../api/_lib/chat-models.js';
 
 const SESSION_URL = '/api/voice/grok/session';
 const AVATAR_LIMIT = 12;
@@ -353,25 +355,15 @@ function renderEngineBanner(reason) {
 	if (page.status?.byok && !page.status.signed_in) {
 		return showBanner({
 			tone: 'info',
-			title: 'Sign in with your own xAI key to build with Grok',
-			text: 'Grok Voice here runs on your own xAI key. Sign in, save the key in account settings, and the world builder runs on it, billed to your xAI account. The key stays on the server; your browser only ever gets a five-minute session secret.',
+			title: 'Sign in, paste your xAI key, start talking',
+			text: `Grok Voice here runs on your own xAI key, billed by xAI at about $${pricePerMinute()} a minute of conversation. Sign in and you come straight back to this page to paste the key. It is stored encrypted on the server; your browser only ever gets a five-minute session secret.`,
 			actions: [
 				{ label: 'Sign in', href: signInHref(), primary: true },
 				{ label: 'How the world builder works', href: '/docs/voice-grok-world' },
 			],
 		});
 	}
-	if (page.status?.byok) {
-		return showBanner({
-			tone: 'info',
-			title: 'Add your xAI key to build with Grok',
-			text: 'Grok Voice here runs on your own xAI key: save it under Provider keys in account settings, then come back and press Start talking. Sessions are billed to your xAI account, and the key never reaches the browser.',
-			actions: [
-				{ label: 'Add your xAI key', href: '/dashboard/account', primary: true },
-				{ label: 'Check again', onClick: recheckStatus },
-			],
-		});
-	}
+	if (page.status?.byok) return showKeyBanner();
 	return showBanner({
 		tone: 'warn',
 		title: 'The world builder needs Grok Voice, which is not enabled on this server yet',
@@ -381,6 +373,36 @@ function renderEngineBanner(reason) {
 			{ label: 'Talk to an avatar instead', href: '/voice/grok' },
 		],
 	});
+}
+
+/**
+ * The inline key form. `rejected` is the broker's sentence when xAI just
+ * refused the saved key; otherwise this is the visitor's first key.
+ */
+function showKeyBanner(rejected = null) {
+	const form = createXaiKeyForm({ idPrefix: 'gw-key', onSaved: onKeySaved });
+	showBanner({
+		tone: rejected ? 'error' : 'info',
+		title: rejected ? 'xAI did not accept that key' : 'Paste your xAI key to start talking',
+		text: rejected
+			? `${rejected} Then press Start talking again.`
+			: `Grok Voice here runs on your own xAI key, billed by xAI at about $${pricePerMinute()} a minute of conversation. Save it once and the world builder is ready.`,
+		node: form,
+	});
+	form.querySelector('input')?.focus({ preventScroll: true });
+}
+
+async function onKeySaved() {
+	await recheckStatus();
+	if (page.engine !== 'grok') return;
+	toast('Key saved. Press Start talking.');
+	announce('Your xAI key is saved. Press Start talking.');
+	el.connect.focus({ preventScroll: true });
+}
+
+function pricePerMinute() {
+	const price = Number(page.status?.price_per_minute_usd);
+	return (Number.isFinite(price) && price > 0 ? price : GROK_VOICE_PRICE_PER_MINUTE).toFixed(2);
 }
 
 async function recheckStatus() {
@@ -396,7 +418,7 @@ function signInHref() {
 
 // ── banners, toasts, stage messages ────────────────────────────────────
 
-function showBanner({ tone = 'info', title, text, html, actions = [] }) {
+function showBanner({ tone = 'info', title, text, html, actions = [], node = null }) {
 	const b = el.banner;
 	b.dataset.tone = tone;
 	b.setAttribute('role', tone === 'error' ? 'alert' : 'status');
@@ -409,6 +431,7 @@ function showBanner({ tone = 'info', title, text, html, actions = [] }) {
 	if (html) p.innerHTML = html;
 	else p.textContent = text;
 	body.append(h, p);
+	if (node) body.append(node);
 	b.append(body);
 	if (actions.length) {
 		const row = document.createElement('div');
@@ -780,6 +803,12 @@ function onGrokError({ code, message, status, fatal }) {
 		endSession(null);
 		page.user = null;
 		setEngine('signin');
+		return;
+	}
+	if (code === 'grok_voice_key_rejected' && page.status?.key === 'own') {
+		endSession(null);
+		setState('idle');
+		showKeyBanner(message);
 		return;
 	}
 	endSession(null);

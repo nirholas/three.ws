@@ -124,7 +124,11 @@ broker then mints that user's sessions on their key, so Grok Voice works for
 them on `/voice/grok`, `/voice/grok/world` and three.ws embeds while it stays
 off for everyone else. The key never leaves the server: it only mints the
 five-minute client secret. Usage events record which key paid
-(`meta.key_source`: `own` or `platform`).
+(`meta.key_source`: `own` or `platform`). `/voice/grok/world` also takes the
+key in place with a paste-your-key form, and the save refuses anything that
+does not start with `xai-`. When xAI refuses a saved key the broker answers
+`503 grok_voice_key_rejected` with `key_source` and a sentence that says whose
+key it was.
 
 **The platform key is internal only.** Users never spend the platform's xAI
 key: owner decision 2026-12-19, until every Grok feature has been tested

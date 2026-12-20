@@ -146,10 +146,18 @@ list for the launch clip is
 
 The page never fakes Grok. `GET /api/voice/grok/session` says whether voice is
 configured for this visitor. A signed-in visitor who saved their own xAI key
-in account settings builds on that key; a signed-in visitor
-without one is pointed at account settings to add it, and a signed-out visitor
-is asked to sign in and bring one. If the status cannot be read at all, the
-page says the service is unreachable.
+builds on that key. A signed-in visitor without one gets a paste-your-key
+form right on the page ([src/voice/xai-key-form.js](../src/voice/xai-key-form.js)):
+the value is checked for the shape of an xAI key in the browser and again on
+the server, saved with `PATCH /api/user/provider-keys` (the same encrypted
+store as account settings), cleared from the input as soon as the save
+returns, and then the status is read again so Start talking is ready with no
+reload. A signed-out visitor is asked to sign in and comes straight back to
+the form. If xAI refuses the saved key when a session starts, the broker
+answers `503 grok_voice_key_rejected` with `key_source: "own"` and a sentence
+that names the visitor's key, and the page shows the form again with xAI's
+reason. If the status cannot be read at all, the page says the service is
+unreachable.
 A broker `503` during connect switches the page to that state with no reload.
 A shared world link still opens in every state.
 
