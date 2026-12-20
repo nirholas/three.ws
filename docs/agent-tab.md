@@ -110,7 +110,23 @@ curl -s -X POST https://three.ws/api/tab/activate \
 curl -s https://three.ws/api/tab/$TAB -H "x-agent-tab: $TAB.$TOKEN"
 ```
 
-`200 { tab, remaining_usd, pending_usd }`. `tab` carries `status`, `held_usd`, `captured_usd`, `pending_usd`, `remaining_usd`, `expires_at` (also `reclaim_after`), and explorer links for the authorize and void transactions.
+`200 { tab, remaining_usd, pending_usd, charges, captures, returned_usd }`. `tab` carries `status`, `held_usd`, `captured_usd`, `pending_usd`, `remaining_usd`, `expires_at` (also `reclaim_after`), and explorer links for the authorize and void transactions. `charges` lists each use (`amount_usd`, `memo`, `status` `pending` or `paid`, `capture_tx`, `created_at`). `captures` lists each payout with both legs: `amount_usd` in total, `receiver_usd` to the treasury, `fee_usd` to `fee_receiver` (the owner or creator; `null` when nobody took a fee), and its explorer `url`. `returned_usd` is what the void sent back (zero until the tab closes).
+
+### Pay out now
+
+```bash
+curl -s -X POST https://three.ws/api/tab/$TAB/settle -H "x-agent-tab: $TAB.$TOKEN"
+```
+
+`200 { tab, settled, captures, reason }`. Pays out every pending use at once, whatever the sweep threshold, so you can watch the money land without waiting for the cron. `settled: false` with `reason: "nothing_pending"` when there was nothing to pay.
+
+### Config
+
+```bash
+curl -s https://three.ws/api/tab/config
+```
+
+`200 { enabled, chain_id, chain_name, testnet, explorer, usdc, escrow, operator, treasury, min_usd, max_usd, max_uses, settle_threshold_usd, demo_agent_id }`, or `{ enabled: false }` while Agent Tab is off. No token needed.
 
 ### Close
 
@@ -133,11 +149,12 @@ curl -s -X POST https://three.ws/api/tab/$TAB/close -H "x-agent-tab: $TAB.$TOKEN
 | 404 | `not_found` | No such tab or agent |
 | 409 | `sign_window_closed` | The 15 minutes to sign have passed; open a new tab |
 | 409 | `tab_not_open`, `tab_not_active`, `tab_expiring` | The tab is in the wrong state for this |
+| 409 | `tab_use_limit` | The tab has taken as many uses as it may (`AGENT_TAB_MAX_CHARGES`); close it and open a new one |
 | 502 | `settle_failed`, `void_failed` | The chain did not answer; the tab stays `closing` and the sweep finishes it |
 
 ### Server code
 
-[api/_lib/agent-tab/service.js](../api/_lib/agent-tab/service.js) exports `agentTabConfig`, `openTab`, `activateTab`, `chargeTab`, `settleTab`, `closeTab`, `getTab`, `findActiveTab`, `parseAgentTabHeader`, `canUseTab` and `sweepTabs`. No route charges a tab directly. The chat routes read the visitor's header with `readTabHeader(req)` ([api/_lib/agent-tab/header.js](../api/_lib/agent-tab/header.js)) and pass it to `openAgentCharge` ([api/_lib/ai-billing.js](../api/_lib/ai-billing.js)), which calls `findActiveTab({ agentId, tabId, token })` before the reply and `chargeTab({ tabId, amountUnits, creator, creatorShareBps, memo, callId })` with the real usage after it (memo `<provider>/<model>`, creator the tab's `owner_payout` when it carries a markup). Other server code that bills a use does the same two calls. Amounts are USDC base units (6 decimals, $1 = 1,000,000). `callId` makes a retry free; two charges racing for the last of a tab cannot both pass, because the insert runs under a row lock and re-checks what is left.
+[api/_lib/agent-tab/service.js](../api/_lib/agent-tab/service.js) exports `agentTabConfig`, `openTab`, `activateTab`, `chargeTab`, `settleTab`, `closeTab`, `getTab`, `tabLedger`, `findActiveTab`, `parseAgentTabHeader`, `canUseTab` and `sweepTabs`. No route charges a tab directly. The chat routes read the visitor's header with `readTabHeader(req)` ([api/_lib/agent-tab/header.js](../api/_lib/agent-tab/header.js)) and pass it to `openAgentCharge` ([api/_lib/ai-billing.js](../api/_lib/ai-billing.js)), which calls `findActiveTab({ agentId, tabId, token })` before the reply and `chargeTab({ tabId, amountUnits, creator, creatorShareBps, memo, callId })` with the real usage after it (memo `<provider>/<model>`, creator the tab's `owner_payout` when it carries a markup). Other server code that bills a use does the same two calls. Amounts are USDC base units (6 decimals, $1 = 1,000,000). `callId` makes a retry free; two charges racing for the last of a tab cannot both pass, because the insert runs under a row lock and re-checks what is left.
 
 Settlement never captures twice: before paying out, the service compares the escrow's own record of what was captured with ours, and if they differ (a payout landed but its receipt was lost) it captures nothing more for that tab and logs `agent_tab.capture_drift`. Closing still voids everything left to the visitor.
 
@@ -162,7 +179,9 @@ Migration [20261218120000_agent_tabs.sql](../api/_lib/migrations/20261218120000_
 | `AGENT_TAB_RPC_URL` | `https://sepolia.base.org` or `https://mainnet.base.org` | Chain RPC |
 | `AGENT_TAB_MAX_FEE_BPS` | `8000` | Most a creator or owner fee can take from one payout, as signed by the visitor |
 | `AGENT_TAB_SETTLE_THRESHOLD_USD` | `0.50` | Pending total that triggers a payout on the next sweep |
-| `AGENT_TAB_MIN_USD`, `AGENT_TAB_MAX_USD` | `0.50`, `50` | Allowed ceiling per tab |
+| `AGENT_TAB_MIN_USD`, `AGENT_TAB_MAX_USD` | `0.50`, `50` (`2` on Base Sepolia) | Allowed ceiling per tab |
+| `AGENT_TAB_MAX_CHARGES` | none (`20` on Base Sepolia) | Most uses one tab takes. On a testnet visitors pay with test USDC while each model call costs real money, so tabs there default to $2 and 20 uses |
+| `AGENT_TAB_DEMO_AGENT_ID` | none | The agent the [/agent-tab](https://three.ws/agent-tab) demo talks to ([scripts/agent-tab-demo-agent.mjs](../scripts/agent-tab-demo-agent.mjs) creates it) |
 
 Owner steps, in order:
 

@@ -1,15 +1,18 @@
-// GET  /api/tab/:id        -> { tab, remaining_usd, pending_usd }
-// POST /api/tab/:id/close  -> { tab, void_tx, captures }
+// GET  /api/tab/:id         -> { tab, remaining_usd, pending_usd, charges, captures, returned_usd }
+// POST /api/tab/:id/settle  -> { tab, settled, captures, reason }
+// POST /api/tab/:id/close   -> { tab, void_tx, captures }
 //
-// Both need the tab token from /api/tab/open (`x-agent-tab: <id>.<token>`,
+// All three need the tab token from /api/tab/open (`x-agent-tab: <id>.<token>`,
 // `authorization: Bearer <token>`, or `token` in the close body), or the
 // session of the signed-in visitor who opened it. Close captures what was used
-// and voids the rest of the ceiling back to the visitor's wallet.
-// The two paths are mapped onto this file by vercel.json routes.
+// and voids the rest of the ceiling back to the visitor's wallet. Settle pays
+// out every pending use now, whatever the sweep threshold, so a visitor (or the
+// /agent-tab demo) sees a payout land without waiting for the cron.
+// The three paths are mapped onto this file by vercel.json routes.
 
 import { json, method, wrap, readJson, rateLimited, error } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
-import { agentTabConfig, canUseTab, closeTab, getTab } from '../_lib/agent-tab/service.js';
+import { agentTabConfig, canUseTab, closeTab, getTab, settleTab, tabLedger } from '../_lib/agent-tab/service.js';
 import { presentedToken, sessionUserId, tabCors, tabError } from '../_lib/agent-tab/route-helpers.js';
 import { isUuid } from '../_lib/validate.js';
 
@@ -31,21 +34,31 @@ export default wrap(async (req, res) => {
 	const action = String(req.query?.action || url.searchParams.get('action') || '');
 	if (!isUuid(id)) return error(res, 404, 'not_found', 'Tab not found.');
 
-	const closing = req.method === 'POST';
-	if (closing && action !== 'close') return error(res, 404, 'not_found', 'POST /api/tab/:id/close closes a tab.');
-	const rl = closing ? await limits.agentTab(`ip:${clientIp(req)}`) : await limits.authedReadIp(clientIp(req));
+	const writing = req.method === 'POST';
+	if (writing && action !== 'close' && action !== 'settle') {
+		return error(res, 404, 'not_found', 'POST /api/tab/:id/settle pays out what is pending; POST /api/tab/:id/close closes a tab.');
+	}
+	const rl = writing ? await limits.agentTab(`ip:${clientIp(req)}`) : await limits.authedReadIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
 
 	try {
-		const body = closing ? (await readJson(req).catch(() => null)) || {} : null;
+		const body = writing ? (await readJson(req).catch(() => null)) || {} : null;
 		const tab = await getTab(id);
 		if (!tab) return error(res, 404, 'not_found', 'Tab not found.');
 		if (!(await mayUseTab(req, res, id, body))) {
 			return error(res, 401, 'tab_token_required', 'Send the tab token from /api/tab/open as x-agent-tab: <tab id>.<token>.');
 		}
 		const noStore = { 'cache-control': 'private, no-store' };
-		if (!closing) {
-			return json(res, 200, { tab, remaining_usd: tab.remaining_usd, pending_usd: tab.pending_usd }, noStore);
+		if (!writing) {
+			const ledger = await tabLedger(id);
+			return json(res, 200, { tab, remaining_usd: tab.remaining_usd, pending_usd: tab.pending_usd, ...ledger }, noStore);
+		}
+		if (action === 'settle') {
+			const settled = await settleTab({ tabId: id, closing: true });
+			if (settled.failed > 0 && !settled.settled) {
+				return error(res, 502, 'settle_failed', 'The payout did not go through yet. The uses stay pending; try again in a minute.');
+			}
+			return json(res, 200, { tab: settled.tab, settled: settled.settled, captures: settled.captures, reason: settled.reason ?? null }, noStore);
 		}
 		const closed = await closeTab({ tabId: id });
 		return json(res, 200, closed, noStore);

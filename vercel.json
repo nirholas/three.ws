@@ -967,6 +967,10 @@
 			"dest": "/api/tab/[id]?id=$1&action=close"
 		},
 		{
+			"src": "/api/tab/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/settle",
+			"dest": "/api/tab/[id]?id=$1&action=settle"
+		},
+		{
 			"src": "/api/tab/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
 			"dest": "/api/tab/[id]?id=$1"
 		},

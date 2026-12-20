@@ -83,8 +83,13 @@ export function agentTabConfig() {
 	if (!CHAINS[chainId]) return null;
 	const maxFeeBps = Math.min(10_000, Math.max(0, Math.trunc(envNumber('AGENT_TAB_MAX_FEE_BPS', 8000))));
 	const threshold = envNumber('AGENT_TAB_SETTLE_THRESHOLD_USD', 0.5);
+	// On a testnet visitors pay with test USDC while every model call costs us
+	// real money, so tabs there default to $2 and 20 uses.
+	const testnet = Boolean(CHAINS[chainId].testnet);
+	const defaultMaxUsd = testnet ? 2 : 50;
 	const minUsd = envNumber('AGENT_TAB_MIN_USD', 0.5);
-	const maxUsd = envNumber('AGENT_TAB_MAX_USD', 50);
+	const maxUsd = envNumber('AGENT_TAB_MAX_USD', defaultMaxUsd);
+	const maxCharges = Math.max(0, Math.trunc(envNumber('AGENT_TAB_MAX_CHARGES', testnet ? 20 : 0)));
 	return {
 		chainId,
 		operatorAddress: privateKeyToAccount(pk).address,
@@ -93,7 +98,8 @@ export function agentTabConfig() {
 		maxFeeBps,
 		settleThresholdUnits: toUnits(threshold > 0 ? threshold : 0.5),
 		minUnits: toUnits(minUsd > 0 ? minUsd : 0.5),
-		maxUnits: toUnits(maxUsd > 0 ? maxUsd : 50),
+		maxUnits: toUnits(maxUsd > 0 ? maxUsd : defaultMaxUsd),
+		maxCharges,
 	};
 }
 
@@ -184,6 +190,11 @@ async function loadTab(tabId) {
 	if (!UUID_RE.test(String(tabId || ''))) return null;
 	const [row] = await sql`select * from agent_tabs where id = ${tabId} limit 1`;
 	return row || null;
+}
+
+async function chargeCountOf(tabId) {
+	const [r] = await sql`select count(*)::int as n from agent_tab_charges where tab_id = ${tabId}`;
+	return Number(r?.n ?? 0);
 }
 
 async function pendingUnitsOf(tabId) {
@@ -361,6 +372,10 @@ export async function chargeTab({ tabId, amountUnits, creator = null, creatorSha
 	if (seen) return { charge: publicCharge(seen), duplicate: true };
 
 	if (row.status !== 'active') throw fail(409, 'tab_not_active', `This tab is ${row.status}.`);
+	const { maxCharges } = requireConfig();
+	if (maxCharges > 0 && (await chargeCountOf(row.id)) >= maxCharges) {
+		throw fail(409, 'tab_use_limit', `This tab has used all ${maxCharges} of its uses. Close it and open a new one.`);
+	}
 	if (new Date(row.expires_at).getTime() / 1000 - nowSeconds() <= EXPIRY_SAFETY_SECONDS) {
 		throw fail(409, 'tab_expiring', 'This tab is about to expire. Open a new tab.');
 	}
@@ -611,6 +626,8 @@ export async function findActiveTab({ agentId, tabId, token }) {
 	if (row.status !== 'active') return null;
 	if (agentId && row.agent_id !== agentId) return null;
 	if (new Date(row.expires_at).getTime() / 1000 - nowSeconds() <= EXPIRY_SAFETY_SECONDS) return null;
+	const maxCharges = agentTabConfig()?.maxCharges ?? 0;
+	if (maxCharges > 0 && (await chargeCountOf(row.id)) >= maxCharges) return null;
 	return publicTab(row, { pendingUnits: await pendingUnitsOf(row.id) });
 }
 
@@ -673,4 +690,66 @@ export async function sweepTabs({ limit = 25 } = {}, deps = {}) {
 		console.log(JSON.stringify(line));
 	}
 	return summary;
+}
+
+/**
+ * Everything a visitor needs to audit their tab: each use, each payout with
+ * its two legs (the treasury's part and the fee to the named receiver), and
+ * what the void sent back. Fee legs are rebuilt the way planCaptures computed
+ * them (each charge's share floored, then summed), so they match the chain.
+ * Returns { charges, captures, returned_units, returned_usd }.
+ */
+export async function tabLedger(tabId) {
+	const row = await loadTab(tabId);
+	if (!row) return null;
+	const rows = await sql`
+		select id, amount_units, creator, creator_share_bps, memo, capture_tx, captured_at, created_at
+		from agent_tab_charges where tab_id = ${row.id}
+		order by created_at asc, id asc
+	`;
+	const chainId = Number(row.chain_id);
+	const charges = rows.map((c) => ({
+		id: String(c.id),
+		amount_units: String(c.amount_units),
+		amount_usd: usd(BigInt(c.amount_units)),
+		memo: c.memo ?? '',
+		creator: c.creator ?? null,
+		creator_share_bps: Number(c.creator_share_bps ?? 0),
+		status: c.capture_tx ? 'paid' : 'pending',
+		capture_tx: c.capture_tx ?? null,
+		created_at: iso(c.created_at),
+	}));
+	const byTx = new Map();
+	for (const c of rows) {
+		if (!c.capture_tx) continue;
+		const g = byTx.get(c.capture_tx) ?? { tx: c.capture_tx, amount: 0n, fee: 0n, feeReceiver: null, at: null, charges: 0 };
+		const amount = BigInt(c.amount_units);
+		g.amount += amount;
+		if (c.creator) {
+			g.fee += (amount * BigInt(c.creator_share_bps ?? 0)) / 10_000n;
+			g.feeReceiver = c.creator;
+		}
+		const at = c.captured_at ? new Date(c.captured_at) : null;
+		if (at && (!g.at || at > g.at)) g.at = at;
+		g.charges += 1;
+		byTx.set(c.capture_tx, g);
+	}
+	const captures = [...byTx.values()]
+		.sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0))
+		.map((g) => ({
+			tx: g.tx,
+			url: explorerTx(chainId, g.tx),
+			amount_units: g.amount.toString(),
+			amount_usd: usd(g.amount),
+			receiver: row.receiver,
+			receiver_units: (g.amount - g.fee).toString(),
+			receiver_usd: usd(g.amount - g.fee),
+			fee_receiver: g.fee > 0n ? g.feeReceiver : null,
+			fee_units: g.fee.toString(),
+			fee_usd: usd(g.fee),
+			charges: g.charges,
+			captured_at: iso(g.at),
+		}));
+	const returned = row.void_tx ? BigInt(row.held_units) - BigInt(row.captured_units) : 0n;
+	return { charges, captures, returned_units: returned.toString(), returned_usd: usd(returned) };
 }

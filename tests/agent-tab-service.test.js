@@ -450,6 +450,63 @@ describe('visitor access', () => {
 	});
 });
 
+describe('tabLedger and the testnet limits', () => {
+	it('lists each use, each payout with its treasury and fee legs, and what the void returned', async () => {
+		const { opened } = await activeTab({ dollars: 1, agentId: MARKUP_AGENT });
+		const id = opened.tab.id;
+		const share = svc.markupShareBps(2500);
+		await svc.chargeTab({ tabId: id, amountUnits: 125_000n, creator: owner.address, creatorShareBps: share, memo: 'openrouter/anthropic/claude-haiku-4.5', callId: `l-${id}-1` });
+		await svc.chargeTab({ tabId: id, amountUnits: 3_333n, creator: owner.address, creatorShareBps: share, memo: 'openrouter/anthropic/claude-haiku-4.5', callId: `l-${id}-2` });
+		await svc.settleTab({ tabId: id, closing: true }, deps());
+		await svc.chargeTab({ tabId: id, amountUnits: 50_000n, memo: 'platform tts', callId: `l-${id}-3` });
+
+		let ledger = await svc.tabLedger(id);
+		expect(ledger.charges.map((c) => c.status)).toEqual(['paid', 'paid', 'pending']);
+		expect(ledger.captures).toHaveLength(1);
+		const fee = (125_000n * BigInt(share)) / 10_000n + (3_333n * BigInt(share)) / 10_000n;
+		const capture = escrow.calls.find((c) => c.fn === 'capture');
+		expect(capture.feeAmount).toBe(fee);
+		expect(ledger.captures[0]).toMatchObject({
+			amount_units: '128333',
+			fee_units: fee.toString(),
+			receiver_units: (128_333n - fee).toString(),
+			fee_receiver: owner.address,
+			receiver: treasury.address,
+			charges: 2,
+		});
+		expect(ledger.captures[0].url).toBe(`https://sepolia.basescan.org/tx/${ledger.captures[0].tx}`);
+		expect(ledger.returned_units).toBe('0');
+
+		await svc.closeTab({ tabId: id }, deps());
+		ledger = await svc.tabLedger(id);
+		expect(ledger.captures).toHaveLength(2);
+		expect(ledger.captures[1]).toMatchObject({ amount_units: '50000', fee_units: '0', fee_receiver: null, receiver_units: '50000' });
+		expect(ledger.returned_units).toBe((1_000_000n - 128_333n - 50_000n).toString());
+		expect(ledger.returned_usd).toBe('$0.821667');
+		await expect(svc.tabLedger('00000000-0000-4000-8000-000000000000')).resolves.toBeNull();
+	});
+
+	it('caps a Base Sepolia tab at $2 and 20 uses unless the env says otherwise, and Base at $50 with no use cap', async () => {
+		delete process.env.AGENT_TAB_MAX_USD;
+		delete process.env.AGENT_TAB_MAX_CHARGES;
+		expect(svc.agentTabConfig()).toMatchObject({ maxUnits: 2_000_000n, maxCharges: 20 });
+		await expect(svc.openTab({ agentId: AGENT, payer: fresh().address, maxUnits: 2_000_001n })).rejects.toMatchObject({ code: 'bad_amount', max_usd: '$2.00' });
+		process.env.AGENT_TAB_CHAIN_ID = '8453';
+		expect(svc.agentTabConfig()).toMatchObject({ maxUnits: 50_000_000n, maxCharges: 0 });
+		process.env.AGENT_TAB_CHAIN_ID = String(CHAIN);
+		process.env.AGENT_TAB_MAX_CHARGES = '3';
+		try {
+			const { opened } = await activeTab({ dollars: 1 });
+			const id = opened.tab.id;
+			for (let i = 0; i < 3; i++) await svc.chargeTab({ tabId: id, amountUnits: 1_000n, memo: 'chat' });
+			await expect(svc.chargeTab({ tabId: id, amountUnits: 1_000n, memo: 'chat' })).rejects.toMatchObject({ status: 409, code: 'tab_use_limit' });
+			await expect(svc.findActiveTab({ agentId: AGENT, tabId: id, token: opened.token })).resolves.toBeNull();
+		} finally {
+			delete process.env.AGENT_TAB_MAX_CHARGES;
+		}
+	});
+});
+
 describe('sweepTabs', () => {
 	it('expires unsigned tabs, settles over-threshold tabs and closes tabs near expiry', async () => {
 		await rows(`update agent_tabs set status = 'closed' where status in ('opened', 'active', 'closing')`);
