@@ -2621,6 +2621,15 @@ export const limits = {
 	// in production.
 	agentTab: (key) =>
 		getLimiter('agent-tab', { limit: 30, window: '1 h', critical: true }).limit(key),
+	// "Fund this agent monthly" Prolink links (POST /api/agents/:id/allowance-link).
+	// Building one costs a compression pass and a QR render, nothing on chain;
+	// this only stops a script from minting links in a loop. Keyed to the IP.
+	allowanceLink: (ip) =>
+		getLimiter('allowance:link', { limit: 30, window: '10 m' }).limit(ip),
+	// Status reads for those links (GET /api/agents/:id/allowance/:hash): three
+	// or four chain reads each, polled every few seconds while a card is open.
+	allowanceStatus: (ip) =>
+		getLimiter('allowance:status', { limit: 240, window: '10 m' }).limit(ip),
 	// Visitor feedback (POST /api/feedback/report). Deliberately generous: the
 	// cost of dropping a real bug report is far higher than the cost of storing a
 	// few extra rows, and the reporter may be anonymous and mid-outage. Keyed to

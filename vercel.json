@@ -991,6 +991,14 @@
 			"dest": "/api/agents/[id]/passport?id=$1"
 		},
 		{
+			"src": "/api/agents/([^/]+)/allowance-link",
+			"dest": "/api/agents/[id]/allowance-link?id=$1"
+		},
+		{
+			"src": "/api/agents/([^/]+)/allowance/([^/]+)",
+			"dest": "/api/agents/[id]/allowance?id=$1&hash=$2"
+		},
+		{
 			"src": "/api/agents/([^/]+)/skills-pricing",
 			"dest": "/api/agents/[id]/skills-pricing?id=$1"
 		},
