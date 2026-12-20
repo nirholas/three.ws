@@ -162,6 +162,8 @@ It passed on 2026-12-18 at fork block 71,940,049. What it showed:
 
 Gas: about 161k to hold the money and 69k to 158k per payout.
 
+`tests/agent-tab.test.js` pins the pure helpers offline in `npm test`: the escrow hash against `getHash` vectors read from the live contract on Base and Base Sepolia, the typed data, terms validation, fee bounds, the share cap, payout grouping and order, `TabExhaustedError` and `shouldSettle`.
+
 **Not done yet:**
 
 - the database tables (tabs, charges);

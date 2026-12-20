@@ -71,18 +71,26 @@ export function planCaptures(pi, charges) {
 		if (c.id !== undefined) g.chargeIds.push(c.id);
 		groups.set(key, g);
 	}
-	const plan = [...groups.values()]
-		.filter((g) => g.amount > 0n)
-		.map((g) => (g.feeAmount === 0n ? { ...g, feeReceiver: ZERO } : g));
-	for (const g of plan) {
+	const plan = [...groups.entries()]
+		.filter(([, g]) => g.amount > 0n)
+		.map(([creator, g]) => ({ creator, g: g.feeAmount === 0n ? { ...g, feeReceiver: ZERO } : g }));
+	for (const { g } of plan) {
 		const { min, max } = feeBounds(pi, g.amount);
 		if (g.feeAmount < min || g.feeAmount > max) {
 			throw new Error(`planned fee ${g.feeAmount} outside [${min}, ${max}]`);
 		}
 	}
-	// Creator groups first (sorted by address) so retries replay the same order.
-	plan.sort((x, y) => (x.feeReceiver === ZERO) - (y.feeReceiver === ZERO) || (x.feeReceiver < y.feeReceiver ? -1 : 1));
-	return plan;
+	// Groups that pay a fee first, then the fee-free ones; within each, by
+	// creator address with the no-creator group last. Sorting on the creator
+	// rather than the fee receiver keeps two fee-free groups (both paid to the
+	// zero address) in one order, so retries replay the same order.
+	const rank = (c) => (c === ZERO ? '\uffff' : c);
+	plan.sort(
+		(x, y) =>
+			(x.g.feeReceiver === ZERO) - (y.g.feeReceiver === ZERO) ||
+			(rank(x.creator) < rank(y.creator) ? -1 : rank(x.creator) > rank(y.creator) ? 1 : 0),
+	);
+	return plan.map(({ g }) => g);
 }
 
 /** Should the operator settle now? Batch small charges to keep gas per dollar low. */
