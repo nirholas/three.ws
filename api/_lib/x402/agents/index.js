@@ -74,6 +74,20 @@ function personasPerTick() {
 }
 
 /**
+ * The roster this process drives. X402_RING_AGENT_ONLY (comma-separated persona
+ * ids) narrows it, so a host can run one loop on its own, e.g. only the /club
+ * Token Scout (`X402_RING_AGENT_ONLY=club-scout`) without the rest of the ring.
+ * Unknown ids are ignored; an empty match falls back to nothing, never to all.
+ * @param {string|undefined} [only]
+ */
+export function activePersonas(only = process.env.X402_RING_AGENT_ONLY) {
+	const ids = String(only || '').split(',').map((x) => x.trim()).filter(Boolean);
+	if (!ids.length) return PERSONAS.slice();
+	const want = new Set(ids);
+	return PERSONAS.filter((p) => want.has(p.id));
+}
+
+/**
  * Deterministically select which personas act on a given tick. When the window
  * equals the roster size (default) all personas act, in order. Otherwise it
  * rotates a contiguous window by seed so every persona gets equal airtime.
@@ -82,7 +96,8 @@ function personasPerTick() {
  * @param {{ personas?: Array, window?: number }} [opts]
  * @returns {Array}
  */
-export function selectPersonasForTick(seed, { personas = PERSONAS, window = personasPerTick() } = {}) {
+export function selectPersonasForTick(seed, { personas = activePersonas(), window = personasPerTick() } = {}) {
+	if (!personas.length) return [];
 	const w = Math.max(1, Math.min(personas.length, window));
 	if (w >= personas.length) return personas.slice();
 	const start = (seed >>> 0) % personas.length;

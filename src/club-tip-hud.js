@@ -12,6 +12,7 @@
 
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { shortAddress } from './shared/address.js';
+import { scanCardHTML, isMint, SCAN_PRICE_LABEL } from './club-labor.js';
 
 const TAG_LIFT = 0.42;       // metres above the dancer's head
 const PICK_RADIUS = 0.62;    // how close to the pole axis a click must land
@@ -73,8 +74,9 @@ export class ClubTipHud {
 	 * @param {(id:string, key:string) => void} opts.setStyle
 	 * @param {(id:string, key:string, button:HTMLButtonElement) => void} opts.onTip
 	 * @param {(id:string) => void} [opts.onFocus]  a dancer was picked in the scene
+	 * @param {(id:string, mint:string, button:HTMLButtonElement) => void} [opts.onScan]  hire her for a token scan
 	 */
-	constructor({ layer, canvas, camera, dancers, dances, getStyle, setStyle, onTip, onFocus }) {
+	constructor({ layer, canvas, camera, dancers, dances, getStyle, setStyle, onTip, onFocus, onScan }) {
 		this.layer = layer;
 		this.canvas = canvas;
 		this.camera = camera;
@@ -83,6 +85,7 @@ export class ClubTipHud {
 		this.setStyle = setStyle;
 		this.onTip = onTip;
 		this.onFocus = onFocus;
+		this.onScan = onScan;
 		this.enabled = false;
 		this.hidden = false;
 		this.openId = null;
@@ -113,7 +116,27 @@ export class ClubTipHud {
 	/** Tip buttons stay disabled until the payment widget is live. */
 	setEnabled(on) {
 		this.enabled = on;
-		for (const tag of this.tags.values()) this._syncTip(tag, true);
+		for (const tag of this.tags.values()) {
+			this._syncTip(tag, true);
+			if (tag.scanBtn) tag.scanBtn.disabled = !on;
+		}
+	}
+
+	/**
+	 * Pin a token scan under her tag while she performs that job. It clears
+	 * itself when the routine it belongs to ends (see _syncTip).
+	 * @param {string} id
+	 * @param {object} scan
+	 * @param {{ who: string, ticketId: string }} ctx
+	 */
+	showScan(id, scan, { who, ticketId }) {
+		const tag = this.tags.get(id);
+		if (!tag || !scan) return;
+		tag.scanTicketId = ticketId;
+		tag.scanEl.innerHTML = scanCardHTML(scan, { who });
+		tag.scanEl.hidden = false;
+		tag.el.classList.add('has-scan');
+		this._measureTag(tag);
 	}
 
 	/** Hide every tag (the alley still covers the stage, or a modal is up). */
@@ -239,8 +262,15 @@ export class ClubTipHud {
 				<button type="button" class="club-tag-tip" disabled aria-disabled="true">Tip $0.001</button>
 			</div>
 			<div class="club-tag-live" aria-live="polite"></div>
+			<div class="club-tag-scan" aria-live="polite" hidden></div>
 			<div class="club-tag-tray" id="${trayId}" role="group" aria-label="Dance style for ${escapeHtml(name)}" hidden>
 				${this.dances.map((d) => `<button type="button" class="club-tag-chip" data-dance="${escapeHtml(d.key)}" aria-pressed="false">${escapeHtml(d.label)}</button>`).join('')}
+				${this.onScan ? `<form class="club-tag-scanform" novalidate>
+					<label class="sr-only" for="club-tag-mint-${id}">Token address for ${escapeHtml(name)} to scan</label>
+					<input id="club-tag-mint-${id}" class="club-tag-mint" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+						placeholder="Token address to scan" maxlength="44" />
+					<button type="submit" class="club-tag-scanbtn" disabled>Scan ${SCAN_PRICE_LABEL}</button>
+				</form>` : ''}
 			</div>
 		`;
 		this.layer.appendChild(el);
@@ -253,6 +283,10 @@ export class ClubTipHud {
 			styleEl: el.querySelector('.club-tag-style'),
 			tray: el.querySelector('.club-tag-tray'),
 			live: el.querySelector('.club-tag-live'),
+			scanEl: el.querySelector('.club-tag-scan'),
+			scanForm: el.querySelector('.club-tag-scanform'),
+			scanBtn: el.querySelector('.club-tag-scanbtn'),
+			scanTicketId: null,
 			// Far off-canvas, so the first on-screen frame always writes a position.
 			x: -1e4,
 			y: -1e4,
@@ -282,6 +316,21 @@ export class ClubTipHud {
 			this.close();
 			this.onTip(id, this.getStyle(id), tag.tip);
 		});
+		tag.scanForm?.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const input = tag.scanForm.querySelector('.club-tag-mint');
+			const mint = input.value.trim();
+			if (!isMint(mint)) {
+				input.setAttribute('aria-invalid', 'true');
+				input.focus();
+				return;
+			}
+			input.removeAttribute('aria-invalid');
+			if (tag.scanBtn.disabled) return;
+			this.close();
+			this.onScan(id, mint, tag.scanBtn);
+		});
+		tag.scanForm?.querySelector('.club-tag-mint').addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));
 		el.addEventListener('pointerenter', () => el.classList.add('is-hover'));
 		el.addEventListener('pointerleave', () => el.classList.remove('is-hover'));
 	}
@@ -316,8 +365,18 @@ export class ClubTipHud {
 		let live = '';
 		if (st.performing && st.activeTicket) {
 			const left = Math.max(0, Math.ceil((st.activeUntil - Date.now()) / 1000));
-			const who = st.activeTicket.local ? 'you' : shortWallet(st.activeTicket.payer);
-			live = `${st.activeTicket.label || 'Dancing'} for ${who} · ${left}s`;
+			const who = st.activeTicket.local ? 'you' : st.activeTicket.agent ? 'an agent' : shortWallet(st.activeTicket.payer);
+			const job = st.activeTicket.scan ? 'Scan + ' : '';
+			live = `${job}${st.activeTicket.label || 'Dancing'} for ${who} · ${left}s`;
+		}
+		// A scan card belongs to one routine: once that routine is over (or
+		// another job took the pole), it comes down.
+		if (tag.scanTicketId && (!st.performing || st.activeTicket?.ticketId !== tag.scanTicketId)) {
+			tag.scanTicketId = null;
+			tag.scanEl.hidden = true;
+			tag.scanEl.innerHTML = '';
+			tag.el.classList.remove('has-scan');
+			this._measureTag(tag);
 		}
 		if (live !== tag.liveText) {
 			tag.liveText = live;

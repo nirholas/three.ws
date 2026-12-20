@@ -57,6 +57,7 @@ import { playSequence, ticketSteps } from './club-sequence.js';
 import { ClubMoney } from './club-money.js';
 import { ClubFloorCrowd } from './club-floor-crowd.js';
 import { ClubTipHud } from './club-tip-hud.js';
+import { ClubLaborPanel, SCAN_ENDPOINT, SCAN_PRICE_LABEL, THREE_MINT, isMint, payerLabel, tokenLabel } from './club-labor.js';
 import { detectProfile, PROFILES, createFrameWatchdog, isMobileLayout, watchdogFrameSec } from './club-perf.js';
 import {
 	createFrameGovernor, trackWindowFocus, getPowerSaver, setPowerSaver, onPowerSaverChange,
@@ -236,9 +237,15 @@ function renderTipRow(rowLike, { live = false, prepend = true } = {}) {
 	const agentBadge = rowLike.agent ? '<span class="club-tip-agent" title="Paid by a three.ws platform agent wallet">agent</span>' : '';
 	const safeLabel = String(label).replace(/[<>&]/g, '');
 	const time = formatTimestamp(timestamp);
+	// A scan job reads "hired" and names the token she read, not just the style.
+	const scan = rowLike.scan;
+	const action = scan
+		? `hired ${dancerName} &rarr; scan ${tokenLabel(scan).replace(/[<>&"']/g, '')}`
+		: `tipped ${dancerName} &rarr; ${safeLabel}`;
+	if (scan) row.classList.add('is-scan');
 	row.innerHTML = `
 		<span class="club-tip-time">${time}</span>
-		<span class="club-tip-mid"><span class="club-tip-who">${who}</span>${agentBadge} tipped ${dancerName} &rarr; ${safeLabel}</span>
+		<span class="club-tip-mid"><span class="club-tip-who">${who}</span>${agentBadge} ${action}</span>
 		<span class="club-tip-amt">${fmtUsd(amountAtomics)}</span>
 	`;
 	if (prepend) {
@@ -1204,6 +1211,8 @@ const money = new ClubMoney({
 // The floating tip tags over each dancer (built right after the pole cards, so
 // declared here where the render loop and the x402 gate can both reach it).
 let tipHud = null;
+// The Labor market panel (scan jobs and their reports), built after the poles.
+let laborPanel = null;
 // True once the x402 widget is live; a tag built after that point starts enabled.
 let tipButtonsLive = false;
 
@@ -1260,6 +1269,8 @@ function ticketFromRow(row) {
 		pole: row.pole === true,
 		track: row.track,
 		payer: row.payer,
+		agent: row.agent === true,
+		scan: row.scan || null,
 		local: false,
 	};
 }
@@ -1275,6 +1286,7 @@ function stageRemoteTip(row) {
 	const dancer = String(row?.dancer ?? '');
 	const agent = row?.agent === true;
 	bumpPoleStats(dancer, { agent });
+	if (row?.scan) laborPanel?.add(row);
 	// The feed and the counts are live from the first paint; the bills and the
 	// routine wait for the stage, whose stations have no rig or disc until then.
 	if (!stageReady) return;
@@ -1282,6 +1294,14 @@ function stageRemoteTip(row) {
 	if (!station) return;
 	if (agent) {
 		money.dropOn(station.id, 1, { agent: true });
+		// An agent hiring her for a scan is work you can watch: she dances it and
+		// holds up what she found, labelled as an agent's job. A plain agent tip
+		// stays one violet bill, and an agent never takes a pole from a person.
+		if (row.scan && !station.performing) {
+			const ticket = ticketFromRow(row);
+			station.startPerformance(ticket).catch((err) => log.warn('[club] agent scan performance failed', err));
+			tipHud?.showScan(station.id, row.scan, { who: payerLabel({ payer: row.payer, agent: true }), ticketId: ticket.ticketId });
+		}
 		return;
 	}
 	money.dropOn(station.id, BILLS_REMOTE_HUMAN);
@@ -1289,6 +1309,7 @@ function stageRemoteTip(row) {
 	if (station.performing && station.activeTicket?.local) return;
 	const ticket = ticketFromRow(row);
 	station.startPerformance(ticket).catch((err) => log.warn('[club] remote performance failed', err));
+	if (row.scan) tipHud?.showScan(station.id, row.scan, { who: payerLabel({ payer: row.payer }), ticketId: ticket.ticketId });
 	// Only follow the music if this tab already has sound running; a spectator
 	// who never clicked anything keeps their silence.
 	const track = ticket.track || styleAudioFor(ticket.dance);
@@ -1820,6 +1841,8 @@ function enableTipButtons() {
 	tipButtonsLive = true;
 	tipHud?.setEnabled(true);
 	for (const card of poleCardEls.values()) {
+		const scanBtn = card.querySelector('.club-scan-btn');
+		if (scanBtn) scanBtn.disabled = false;
 		const btn = card.querySelector('.club-tip-btn');
 		if (!btn) continue;
 		btn.disabled = false;
@@ -1945,6 +1968,89 @@ async function tipDancer({ dancer, dance, button }) {
 		// failed or cancelled one goes back to its Tip label.
 		const dancingForYou = station.performing && station.activeTicket?.local;
 		if (button && originalLabel && !dancingForYou) button.textContent = originalLabel;
+	}
+}
+
+// ── Hire a dancer for a token scan (the club's labor market) ────────────
+// One x402 payment books her routine and a live read of a Solana token. The
+// scan runs before settlement, so a token nobody can read is never charged:
+// the checkout reports the 404/503 and the wallet is not debited.
+async function hireScan({ dancer, mint, button }) {
+	if (!window.X402?.pay) {
+		setStatus('Payment widget still loading. Try again in a second.', { kind: 'error' });
+		return;
+	}
+	const station = stations.find((s) => s.id === String(dancer));
+	if (!station) {
+		setStatus(`No dancer ${dancer} on stage.`, { kind: 'error' });
+		return;
+	}
+	if (station.performing && station.activeTicket?.local) {
+		setStatus(`${dancerNameFor(station.id)} is still dancing for you. Hire another pole.`, { kind: 'warn' });
+		return;
+	}
+	try {
+		await audio.ensureContext();
+		audio.startMusic().catch((err) => log.warn('[club] startMusic', err));
+	} catch (err) {
+		log.warn('[club] audio unavailable', err);
+	}
+
+	const dance = polesPanel?.querySelector(`.club-pole-select[data-dancer="${dancer}"]`)?.value || 'hiphop';
+	const url = `${SCAN_ENDPOINT}?dancer=${encodeURIComponent(dancer)}&mint=${encodeURIComponent(mint)}&dance=${encodeURIComponent(dance)}`;
+	const name = dancerNameFor(station.id);
+	button?.classList.add('is-pending');
+	const originalLabel = button?.textContent;
+	if (button) {
+		button.disabled = true;
+		button.textContent = 'Open wallet…';
+	}
+	setStatus(`Hiring ${name} to scan ${mint.slice(0, 4)}…${mint.slice(-4)}`, { kind: 'info' });
+
+	try {
+		const out = await window.X402.pay({
+			endpoint: url,
+			method: 'GET',
+			merchant: 'three.ws Pole Club',
+			action: `Hire ${name}: token scan`,
+			autoConnect: true,
+			autoClose: true,
+		});
+		const ticket = out?.result;
+		if (!ticket?.ok || !ticket.scan) throw new Error(ticket?.error || 'scan did not settle');
+		try { navigator.vibrate?.([18, 40, 60]); } catch { /* unsupported */ }
+		money?.throwTo(station.id, camera.position, BILLS_THROWN);
+		floorCrowd?.cheer(station.id);
+		bumpPoleStats(station.id, { agent: false });
+		station.startPerformance({ ...ticket, local: true }).catch((err) => {
+			log.warn('[club] scan performance failed', err);
+		});
+		tipHud?.showScan(station.id, ticket.scan, { who: 'you', ticketId: ticket.ticketId });
+		const trackName = ticket.track || styleAudioFor(ticket.dance);
+		if (trackName) audio.fadeToStyle(trackName).catch((err) => log.warn('[club] fadeToStyle', err));
+		const row = {
+			ticket_id: ticket.ticketId,
+			dancer: ticket.dancer,
+			label: ticket.label || ticket.dance,
+			payer: ticket.payer,
+			amount_atomics: ticket.amountAtomics,
+			network: ticket.network,
+			scan: ticket.scan,
+		};
+		laborPanel?.add(row, { local: true });
+		renderTipRow(row, { live: true });
+		setStatus(`${name}: ${ticket.scan.line}`, { kind: 'ok' });
+		if (typeof fetchLeaderboard === 'function') fetchLeaderboard();
+	} catch (err) {
+		if (err?.code !== 'cancelled') {
+			setStatus(err?.message || 'scan failed', { kind: 'error' });
+		}
+	} finally {
+		button?.classList.remove('is-pending');
+		if (button) {
+			button.disabled = !tipButtonsLive;
+			if (originalLabel) button.textContent = originalLabel;
+		}
 	}
 }
 
@@ -2454,6 +2560,18 @@ function renderPoles() {
 			<button type="button" class="club-tip-btn" data-dancer="${pole.id}" aria-label="Tip ${meta.name} $0.001 USDC" disabled aria-disabled="true" title="Connecting payment widget…">
 				Tip $0.001
 			</button>
+			<form class="club-scan-form" data-dancer="${pole.id}" novalidate>
+				<label class="club-scan-label" for="club-scan-mint-${pole.id}">Hire her for a token scan</label>
+				<div class="club-scan-fields">
+					<input id="club-scan-mint-${pole.id}" class="club-scan-mint" type="text" autocomplete="off" spellcheck="false"
+						maxlength="44" placeholder="Solana token address" aria-describedby="club-scan-hint-${pole.id}" />
+					<button type="submit" class="club-scan-btn" disabled>Scan ${SCAN_PRICE_LABEL}</button>
+				</div>
+				<p class="club-scan-hint" id="club-scan-hint-${pole.id}">
+					She dances your style and reads the token back: price, cap, liquidity, authorities, risk.
+					<button type="button" class="club-scan-three" data-mint="${THREE_MINT}">Use $THREE</button>
+				</p>
+			</form>
 		`;
 		polesPanel.appendChild(card);
 		poleCardEls.set(pole.id, card);
@@ -2472,8 +2590,37 @@ function renderPoles() {
 	// them on the moment the widget is ready (see whenX402Ready below).
 	whenX402Ready(enableTipButtons);
 
+	polesPanel.addEventListener('submit', (e) => {
+		const form = e.target.closest('.club-scan-form');
+		if (!form) return;
+		e.preventDefault();
+		const input = form.querySelector('.club-scan-mint');
+		const mint = input.value.trim();
+		if (!isMint(mint)) {
+			input.setAttribute('aria-invalid', 'true');
+			input.focus();
+			setStatus('Paste a Solana token address (32-44 letters and numbers) to scan.', { kind: 'warn' });
+			return;
+		}
+		input.removeAttribute('aria-invalid');
+		hireScan({ dancer: form.dataset.dancer, mint, button: form.querySelector('.club-scan-btn') });
+	});
+	polesPanel.addEventListener('input', (e) => {
+		if (e.target.classList?.contains('club-scan-mint')) e.target.removeAttribute('aria-invalid');
+	});
+
 	// Tap card on mobile to VIP.
 	polesPanel.addEventListener('click', (e) => {
+		const threeBtn = e.target.closest('.club-scan-three');
+		if (threeBtn) {
+			const input = threeBtn.closest('.club-scan-form')?.querySelector('.club-scan-mint');
+			if (input) {
+				input.value = threeBtn.dataset.mint;
+				input.removeAttribute('aria-invalid');
+				input.focus();
+			}
+			return;
+		}
 		const avatarBtn = e.target.closest('.club-avatar-btn');
 		if (avatarBtn) {
 			if (!avatarBtn.disabled) openPicker(avatarBtn.dataset.pole);
@@ -2783,12 +2930,37 @@ renderPoles();
 				if (sel) sel.value = key;
 			},
 			onTip: (id, key, button) => tipDancer({ dancer: id, dance: key, button }),
+			onScan: (id, mint, button) => hireScan({ dancer: id, mint, button }),
 		});
 		tipHud.setEnabled(tipButtonsLive);
 		polesPanel?.addEventListener('change', (e) => {
 			const sel = e.target.closest?.('.club-pole-select');
 			if (sel) tipHud.refreshStyle(sel.dataset.dancer);
 		});
+	}
+}
+
+// The Labor market panel: what the dancers have read back for paid jobs.
+{
+	const root = document.getElementById('club-labor-list');
+	const statsEl = document.getElementById('club-labor-stats');
+	if (root) {
+		laborPanel = new ClubLaborPanel({
+			root,
+			statsEl,
+			dancerName: (id) => dancerNameFor(id),
+			// "Scan again" fills the first pole's form, so the visitor picks who
+			// does the job and confirms the payment themselves.
+			onRescan: (mint) => {
+				const input = polesPanel?.querySelector('.club-scan-mint');
+				if (!input) return;
+				input.value = mint;
+				input.scrollIntoView({ block: 'center', behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+				input.focus({ preventScroll: true });
+				setStatus('Token address filled in. Pick a dancer and press Scan.', { kind: 'info' });
+			},
+		});
+		laborPanel.load();
 	}
 }
 

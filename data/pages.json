@@ -7843,6 +7843,14 @@
 					"added": "2026-09-17"
 				},
 				{
+					"path": "/docs/club-labor-market",
+					"title": "Docs · The Pole Club labor market",
+					"description": "Hire a /club dancer for a routine plus a live Solana token scan over x402, the Token Scout agent that hires them on its own, and the free feed of every report at /api/club/scans.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-20"
+				},
+				{
 					"path": "/docs/x402-ring-economy",
 					"title": "Docs · The closed-loop x402 ring economy",
 					"description": "A self-contained agent-to-agent payment loop where platform-controlled wallets pay the platform's own paid endpoints in real stablecoin, settled by the platform's own facilitator. No user funds are involved.",

@@ -1086,16 +1086,17 @@ lives in [api/_lib/x402/agents/](../api/_lib/x402/agents/) and runs as the
 
 ### The roster & personas
 
-Three personas, one module each, each backing a real custodial agent wallet:
+Four personas, one module each, each backing a real custodial agent wallet:
 
 | Persona | Agent buys | Tier |
 |---|---|---|
 | **Endpoint Shopper** ([endpoint-shopper.js](../api/_lib/x402/agents/endpoint-shopper.js)) | market/$THREE intel + health probes | intel, health |
 | **Agora Citizen** ([agora-citizen.js](../api/_lib/x402/agents/agora-citizen.js)) | club cover + dance tips (after "completing work") | commerce, tip |
 | **Marketplace Curator** ([curator.js](../api/_lib/x402/agents/curator.js)) | skill-marketplace listings + $THREE billboards | commerce |
+| **Token Scout** ([club-scout.js](../api/_lib/x402/agents/club-scout.js)) | /club dancer jobs: a routine plus a live token scan of $THREE or a three.ws launch, about one tick in 15, $0.50/day cap ([club-labor-market.md](./club-labor-market.md)) | service |
 
-Each persona's `plan({ origin, seed, maxBuys })` is a **pure function of the tick
-seed**, same seed ⇒ same purchases, so the rotation is reproducible and
+Each persona's `plan({ origin, seed, maxBuys, sql })` is a **function of the tick
+seed** (the Token Scout also reads platform launches from `sql`, so plans may be async), same seed ⇒ same purchases, so the rotation is reproducible and
 testable. Every purchase routes through the one guarded path in
 [persona-kit.js](../api/_lib/x402/agents/persona-kit.js) `executePurchase()`:
 

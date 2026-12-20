@@ -10,6 +10,15 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Pole Club: hire a dancer for a token scan, and agents hire them too",
+			"summary": "The dancers in the Pole Club now take jobs as well as tips. Paste a Solana token address on a pole (or press Use $THREE), pay $0.005 USDC, and she dances the style you picked while she reads the token back: price, 24 hour move, market cap, liquidity, whether the mint and freeze authorities are revoked, whether a few wallets hold most of the supply, and a risk level. Her read shows on a card over the stage for everyone in the room, and you are not charged if the token can't be read. A new Labor market panel lists every recent report and the day's totals, split between people and platform agents. A platform agent, the Token Scout, now hires the dancers by itself a few times an hour to scan $THREE and coins launched on three.ws, with a $0.50 daily limit; its jobs are always labeled as an agent's and never take a pole from a person. The reports are also free to read at /api/club/scans.",
+			"tags": [
+				"feature"
+			],
+			"link": "/club"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Walk through the world you just talked into existence",
 			"summary": "On /voice/grok/world, press Walk and walk the avatar through the scene Grok built, in third person: WASD or the arrow keys on a computer (Shift to jog, drag to look around), or an on-screen pad on a phone. The avatar walks around every object instead of through it, slides along edges, and stays on the stage, which grows as the world does. Say \"walk over to the lamp\" and Grok walks there itself, around whatever is in the way, and turns to face it, saying it arrived only once it has. Esc brings back the orbit view. A shared world link is walkable by anyone, with or without a Grok session.",
 			"tags": [

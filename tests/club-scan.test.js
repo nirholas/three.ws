@@ -198,6 +198,18 @@ describe('Token Scout persona', () => {
 	});
 });
 
+describe('running the Token Scout on its own', () => {
+	it('X402_RING_AGENT_ONLY narrows the roster, and never widens it', async () => {
+		const { activePersonas, selectPersonasForTick, PERSONAS } = await import('../api/_lib/x402/agents/index.js');
+		expect(activePersonas('').map((p) => p.id)).toEqual(PERSONAS.map((p) => p.id));
+		expect(activePersonas('club-scout').map((p) => p.id)).toEqual(['club-scout']);
+		expect(activePersonas(' club-scout , nobody ').map((p) => p.id)).toEqual(['club-scout']);
+		expect(activePersonas('nobody')).toEqual([]);
+		expect(selectPersonasForTick(7, { personas: activePersonas('club-scout') }).map((p) => p.id)).toEqual(['club-scout']);
+		expect(selectPersonasForTick(7, { personas: [] })).toEqual([]);
+	});
+});
+
 describe('tip rows carry the scan', () => {
 	it('keeps the report on a scan row and drops the null column on a tip', () => {
 		const scanRow = shapeTipRow({ ticket_id: 'a', dancer: '1', dance: 'hiphop', scan: { mint: THREE_MINT }, is_agent: true });

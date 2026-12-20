@@ -1697,6 +1697,172 @@
 				opacity: 0.7;
 			}
 
+			/* ── Labor market: token scans ─────────────────────── */
+			.club-scan-form {
+				display: grid;
+				gap: 6px;
+				margin-top: 8px;
+				padding-top: 8px;
+				border-top: 1px dashed rgba(255, 255, 255, 0.08);
+			}
+			.club-scan-label {
+				font-size: 11px;
+				font-weight: 700;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				color: var(--text-2);
+			}
+			.club-scan-fields { display: flex; gap: 6px; }
+			.club-scan-mint, .club-tag-mint {
+				flex: 1 1 auto;
+				min-width: 0;
+				padding: 7px 9px;
+				border-radius: 8px;
+				border: 1px solid rgba(255, 255, 255, 0.12);
+				background: rgba(0, 0, 0, 0.35);
+				color: var(--text);
+				font: inherit;
+				font-size: 12px;
+				font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+				transition: border-color var(--duration-fast) var(--ease-standard);
+			}
+			.club-scan-mint:hover, .club-tag-mint:hover { border-color: rgba(255, 255, 255, 0.22); }
+			.club-scan-mint:focus-visible, .club-tag-mint:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; border-color: transparent; }
+			.club-scan-mint[aria-invalid="true"], .club-tag-mint[aria-invalid="true"] { border-color: #ff6b6b; }
+			.club-scan-btn, .club-tag-scanbtn {
+				appearance: none;
+				flex: 0 0 auto;
+				border: 1px solid color-mix(in srgb, var(--accent-2) 60%, transparent);
+				border-radius: 8px;
+				padding: 7px 10px;
+				background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+				color: var(--text);
+				font: inherit;
+				font-size: 12px;
+				font-weight: 700;
+				cursor: pointer;
+				transition: background var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
+			}
+			.club-scan-btn:hover:not(:disabled), .club-tag-scanbtn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-2) 32%, transparent); }
+			.club-scan-btn:active:not(:disabled), .club-tag-scanbtn:active:not(:disabled) { transform: translateY(1px); }
+			.club-scan-btn:focus-visible, .club-tag-scanbtn:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+			.club-scan-btn:disabled, .club-tag-scanbtn:disabled { opacity: 0.5; cursor: not-allowed; }
+			.club-scan-btn.is-pending { cursor: progress; }
+			.club-scan-hint { margin: 0; font-size: 11px; line-height: 1.45; color: var(--text-3, rgba(255,255,255,0.55)); }
+			.club-scan-three, .club-labor-rescan, .club-labor-retry {
+				appearance: none;
+				border: none;
+				background: none;
+				padding: 0;
+				margin-left: 4px;
+				color: var(--accent-2);
+				font: inherit;
+				font-weight: 700;
+				cursor: pointer;
+				text-decoration: underline;
+				text-underline-offset: 2px;
+			}
+			.club-scan-three:hover, .club-labor-rescan:hover, .club-labor-retry:hover { filter: brightness(1.2); }
+			.club-scan-three:focus-visible, .club-labor-rescan:focus-visible, .club-labor-retry:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 3px; }
+
+			.club-scan-risk {
+				display: inline-block;
+				padding: 1px 6px;
+				border-radius: 999px;
+				font-size: 9.5px;
+				font-weight: 800;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+				white-space: nowrap;
+				border: 1px solid currentColor;
+			}
+			.club-scan-risk.is-low { color: #5fe3a1; }
+			.club-scan-risk.is-medium { color: #ffcf5a; }
+			.club-scan-risk.is-high { color: #ff6b6b; }
+			.club-scan-risk.is-unknown { color: rgba(255, 255, 255, 0.55); }
+			.is-up { color: #5fe3a1; }
+			.is-down { color: #ff6b6b; }
+
+			/* The card she holds up over the stage while she performs a scan job. */
+			.club-tag-scan {
+				width: 236px;
+				margin-top: 4px;
+				padding: 8px 10px;
+				border-radius: 12px;
+				border: 1px solid color-mix(in srgb, var(--tag-accent) 55%, transparent);
+				background: rgba(8, 6, 16, 0.9);
+				box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.9), 0 0 18px -8px var(--tag-accent);
+				color: var(--text);
+				font-size: 11px;
+				pointer-events: none;
+				animation: clubScanIn 0.35s var(--ease-standard, ease-out);
+			}
+			.club-tag-scan[hidden] { display: none; }
+			@keyframes clubScanIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+			@media (prefers-reduced-motion: reduce) { .club-tag-scan { animation: none; } }
+			.club-scan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+			.club-scan-token { font-weight: 800; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.club-scan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 0 0 6px; }
+			.club-scan-grid div { display: flex; justify-content: space-between; gap: 6px; }
+			.club-scan-grid dt { color: var(--text-2); }
+			.club-scan-grid dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+			.club-scan-line { margin: 0 0 4px; line-height: 1.4; font-style: italic; color: var(--text); }
+			.club-scan-for { margin: 0; font-size: 10px; color: var(--text-2); }
+			.club-tag-scanform {
+				grid-column: 1 / -1;
+				display: flex;
+				gap: 4px;
+				margin-top: 2px;
+				padding-top: 6px;
+				border-top: 1px solid rgba(255, 255, 255, 0.08);
+			}
+			.club-tag-mint { padding: 6px 8px; font-size: 11px; }
+			.club-tag-scanbtn { padding: 6px 8px; font-size: 11px; }
+
+			/* Side-bar panel. */
+			.club-labor-price-tag {
+				font-size: 10px;
+				font-weight: 800;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				color: var(--accent-2);
+			}
+			.club-labor-intro { margin: 4px 0 8px; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+			.club-labor-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; font-size: 11px; color: var(--text-2); }
+			.club-labor-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+			.club-labor-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+			.club-labor-item {
+				padding: 8px 10px;
+				border-radius: 10px;
+				border: 1px solid rgba(255, 255, 255, 0.07);
+				background: rgba(255, 255, 255, 0.03);
+				transition: border-color var(--duration-fast) var(--ease-standard);
+			}
+			.club-labor-item:hover { border-color: rgba(255, 255, 255, 0.16); }
+			.club-labor-item.is-new { animation: clubScanIn 0.35s ease-out; }
+			@media (prefers-reduced-motion: reduce) { .club-labor-item.is-new { animation: none; } }
+			.club-labor-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+			.club-labor-token { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+			.club-labor-price { flex: 1 1 auto; font-variant-numeric: tabular-nums; color: var(--text-2); }
+			.club-labor-line { margin: 4px 0; font-size: 11.5px; line-height: 1.45; color: var(--text); }
+			.club-labor-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--text-2); }
+			.club-labor-links { display: inline-flex; gap: 8px; white-space: nowrap; }
+			.club-labor-links a { color: var(--accent-2); text-underline-offset: 2px; }
+			.club-labor-links a:hover { filter: brightness(1.2); }
+			.club-labor-links a:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 3px; }
+			.club-labor-empty { font-size: 12px; line-height: 1.5; color: var(--text-2); padding: 8px 0; }
+			.club-labor-empty.is-error { color: #ffb0b0; }
+			.club-labor-skeleton {
+				height: 58px;
+				border-radius: 10px;
+				background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+				background-size: 200% 100%;
+				animation: clubLaborShimmer 1.2s linear infinite;
+			}
+			@keyframes clubLaborShimmer { to { background-position: -200% 0; } }
+			@media (prefers-reduced-motion: reduce) { .club-labor-skeleton { animation: none; } }
+			.club-tip-row.is-scan .club-tip-mid { color: var(--text); }
+
 			/* ── Leaderboard rank badges ──────────────────────── */
 			.club-lb-rank {
 				color: var(--text-3);
@@ -2672,6 +2838,22 @@
 					<p class="club-hint" data-i18n-html="club.shortcuts_1_3_vip_0_overhead_esc">
 						Shortcuts: <b>1</b>-<b>3</b> VIP <b>0</b> overhead <b>Esc</b> free
 					</p>
+				</section>
+
+				<section class="club-section club-labor" aria-labelledby="club-labor-heading">
+					<div class="club-feed-head">
+						<h2 id="club-labor-heading">Labor market</h2>
+						<span class="club-labor-price-tag">Scan $0.005</span>
+					</div>
+					<p class="club-labor-intro">
+						Hire a dancer for a token scan: one x402 payment, she dances and reads the
+						token back. Platform agents hire them too, all day, and every report lands here.
+					</p>
+					<div id="club-labor-stats" class="club-labor-stats" aria-live="polite"></div>
+					<ul id="club-labor-list" class="club-labor-list" aria-label="Recent token scans">
+						<li class="club-labor-skeleton" aria-label="Loading recent scans"></li>
+						<li class="club-labor-skeleton" style="opacity:0.6"></li>
+					</ul>
 				</section>
 
 				<section class="club-section" aria-label="Leaderboard">
