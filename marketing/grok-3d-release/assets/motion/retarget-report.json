@@ -1,0 +1,31 @@
+{
+  "mapping_source": "names",
+  "mapped_bones": [
+    "chest",
+    "head",
+    "hips",
+    "leftFoot",
+    "leftHand",
+    "leftLowerArm",
+    "leftLowerLeg",
+    "leftShoulder",
+    "leftToes",
+    "leftUpperArm",
+    "leftUpperLeg",
+    "neck",
+    "rightFoot",
+    "rightHand",
+    "rightLowerArm",
+    "rightLowerLeg",
+    "rightShoulder",
+    "rightToes",
+    "rightUpperArm",
+    "rightUpperLeg",
+    "spine",
+    "upperChest"
+  ],
+  "scale": 1.2161,
+  "foot_lock": true,
+  "ik_frames": 71,
+  "foot_slip_mm_s": 5.3
+}
