@@ -22,10 +22,18 @@ export async function findAllowanceAgent(req, id) {
 	if (!agent) throw new AllowanceLinkError('not_found', 'agent not found', 404);
 	if (!agent.is_public) {
 		const viewer = await getSessionUser(req).catch(() => null);
-		if (!viewer || viewer.id !== agent.user_id) throw new AllowanceLinkError('not_found', 'agent not found', 404);
+		if (!viewer || viewer.id !== agent.user_id)
+			throw new AllowanceLinkError('not_found', 'agent not found', 404);
 	}
-	if (typeof agent.wallet_address !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(agent.wallet_address)) {
-		throw new AllowanceLinkError('agent_has_no_evm_wallet', 'this agent has no Base wallet yet, so it cannot receive a monthly allowance', 409);
+	if (
+		typeof agent.wallet_address !== 'string' ||
+		!/^0x[0-9a-fA-F]{40}$/.test(agent.wallet_address)
+	) {
+		throw new AllowanceLinkError(
+			'agent_has_no_evm_wallet',
+			'this agent has no Base wallet yet, so it cannot receive a monthly allowance',
+			409,
+		);
 	}
 	return { id: agent.id, name: agent.name, spender: agent.wallet_address };
 }

@@ -8957,6 +8957,14 @@
 					"added": "2026-10-23"
 				},
 				{
+					"path": "/docs/agent-allowance",
+					"title": "Docs · Fund an Agent Monthly",
+					"description": "Give an agent a monthly USDC allowance from your own Base account with one QR code: what you approve, what the agent can and cannot draw, how to cancel, the API behind the card, and how to prove the full cycle on Base Sepolia.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-20"
+				},
+				{
 					"path": "/awesome",
 					"title": "Awesome 3D Agents",
 					"description": "A curated, link-checked list of everything you need to give an AI agent a body: text-to-3D models, capture and Gaussian splatting, avatars, rigging, motion generation, lipsync and voice, web renderers, asset pipelines, and the agent frameworks that drive them. Searchable and filterable, and published as an awesome list on GitHub.",

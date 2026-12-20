@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Fund an agent monthly from your Base account with one QR code (testnet)",
+			"summary": "Next to the Solana budgets that agent owners already set, anyone can now give an agent a monthly USDC allowance from their own Base account. Pick an amount on the agent's page, scan the QR code, and approve once in the Base app. The money stays in your account, the agent can draw up to that amount each month and no more, and you can cancel any time in your wallet. The card shows whether it is waiting, approved, or active with what is left, read straight from the chain. Sites can add the same button with the allowance attribute on the web component. It runs on Base Sepolia test USDC for now.",
+			"tags": ["feature"],
+			"link": "/docs/agent-allowance"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "The watch agent can buy ahead, on Base Sepolia",
 			"summary": "Say \"buy coffee beans when my USDC arrives\" and the watch agent signs the payment now, after you confirm, and Base Sepolia holds it until your wallet's USDC covers it, then puts it in the very block the money lands in. The dial shows a ring while it waits, and cancelling makes sure the signed payment can never land later. It runs on the testnet only until Base enforces the signature on these conditions.",
 			"tags": ["feature"],

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-20T04:40:48.490Z",
+	"generated_at": "2026-12-20T04:57:57.196Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -10509,6 +10509,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/agent-passport",
+					"title": "Docs · Agent passport",
+					"description": "A platform-signed record of what an agent's key may spend, to whom and until when, with every limit re-read from Base on each request: the record format, how to check it yourself, the API, and the Base Sepolia proof.",
+					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
 					"path": "/docs/agent-manifest",
 					"title": "Docs · Agent manifest reference",
 					"description": "The complete definition of an embodied AI agent in one JSON file: its 3D body, LLM brain, voice, personality, skills, memory, and on-chain identity. Every field, its type, its default, and what breaks if you omit it.",
@@ -13662,6 +13674,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/agent-allowance",
+					"title": "Docs · Fund an Agent Monthly",
+					"description": "Give an agent a monthly USDC allowance from your own Base account with one QR code: what you approve, what the agent can and cannot draw, how to cancel, the API behind the card, and how to prove the full cycle on Base Sepolia.",
+					"added": "2026-12-20",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				},
 				{

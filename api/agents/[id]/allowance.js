@@ -32,22 +32,51 @@ export default wrap(async (req, res) => {
 
 	try {
 		const { id, hash, account, salt } = req.query || {};
-		if (typeof hash !== 'string' || !HASH_RE.test(hash)) throw new AllowanceLinkError('invalid_hash', 'hash must be a 32-byte 0x permission hash');
-		if (typeof salt !== 'string' || !salt) throw new AllowanceLinkError('invalid_salt', 'salt is required (it is part of the status_url the link returned)');
+		if (typeof hash !== 'string' || !HASH_RE.test(hash))
+			throw new AllowanceLinkError(
+				'invalid_hash',
+				'hash must be a 32-byte 0x permission hash',
+			);
+		if (typeof salt !== 'string' || !salt)
+			throw new AllowanceLinkError(
+				'invalid_salt',
+				'salt is required (it is part of the status_url the link returned)',
+			);
 		const config = allowanceConfig();
 		const agent = await findAllowanceAgent(req, id);
-		const permission = permissionFromSalt({ account, spender: agent.spender, chainId: config.chainId, salt });
+		const permission = permissionFromSalt({
+			account,
+			spender: agent.spender,
+			chainId: config.chainId,
+			salt,
+		});
 		if (spendPermissionHash(permission, config.chainId).toLowerCase() !== hash.toLowerCase()) {
-			throw new AllowanceLinkError('permission_mismatch', 'this link no longer matches the agent (its wallet may have changed); make a new one', 409);
+			throw new AllowanceLinkError(
+				'permission_mismatch',
+				'this link no longer matches the agent (its wallet may have changed); make a new one',
+				409,
+			);
 		}
 		let status;
 		try {
-			status = await readAllowanceStatus(permission, { chainId: config.chainId, client: allowanceClient(config) });
+			status = await readAllowanceStatus(permission, {
+				chainId: config.chainId,
+				client: allowanceClient(config),
+			});
 		} catch {
-			throw new AllowanceLinkError('chain_unavailable', 'could not read the Base network right now; try again in a moment', 502);
+			throw new AllowanceLinkError(
+				'chain_unavailable',
+				'could not read the Base network right now; try again in a moment',
+				502,
+			);
 		}
 		res.setHeader('cache-control', 'no-store');
-		return json(res, 200, { ...status, chain_id: config.chainId, testnet: config.testnet, explorer: config.explorer });
+		return json(res, 200, {
+			...status,
+			chain_id: config.chainId,
+			testnet: config.testnet,
+			explorer: config.explorer,
+		});
 	} catch (err) {
 		if (err instanceof AllowanceLinkError) return error(res, err.status, err.code, err.message);
 		throw err;

@@ -1,5 +1,13 @@
+// GET  /api/agents/:id/allowance-link
+//   -> 200 { available: true, chain_id, testnet, min_monthly_usd, max_monthly_usd }
+//   -> 200 { available: false, reason: 'agent_has_no_evm_wallet', message } when
+//      the agent cannot be a spender yet (a 200, not an error: most agents have
+//      no Base wallet, and every agent page asks)
 // POST /api/agents/:id/allowance-link { monthly_usd, account }
 //   -> 201 { url, qr_svg, permission_hash, chain_id, salt, status_url, terms, permission }
+//
+// The GET lets a page decide whether to show the card at all without exposing
+// the agent's wallet address in the public agent payload.
 //
 // Builds the "Fund this agent monthly" link: a Base spend permission (the
 // person's Base account lets this agent's key pull up to monthly_usd of USDC
@@ -21,13 +29,47 @@ import {
 	buildAllowancePermission,
 	encodeAllowanceProlink,
 	monthlyUnits,
+	MIN_MONTHLY_USD,
+	MAX_MONTHLY_USD,
 } from '../../_lib/allowance-prolink.js';
 import { spendPermissionHash } from '../../_lib/agent-passport.js';
 import { findAllowanceAgent } from '../../_lib/allowance-agent.js';
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'POST,OPTIONS', origins: '*' })) return;
-	if (!method(req, res, ['POST'])) return;
+	if (cors(req, res, { methods: 'GET,POST,OPTIONS', origins: '*' })) return;
+	if (!method(req, res, ['GET', 'POST'])) return;
+
+	if (req.method === 'GET') {
+		const rl = await limits.allowanceStatus(clientIp(req));
+		if (!rl.success) return rateLimited(res, rl);
+		try {
+			const config = allowanceConfig();
+			res.setHeader('cache-control', 'private, max-age=60');
+			try {
+				await findAllowanceAgent(req, req.query?.id);
+			} catch (err) {
+				if (err instanceof AllowanceLinkError && err.code === 'agent_has_no_evm_wallet') {
+					return json(res, 200, {
+						available: false,
+						reason: err.code,
+						message: err.message,
+					});
+				}
+				throw err;
+			}
+			return json(res, 200, {
+				available: true,
+				chain_id: config.chainId,
+				testnet: config.testnet,
+				min_monthly_usd: MIN_MONTHLY_USD,
+				max_monthly_usd: MAX_MONTHLY_USD,
+			});
+		} catch (err) {
+			if (err instanceof AllowanceLinkError)
+				return error(res, err.status, err.code, err.message);
+			throw err;
+		}
+	}
 
 	const rl = await limits.allowanceLink(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
@@ -47,7 +89,11 @@ export default wrap(async (req, res) => {
 		});
 		const hash = spendPermissionHash(permission, config.chainId);
 		const { url } = await encodeAllowanceProlink(permission, config.chainId);
-		const qr_svg = await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 });
+		const qr_svg = await QRCode.toString(url, {
+			type: 'svg',
+			errorCorrectionLevel: 'M',
+			margin: 1,
+		});
 		const statusUrl = `/api/agents/${agent.id}/allowance/${hash}?account=${permission.account}&salt=${permission.salt}`;
 		res.setHeader('cache-control', 'no-store');
 		return json(res, 201, {

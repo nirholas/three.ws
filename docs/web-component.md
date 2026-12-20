@@ -182,6 +182,7 @@ room, and why running more than one gesture at a time needs a mode are all in
 |-----------|------|-------------|
 | `chain-id` | number | Numeric chain ID, e.g. `8453`. Required when `agent-id` is a bare number. |
 | `registry` | `0x` address | Override the deployed registry contract (for CAIP-10 precision). |
+| `allowance` | number (USD) | Adds a "Fund monthly" button at the top right. It opens a QR code that lets a visitor give the agent a monthly USDC allowance from their Base account, approved once in the Base app and cancellable any time in their wallet. The value is the starting amount (`allowance="10"`). The button appears only for an agent with a Base wallet. Base Sepolia test USDC until the owner switches the network. See [Fund an agent monthly](/docs/agent-allowance). |
 
 ### Developer and display options
 

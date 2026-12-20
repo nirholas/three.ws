@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-20T04:50:47.238Z",
+	"generated_at": "2026-12-20T04:57:57.360Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Docs · Agent Tab",
 			"summary": "Pay an agent from one gasless USDC signature on Base: the ceiling waits in Base's audited escrow, each use is charged against it, creators are paid at settlement, and the rest goes back to your wallet. Off until it is switched on.",
 			"link": "/docs/agent-tab",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "launch",
+			"title": "Docs · Fund an Agent Monthly",
+			"summary": "Give an agent a monthly USDC allowance from your own Base account with one QR code: what you approve, what the agent can and cannot draw, how to cancel, the API behind the card, and how to prove the full cycle on Base Sepolia.",
+			"link": "/docs/agent-allowance",
 			"tags": [
 				"launch"
 			]
@@ -49,9 +59,29 @@
 		{
 			"date": "2026-12-20",
 			"type": "update",
+			"title": "Agent passports: check what an agent's key may spend, on chain",
+			"summary": "An agent's profile can now show a Passport: a signed record of what its key may spend, to whom and until when, for example up to $5 a day in USDC until a set date, with a line saying the owner can revoke it at any time. Every limit is re-read from Base on each visit, so you see whether it is active, revoked or expired and how much is left today, with links to check it yourself on Basescan. This runs on Base Sepolia (testnet) for now; the Solana wallet stays every agent's home rail.",
+			"link": null,
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
 			"title": "Agent Tab: pay an agent from one signed USDC ceiling on Base (not switched on yet)",
 			"summary": "Next to credits and Solana payments, a visitor who holds USDC on Base will be able to open a tab with an agent: sign once, with no gas, for a ceiling such as $2. The money waits in Base's audited escrow contract, not with us. Each use is charged against it, the creators involved are paid their share at every payout, and closing the tab sends the rest straight back to the visitor's wallet. If we ever disappeared, the visitor can take the money back from the escrow on their own after the tab expires. It is built and tested against the real contracts, and stays off until it is switched on.",
 			"link": null,
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Fund an agent monthly from your Base account with one QR code (testnet)",
+			"summary": "Next to the Solana budgets that agent owners already set, anyone can now give an agent a monthly USDC allowance from their own Base account. Pick an amount on the agent's page, scan the QR code, and approve once in the Base app. The money stays in your account, the agent can draw up to that amount each month and no more, and you can cancel any time in your wallet. The card shows whether it is waiting, approved, or active with what is left, read straight from the chain. Sites can add the same button with the allowance attribute on the web component. It runs on Base Sepolia test USDC for now.",
+			"link": "/docs/agent-allowance",
 			"tags": [
 				"feature"
 			]

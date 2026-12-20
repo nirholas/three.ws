@@ -760,6 +760,10 @@ function renderShell(glbUrl) {
 							<section class="av-coin" id="av-earned" aria-labelledby="av-earned-heading">
 								<h3 class="av-used-by-heading" id="av-earned-heading">Earned</h3>
 								<div id="av-earned-slot"></div>
+							</section>
+							<section class="av-coin" id="av-allowance" hidden aria-labelledby="av-allowance-heading">
+								<h3 class="av-used-by-heading" id="av-allowance-heading">Fund this agent monthly</h3>
+								<div id="av-allowance-slot"></div>
 							</section>`
 						: ''}
 					${mode === 'agent' ? bodyCardHTML() : ''}
@@ -931,6 +935,36 @@ function renderShell(glbUrl) {
 	mountWalletManager();
 	mountAgentCoin();
 	mountEarned();
+	mountAllowance();
+}
+
+/**
+ * "Fund this agent monthly": a Base spend-permission QR code (the shared
+ * allowance card, also behind the embed's `allowance` attribute). Lazy-loaded.
+ * The section stays hidden until the card confirms (GET
+ * /api/agents/:id/allowance-link) that the agent has a Base wallet to be the
+ * spender, so agents without one never show it.
+ */
+function mountAllowance() {
+	const slot = $('av-allowance-slot');
+	const section = $('av-allowance');
+	const agentId = agent?.id || entityId;
+	if (!slot || !section || mode !== 'agent' || !agentId) return;
+	import('./shared/agent-allowance-card.js')
+		.then(({ mountAllowanceCard }) => {
+			mountAllowanceCard({
+				mount: slot,
+				agentId,
+				agentName: agent?.name || '',
+				onState: (state) => {
+					if (state === 'unavailable') section.hidden = true;
+					else if (state !== 'checking') section.hidden = false;
+				},
+			});
+		})
+		.catch(() => {
+			section.hidden = true;
+		});
 }
 
 /**

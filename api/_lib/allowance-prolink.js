@@ -72,7 +72,11 @@ export class AllowanceLinkError extends Error {
 export function allowanceConfig(env = process.env) {
 	const chainId = Number(env.ALLOWANCE_PROLINK_CHAIN_ID || 84532);
 	if (!CHAINS[chainId]) {
-		throw new AllowanceLinkError('allowance_link_misconfigured', `ALLOWANCE_PROLINK_CHAIN_ID must be 84532 or 8453, got ${env.ALLOWANCE_PROLINK_CHAIN_ID}`, 503);
+		throw new AllowanceLinkError(
+			'allowance_link_misconfigured',
+			`ALLOWANCE_PROLINK_CHAIN_ID must be 84532 or 8453, got ${env.ALLOWANCE_PROLINK_CHAIN_ID}`,
+			503,
+		);
 	}
 	return {
 		chainId,
@@ -84,27 +88,39 @@ export function allowanceConfig(env = process.env) {
 }
 
 export function allowanceClient(config) {
-	return createPublicClient({ chain: CHAINS[config.chainId], transport: http(config.rpcUrl, { timeout: 8_000, retryCount: 1 }) });
+	return createPublicClient({
+		chain: CHAINS[config.chainId],
+		transport: http(config.rpcUrl, { timeout: 8_000, retryCount: 1 }),
+	});
 }
 
 /** Whole cents of USD to USDC base units (6 decimals). */
 export function monthlyUnits(monthlyUsd) {
 	const n = typeof monthlyUsd === 'string' ? Number(monthlyUsd) : monthlyUsd;
-	if (typeof n !== 'number' || !Number.isFinite(n)) throw new AllowanceLinkError('invalid_amount', 'monthly_usd must be a number');
+	if (typeof n !== 'number' || !Number.isFinite(n))
+		throw new AllowanceLinkError('invalid_amount', 'monthly_usd must be a number');
 	if (n < MIN_MONTHLY_USD || n > MAX_MONTHLY_USD) {
-		throw new AllowanceLinkError('invalid_amount', `monthly_usd must be between ${MIN_MONTHLY_USD} and ${MAX_MONTHLY_USD}`);
+		throw new AllowanceLinkError(
+			'invalid_amount',
+			`monthly_usd must be between ${MIN_MONTHLY_USD} and ${MAX_MONTHLY_USD}`,
+		);
 	}
 	const cents = Math.round(n * 100);
-	if (Math.abs(cents - n * 100) > 1e-6) throw new AllowanceLinkError('invalid_amount', 'monthly_usd has at most two decimals');
+	if (Math.abs(cents - n * 100) > 1e-6)
+		throw new AllowanceLinkError('invalid_amount', 'monthly_usd has at most two decimals');
 	return BigInt(cents) * 10_000n;
 }
 
 export function normalizeAccount(value) {
 	if (typeof value !== 'string' || !isAddress(value, { strict: false })) {
-		throw new AllowanceLinkError('invalid_account', 'account must be the 0x address of your Base account');
+		throw new AllowanceLinkError(
+			'invalid_account',
+			'account must be the 0x address of your Base account',
+		);
 	}
 	const account = getAddress(value);
-	if (BigInt(account) === 0n) throw new AllowanceLinkError('invalid_account', 'account must not be the zero address');
+	if (BigInt(account) === 0n)
+		throw new AllowanceLinkError('invalid_account', 'account must not be the zero address');
 	return account;
 }
 
@@ -113,7 +129,14 @@ export function packSalt({ start, allowanceUnits, random }) {
 	const s = BigInt(start);
 	const a = BigInt(allowanceUnits);
 	const r = BigInt(random);
-	if (s > mask(START_BITS) || a > mask(ALLOWANCE_BITS) || r > mask(RANDOM_BITS) || s < 0n || a <= 0n || r < 0n) {
+	if (
+		s > mask(START_BITS) ||
+		a > mask(ALLOWANCE_BITS) ||
+		r > mask(RANDOM_BITS) ||
+		s < 0n ||
+		a <= 0n ||
+		r < 0n
+	) {
 		throw new AllowanceLinkError('invalid_salt', 'salt fields out of range');
 	}
 	return (s << (ALLOWANCE_BITS + RANDOM_BITS)) | (a << RANDOM_BITS) | r;
@@ -126,10 +149,12 @@ export function unpackSalt(salt) {
 	} catch {
 		throw new AllowanceLinkError('invalid_salt', 'salt must be an integer or 0x hex');
 	}
-	if (n <= 0n || n > mask(256n)) throw new AllowanceLinkError('invalid_salt', 'salt is out of range');
+	if (n <= 0n || n > mask(256n))
+		throw new AllowanceLinkError('invalid_salt', 'salt is out of range');
 	const start = Number(n >> (ALLOWANCE_BITS + RANDOM_BITS));
 	const allowanceUnits = (n >> RANDOM_BITS) & mask(ALLOWANCE_BITS);
-	if (allowanceUnits === 0n) throw new AllowanceLinkError('invalid_salt', 'salt carries no allowance');
+	if (allowanceUnits === 0n)
+		throw new AllowanceLinkError('invalid_salt', 'salt carries no allowance');
 	return { start, allowanceUnits };
 }
 
@@ -139,9 +164,17 @@ function randomSaltBits() {
 }
 
 /** The exact SpendPermission a link asks for (JSON storage form, as agent-passport.js uses). */
-export function buildAllowancePermission({ account, spender, chainId, allowanceUnits, start, random = randomSaltBits() }) {
+export function buildAllowancePermission({
+	account,
+	spender,
+	chainId,
+	allowanceUnits,
+	start,
+	random = randomSaltBits(),
+}) {
 	const config = { usdc: PASSPORT_CHAINS[chainId]?.usdc };
-	if (!config.usdc) throw new AllowanceLinkError('unsupported_chain', `chain ${chainId} is not supported`);
+	if (!config.usdc)
+		throw new AllowanceLinkError('unsupported_chain', `chain ${chainId} is not supported`);
 	const startSec = Math.floor(Number(start));
 	return {
 		account: normalizeAccount(account),
@@ -159,7 +192,14 @@ export function buildAllowancePermission({ account, spender, chainId, allowanceU
 /** Rebuild the permission a link carried from what its status URL holds. */
 export function permissionFromSalt({ account, spender, chainId, salt }) {
 	const { start, allowanceUnits } = unpackSalt(salt);
-	const permission = buildAllowancePermission({ account, spender, chainId, allowanceUnits, start, random: 0n });
+	const permission = buildAllowancePermission({
+		account,
+		spender,
+		chainId,
+		allowanceUnits,
+		start,
+		random: 0n,
+	});
 	permission.salt = BigInt(salt).toString();
 	return permission;
 }
@@ -210,11 +250,16 @@ export async function encodeAllowanceProlink(permission, chainId) {
 
 /** Decode a link back to the permission it asks for (the SDK's own decoder). */
 export async function decodeAllowanceProlink(urlOrPayload) {
-	const payload = urlOrPayload.startsWith('http') ? new URL(urlOrPayload).searchParams.get('p') : urlOrPayload;
+	const payload = urlOrPayload.startsWith('http')
+		? new URL(urlOrPayload).searchParams.get('p')
+		: urlOrPayload;
 	const decoded = await decodeProlink(payload);
 	const params = Array.isArray(decoded.params) ? decoded.params[0] : null;
 	if (decoded.method !== 'wallet_sign' || params?.data?.primaryType !== 'SpendPermission') {
-		throw new AllowanceLinkError('not_an_allowance_link', 'the link is not a spend-permission request');
+		throw new AllowanceLinkError(
+			'not_an_allowance_link',
+			'the link is not a spend-permission request',
+		);
 	}
 	const m = params.data.message;
 	return {
@@ -246,12 +291,20 @@ export function allowanceTerms(permission, { agentName, testnet }) {
  * service, the same JSON-RPC call @base-org/account's fetchPermission makes.
  * Returns the signature or null; never throws.
  */
-export async function fetchSignedPermission(permissionHash, { fetchImpl = fetch, timeoutMs = 4_000 } = {}) {
+export async function fetchSignedPermission(
+	permissionHash,
+	{ fetchImpl = fetch, timeoutMs = 4_000 } = {},
+) {
 	try {
 		const res = await fetchImpl(BASE_WALLET_RPC_URL, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'coinbase_fetchPermission', params: [{ permissionHash }] }),
+			body: JSON.stringify({
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'coinbase_fetchPermission',
+				params: [{ permissionHash }],
+			}),
 			signal: AbortSignal.timeout(timeoutMs),
 		});
 		if (!res.ok) return null;
@@ -272,12 +325,32 @@ export async function fetchSignedPermission(permissionHash, { fetchImpl = fetch,
  *   revoked   the person (or the agent) revoked it
  *   expired   past the grant's end
  */
-export async function readAllowanceStatus(permission, { chainId, client, lookupSignature = fetchSignedPermission, now = Math.floor(Date.now() / 1000) }) {
+export async function readAllowanceStatus(
+	permission,
+	{
+		chainId,
+		client,
+		lookupSignature = fetchSignedPermission,
+		now = Math.floor(Date.now() / 1000),
+	},
+) {
 	const args = spendPermissionArgs(permission);
 	const hash = spendPermissionHash(permission, chainId);
-	const read = (functionName) => client.readContract({ address: SPEND_PERMISSION_MANAGER, abi: SPEND_PERMISSION_ABI, functionName, args: [args] });
+	const read = (functionName) =>
+		client.readContract({
+			address: SPEND_PERMISSION_MANAGER,
+			abi: SPEND_PERMISSION_ABI,
+			functionName,
+			args: [args],
+		});
 	const [revoked, approved] = await Promise.all([read('isRevoked'), read('isApproved')]);
-	const base = { permission_hash: hash, allowance_units: permission.allowance, period_seconds: permission.period, start: permission.start, end: permission.end };
+	const base = {
+		permission_hash: hash,
+		allowance_units: permission.allowance,
+		period_seconds: permission.period,
+		start: permission.start,
+		end: permission.end,
+	};
 
 	if (revoked) return { ...base, state: 'revoked' };
 	if (now > permission.end) return { ...base, state: 'expired' };
@@ -297,7 +370,9 @@ export async function readAllowanceStatus(permission, { chainId, client, lookupS
 	const signature = await lookupSignature(hash);
 	if (signature) {
 		const typed = spendPermissionTypedData(permission, chainId);
-		const valid = await client.verifyTypedData({ address: permission.account, ...typed, signature }).catch(() => false);
+		const valid = await client
+			.verifyTypedData({ address: permission.account, ...typed, signature })
+			.catch(() => false);
 		if (valid) return { ...base, state: 'signed', remaining_units: permission.allowance };
 	}
 	return { ...base, state: 'pending' };

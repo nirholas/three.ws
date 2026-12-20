@@ -771,6 +771,7 @@ class Agent3DElement extends HTMLElement {
 			'clip',
 			'framing',
 			'wallet',
+			'allowance',
 			'sign-language',
 			'sonar',
 			'poster',
@@ -995,6 +996,7 @@ class Agent3DElement extends HTMLElement {
 			this._walletMount = null;
 			this._walletAgentId = null;
 		}
+		this._unmountAllowanceAffordance();
 	}
 
 	// prefers-reduced-motion lives at the element level (survives budget-driven
@@ -1055,6 +1057,10 @@ class Agent3DElement extends HTMLElement {
 			return;
 		}
 		if (name === 'speak-languages') this._mountSpeakLanguages();
+		if (name === 'allowance') {
+			this._unmountAllowanceAffordance();
+			this._mountAllowanceAffordance();
+		}
 		if (!this._mounted) return;
 		if (['mode', 'position', 'width', 'height', 'responsive'].includes(name))
 			this._applyLayout();
@@ -1320,6 +1326,8 @@ class Agent3DElement extends HTMLElement {
 		// soon as we know the agent id (now if `agent-id` is set, else after boot
 		// resolves the manifest).
 		this._mountWalletAffordance();
+		// "Fund monthly" (opt-in `allowance` attribute): a Base spend-permission QR.
+		this._mountAllowanceAffordance();
 
 		// The language switcher (`speak-languages`): repeats the last line in
 		// another language. Opt-in; no attribute, no fetch, no module load.
@@ -1465,6 +1473,109 @@ class Agent3DElement extends HTMLElement {
 			.catch(() => {
 				/* optional affordance, never break the viewer */
 			});
+	}
+
+	// "Fund monthly" (opt-in `allowance` attribute, value = starting USD amount):
+	// a top-right button that opens the shared allowance card, a Base spend
+	// permission QR the visitor approves in the Base app. The card is mounted
+	// straight away in a closed panel so its availability check decides whether
+	// the button appears at all: an agent with no Base wallet shows nothing.
+	// Re-entrant like the wallet chip: no-ops once mounted for the current agent.
+	_mountAllowanceAffordance() {
+		if (!this.hasAttribute('allowance') || !this.shadowRoot) return;
+		const agentId = this.getAttribute('agent-id') || this._manifest?.id?.agentId || '';
+		if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(agentId)) return;
+		if (this._allowanceAgentId === agentId && this._allowanceHostEl?.isConnected) return;
+		this._unmountAllowanceAffordance();
+
+		const host = document.createElement('div');
+		host.className = 'allowance-affordance';
+		host.part = 'allowance-affordance';
+		host.hidden = true;
+		Object.assign(host.style, {
+			position: 'absolute',
+			top: '10px',
+			right: '10px',
+			zIndex: '15',
+			display: 'flex',
+			flexDirection: 'column',
+			alignItems: 'flex-end',
+			gap: '8px',
+			maxWidth: 'calc(100% - 20px)',
+			maxHeight: 'calc(100% - 20px)',
+		});
+		const panelId = `allowance-panel-${agentId}`;
+		host.innerHTML = `
+			<style>
+				.alw-open { font: 600 12px/1 var(--agent-chat-font, Inter, sans-serif); color: #fff; background: rgba(17,17,24,.78); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 8px 12px; cursor: pointer; backdrop-filter: blur(10px); display: inline-flex; align-items: center; gap: 6px; transition: background .14s ease, border-color .14s ease, transform .14s ease; }
+				.alw-open:hover { background: rgba(30,30,42,.9); border-color: rgba(255,255,255,.3); transform: translateY(-1px); }
+				.alw-open:active { transform: translateY(0); }
+				.alw-open:focus-visible, .alw-close:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+				.alw-panel { position: relative; width: min(420px, 100%); box-sizing: border-box; overflow: auto; background: rgba(14,14,20,.96); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+				.alw-panel[hidden] { display: none; }
+				.alw-panel h4 { margin: 0 28px 12px 0; font: 600 14px/1.3 var(--agent-chat-font, Inter, sans-serif); color: #fff; }
+				.alw-close { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid transparent; background: transparent; color: #bbb; font-size: 16px; line-height: 1; cursor: pointer; transition: background .14s ease, color .14s ease; }
+				.alw-close:hover { background: rgba(255,255,255,.08); color: #fff; }
+				.alw-close:active { background: rgba(255,255,255,.14); }
+			</style>
+			<button type="button" class="alw-open" aria-expanded="false" aria-controls="${panelId}">Fund monthly</button>
+			<div class="alw-panel" id="${panelId}" role="dialog" aria-label="Fund this agent monthly" hidden>
+				<button type="button" class="alw-close" aria-label="Close">&times;</button>
+				<h4>Fund this agent monthly</h4>
+				<div class="alw-slot"></div>
+			</div>`;
+		this.shadowRoot.appendChild(host);
+		this._allowanceHostEl = host;
+		this._allowanceAgentId = agentId;
+
+		const openBtn = host.querySelector('.alw-open');
+		const panel = host.querySelector('.alw-panel');
+		const setOpen = (open) => {
+			panel.hidden = !open;
+			openBtn.setAttribute('aria-expanded', String(open));
+			if (open) panel.querySelector('input, button:not(.alw-close), a')?.focus();
+			else openBtn.focus();
+		};
+		openBtn.addEventListener('click', () => setOpen(panel.hidden));
+		host.querySelector('.alw-close').addEventListener('click', () => setOpen(false));
+		panel.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') {
+				e.stopPropagation();
+				setOpen(false);
+			}
+		});
+
+		const amount = Number(this.getAttribute('allowance'));
+		import('./shared/agent-allowance-card.js')
+			.then(({ mountAllowanceCard }) => {
+				if (!host.isConnected || this._allowanceAgentId !== agentId) return;
+				this._allowanceMount = mountAllowanceCard({
+					mount: host.querySelector('.alw-slot'),
+					agentId,
+					agentName: this._manifest?.name || this.getAttribute('name') || '',
+					origin: this._apiBase(),
+					defaultMonthly: Number.isFinite(amount) && amount > 0 ? amount : 10,
+					onState: (state) => {
+						if (state === 'unavailable') host.hidden = true;
+						else if (state !== 'checking') host.hidden = false;
+					},
+				});
+			})
+			.catch(() => {
+				host.remove();
+			});
+	}
+
+	_unmountAllowanceAffordance() {
+		try {
+			this._allowanceMount?.destroy();
+		} catch {
+			/* already gone */
+		}
+		this._allowanceMount = null;
+		this._allowanceHostEl?.remove();
+		this._allowanceHostEl = null;
+		this._allowanceAgentId = null;
 	}
 
 	// The chat composer: a text field, a send button, and (where the browser can
@@ -2032,6 +2143,7 @@ class Agent3DElement extends HTMLElement {
 			// Now that the manifest resolved the real agent id, the wallet affordance
 			// (if opted in via the `wallet` attribute) can hydrate against it.
 			this._mountWalletAffordance();
+			this._mountAllowanceAffordance();
 			if (_backendId) {
 				try {
 					const _policyBase = this._apiBase();
