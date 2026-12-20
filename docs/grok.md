@@ -11,6 +11,14 @@ to spend. A [three.ws webhook can start a Grok Bot routine](#wake-grok-bot-from-
 and [Grok Build](#grok-build) picks the same server up from a project
 `.mcp.json`.
 
+The connector works for everyone with no xAI key: Grok calls three.ws, not
+the other way round. The features where three.ws calls xAI (Grok voice, Grok
+text to speech, Grok Imagine references, Grok model reviews, materials by
+prompt) run on **your own xAI key**, saved under Provider
+keys at [/dashboard/account](/dashboard/account). The platform's xAI key serves
+only the team's internal testing until every Grok feature has passed it; the
+live status of each is in the [Grok internal test log](./ops/grok-internal-testing.md).
+
 **Live page and demo:** [three.ws/grok](/grok)
 
 **Connector reference** (exact fields per sign-in mode, the result and job contracts, limits, troubleshooting): [Grok Bot connector reference](./grok-bot.md)
@@ -23,16 +31,17 @@ and [Grok Build](#grok-build) picks the same server up from a project
 | **Transport** | Streamable HTTP (JSON-RPC over `POST`) |
 | **Auth** | A free three.ws account to make or rig a model: OAuth 2.1 at `https://three.ws/api/mcp-grok?auth=oauth`, or a connector API key. None needed to connect, search the catalog or check a job |
 | **Protocol** | MCP `2025-06-18` |
-| **Tools** | The full free studio: the same twenty-two tools as [`/api/mcp-studio`](./mcp-studio.md). Signed in, also your [account's agent tools](#your-account-on-the-same-url) |
+| **Tools** | The full free studio: the same twenty-five tools as [`/api/mcp-studio`](./mcp-studio.md). Signed in, also your [account's agent tools](#your-account-on-the-same-url) |
 
 ## Install
 
 These are the same six tabs as the Install section on [three.ws/grok](/grok#install),
 with the same values. Every route connects one URL,
 `https://three.ws/api/mcp-grok?auth=oauth`, and signs in to a free three.ws
-account the first time. Only Cursor documents an install link format, so only
-the Cursor tab has a one-click button; for the rest the page ships the exact
-value to paste, with a copy button, rather than guess at a link scheme.
+account the first time. The only documented install link format is the
+`cursor://` MCP link, which Grok Build now documents as its own, so only the
+Cursor tab has a one-click button; for the rest the page ships the exact value
+to paste, with a copy button, rather than guess at a link scheme.
 
 | Tab | Deep link on the page | What you paste |
 |---|---|---|
@@ -85,9 +94,12 @@ Or commit a project `.mcp.json` (details in [Grok Build](#grok-build)):
 }
 ```
 
-**Cursor.** The install link follows Cursor's documented
-[MCP install link](https://cursor.com/docs/context/mcp/install-links) format, the
-server config as base64 JSON (`{"url":"https://three.ws/api/mcp-grok?auth=oauth"}`):
+**Cursor.** The install link follows the documented
+[MCP install link](https://docs.grok.com/build/agents-window/mcp/install-links)
+format, the server config as base64 JSON
+(`{"url":"https://three.ws/api/mcp-grok?auth=oauth"}`). Cursor's own docs URL
+for it now redirects to that Grok Build page, and the same link installs the
+server in Grok Build's Agents Window:
 
 ```
 cursor://anysphere.cursor-deeplink/mcp/install?name=three-ws-grok&config=eyJ1cmwiOiJodHRwczovL3RocmVlLndzL2FwaS9tY3AtZ3Jvaz9hdXRoPW9hdXRoIn0%3D
@@ -155,7 +167,7 @@ schedule, say). Two ways to give it one:
 - **Connector key (recommended for Grok Bot).** At [three.ws/dashboard/api](/dashboard/api) choose **New key**, then **For an AI agent (Grok Bot, schedules, CI)**, name it, and copy the key it shows once. Ask Grok Bot to add a custom MCP server at `https://three.ws/api/mcp-grok` with API key authentication, and store the key as a Bot secret. It is sent as `Authorization: Bearer sk_live_…`.
 - **OAuth 2.1.** Use `https://three.ws/api/mcp-grok?auth=oauth` as the server URL with OAuth authentication. The `?auth=oauth` form answers an anonymous client with `401` and a `WWW-Authenticate` challenge, which is what makes an MCP client start sign-in; the plain URL serves anonymous clients and so never would. The connector registers itself, you approve the consent screen once, and every token it holds is refused the moment you revoke the app in [Connected apps](/dashboard/settings#connected-apps).
 
-Signed in, `tools/list` adds these to the twenty-two studio tools, each only when
+Signed in, `tools/list` adds these to the twenty-five studio tools, each only when
 the credential's scopes allow it and your [MCP tool settings](/settings/mcp-tools)
 leave it on:
 
@@ -217,17 +229,17 @@ what starts sign-in (see [Your account on the same URL](#your-account-on-the-sam
 connector stays anonymous and cannot make models. On Grok Business and
 Enterprise, a team admin first provisions the connector in the xAI cloud
 console before members can use it. Steps verified against xAI's
-[Connectors docs](https://docs.x.ai/grok/connectors) on 2026-11-20.
+[Connectors docs](https://docs.grok.com/grok/connectors) on 2026-12-20.
 
 ## xAI API
 
 The Responses API connects to remote MCP servers on xAI's side. Pass the server
-as a tool ([xAI's Remote MCP docs](https://docs.x.ai/developers/tools/remote-mcp)),
+as a tool ([xAI's Remote MCP docs](https://docs.grok.com/developers/tools/remote-mcp)),
 with a three.ws API key from [Dashboard → API keys](/dashboard/api-keys) as its
 authorization token, because making a model needs a free account:
 
 ```bash
-curl https://api.x.ai/v1/responses \
+curl https://api.grok.com/v1/responses \
   -H "Authorization: Bearer $XAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -265,6 +277,10 @@ chat.append(user("Make a 3D model of a lunar lander and give me the viewer link.
 print(chat.sample().content)
 ```
 
+xAI's docs now use `https://api.grok.com/v1` as the API base; `api.x.ai`
+answers the same requests. xAI connects over Streamable HTTP or SSE, and this
+server speaks Streamable HTTP.
+
 Add `allowed_tools` (`allowed_tool_names` in the Python SDK) to expose only the
 tools a task needs, for example `["search_catalog", "forge_free", "get_job"]`.
 A complete, zero-dependency Node script that also collects slow renders lives in
@@ -282,6 +298,11 @@ scores the current production model against Grok 4.7 and a cheaper Grok model
 on 50 real inputs per task (`npm run grok:eval-llm`). Each task has its own
 `LLM_ROUTE_<TASK>` flag, off by default; it is set only where that report
 recommends it, and an xAI error always falls through to the existing chain.
+While Grok is in internal testing those routes reach xAI only for the team:
+the API server ignores `GROK_API_KEY` and `XAI_API_KEY`, and opens the internal
+key (`XAI_INTERNAL_KEY`) only for an admin's request made on the same machine
+(`api/_lib/xai-key-gate.js`), so on production everyone else gets the existing
+chain.
 
 An owner who saves their own xAI key gets that key first in the chain, ahead of
 the platform providers. When the call names no model, it runs on the fast
@@ -340,15 +361,34 @@ streams back, the avatar's mouth follows the reply audio as it plays, and the
 visitor can talk over it. The xAI key stays on the server
 ([api/voice/grok/session.js](../api/voice/grok/session.js) mints a short-lived
 client secret for signed-in visitors), each turn reports measured response and
-mouth latency, and a server without `GROK_API_KEY` answers `503
-grok_voice_not_configured` while the page runs the standard chain on the same
-avatar. Any embed opts in with `<agent-3d voice-provider="grok-realtime">`, and
+mouth latency. It runs on your own saved xAI key (the platform key serves
+internal accounts only); without one, `POST /api/voice/grok/session` answers
+`503 grok_voice_not_configured` and the page offers to save a key while it runs
+the standard chain on the same avatar. Any embed opts in with `<agent-3d voice-provider="grok-realtime">`, and
 the LiveKit and Pipecat plugins have Grok Voice examples. The full guide,
 including the measured chain baseline, is [docs/voice-grok.md](voice-grok.md).
+
+[/voice/grok/world](/voice/grok/world) builds on the same session: Grok
+places real 3D props around its avatar as you talk ("put a lamp on the table",
+"make it night"), looks things up on X or the web first when asked about the
+news, and shares the finished scene as a link. Guide:
+[docs/voice-grok-world.md](voice-grok-world.md).
 
 Two tutorials walk through it: [Talk to your avatar with Grok Voice](tutorials/talk-to-your-avatar-with-grok-voice.md)
 (your own xAI key, a live conversation, then a scene built by talking) and
 [Narrate a demo video with Grok](tutorials/grok-demo-voiceover.md).
+
+### Grok text to speech with exact lip sync
+
+For one spoken line (an agent's reply, a caption), `POST /api/tts/grok` asks
+Grok text to speech for the audio and the time each character is spoken, and
+the avatar's mouth follows those times instead of guessing from loudness. Try
+it on [/lipsync](/lipsync) (pick **Grok (exact timing)**), or opt any embed in
+with `<agent-3d voice-provider="grok">`. It runs on your own saved xAI key
+(the platform key serves internal accounts only); without one the route
+answers `503 grok_tts_unavailable` with the standard voice as the fallback, and
+the page says which voice is speaking. Details:
+[Text to speech with exact lip sync](voice-grok.md#text-to-speech-with-exact-lip-sync).
 
 ### Grok voiceover for demo videos
 
@@ -364,7 +404,7 @@ full-length voice track, captions and an X post draft. Reference:
 
 [Grok Build](https://github.com/xai-org/grok-build) is xAI's coding agent for
 the terminal (`curl -fsSL https://x.ai/cli/install.sh | bash`). Per
-[xAI's docs](https://docs.x.ai/build/features/skills-plugins-marketplaces) it
+[xAI's docs](https://docs.grok.com/build/features/skills-plugins-marketplaces) it
 reads Claude Code's MCP servers, plugins, skills and marketplaces with no extra
 setup, so the standard project file is all it needs:
 
@@ -433,18 +473,15 @@ Download https://three.ws/grok-skill.md to your files and follow it whenever I a
 ```
 
 When no connector is set up, the file's plain HTTPS section is enough on its
-own: runnable `curl` JSON-RPC calls to the free server
-(`https://three.ws/api/mcp-grok`, the same tools without a session) that open a
-session, search the catalog, fetch embed code, generate a model and render it
-from several angles. Every example is run against production before the file
-changes.
-
-It works without a connector too. Grok Bot has a terminal, so the file shows the
-free server as `curl` JSON-RPC calls that run as written, for example a catalog
-search:
+own. Grok Bot has a terminal, so the file shows the free server
+(`https://three.ws/api/mcp-grok`) as `curl` JSON-RPC calls that run as written:
+open a session, list tools, search the catalog, fetch embed code, generate a
+model (with a three.ws API key), collect it with `check_job` and render it from
+several angles with `look_at_model`. Every example is run against production
+before the file changes. For example, a catalog search:
 
 ```bash
-curl -s -X POST https://three.ws/api/mcp-studio \
+curl -s -X POST https://three.ws/api/mcp-grok \
   -H 'content-type: application/json' \
   -H 'accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_catalog","arguments":{"q":"chair","limit":2}}}'
@@ -470,6 +507,7 @@ handler. A renamed tool fails the build rather than shipping a file that names i
 | `refine_model` | Change a model in words ("make it metallic") with a version history. |
 | `get_job` | Status of a render that outlived one call: `status`, `progress`, `eta_seconds`, then the model and its links. `check_job` does the same and stays for older clients. |
 | `look_at_model` | Render a GLB from several angles so Grok can see what it made. |
+| `critique_model` | Signed in only: review a GLB from six angles, each issue with the three.ws call that fixes it, and optionally apply the safe fixes. Grok is the reviewer on your own saved xAI key, the platform vision chain otherwise. See [3D critique](./3d-critique.md). |
 | `search_catalog`, `get_catalog_item`, `get_item_source` | Thousands of ready-made CC0 props, rigged characters and motion clips, plus paste-ready embed code. |
 | `search_docs` | Plain-words search of the three.ws documentation, for how-to questions about the platform itself. Free, never counts against the generation quota. |
 | `create_agent_persona`, `get_agent_persona`, `persona_say` | Save a rigged model as a named body, bring it back later, and make it speak a reply with lip-sync and emotion. |
@@ -554,6 +592,20 @@ ahead of the session and the IP. It is free, anonymous and never expires; see
 whose message Grok can relay as is: which limit was hit, when it resets, and the
 connector URL that lifts it (an install token, or the signed-in server for a
 caller that already has one).
+
+## Grok builds
+
+Standalone projects built on the Grok API and the X API, each in its own
+repository with a copy in [integrations/grok](../integrations/grok/BUILDS.md):
+
+| Build | What it is | Where |
+|---|---|---|
+| 3D Studio for teams | A second Grok Bot server for a team in Slack or Microsoft Teams: 3D edits, AR links, turntables and game-ready versions, every call as the signed-in workspace, nothing that pays | `https://three.ws/api/mcp-studio/teams`; [guide](./grok-bot-3d-studio.md) |
+| 3D Toolkit | Render, inspect, validate and optimize glTF/GLB, and find out why a three.js canvas is blank, as a Grok Build plugin and MCP server. Use grok-4.3 for the blank-page check (9 of 9 runs passed in the [test log](./ops/grok-internal-testing.md)) | [`@three-ws/3d-toolkit`](https://www.npmjs.com/package/@three-ws/3d-toolkit) on npm; hosted at `https://3d-toolkit.three.ws/mcp` |
+| Video to motion | Video of one person in, a glTF/three.js animation out, as an MCP server with a Grok Bot template | `https://motion.three.ws/mcp`; [/video-to-motion](/video-to-motion) |
+| Prompt to 3D animation | Type a move: Grok Imagine films a person doing it, pose capture pulls out the skeleton, and the motion lands on a rigged character | [integrations/grok/prompt-to-3d-animation](../integrations/grok/prompt-to-3d-animation/) |
+| Photo to printable part | Phone photos of a broken part in, a parametric CAD model (STEP, STL, 3MF) and a printability report out | [integrations/grok/photo-to-printable-part](../integrations/grok/photo-to-printable-part/) |
+| Forge for X Chat | Send a photo or a description in X Chat, get a 3D model, turntable, AR link and STL | [integrations/grok/xchat-forge](../integrations/grok/xchat-forge/) |
 
 ## How it fits the platform
 
