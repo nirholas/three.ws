@@ -44,7 +44,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
 	DEFAULT_MODEL, DEFAULT_VOICE, DEFAULT_GAP, DEFAULT_MUSIC_LUFS, DEFAULT_MAX_FRAMES, DEFAULT_MAX_SPEED, TTS_SPEED_MAX, TTS_PRICE_PER_CHAR,
-	SCRIPT_SCHEMA, frameTimes, buildWatchMessages, normalizeScript, segmentWindows, fitDecision, shortenPrompt,
+	SCRIPT_SCHEMA, frameTimes, buildWatchMessages, normalizeScript, segmentWindows, fitDecision, shortenPrompt, acceptShortened,
 	layoutClips, voiceMixArgs, finalMixArgs, wordsFromTimestamps, captionCues, toSrt, parseReplacements, applyLocalReplacements, parseSse, restoreWritten, spokenEnd, ttsBody,
 	chatCost, wordCount, xLength, postPrompt, round2,
 } from './lib/grok-voiceover.mjs';
@@ -308,10 +308,26 @@ async function main() {
 				note = `sped to ${d.speed}x`;
 				continue;
 			}
+			// A script passed with --script was written or edited by a person: speak it as
+			// written, at the fastest allowed speed, and let it start late rather than reword it.
+			const keepAsWritten = () => {
+				if (line.speed >= d.speed) return false;
+				line.speed = d.speed;
+				note = `kept as written, sped to ${d.speed}x`;
+				return true;
+			};
+			if (opts.script) {
+				if (keepAsWritten()) continue;
+				break;
+			}
 			const r = await chat(opts.model, [{ role: 'user', content: shortenPrompt({ text: line.text, targetWords: d.targetWords, shows: seg.shows }) }], { reasoning_effort: 'low' });
 			spend.chat += r.cost;
 			const shorter = r.text.trim().replace(/^["']|["']$/g, '');
-			if (!shorter) break;
+			if (!acceptShortened(line.text, shorter, d.targetWords)) {
+				log(`voice  ${String(i + 1).padStart(2)}  Grok's shorter line was not usable, keeping the original: ${JSON.stringify(shorter.slice(0, 80))}`);
+				if (keepAsWritten()) continue;
+				break;
+			}
 			line.text = shorter;
 			line.speed = 1;
 			note = `rewritten to ${wordCount(shorter)} words`;

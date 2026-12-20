@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-	frameTimes, buildWatchMessages, normalizeScript, segmentWindows, fitDecision, layoutClips,
+	frameTimes, buildWatchMessages, normalizeScript, segmentWindows, fitDecision, acceptShortened, layoutClips,
 	voiceMixArgs, finalMixArgs, wordsFromTimestamps, captionCues, toSrt, srtTime, parseReplacements,
 	ttsBody, chatCost, xLength, spokenText, wordCount, SCRIPT_SCHEMA, applyLocalReplacements, restoreWritten, spokenEnd,
 } from '../scripts/lib/grok-voiceover.mjs';
@@ -193,5 +193,33 @@ describe('requests and accounting', () => {
 	it('counts spoken words without tags', () => {
 		expect(spokenText('Look <emphasis>here</emphasis> [pause] now')).toBe('Look here now');
 		expect(wordCount('Look <emphasis>here</emphasis> [pause] now')).toBe(3);
+	});
+});
+
+// 2026-12-20: shortening a launch-film line put Grok's remarks about the task
+// into the voiceover ("I'll check which assistants are available and shorten
+// the line in one call.", "Can't shorten it; the original line wasn't
+// included."). A shortened line is used only if it is plainly the same line.
+describe('acceptShortened', () => {
+	const original = 'One MCP call turns a dance video into a 3D character, from Grok Bot, Claude or Cursor.';
+
+	it('takes a real, shorter version of the line', () => {
+		expect(acceptShortened(original, 'One MCP call turns a dance video into a 3D character.', 11)).toBe(true);
+	});
+
+	it('rejects a remark about the task instead of a line', () => {
+		expect(acceptShortened(original, "I'll check which assistants are available and shorten the line in one call.", 11)).toBe(false);
+		expect(acceptShortened(original, "Can't shorten it; the original line wasn't included.", 11)).toBe(false);
+	});
+
+	it('rejects a reply over the word budget, a longer reply and a multi-line reply', () => {
+		expect(acceptShortened(original, 'One MCP call turns any dance video you have into an animated 3D character today.', 8)).toBe(false);
+		expect(acceptShortened('A dance video goes in.', 'A dance video goes in, then a 3D character comes out.', 20)).toBe(false);
+		expect(acceptShortened(original, 'One MCP call.\nA 3D character.', 11)).toBe(false);
+	});
+
+	it('rejects an empty reply', () => {
+		expect(acceptShortened(original, '', 11)).toBe(false);
+		expect(acceptShortened(original, '   ', 11)).toBe(false);
 	});
 });

@@ -187,6 +187,26 @@ export function fitDecision({ measured, window, speed = 1, maxSpeed = DEFAULT_MA
 	return { action: 'shorten', speed: round2(Math.min(maxSpeed, TTS_SPEED_MAX)), targetWords: target };
 }
 
+/**
+ * Whether a shortened line from Grok can replace the original. The reply must
+ * be one line within the word budget (plus two words of slack) and keep at
+ * least half of the original's longer words; anything else (a remark about the
+ * task, a refusal, an unrelated sentence) would be spoken into the video.
+ */
+export function acceptShortened(original, shorter, targetWords) {
+	const text = String(shorter || '').trim();
+	if (!text || /[\r\n]/.test(text)) return false;
+	const n = wordCount(text);
+	if (n < 1 || n > targetWords + 2 || n >= wordCount(original)) return false;
+	const key = (s) => new Set(String(s).toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'’-]*/gu)?.filter((w) => w.length > 3) || []);
+	const kept = key(text);
+	const orig = key(original);
+	if (!kept.size) return true;
+	let shared = 0;
+	for (const w of kept) if (orig.has(w)) shared++;
+	return shared / kept.size >= 0.5;
+}
+
 /** The prompt that asks Grok to shorten one line to a word budget. */
 export function shortenPrompt({ text, targetWords, shows }) {
 	return [
