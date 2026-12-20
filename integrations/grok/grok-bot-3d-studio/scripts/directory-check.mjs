@@ -15,8 +15,8 @@
 //      from the local skills. It is labelled as local in the output; it is a
 //      preflight, not a substitute for step 2.
 //
-//   node --experimental-transform-types scripts/directory-check.mjs [mcp-url ...]   (Node 22 to 25)
-//   npx tsx scripts/directory-check.mjs [mcp-url ...]                              (Node 26 and later)
+//   npx tsx scripts/directory-check.mjs [mcp-url ...]                              (tsx 4, Node 22 or later)
+//   node --experimental-transform-types scripts/directory-check.mjs [mcp-url ...]   (without tsx)
 //   npx tsx scripts/directory-check.mjs --local http://127.0.0.1:<port>/api/mcp-studio/teams
 //
 // --local runs a second copy of inspectMcpServer whose two address guards

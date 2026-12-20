@@ -1,6 +1,6 @@
 ---
 name: 3d-for-game-teams
-description: Use when a game team wants props or characters from three.ws 3D Studio: polygon budgets, levels of detail, texture sizes, rigging, library motions, and importing into Unity, Unreal, Godot or three.js.
+description: "Use when a game team wants props or characters from three.ws 3D Studio: polygon budgets, levels of detail, texture sizes, rigging, library motions, and importing into Unity, Unreal, Godot or three.js."
 ---
 
 # 3D for game teams

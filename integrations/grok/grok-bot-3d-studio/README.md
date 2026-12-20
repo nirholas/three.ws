@@ -21,7 +21,7 @@ text, a demo and the test scripts. It is for marketing, e-commerce, game, produc
 assets without opening a 3D tool, and for developers who want a text-to-3D, image-to-3D and AR tool in their
 agent.
 
-This is a community app by three.ws. It is not made, endorsed or reviewed by xAI or Cursor.
+This is a community app by three.ws. It is not made or endorsed by xAI or Cursor.
 
 ![A simulated Slack-style thread: someone asks the 3D Studio bot for a 3D armchair, and the bot replies with a 3D viewer link, an AR link and a preview image](listings/screenshots/01-thread.png)
 
@@ -65,14 +65,25 @@ it are real studio output (see [demo/README.md](demo/README.md)).
 
 ## Connect
 
+**Claude Code:**
+
+```bash
+claude mcp add --transport http three-ws-3d-studio "https://three.ws/api/mcp-studio/teams?auth=oauth"
+```
+
+Then run `/mcp` in Claude Code, pick `three-ws-3d-studio` and choose Authenticate. The browser opens the three.ws
+sign-in; a three.ws account is free.
+
 **Grok Bot:** Connect apps > Add a custom connector > Name `three-ws-3d-studio`, Type Remote HTTPS, Server URL
 `https://three.ws/api/mcp-studio/teams?auth=oauth`, no headers, OAuth Client ID empty. Sign in with a free
 three.ws account. Then add the skills from this repo.
 
 **Cursor or Grok Build:** install this repository as a plugin; it brings the server and the skills.
 
-**Any MCP client:** `https://three.ws/api/mcp-studio/teams` with a three.ws connector key as
-`Authorization: Bearer`, or the `?auth=oauth` URL for OAuth 2.1 (dynamic client registration, PKCE).
+**Any MCP client:** the `?auth=oauth` URL for OAuth 2.1 (dynamic client registration, PKCE), or
+`https://three.ws/api/mcp-studio/teams` with a three.ws connector key sent as `Authorization: Bearer <key>`. To
+get a key, open https://three.ws/dashboard/api and create one with the key type "For an AI agent". A connector
+key can never spend.
 
 The same server entry is in [`.mcp.json`](.mcp.json):
 
@@ -86,6 +97,13 @@ The same server entry is in [`.mcp.json`](.mcp.json):
   }
 }
 ```
+
+**Signing in.** The `?auth=oauth` address is the connector's server URL, not a page to open in a browser. The page
+for people, with the sign-in steps for each client, is https://three.ws/api/mcp-studio/teams?connect. When a tool
+answers `sign_in_required`, the agent gives the person that page. A three.ws account is free.
+
+Making a new model needs a free account; the free "draft" tier is the one to suggest by default. Until then, the
+ready-made catalog (about 1,300 items: props are CC0, characters are Mixamo-licensed) works.
 
 Then ask, for example: "Make a 3D model of a matte black water bottle with a bamboo lid and give me an AR link."
 
@@ -187,8 +205,8 @@ The server had four review passes on 2026-12-19, and every verified finding was 
   idempotency and print lineage are per account, and SQL and photo deletion filter by owner. One workspace
   cannot see, poll or derive from another's models.
 - **Sign-in and scopes.** OAuth tokens are checked for audience and scope. Teams grants are limited to
-  `avatars:read avatars:write profile offline_access`, with no wallet scope; a read-only grant may only list
-  models and make AR links.
+  `avatars:read avatars:write profile offline_access`; a read-only grant may only list models and make AR
+  links.
 - **SSRF and uploads.** URLs pass a guard and are re-validated in every downstream fetcher. Photos are deleted
   when the job ends and swept by an hourly job if nothing collects them.
 - **Cost abuse.** Daily allowances per workspace, rate limits keyed on the workspace or token (agent platforms call
@@ -211,10 +229,17 @@ generation times, and a model generated live from text or from an uploaded photo
 generation is degraded, the bots say plainly that nothing was made. If a photo upload fails, pass a public https
 link to the photo instead. Details in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md).
 
+The last full lane measurement (2026-12-18, in the server's
+[reference](https://three.ws/docs/grok-bot-3d-studio)) also found these workers not configured on production:
+the sketch engine (`create_model` then makes the model from the description and says so), auto-rigging (a model
+that already has a skeleton is still animated with library motions), and the voxel, brick and voronoi restyles
+(they answer `lane_unavailable`). Optimizing, levels of detail, printable files, posters, turntables, uploads and
+AR links were live.
+
 ## Checks
 
 ```bash
-npx tsx scripts/directory-check.mjs                     # against the deployed server (Node 26; on Node 22 to 25: node --experimental-transform-types)
+npx tsx scripts/directory-check.mjs                     # against the deployed server (tsx 4 on Node 22 or later; without tsx: node --experimental-transform-types)
 npx tsx scripts/directory-check.mjs --local http://127.0.0.1:<port>/api/mcp-studio/teams   # a handler served locally before a deploy
 ```
 
@@ -247,7 +272,7 @@ Results so far (details in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md)):
 
 | Check | Result |
 |---|---|
-| Directory check, production (2026-12-19) | `?auth=oauth` ok, auth oauth; plain URL ok, server `three-ws-3d-studio-teams`, 12 tools |
+| Directory check, production (2026-12-19, re-run after the repo went public) | `?auth=oauth` ok, auth oauth; plain URL ok, server `three-ws-3d-studio-teams`, 12 tools; `parseGitHubPlugin` on the public repo ok, 1 server and 4 skills, add message 759 of 1,000 characters |
 | Live bot run, first round | 7 of 15 starters; two template problems found and fixed |
 | Live bot run, second round | 12 of 15 ([results](tests/live-bots/results/summary.md)); the 3 failures were the photo upload on the server |
 | Re-test after the server fixes | 4 of 4 ([results](tests/live-bots/retest-2026-12-19/summary.md)) |
@@ -268,9 +293,11 @@ link back in the thread. A public https link to the photo works too.
 Yes. Describe the object, or attach a sketch with a short description. Generated models are concept geometry,
 not engineering CAD, so they have no tolerances.
 
-**Can I use it in Cursor, Grok Build or another MCP client?**
-In Cursor and Grok Build, install this repository as a plugin. Any other client that supports remote MCP servers
+**Can I use it in Claude Code, Cursor, Grok Build or another MCP client?**
+In Claude Code, add the server with `claude mcp add` and authenticate from `/mcp` (see [Connect](#connect)). In
+Cursor and Grok Build, install this repository as a plugin. Any other client that supports remote MCP servers
 over HTTPS can connect to `https://three.ws/api/mcp-studio/teams` with OAuth 2.1 or a three.ws connector key.
+The sign-in steps for each client are at https://three.ws/api/mcp-studio/teams?connect.
 
 **How much does it cost?**
 Nothing. You sign in with a free three.ws account, and each workspace gets a daily allowance: 25 new or
@@ -306,7 +333,7 @@ unlisted.
 No. The studio refuses real people's likenesses, real weapons and weapon parts, and other companies' logos.
 
 **Is this made by xAI or Cursor?**
-No. It is a community app by three.ws and is not made, endorsed or reviewed by xAI or Cursor.
+No. It is a community app by three.ws and is not made or endorsed by xAI or Cursor.
 
 **Where is the server code?**
 In [nirholas/three.ws](https://github.com/nirholas/three.ws): `api/mcp-studio/teams.js` and
