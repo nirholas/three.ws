@@ -132,6 +132,81 @@ describe('the rules, one input each', () => {
 	});
 });
 
+describe('non-Latin scripts move the mouth per syllable (real xAI takes)', () => {
+	const NON_LATIN = JSON.parse(readFileSync(new URL('./fixtures/xai/tts-timestamps-non-latin.json', import.meta.url), 'utf8')).takes;
+	const timelineOf = (id) => mod.visemesFromTimestamps(NON_LATIN[id].graph_chars, NON_LATIN[id].graph_times);
+	// Shape changes while the line is being spoken, rests excluded.
+	const movesWhileSpeaking = (tl) => tl.keys.filter((k) => k.open + k.wide + k.round > 0).length;
+
+	it('does not freeze the mouth open through a Japanese line', () => {
+		// 日本語も話せます。 is eight syllables over 1.25 s. One open key held for
+		// the whole line is the bug: every character used to share one shape.
+		const tl = timelineOf('ja');
+		expect(movesWhileSpeaking(tl)).toBeGreaterThanOrEqual(10);
+		const shapes = new Set(tl.keys.map((k) => `${k.open}/${k.wide}/${k.round}`));
+		expect(shapes.size).toBeGreaterThanOrEqual(4);
+	});
+
+	it('closes the lips on the m of も and ま, at the time xAI gave', () => {
+		const tl = timelineOf('ja');
+		for (const i of [3, 6]) {
+			const onset = tl.keys.find((k) => k.c === i);
+			expect(onset.t).toBe(NON_LATIN.ja.graph_times[i][0]);
+			expect(shapeOf(onset)).toEqual(VISEME_SHAPES.closed);
+		}
+		// も ends on o, ま on a.
+		expect(shapeOf(tl.keys.filter((k) => k.c === 3).at(-1))).toEqual(VISEME_SHAPES.o);
+		expect(shapeOf(tl.keys.filter((k) => k.c === 6).at(-1))).toEqual(VISEME_SHAPES.a);
+	});
+
+	it('reads the vowel of each Hangul syllable', () => {
+		expect(mod.syllableOf('한')).toEqual({ onset: null, vowel: 'a', coda: null });
+		expect(mod.syllableOf('국').vowel).toBe('u');
+		expect(mod.syllableOf('도').vowel).toBe('o');
+		expect(mod.syllableOf('있').vowel).toBe('i');
+		expect(mod.syllableOf('요').vowel).toBe('o');
+		expect(mod.syllableOf('네').vowel).toBe('e');
+		// ㅁ ㅂ ㅍ close the lips at the start (onset) or the end (coda).
+		expect(mod.syllableOf('마').onset).toBe('closed');
+		expect(mod.syllableOf('밥')).toEqual({ onset: 'closed', vowel: 'a', coda: 'closed' });
+		const tl = timelineOf('ko');
+		expect(movesWhileSpeaking(tl)).toBeGreaterThanOrEqual(8);
+	});
+
+	it('maps Cyrillic letters like their Latin sounds', () => {
+		expect(mod.classOfGraph('м')).toBe('closed');
+		expect(mod.classOfGraph('П')).toBe('closed');
+		expect(mod.classOfGraph('о')).toBe('o');
+		expect(mod.classOfGraph('у')).toBe('u');
+		expect(mod.classOfGraph('ю')).toBe('u');
+		expect(mod.classOfGraph('и')).toBe('i');
+		expect(mod.classOfGraph('в')).toBe('teeth');
+		expect(mod.classOfGraph('к')).toBe('consonant');
+		expect(mod.classOfGraph('ь')).toBeNull();
+		const tl = timelineOf('ru');
+		expect(movesWhileSpeaking(tl)).toBeGreaterThanOrEqual(8);
+	});
+
+	it('gives every kanji its own beat even without a reading', () => {
+		const { chars, times } = evenTimes('日本語', 0.12);
+		const tl = mod.visemesFromTimestamps(chars, times);
+		for (let i = 0; i < 3; i++) expect(tl.keys.filter((k) => k.c === i).length).toBe(2);
+	});
+
+	it('reads Devanagari matras and the inherent a', () => {
+		expect(mod.syllableOf('म')).toEqual({ onset: 'closed', vowel: 'a', coda: null });
+		expect(mod.syllableOf('ि')).toEqual({ onset: null, vowel: 'i', coda: null });
+		expect(mod.syllableOf('ो').vowel).toBe('o');
+		expect(mod.syllableOf('कु')).toEqual({ onset: 'consonant', vowel: 'u', coda: null });
+		expect(mod.syllableOf('्')).toBeNull();
+	});
+
+	it('leaves Latin text exactly as before', () => {
+		expect(mod.syllableOf('a')).toBeNull();
+		expect(mod.syllableOf('m')).toBeNull();
+	});
+});
+
 describe('estimated fallback and clip timelines', () => {
 	it('stretches the letter estimate to the measured duration and says it is an estimate', () => {
 		const { timeline, exact } = mod.timelineForClip({ text: 'Hello world.', timing: 'estimated', duration: 2 });

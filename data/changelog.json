@@ -10,6 +10,15 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Grok voices lip-sync in Japanese, Korean, Hindi and Russian",
+			"summary": "Avatars speaking with a Grok voice now move their mouth syllable by syllable in Japanese, Korean, Hindi and Russian, not just in Latin-script languages. Before, every character in those scripts got the same mouth shape, so the mouth opened once and stayed open for the whole sentence. Each syllable now starts on its consonant (lips close on m, b and p), opens to its own vowel at the time Grok reports, and Korean syllables ending in m or b close again.",
+			"tags": [
+				"fix"
+			],
+			"link": "/lipsync"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Grok world builder: paste your xAI key on the page and start talking",
 			"summary": "The world builder at /voice/grok/world no longer sends you to account settings to add an xAI key. Signed in, you paste the key right on the page, it is checked and saved encrypted to your account, and Start talking is ready with no reload. A key that is not an xAI key is refused when you save it instead of failing later inside a voice session, and if xAI turns a saved key down, the page says it was your key and asks for a working one instead of offering the same failing start again.",
 			"tags": [

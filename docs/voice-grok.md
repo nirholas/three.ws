@@ -247,7 +247,17 @@ text ─▶ POST /api/tts/grok ─▶ xAI POST /v1/tts { with_timestamps: true }
   m/b/p, teeth for f/v) comes from the same table the browser-voice fallback
   uses (`VISEME_SHAPES` in `src/voice/viseme-fallback.js`). Runs of one shape
   merge, a silence over 80 ms closes the mouth, speech tags such as `[pause]`
-  count as silence, and accented or non-Latin letters get a real shape.
+  count as silence, and accented letters take their base letter's shape.
+- **Other scripts.** Cyrillic letters take the shape of the sound they spell.
+  Where one character is a whole syllable (Japanese kana, Hangul, CJK
+  ideographs, Devanagari letters with their vowel signs), xAI times the
+  syllable, so the timeline keys inside its span: the onset at its start (lips
+  closed for m, b, p), the vowel a moment later, and a lip closure near the end
+  for a Hangul final ㅁ or ㅂ. Before this, every character of those scripts
+  shared one shape, so a Japanese or Korean line opened the mouth once and
+  froze it there. Kanji have no reading in the text, so each gets one generic
+  syllable beat. Tests: `tests/timed-visemes.test.js`, on real xAI takes in
+  `tests/fixtures/xai/tts-timestamps-non-latin.json`.
 - **Clock.** The clip is scheduled on the `AudioContext` and every frame
   samples the timeline at `currentTime - startAt - (outputLatency + baseLatency)`,
   the same latency rule `StreamSpeechPlayer` applies (`outputLatencySec`).

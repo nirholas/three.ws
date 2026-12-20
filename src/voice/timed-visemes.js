@@ -18,6 +18,12 @@ import { outputLatencySec } from './stream-speech-player.js';
 export const REST_GAP_S = 0.08;
 /** Scheduling headroom so the first sample is never late. */
 const LEAD_S = 0.05;
+/** Share of a syllable character's span spent on its onset before the vowel opens. */
+const SYLLABLE_ONSET_SHARE = 0.3;
+/** The onset is held at least this long, so a short syllable still shows it. */
+const SYLLABLE_ONSET_MIN_S = 0.025;
+/** A syllable's final lip closure lands at this share of its span. */
+const SYLLABLE_CODA_AT = 0.8;
 
 const DIACRITICS = /[\u0300-\u036f]/g;
 const LETTER = /[\p{L}\p{N}]/u;
@@ -25,11 +31,105 @@ const LETTER = /[\p{L}\p{N}]/u;
 // pronounced, so their spans count as silence for the mouth.
 const SPEECH_TAG = /\[[a-z]+(?:-[a-z]+)*\]|<\/?[a-z]+(?:-[a-z]+)*>/g;
 
+// Cyrillic letters, each to the class of the Latin sound it spells. The soft
+// and hard signs are silent.
+const CYRILLIC = new Map();
+for (const [cls, letters] of Object.entries({
+	a: 'ая', e: 'еэє', i: 'иыйії', o: 'оё', u: 'ую',
+	closed: 'мбп', teeth: 'фв', consonant: 'гґджзклнрстхцчшщ',
+})) for (const letter of letters) CYRILLIC.set(letter, cls);
+
+// Japanese kana by gojūon row: every kana in a row shares its onset, and its
+// column is the vowel. Katakana is hiragana shifted by 0x60.
+const KANA_VOWELS = 'aiueo';
+const KANA_ROWS = [
+	['あいうえお', null], ['かきくけこ', 'consonant'], ['がぎぐげご', 'consonant'],
+	['さしすせそ', 'consonant'], ['ざじずぜぞ', 'consonant'], ['たちつてと', 'consonant'],
+	['だぢづでど', 'consonant'], ['なにぬねの', 'consonant'], ['はひふへほ', null],
+	['ばびぶべぼ', 'closed'], ['ぱぴぷぺぽ', 'closed'], ['まみむめも', 'closed'],
+	['らりるれろ', 'consonant'], ['ぁぃぅぇぉ', null],
+];
+const KANA = new Map();
+for (const [row, onset] of KANA_ROWS) {
+	[...row].forEach((kana, i) => KANA.set(kana, { onset, vowel: KANA_VOWELS[i], coda: null }));
+}
+for (const [kana, vowel] of [['や', 'a'], ['ゆ', 'u'], ['よ', 'o'], ['ゃ', 'a'], ['ゅ', 'u'], ['ょ', 'o'], ['わ', 'a'], ['ゎ', 'a'], ['を', 'o'], ['ゔ', 'u']]) {
+	KANA.set(kana, { onset: kana === 'ゔ' ? 'teeth' : null, vowel, coda: null });
+}
+// ん is a nasal and っ a held stop: a brief mouth movement with no vowel.
+KANA.set('ん', { onset: null, vowel: 'consonant', coda: null });
+KANA.set('っ', { onset: null, vowel: 'consonant', coda: null });
+
+// Hangul: the 21 medial vowels in Unicode order, and which initials and finals
+// close the lips (ㅁ ㅂ ㅃ ㅍ as initials; ㄻ ㄿ ㅁ ㅂ ㅄ ㅍ as finals).
+const HANGUL_VOWELS = ['a', 'e', 'a', 'e', 'a', 'e', 'a', 'e', 'o', 'a', 'e', 'e', 'o', 'u', 'o', 'e', 'i', 'u', 'i', 'i', 'i'];
+const HANGUL_CLOSED_ONSETS = new Set([6, 7, 8, 17]);
+// ㅇ is silent and ㅎ breathy: neither shows on the lips before the vowel.
+const HANGUL_OPEN_ONSETS = new Set([11, 18]);
+const HANGUL_CLOSED_CODAS = new Set([10, 14, 16, 17, 18, 26]);
+
+// Devanagari: independent vowels and vowel signs (matras), lip-closing
+// consonants, and the marks that add no vowel of their own.
+const DEVANAGARI_VOWELS = new Map();
+for (const [cls, chars] of Object.entries({
+	a: 'अआाऍॅ', i: 'इईिीऋृ', u: 'उऊुू', e: 'एऐेैऎॆ', o: 'ओऔोौऒॊ',
+})) for (const ch of chars) DEVANAGARI_VOWELS.set(ch, cls);
+const DEVANAGARI_CLOSED = new Set([...'पफबभम']);
+const DEVANAGARI_TEETH = new Set([...'व']);
+const DEVANAGARI_VIRAMA = '\u094d';
+const isDevanagariConsonant = (cp) => (cp >= 0x915 && cp <= 0x939) || (cp >= 0x958 && cp <= 0x95f);
+
+/**
+ * The parts of one syllable-sized graph character in a script whose characters
+ * are syllables or carry their own vowel: Japanese kana, Hangul, CJK
+ * ideographs, and Devanagari letters and vowel signs. `onset` is the mouth
+ * shape the syllable starts on (or null), `vowel` the class it opens to, and
+ * `coda` a lip closure it ends on (Hangul finals). Null for every other
+ * script, including Latin, which xAI already times letter by letter. PURE.
+ * @returns {{ onset: string|null, vowel: string|null, coda: string|null } | null}
+ */
+export function syllableOf(ch) {
+	const graph = String(ch ?? '').normalize('NFC');
+	const cps = [...graph];
+	if (!cps.length) return null;
+	const cp = cps[0].codePointAt(0);
+	if (cp >= 0xac00 && cp <= 0xd7a3) {
+		const index = cp - 0xac00;
+		const initial = Math.floor(index / 588);
+		const medial = Math.floor((index % 588) / 28);
+		const final = index % 28;
+		return {
+			onset: HANGUL_CLOSED_ONSETS.has(initial) ? 'closed' : HANGUL_OPEN_ONSETS.has(initial) ? null : 'consonant',
+			vowel: HANGUL_VOWELS[medial],
+			coda: HANGUL_CLOSED_CODAS.has(final) ? 'closed' : null,
+		};
+	}
+	const hira = cp >= 0x30a1 && cp <= 0x30f6 ? String.fromCodePoint(cp - 0x60) : cps[0];
+	if (KANA.has(hira)) return { ...KANA.get(hira) };
+	// An ideograph has no reading here, so it gets one generic syllable beat.
+	if ((cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3400 && cp <= 0x4dbf) || (cp >= 0xf900 && cp <= 0xfaff)) {
+		return { onset: 'consonant', vowel: 'e', coda: null };
+	}
+	if (cp >= 0x900 && cp <= 0x97f) {
+		const consonant = cps.find((c) => isDevanagariConsonant(c.codePointAt(0)));
+		const sign = [...cps].reverse().find((c) => DEVANAGARI_VOWELS.has(c));
+		if (consonant) {
+			const onset = DEVANAGARI_CLOSED.has(consonant) ? 'closed' : DEVANAGARI_TEETH.has(consonant) ? 'teeth' : 'consonant';
+			// A consonant with no vowel sign speaks its inherent a, unless a virama kills it.
+			const vowel = sign ? DEVANAGARI_VOWELS.get(sign) : cps.at(-1) === DEVANAGARI_VIRAMA ? null : 'a';
+			return { onset, vowel, coda: null };
+		}
+		if (sign) return { onset: null, vowel: DEVANAGARI_VOWELS.get(sign), coda: null };
+		return null;
+	}
+	return null;
+}
+
 /**
  * Mouth class of one graph character. Accented Latin letters take their base
- * letter's class; letters of other scripts (one syllable per character in most
- * of them) take the mid-open `e` shape; spaces, punctuation and symbols are
- * silent (null).
+ * letter's class, Cyrillic letters the class of the sound they spell, and a
+ * syllable character (syllableOf) its vowel; letters of other scripts take the
+ * mid-open `e` shape; spaces, punctuation and symbols are silent (null).
  */
 export function classOfGraph(ch) {
 	const first = String(ch ?? '').normalize('NFD').replace(DIACRITICS, '').toLowerCase();
@@ -37,6 +137,10 @@ export function classOfGraph(ch) {
 	if (!cp) return null;
 	const latin = visemeClassOf(cp);
 	if (latin) return latin;
+	if (CYRILLIC.has(cp)) return CYRILLIC.get(cp);
+	if (cp === 'ь' || cp === 'ъ') return null;
+	const syllable = syllableOf(ch);
+	if (syllable) return syllable.vowel;
 	return LETTER.test(cp) ? 'e' : null;
 }
 
@@ -86,11 +190,27 @@ export function visemesFromTimestamps(chars, times) {
 		const start = Number(times[i][0]);
 		const end = Number(times[i][1]);
 		duration = Math.max(duration, end);
-		const cls = tags[i] ? null : classOfGraph(chars[i]);
+		const syllable = tags[i] ? null : syllableOf(chars[i]);
+		const cls = tags[i] ? null : syllable ? syllable.vowel ?? syllable.onset : classOfGraph(chars[i]);
 		if (!cls) continue;
 		if (prevCls !== 'rest' && start - lastEnd > REST_GAP_S) push(lastEnd, i, 'rest');
 		if (!keys.length && start > 0) push(0, i, 'rest');
-		if (cls !== prevCls) push(start, i, cls);
+		if (syllable) {
+			// One character is a whole syllable here, so it is keyed inside its own
+			// span: the onset at its start, the vowel a moment later, and a lip
+			// closure near its end. Without this a line of same-vowel syllables
+			// merges into one key and the mouth freezes open.
+			const span = Math.max(0, end - start);
+			let vowelAt = start;
+			if (syllable.onset && syllable.vowel) {
+				push(start, i, syllable.onset);
+				vowelAt = start + Math.min(span, Math.max(SYLLABLE_ONSET_MIN_S, span * SYLLABLE_ONSET_SHARE));
+			}
+			if (cls !== prevCls) push(vowelAt, i, cls);
+			if (syllable.coda && span > 0) push(start + span * SYLLABLE_CODA_AT, i, syllable.coda);
+		} else if (cls !== prevCls) {
+			push(start, i, cls);
+		}
 		lastEnd = Math.max(lastEnd, end);
 	}
 	if (prevCls !== 'rest') push(lastEnd, n, 'rest');
