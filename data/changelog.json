@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "The watch agent can buy ahead, on Base Sepolia",
+			"summary": "Say \"buy coffee beans when my USDC arrives\" and the watch agent signs the payment now, after you confirm, and Base Sepolia holds it until your wallet's USDC covers it, then puts it in the very block the money lands in. The dial shows a ring while it waits, and cancelling makes sure the signed payment can never land later. It runs on the testnet only until Base enforces the signature on these conditions.",
+			"tags": ["feature"],
+			"link": "/tutorials/watch-agent"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Agent Tab: pay an agent from one signed USDC ceiling on Base (not switched on yet)",
 			"summary": "Next to credits and Solana payments, a visitor who holds USDC on Base will be able to open a tab with an agent: sign once, with no gas, for a ceiling such as $2. The money waits in Base's audited escrow contract, not with us. Each use is charged against it, the creators involved are paid their share at every payout, and closing the tab sends the rest straight back to the visitor's wallet. If we ever disappeared, the visitor can take the money back from the escrow on their own after the tab expires. It is built and tested against the real contracts, and stays off until it is switched on.",
 			"tags": ["feature"]

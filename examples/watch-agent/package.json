@@ -9,7 +9,8 @@
 		"test": "node --test \"test/**/*.test.mjs\""
 	},
 	"dependencies": {
-		"uqr": "^0.1.2"
+		"uqr": "^0.1.2",
+		"viem": "^2.58.14"
 	},
 	"engines": {
 		"node": ">=22.9"

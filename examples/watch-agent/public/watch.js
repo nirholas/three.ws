@@ -12,6 +12,8 @@ let agent = null;
 let seen = null;
 let watching = 0;
 let captionTimer;
+let ahead = null;
+let payments = [];
 
 async function api(path, body) {
 	const res = await fetch(path, {
@@ -71,6 +73,7 @@ function drawDial(payments) {
 	const parts = [];
 	for (let h = 0; h < 24; h++) parts.push(hand((h / 24) * 2 * Math.PI, h % 6 ? 98 : 95, 101, h % 6 ? 'tick' : 'tick main'));
 	parts.push(hand(dot({ time: now, amount: 0 }, { now, tzOffset: tzOffset() }).angle, 86, 101, 'now'));
+	if (ahead && (ahead.status === 'waiting' || ahead.status === 'landed')) parts.push(svg('circle', { r: 102, class: `ahead ${ahead.status}` }));
 	for (const p of [...payments].reverse()) {
 		const d = dot(p, { now, tzOffset: tzOffset() });
 		if (!d) continue;
@@ -85,7 +88,7 @@ function drawDial(payments) {
 async function refresh() {
 	if (!token || document.hidden) return;
 	try {
-		const { payments } = await api('/api/activity');
+		({ payments } = await api('/api/activity'));
 		drawDial(payments);
 		const news = seen && payments.find((p) => p.direction === 'in' && !seen.has(p.id));
 		seen = new Set(payments.map((p) => p.id));
@@ -190,6 +193,75 @@ function showActivity({ payments }) {
 	$('payments').replaceChildren(...rows);
 }
 
+/* ---------- buying ahead ---------- */
+
+const AHEAD_POLL_MS = 2000;
+const OPEN = ['confirm', 'signing', 'waiting'];
+const addr = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const AHEAD_TEXT = {
+	confirm: (o) => `Lands once your USDC reaches $${o.threshold}`,
+	signing: () => 'Signing',
+	waiting: (o) => `Held by ${o.network} until your USDC reaches $${o.threshold}`,
+	landed: (o) => `Landed in block ${o.block}`,
+	expired: (o) => `Your USDC never reached $${o.threshold}. Nothing was paid.`,
+	cancelled: () => 'Cancelled. Nothing was paid.',
+	failed: (o) => o.error || 'That did not go through.',
+};
+let aheadTimer;
+
+function paintAhead(o) {
+	const panel = document.querySelector('[data-name="ahead"]');
+	panel.dataset.status = o.status;
+	$('ahead-amount').textContent = `$${o.amount}`;
+	$('ahead-item').textContent = o.item;
+	$('ahead-status').textContent = AHEAD_TEXT[o.status](o);
+	$('ahead-to').textContent = `To ${addr(o.payTo)}, testnet`;
+	panel.querySelector('.mark').setAttribute('d', o.status === 'landed' ? 'M-17 1 L-5 13 L18 -12' : '');
+	$('ahead-sign').hidden = o.status !== 'confirm';
+	$('ahead-cancel').hidden = !(o.status === 'confirm' || o.status === 'waiting');
+	$('ahead-link').hidden = !(o.link && (o.status === 'landed' || o.status === 'failed'));
+	if (o.link) $('ahead-link').href = o.link;
+}
+
+/** Shows the order, and keeps following it (the dial too) until it lands or ends. */
+function followAhead(o, { open = true } = {}) {
+	const before = ahead?.id === o.id ? ahead.status : null;
+	ahead = o;
+	if (open) view('ahead');
+	paintAhead(o);
+	drawDial(payments);
+	if (before && before !== o.status && !OPEN.includes(o.status)) {
+		say(o.say);
+		if (o.status === 'landed') agent?.playEmote?.('celebrate');
+	}
+	clearTimeout(aheadTimer);
+	if (OPEN.includes(o.status) && o.status !== 'confirm') {
+		aheadTimer = setTimeout(async () => {
+			try {
+				const { ahead: next } = await api(`/api/ahead/${o.id}`);
+				followAhead(next, { open: false });
+			} catch (err) {
+				$('ahead-status').textContent = err.message;
+				aheadTimer = setTimeout(() => followAhead(ahead, { open: false }), AHEAD_POLL_MS * 2);
+			}
+		}, AHEAD_POLL_MS);
+	}
+}
+
+async function aheadAction(action, button) {
+	if (!ahead) return;
+	button.disabled = true;
+	try {
+		const { ahead: next } = await api(`/api/ahead/${ahead.id}/${action}`, {});
+		say(next.say);
+		followAhead(next);
+	} catch (err) {
+		$('ahead-status').textContent = err.message;
+	} finally {
+		button.disabled = false;
+	}
+}
+
 /* ---------- talking ---------- */
 
 async function ask(text) {
@@ -199,6 +271,7 @@ async function ask(text) {
 		say(answer.say);
 		if (answer.order) showOrder(answer.order);
 		else if (answer.topup) showTopup(answer.topup);
+		else if (answer.ahead) followAhead(answer.ahead);
 		else if (answer.show === 'topup') view('amounts');
 		else if (answer.show === 'activity') showActivity(answer.activity);
 		else view('home');
@@ -266,6 +339,8 @@ document.addEventListener('click', (e) => {
 	else if (e.target.closest('.back')) view('home');
 });
 $('mic').addEventListener('click', listen);
+$('ahead-sign').addEventListener('click', (e) => aheadAction('confirm', e.currentTarget));
+$('ahead-cancel').addEventListener('click', (e) => aheadAction('cancel', e.currentTarget));
 $('type').addEventListener('submit', (e) => {
 	e.preventDefault();
 	const text = $('words').value.trim();

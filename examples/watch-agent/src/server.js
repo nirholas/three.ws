@@ -5,6 +5,7 @@ import { createApp, readJson, shopRoutes } from '../../coinbase-checkout-agent/s
 import { loadShop } from '../../coinbase-checkout-agent/src/config.js';
 import { createActivity } from './activity.js';
 import { createAssistant } from './assistant.js';
+import { buyAheadConfig, createBuyAhead } from './buyahead.js';
 import { createPairing } from './pairing.js';
 import { createTopups } from './topup.js';
 
@@ -31,7 +32,8 @@ export function createWatchServer({ env = process.env, fetchFn = fetch, announce
 		live,
 		owner: { phone: env.OWNER_PHONE, email: env.OWNER_EMAIL, verifiedAt: env.OWNER_PHONE_VERIFIED_AT },
 	});
-	const ask = createAssistant({ shop, activity, topups });
+	const buyAhead = createBuyAhead({ config: buyAheadConfig(env), fetchFn });
+	const ask = createAssistant({ shop, activity, topups, buyAhead });
 	const pairing = createPairing({ announce });
 
 	const owner = (handler) => async (req, params) => {
@@ -49,10 +51,13 @@ export function createWatchServer({ env = process.env, fetchFn = fetch, announce
 		publicDirs: [PUBLIC],
 		routes: {
 			...shopRoutes({ shop, webhookSecret: env.COINBASE_WEBHOOK_SECRET }),
-			'GET /api/hello': () => ({ shop: shop.name, sandbox: !live, agentId: env.THREE_WS_AGENT_ID || null }),
+			'GET /api/hello': () => ({ shop: shop.name, sandbox: !live, agentId: env.THREE_WS_AGENT_ID || null, buyAhead: buyAhead.address }),
 			'POST /api/pair': async (req) => pairing.pair((await readJson(req)).code),
 			'POST /api/ask': owner(async (req) => ask(await readJson(req))),
 			'GET /api/activity': owner(async () => ({ ...(await activity()) })),
+			'GET /api/ahead/:id': owner(async (_req, { id }) => ({ ahead: buyAhead.status(id) })),
+			'POST /api/ahead/:id/confirm': owner(async (_req, { id }) => ({ ahead: await buyAhead.confirm(id) })),
+			'POST /api/ahead/:id/cancel': owner(async (_req, { id }) => ({ ahead: await buyAhead.cancel(id) })),
 			'GET /api/orders/:id': owner(async (_req, { id }) => ({ order: await shop.status(id) })),
 			'GET /api/topups/:id': async (_req, { id }) => topups.status(id),
 			// The phone has no token: the 128-bit id in the code it scanned is its ticket, and it
@@ -63,5 +68,5 @@ export function createWatchServer({ env = process.env, fetchFn = fetch, announce
 			},
 		},
 	});
-	return { app, pairing, shop, live, wallet };
+	return { app, pairing, shop, live, wallet, buyAhead };
 }

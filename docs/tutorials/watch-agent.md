@@ -60,7 +60,7 @@ A code appears for the customer to scan. When they have paid, the watch says so.
 
 The sentence goes to [`src/commands.js`](https://github.com/nirholas/three.ws/blob/main/examples/watch-agent/src/commands.js), which is a fixed grammar and not a language model. On a watch that is the better trade: it answers at once, and the same words always do the same thing with money. The cost is that it only knows the sentences it was taught, and only in English. To teach it a new one, add a branch to `parseCommand` and a line to the test.
 
-Notice what is missing. "Send 50 dollars to Bob" gets "I did not catch that". The watch can ask for money and add to its owner's wallet. It cannot send any.
+Notice what is missing. "Send 50 dollars to Bob" gets "I did not catch that". The watch can ask for money and add to its owner's wallet. The only way it ever pays is buying ahead (step 5), which stays off unless you give it a testnet key of its own.
 
 ## 4. Top up with Apple Pay
 
@@ -75,7 +75,20 @@ destinationNetwork: 'solana',
 
 In the sandbox the Apple Pay sheet is a stand-in and your card is not charged. For the real thing, [apply to Coinbase for Onramp access](https://support.cdp.coinbase.com/onramp-onboarding). It is currently for people in the US.
 
-## 5. Put it on a real watch
+## 5. Buy ahead, on a testnet
+
+Say "buy coffee beans when my USDC arrives". The watch shows the price, the shop's address and the condition, and signs only when you tap **Sign**. It hands the payment to Base Sepolia with a condition attached: *this wallet holds at least the price in USDC*. The chain keeps the payment out of every block until that is true, then includes it, usually in the same block the money arrives in. An orange ring goes round the dial while it waits and turns green when it lands.
+
+It needs a separate Base Sepolia wallet in its own file and the address of the shop you buy from:
+
+```bash
+BUY_AHEAD_KEY_FILE=/home/you/.config/three-ws/watch-agent/buyer.key
+BUY_AHEAD_PAY_TO=0x...
+```
+
+It stays on the testnet until Base enforces the signature on these conditions; the [README](https://github.com/nirholas/three.ws/tree/main/examples/watch-agent#buy-when-a-condition-holds-testnet) explains why, and how long a payment can wait.
+
+## 6. Put it on a real watch
 
 **A watch with a browser:** give the server an https address and open it. Below 300 pixels wide the case disappears and the agent fills the screen.
 

@@ -65,6 +65,33 @@ function findProduct(text, products) {
 	return best?.product ?? null;
 }
 
+// "buy the beans when my usdc arrives", "buy 5 dollars of beans when i have 20 dollars"
+const BUY_WHEN = /^(?:please )?(?:buy|order|get|pay for) (.+?) (?:when|once|as soon as) (my (?:usdc|money|dollars?|payment|top up)(?: (?:arrives?|comes? in|lands?|is here))?|i (?:have|get) .+)$/;
+
+/** A price only counts with a unit ("$5", "5 dollars"), so "two croissants" stays a quantity. */
+function findPrice(text) {
+	const m = text.match(/(\$\s*\d+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?\s*(?:dollars?|bucks?|usdc|usd)\b(?:\s+(?:and\s+)?\d{1,2}\s*cents?)?)/);
+	if (!m) return null;
+	const found = findAmount(m[1]);
+	return { cents: found.cents, rest: `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim() };
+}
+
+function buyWhen(what, when, products) {
+	const price = findPrice(what);
+	const words = (price ? price.rest : what).replace(/\b(for|of|worth)\s*$/, '').replace(/^(of|for|worth)\s+/, '').trim();
+	const product = findProduct(words, products);
+	const count = product && words.match(/\b(\d{1,2})\b/);
+	const item = words.replace(/^(a|an|the|some|me)\s+/, '').trim();
+	return {
+		type: 'buy_when',
+		sku: product?.sku ?? null,
+		quantity: product ? (count ? Number(count[1]) : 1) : 1,
+		cents: price?.cents ?? null,
+		note: product ? null : item ? item[0].toUpperCase() + item.slice(1, 80) : null,
+		thresholdCents: findPrice(when)?.cents ?? null,
+	};
+}
+
 /**
  * @param {string} spoken
  * @param {{ products: { sku: string, name: string, words?: string[] }[] }} catalog
@@ -76,6 +103,10 @@ export function parseCommand(spoken, { products }) {
 	if (!text) return { type: 'unknown' };
 	const amount = findAmount(text);
 
+	const ahead = text.match(BUY_WHEN);
+	if (ahead) return buyWhen(ahead[1], ahead[2], products);
+	if (/^(yes |ok |okay )?(confirm|confirmed|yes buy it|go ahead|do it|sign it)( it)?$/.test(text)) return { type: 'confirm' };
+	if (/^(cancel|stop|don't buy|do not buy)( it| that| the order| the purchase| buying)?$/.test(text)) return { type: 'cancel' };
 	if (/\b(did|has|have|is)\b.*\b(paid|pay|arrived|gone through|go through)\b/.test(text)) return { type: 'status' };
 	if (/\b(top up|topup|add|apple pay|load)\b/.test(text)) return { type: 'topup', cents: amount?.cents ?? null };
 	if (/\b(balance|how much (do|have) i (have|got))\b/.test(text)) return { type: 'balance' };

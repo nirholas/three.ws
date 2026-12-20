@@ -34,6 +34,24 @@
 					<p id="code-status" role="status"></p>
 				</section>
 
+				<section class="view ahead" data-name="ahead" hidden>
+					<button type="button" class="back" aria-label="Back">‹</button>
+					<strong id="ahead-amount"></strong>
+					<small id="ahead-item"></small>
+					<svg class="ahead-ring" viewBox="-50 -50 100 100" aria-hidden="true">
+						<circle class="track" r="42" />
+						<circle class="arc" r="42" pathLength="100" />
+						<path class="mark" d="" />
+					</svg>
+					<p id="ahead-status" role="status" aria-live="polite"></p>
+					<p id="ahead-to" class="ahead-to"></p>
+					<div class="ahead-actions">
+						<button type="button" id="ahead-sign" class="sign">Sign</button>
+						<button type="button" id="ahead-cancel">Cancel</button>
+						<a id="ahead-link" target="_blank" rel="noopener" hidden>View payment</a>
+					</div>
+				</section>
+
 				<section class="view list" data-name="activity" hidden>
 					<button type="button" class="back" aria-label="Back">‹</button>
 					<strong>Payments</strong>

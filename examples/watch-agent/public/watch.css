@@ -59,6 +59,34 @@ button:active { transform: scale(0.95); }
 .code[data-done] p { margin-top: calc(70 * var(--u)); font-size: calc(24 * var(--u)); color: var(--in); }
 .code[data-done] #qr { display: none; }
 
+/* Buy ahead: one ring that says where the signed payment is. */
+.dial .ahead { fill: none; stroke-width: 3; stroke-linecap: round; }
+.dial .ahead.waiting { stroke: var(--out); stroke-dasharray: 18 10; animation: orbit 6s linear infinite; }
+.dial .ahead.landed { stroke: var(--in); }
+@keyframes orbit { to { stroke-dashoffset: -280; } }
+.ahead { padding: calc(14 * var(--u)) calc(16 * var(--u)) 0; text-align: center; }
+.ahead strong { display: block; font-size: calc(22 * var(--u)); font-variant-numeric: tabular-nums; }
+.ahead small { display: block; margin-top: calc(1 * var(--u)); color: var(--dim); font-size: calc(12 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ahead-ring { display: block; width: calc(62 * var(--u)); height: calc(62 * var(--u)); margin: calc(8 * var(--u)) auto 0; }
+.ahead-ring circle { fill: none; stroke-width: 7; }
+.ahead-ring .track { stroke: var(--panel); }
+.ahead-ring .arc { stroke: var(--out); stroke-linecap: round; stroke-dasharray: 22 78; transform: rotate(-90deg); transition: stroke-dasharray 0.4s; }
+.ahead-ring .mark { fill: none; stroke: var(--in); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.ahead[data-status='waiting'] .arc, .ahead[data-status='signing'] .arc { animation: spin 1.6s linear infinite; transform-origin: 0 0; }
+@keyframes spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+.ahead[data-status='confirm'] .arc { stroke: var(--dim); stroke-dasharray: 100 0; }
+.ahead[data-status='landed'] .arc { stroke: var(--in); stroke-dasharray: 100 0; }
+.ahead[data-status='expired'] .arc, .ahead[data-status='cancelled'] .arc { stroke: #4a4a52; stroke-dasharray: 100 0; }
+.ahead[data-status='failed'] .arc { stroke: #ff5d5d; stroke-dasharray: 100 0; }
+.ahead p { margin: calc(6 * var(--u)) 0 0; font-size: calc(13 * var(--u)); }
+.ahead .ahead-to { margin-top: calc(2 * var(--u)); color: var(--dim); font-size: calc(11 * var(--u)); }
+.ahead-actions { display: flex; justify-content: center; gap: calc(7 * var(--u)); margin-top: calc(9 * var(--u)); }
+.ahead-actions button, .ahead-actions a { padding: calc(8 * var(--u)) calc(15 * var(--u)); border-radius: calc(18 * var(--u)); background: var(--panel); color: inherit; font-size: calc(13 * var(--u)); text-decoration: none; }
+.ahead-actions .sign { background: #f5f5f7; color: #000; }
+.ahead-actions a:hover { filter: brightness(1.15); }
+.ahead-actions a:active { transform: scale(0.95); }
+.ahead-actions button:disabled { opacity: 0.5; cursor: default; }
+
 .list { padding: calc(18 * var(--u)) calc(12 * var(--u)) calc(20 * var(--u)); overflow-y: auto; text-align: center; scrollbar-width: none; }
 .list ul { list-style: none; margin: calc(14 * var(--u)) 0 0; padding: 0; text-align: left; }
 .list li { margin-bottom: calc(5 * var(--u)); padding: calc(9 * var(--u)) calc(12 * var(--u)); border-radius: calc(13 * var(--u)); background: var(--panel); }
@@ -89,4 +117,4 @@ button:active { transform: scale(0.95); }
 	.crown, .type { display: none; }
 	.screen { margin: 0 auto; border-radius: 0; }
 }
-@media (prefers-reduced-motion: reduce) { *, .dial .fresh { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, .dial .fresh, .dial .ahead, .ahead-ring .arc { animation: none !important; } }
