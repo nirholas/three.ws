@@ -171,7 +171,8 @@ describe('studio creator tools need an account', () => {
 			expect(text).toContain(`https://three.ws${path}?connect`);
 			expect(text).toMatch(/Stop here/);
 			expect(text).toMatch(/search_catalog/);
-			expect(text).toMatch(/Do not hand-build a substitute/);
+			expect(text).toMatch(/Do not build a stand-in yourself/);
+			expect(text).toMatch(/only after they say yes/);
 			expect(text).toMatch(/"draft"/);
 			// The IP rule rides along, so a model cautions before it sends a prompt.
 			expect(text).toMatch(/no copyrighted or trademarked characters/);

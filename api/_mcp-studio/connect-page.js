@@ -204,9 +204,15 @@ export function sendConnectPage(res, path, base = origin()) {
 // and dollars hand-building a substitute model, claiming an account was
 // connected while it was not, and asking for the slowest tier; these sentences
 // ride every sign-in result and the server instructions.
-const STOP = 'Stop here: give the person the sign-in link and tell them what it unlocks (a free three.ws account lets this connector generate, rig and render 3D models for them).';
+const STOP =
+	'Stop here: no model was made, because this connector is not signed in. Reply to the person now with the sign-in ' +
+	'link and what it unlocks (a free three.ws account lets this connector generate, rig and render 3D models for them), ' +
+	'then let them choose what happens next: sign in so you can try again, a ready-made model from the catalog, or something else.';
 const CATALOG_MEANWHILE = 'Meanwhile offer the free ready-made catalog: search_catalog searches about 1,300 ready-made props, rigged characters and motion clips that need no account.';
-const NO_SUBSTITUTE = 'Do not hand-build a substitute model yourself (code, primitives or another tool) unless the person asks for that.';
+const NO_SUBSTITUTE =
+	'Do not build a stand-in yourself (a script, OpenSCAD, primitives, a web page or another tool) unless they pick it: ' +
+	'it is a different and much rougher thing than a three.ws model and spends their time and money, so offer it in one ' +
+	'sentence and build it only after they say yes.';
 const NOT_CONNECTED = 'Do not say an account is connected until a call succeeds signed in.';
 const DRAFT_FIRST = 'Once they are signed in, use the free "draft" quality tier unless they ask for more detail.';
 
