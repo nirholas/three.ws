@@ -15,3 +15,9 @@ One agent per order pair, each in its own worktree, pushing to main; this entry 
 - **Measured:** Agent Tab through the HTTP routes on a Base mainnet fork (payer paid exactly the $0.44 used, no gas) and in Chromium on a Base Sepolia fork (`/agent-tab`: $2 tab, 5 replies, two payouts, $1.98848 back). Agent jobs: milestone capture, dispute refund and void on a Base fork. Passport, Prolink allowance and the PQ signer on Sepolia forks. Proactive commerce landed on live Base Sepolia in the same block as its funding; the watercooler settled a real deal through the escrow on Sepolia. Pay per reply on a local Solana validator and in a browser.
 - **No CDP key on this machine:** the live Sepolia runs (556, 560, 567, 568) wait on test funds; each order's status line names the addresses or command.
 - **Still open:** 558 and 559 (brief and asks) are running; the contact log needs the meeting date from the owner. Nothing here is live until the owner deploys (`/api/version` still `e63bd8495`).
+
+## 2026-12-20: orders 558 and 559 (coordinator close-out)
+
+- 558 archived: the one-page brief `docs/partners/coinbase-meeting-brief.md`, with an HTML and one-page PDF in `docs/partners/coinbase/` (`d1c34cfef0`). Checked today: the checkout agent at demo.three.ws is live; Agent Stage is live without the watercooler; Agent Tab is cited as fork-proven (`/agent-tab` is 404 on production until a deploy).
+- 559 archived: 9 asks in `coinbase-2026-12.md` "What to ask for", plus unsent drafts for Aus and coinbase.payments@coinbase.com (`46796adc78`).
+- Left: the contact log needs the meeting date and attendees from the owner. Every Coinbase order is now archived or waiting only on owner or Coinbase steps.

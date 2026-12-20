@@ -76,8 +76,8 @@ Rules for all of it:
 ## Priority 3: before the Coinbase meeting
 
 - [x] **Agent Tab demo.** One page on Base Sepolia: sign once, chat, watch the payouts, close and get the rest back. *(build)* Done: `/agent-tab`, browser-tested on a Base Sepolia fork (`e10aff5a33`, `9a28d6ca97`).
-- [ ] **One-page brief.** What three.ws is, the three demos (Agent Tab, the checkout agent at `demo.three.ws`, Agent Stage), and our asks. *(build)*
-- [ ] **Asks for Coinbase.** Prepare them in [coinbase-2026-12.md](./coinbase-2026-12.md#what-to-ask-for):
+- [x] **One-page brief.** What three.ws is, the three demos (Agent Tab, the checkout agent at `demo.three.ws`, Agent Stage), and our asks. *(build)* Done: [coinbase-meeting-brief.md](./coinbase-meeting-brief.md) plus a one-page PDF in `coinbase/` (`d1c34cfef0`).
+- [x] **Asks for Coinbase.** Prepare them in [coinbase-2026-12.md](./coinbase-2026-12.md#what-to-ask-for): Done: 9 asks dated 2026-12-20, with unsent drafts (`46796adc78`).
   - access to Mandates;
   - the curated x402 catalog and bundles;
   - a date for `clearing` on mainnet;
