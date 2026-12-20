@@ -987,6 +987,10 @@
 			"dest": "/api/agents/[id]/reply-settings?id=$1"
 		},
 		{
+			"src": "/api/agents/([^/]+)/passport",
+			"dest": "/api/agents/[id]/passport?id=$1"
+		},
+		{
 			"src": "/api/agents/([^/]+)/skills-pricing",
 			"dest": "/api/agents/[id]/skills-pricing?id=$1"
 		},

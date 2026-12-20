@@ -6945,6 +6945,13 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/agent-passport",
+					"title": "Docs · Agent passport",
+					"description": "A platform-signed record of what an agent's key may spend, to whom and until when, with every limit re-read from Base on each request: the record format, how to check it yourself, the API, and the Base Sepolia proof.",
+					"priority": 0.5,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/agent-manifest",
 					"title": "Docs · Agent manifest reference",
 					"description": "The complete definition of an embodied AI agent in one JSON file: its 3D body, LLM brain, voice, personality, skills, memory, and on-chain identity. Every field, its type, its default, and what breaks if you omit it.",
