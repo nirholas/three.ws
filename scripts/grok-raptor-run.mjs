@@ -26,6 +26,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { Agent, fetch as undiciFetch } from 'undici';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
@@ -149,13 +150,17 @@ function serveStage() {
 
 // ---------- xAI ----------
 const spend = { usd: 0, calls: [] };
+// A whole engine file is one long generation: Node's default 5 minute header
+// timeout would drop the connection while Grok is still writing it.
+const xaiDispatcher = new Agent({ headersTimeout: 20 * 60_000, bodyTimeout: 20 * 60_000 });
 async function respond(body) {
 	if (spend.usd >= BUDGET) throw new Error(`budget reached ($${spend.usd.toFixed(3)})`);
 	for (let attempt = 0; ; attempt++) {
-		const r = await fetch('https://api.x.ai/v1/responses', {
+		const r = await undiciFetch('https://api.x.ai/v1/responses', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', authorization: `Bearer ${XAI_KEY}` },
 			body: JSON.stringify({ model: MODEL, ...body }),
+			dispatcher: xaiDispatcher,
 		});
 		if ((r.status === 429 || r.status >= 500) && attempt < 4) {
 			await sleep(2000 * 2 ** attempt);
