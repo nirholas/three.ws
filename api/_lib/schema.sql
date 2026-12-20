@@ -2040,6 +2040,10 @@ CREATE TABLE IF NOT EXISTS club_tips (
 );
 CREATE INDEX IF NOT EXISTS club_tips_created_at_desc ON club_tips (created_at desc);
 CREATE INDEX IF NOT EXISTS club_tips_dancer_created ON club_tips (dancer, created_at desc);
+-- Token scan report for /api/x402/dancer-scan jobs (null for plain tips).
+-- Mirror of api/_lib/migrations/20261220120000_club_tips_scan.sql.
+ALTER TABLE club_tips ADD COLUMN IF NOT EXISTS scan jsonb;
+CREATE INDEX IF NOT EXISTS club_tips_scan_created ON club_tips (created_at desc) WHERE scan IS NOT NULL;
 
 -- ── club_dancer_wallets + club_payouts — Pole Club payout sweep ─────────────
 -- Mirror of api/_lib/migrations/2026-05-23-club-dancer-wallets.sql. Each row

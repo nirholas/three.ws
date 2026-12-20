@@ -29,6 +29,7 @@ export default wrap(async (req, res) => {
 		? sql`
 			select ticket_id, dancer, dance, clip, label, payer, network,
 			       amount_atomics, asset, started_at, ends_at, created_at,
+			       to_jsonb(club_tips)->'scan' as scan,
 			       exists (select 1 from x402_ring_wallets w where w.pubkey = club_tips.payer) as is_agent
 			from club_tips
 			where dancer = ${dancer}
@@ -38,6 +39,7 @@ export default wrap(async (req, res) => {
 		: sql`
 			select ticket_id, dancer, dance, clip, label, payer, network,
 			       amount_atomics, asset, started_at, ends_at, created_at,
+			       to_jsonb(club_tips)->'scan' as scan,
 			       exists (select 1 from x402_ring_wallets w where w.pubkey = club_tips.payer) as is_agent
 			from club_tips
 			order by created_at desc

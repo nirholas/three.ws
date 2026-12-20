@@ -10,7 +10,7 @@
 //
 // Pieces:
 //   • PERSONAS              , the persona modules (endpoint-shopper, agora-citizen,
-//                              curator), each a description of what one agent buys.
+//                              curator, club-scout), each a description of what one agent buys.
 //   • ensureRosterAgents()  , idempotently resolve/create the backing agent
 //                              identities, provision their custodial wallets
 //                              (ensureAgentWallet), stamp their spend limits, and
@@ -53,12 +53,13 @@ import { maybeRecordOnchainReceipt } from './onchain.js';
 import { persona as endpointShopper } from './endpoint-shopper.js';
 import { persona as agoraCitizen } from './agora-citizen.js';
 import { persona as curator } from './curator.js';
+import { persona as clubScout } from './club-scout.js';
 import { saveAgentMeta } from '../../agent-meta.js';
 
 const log = logger('x402-ring-agents');
 
 /** The roster's personas, in stable order. Add a persona module + one import here. */
-export const PERSONAS = [endpointShopper, agoraCitizen, curator];
+export const PERSONAS = [endpointShopper, agoraCitizen, curator, clubScout];
 
 // How many purchases each active persona makes per tick (bounds per-tick spend on
 // top of the loop's caps). Default 1, one buy per agent per minute.
@@ -335,7 +336,9 @@ export async function run(ctx = {}) {
 		const agent = { id: member.id, name: member.name, address: member.address, keypair, meta: member.meta, userId: member.user_id ?? null };
 
 		// Persona-specific, seed-deterministic plan for this tick.
-		const plan = persona.plan({ origin, seed, maxBuys: MAX_BUYS_PER_PERSONA });
+		// A plan may read the database (the Token Scout looks up platform launches),
+		// so it may be async; a plain array awaits to itself.
+		const plan = await persona.plan({ origin, seed, maxBuys: MAX_BUYS_PER_PERSONA, sql });
 		for (const purchase of plan) {
 			if (remaining <= 0) break;
 			const outcome = await executePurchase({

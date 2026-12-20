@@ -80,12 +80,19 @@ describe('ring roster: persona selection is deterministic', () => {
 		expect(first[0]).not.toBe(second[0]); // seed 0 vs 1 pick different personas
 	});
 
-	it('every persona plans a real, valid purchase for a seed', () => {
+	it('every persona plans a real, valid purchase for a seed', async () => {
 		for (const persona of PERSONAS) {
-			const plan = persona.plan({ origin: 'https://three.ws', seed: 5, maxBuys: 1 });
+			// Most personas buy every tick; a cadenced one (the Token Scout acts
+			// on about one tick in fifteen) is asked for its first acting seed.
+			let seed = 5;
+			let plan = await persona.plan({ origin: 'https://three.ws', seed, maxBuys: 1 });
+			while (plan.length === 0 && seed < 500) {
+				seed += 1;
+				plan = await persona.plan({ origin: 'https://three.ws', seed, maxBuys: 1 });
+			}
 			expect(plan.length).toBeGreaterThanOrEqual(1);
 			// reproducible
-			expect(persona.plan({ origin: 'https://three.ws', seed: 5, maxBuys: 1 })).toEqual(plan);
+			expect(await persona.plan({ origin: 'https://three.ws', seed, maxBuys: 1 })).toEqual(plan);
 			for (const p of plan) {
 				expect(p.slug).toBeTruthy();
 				expect(p.url.startsWith('https://three.ws/api/x402/')).toBe(true);

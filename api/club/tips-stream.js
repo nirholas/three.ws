@@ -57,6 +57,7 @@ async function runSharedPoll() {
 		const rows = await sql`
 			select ticket_id, dancer, dance, clip, label, payer, network,
 			       amount_atomics, asset, started_at, ends_at, created_at,
+			       to_jsonb(club_tips)->'scan' as scan,
 			       exists (select 1 from x402_ring_wallets w where w.pubkey = club_tips.payer) as is_agent
 			from club_tips
 			where (created_at, ticket_id) > (${sharedCursor.toISOString()}::timestamptz, ${sharedCursorId})

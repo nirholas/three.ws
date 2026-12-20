@@ -59,6 +59,12 @@ const EXCLUSIONS = new Map([
 			'performances through it. Novelty tip-jar, not an agent product.',
 	],
 	[
+		'/api/x402/dancer-scan',
+		'Internal for now: the /club labor market (a dancer routine plus a live ' +
+			'token scan) bought from the /club page and the ring Token Scout persona. ' +
+			'Listing it for outside agents is an owner decision.',
+	],
+	[
 		'/api/x402/three-intel',
 		'Internal: the paid intel kiosk in the /play town buys from it. The ' +
 			'agent-facing market read is the free /api/crypto bundle.',

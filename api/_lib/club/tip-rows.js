@@ -12,6 +12,8 @@
 //                (api/_lib/club/styles.js), so a spectator's screen replays
 //                exactly the routine the payer bought rather than guessing
 //                from the single `clip` column.
+//   scan         kept only on a token-scan job (/api/x402/dancer-scan): the
+//                report she read back. Plain tips drop the null column.
 
 import { styleChoreography } from './styles.js';
 
@@ -21,6 +23,7 @@ import { styleChoreography } from './styles.js';
 export function shapeTipRow(row) {
 	const { is_agent: isAgent, ...rest } = row;
 	const out = { ...rest, agent: isAgent === true };
+	if (out.scan == null) delete out.scan;
 	const chor = styleChoreography(row.dance);
 	if (chor) Object.assign(out, chor);
 	return out;
