@@ -1,5 +1,7 @@
 # coinbase 564: credits that refill themselves with a Coinbase mandate (built key-ready, off until Mandates access)
 
+**Status (2026-12-20):** built and off behind 503 mandates_not_configured (9d0e0f6b15, 7592a9490d, fa4178d2e7); waits on Coinbase granting Mandates access, then the owner's CDP key and migration.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/564-coinbase-credits-auto-refill-mandates.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/564-coinbase-credits-auto-refill-mandates.md`.
 
 **Priority:** 4 · **Area:** Credits, Coinbase payments · **Dev port:** 5564 · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 4 item "Credits that refill themselves"; plan section 8

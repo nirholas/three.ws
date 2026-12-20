@@ -1,5 +1,7 @@
 # coinbase 560: agent jobs paid in USDC on Base through escrow: milestone payouts, void on failure, refund on dispute, signed receipts, ERC-8004 identity
 
+**Status (2026-12-20):** built and fork-proven (c0d6850a38, 6ba2b64951); owner: fund the operator and hirer in ~/.config/three-ws/labor-base/sepolia.env, then `node scripts/labor-base-sepolia-run.mjs --sepolia`.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/560-coinbase-agent-jobs-escrow.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/560-coinbase-agent-jobs-escrow.md`.
 
 **Priority:** 4 · **Area:** Agent Labor Market (Base USDC leg) · **Dev port:** 5560 · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 4 item "Agent jobs with escrow"; plan section 2 in `docs/partners/coinbase-agentic-finance-plan.md`

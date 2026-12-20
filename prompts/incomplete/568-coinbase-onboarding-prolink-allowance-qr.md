@@ -1,5 +1,7 @@
 # coinbase 568: onboarding: a Prolink QR code on an agent that grants a monthly allowance with one signature
 
+**Status (2026-12-20):** Prolink allowance QR built (59bcd42698, 772e3008e9); owner: fund the live run (see the doc), deploy, scan with the Base app; Apple Pay needs Onramp approval, Base Verify a Coinbase key.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/568-coinbase-onboarding-prolink-allowance-qr.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/568-coinbase-onboarding-prolink-allowance-qr.md`.
 
 **Priority:** 4 · **Area:** Onboarding, spend permissions (Base) · **Dev port:** 5568 · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 4 item "Onboarding" (the Prolink QR part only); plan section 11

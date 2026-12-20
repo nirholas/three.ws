@@ -1,5 +1,7 @@
 # coinbase 556: run Agent Tab end to end on Base Sepolia with a fresh testnet operator key
 
+**Status (2026-12-20):** fork rehearsal passed (ec4b0eae82); owner: fund the operator and payer that `npm run agent-tab:sepolia` prints (or set the CDP key), then run it for the live Sepolia proof.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/556-coinbase-agent-tab-base-sepolia-run.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/556-coinbase-agent-tab-base-sepolia-run.md`.
 
 **Priority:** 2 · **Area:** Agent Tab (testnet proof) · **Dev port:** 5556 · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 2 item "Testnet run"

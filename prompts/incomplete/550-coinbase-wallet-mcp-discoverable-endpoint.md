@@ -1,5 +1,7 @@
 # coinbase 550: choose the three.ws MCP endpoint for Coinbase Wallet MCP and make it discoverable, validated and payable with `exact` on Base
 
+**Status (2026-12-20):** production validates but is not indexed yet; after the owner deploys, rerun `npm run x402:cdp-validate` and `node scripts/verify-x402-discovery.mjs`, then tick "Validate". Built in 750d8f95e8, afef4912cd.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/550-coinbase-wallet-mcp-discoverable-endpoint.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/550-coinbase-wallet-mcp-discoverable-endpoint.md`.
 
 **Priority:** 1 · **Area:** x402 discovery, MCP · **Dev port:** 5550 · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 1 items "Read the spec", "Pick what we list", "Make the endpoints discoverable", "Validate", "Check the payment scheme"

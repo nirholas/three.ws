@@ -1,5 +1,7 @@
 # coinbase 567: an ML-DSA-44 post-quantum `IAuthenticator` for Base native accounts (EIP-8130), tested on the Base Sepolia Keystore
 
+**Status (2026-12-20):** fork-proven (0b97256484, 76ad754cf0); owner: fund deployer 0x09A5442F373Ba9Fb40888E83c4270e8E1cdcF737 with about 0.0002 Sepolia ETH, then `RPC=https://sepolia.base.org node scripts/pq-eip8130-sepolia.mjs`.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/567-coinbase-post-quantum-signer-eip8130.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/567-coinbase-post-quantum-signer-eip8130.md`.
 
 **Priority:** 4 · **Area:** Contracts (Solidity, Foundry), testnet only · **Dev port:** 5567 (not used) · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 4 item "Post-quantum signer"; plan section 10
