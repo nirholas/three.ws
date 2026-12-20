@@ -252,6 +252,23 @@ describe('glbBlobToAnimatedUsdzBlob (end-to-end)', () => {
 		for (let f = 0; f <= 7; f++) expect(geom).toContain(`${f}: [(`);
 	});
 
+	it('gives each animated geometry layer the root timing, so USD does not rescale its samples', async () => {
+		// A referenced layer with no timeCodesPerSecond is read at USD's default
+		// 24. Against a root at 7 codes/sec, USD scales the layer's time by 24/7:
+		// the move plays about 3x fast and then holds its last frame.
+		const glbBlob = await buildAnimatedSkinnedGlb();
+		const files = unzipSync(new Uint8Array(await (await glbBlobToAnimatedUsdzBlob(glbBlob, { targetFps: 8 })).arrayBuffer()));
+		const rate = strFromU8(files['model.usda']).match(/timeCodesPerSecond = ([\d.]+)/)[1];
+		const geoms = Object.keys(files).filter((f) => f.startsWith('geometries/'));
+		expect(geoms.length).toBeGreaterThan(0);
+		for (const name of geoms) {
+			const usda = strFromU8(files[name]);
+			if (!usda.includes('points.timeSamples')) continue;
+			expect(usda).toContain(`timeCodesPerSecond = ${rate}`);
+			expect(usda).toMatch(/endTimeCode = 7/);
+		}
+	});
+
 	it('samples a long clip past the idle frame cap when given a byte budget', async () => {
 		const glbBlob = await buildAnimatedSkinnedGlb();
 		// 1 s at 60 fps asks for 60 frames; the idle default would cap it at 24.
@@ -270,6 +287,12 @@ describe('glbBlobToAnimatedUsdzBlob (end-to-end)', () => {
 			),
 		);
 		expect(strFromU8(both['model.usda'])).toMatch(/endTimeCode = 29/);
+
+		// A budget too small for the mesh keeps the idle's 24 frames, never fewer.
+		const tight = unzipSync(
+			new Uint8Array(await (await glbBlobToAnimatedUsdzBlob(glbBlob, { targetFps: 60, maxBytes: 10 })).arrayBuffer()),
+		);
+		expect(strFromU8(tight['model.usda'])).toMatch(/endTimeCode = 23/);
 	});
 });
 

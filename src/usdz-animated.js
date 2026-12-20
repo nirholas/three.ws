@@ -38,10 +38,12 @@ export const DEFAULT_AR_ANIMATION = '/animations/Idle_Breath.glb';
 /**
  * Options for a captured move (a /video-to-motion result) rather than an idle
  * loop. Quick Look plays one baked clip, and a move is detailed, so it gets a
- * size budget instead of the idle's fixed 24 frames: about 9 frames a second
- * for a 6 s move on an 8k-vertex avatar, which Quick Look interpolates.
+ * size budget instead of the idle's fixed 24 frames: about 11 frames a second
+ * for a 6 s move on an 8k-vertex avatar, which Quick Look interpolates. A heavy
+ * avatar never gets fewer than the idle's 24 frames. The whole file stays
+ * under the roughly 30 MB older iPhones open.
  */
-export const MOTION_AR_OPTIONS = Object.freeze({ targetFps: 15, maxBytes: 14 * 1024 * 1024 });
+export const MOTION_AR_OPTIONS = Object.freeze({ targetFps: 15, maxBytes: 18 * 1024 * 1024 });
 
 const DEFAULTS = {
 	targetFps: 12, // sampling density; Quick Look interpolates between samples, so an idle reads smooth here
@@ -292,7 +294,9 @@ export async function glbBlobToAnimatedUsdzBlob(glbBlob, opts = {}) {
 	let cap = cfg.maxFrames;
 	if (cfg.maxBytes > 0) {
 		const verts = meshes.reduce((n, m) => n + m.geometry.getAttribute('position').count, 0);
-		const fit = framesForByteBudget(verts, cfg.maxBytes, cfg.precision);
+		// Never fewer frames than the idle cap: a heavy avatar keeps today's
+		// density rather than dropping below it to fit the budget.
+		const fit = Math.max(DEFAULTS.maxFrames, framesForByteBudget(verts, cfg.maxBytes, cfg.precision));
 		cap = opts.maxFrames > 0 ? Math.min(opts.maxFrames, fit) : fit;
 	}
 	const frameCount = Math.min(cap, Math.max(cfg.minFrames, Math.round(clip.duration * cfg.targetFps)));
@@ -322,7 +326,12 @@ export async function glbBlobToAnimatedUsdzBlob(glbBlob, opts = {}) {
 		const name = `geometries/Geometry_${geomId}.usda`;
 		const usda = files[name];
 		if (!usda) throw new Error(`animated-usdz: missing geometry file ${name}`);
-		files[name] = strToU8(_patchGeometryPoints(strFromU8(usda), frames, cfg.precision));
+		// Each geometry layer carries the root's timing too. A referenced layer
+		// with no timeCodesPerSecond is read at USD's default 24, and USD scales
+		// its samples by the ratio to the root's rate: the clip would play fast
+		// and then hold its last frame.
+		const patched = _patchGeometryPoints(strFromU8(usda), frames, cfg.precision);
+		files[name] = strToU8(_injectStageTiming(patched, { frameCount, durationSeconds: clip.duration }));
 	}
 
 	files['model.usda'] = strToU8(
