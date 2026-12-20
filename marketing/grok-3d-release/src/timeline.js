@@ -15,7 +15,8 @@ export const BEATS = {
 	motionIn: 7.1,
 	motionOut: 12.6,
 	// Second of the source clip shown when the motion shot opens; the 3D clip uses the same second.
-	motionClipOffset: 0.25,
+	// The clip's one kick-push starts at about 6.2 s, so this window ends on it.
+	motionClipOffset: 2.8,
 	toolkitIn: 12.8,
 	toolkitSettle: 13.8,
 	toolkitOut: 16.6,
@@ -24,6 +25,8 @@ export const BEATS = {
 	hubOut: 20.3,
 	close: 20.5,
 	finalHit: 21.3,
+	// Second of the 3D clip the end card starts on: it plays the push once and holds the last frame.
+	closeClipOffset: 4.9,
 };
 
 export function typedTimes() {

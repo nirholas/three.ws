@@ -1,6 +1,6 @@
 // The release film as a pure function of time: frame = render(t).
 // render.mjs calls window.__seek(t) once per frame. The source video is seeked to
-// the same second the 3D clip is set to, so the dancer and the avatar stay in step
+// the same second the 3D clip is set to, so the skater and the avatar stay in step
 // on every frame, in any order.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -177,11 +177,11 @@ const video = el('video', '', {}, vidCard);
 video.muted = true;
 video.playsInline = true;
 video.preload = 'auto';
-video.src = `${ASSETS}/motion/source-2step.webm`;
+video.src = `${ASSETS}/motion/source-skate.webm`;
 const vidTag = el('div', 'mono', { position: 'absolute', left: '16px', top: '16px', fontSize: `${pick(18, 20)}px`, padding: '6px 12px', borderRadius: '8px', background: 'rgba(10,10,11,.72)', color: '#e8e8ee', letterSpacing: '.06em', textTransform: 'uppercase' }, vidCard);
 vidTag.textContent = 'Video';
 const credit = el('div', 'abs fine', { left: `${vidBox.x}px`, top: `${vidBox.y + vidBox.h + 16}px`, fontSize: `${pick(18, 20)}px`, whiteSpace: 'nowrap' });
-credit.textContent = 'Clip: "Demonstration of a 2-step", VincaniTV, CC BY 3.0, Wikimedia Commons';
+credit.textContent = 'Clip: Mixkit stock video #34388, Mixkit License';
 const motionCap = el('div', 'abs head', { left: `${MARGIN}px`, top: `${pick(130, 290)}px`, width: `${pick(1500, TEXT_W)}px`, fontSize: `${pick(112, 112)}px` });
 const motionLines = lines(motionCap, P ? ['Video in.', 'Motion out.'] : ['Video in. Motion out.']);
 motionLines.flat().slice(-2).forEach((w) => w.classList.add('grad'));
@@ -252,7 +252,7 @@ let mixer = null;
 let clipDuration = 1;
 
 async function loadAvatar() {
-	const gltf = await new GLTFLoader().loadAsync(`${ASSETS}/motion/avatar-2step.glb`);
+	const gltf = await new GLTFLoader().loadAsync(`${ASSETS}/motion/avatar-skate.glb`);
 	const model = gltf.scene;
 	pivot.add(model);
 	const clip = gltf.animations.find((c) => c.name === 'capture') || gltf.animations[0];
@@ -260,7 +260,7 @@ async function loadAvatar() {
 	mixer.clipAction(clip).play();
 	clipDuration = clip.duration;
 	// Frame the whole performance, not one pose: union the body's box over the clip
-	// (root motion is kept, so the floor work moves it), then fix the camera on that.
+	// (the kick-push lunge is wider than the riding stance), then fix the camera on that.
 	const box = new THREE.Box3();
 	for (let k = 0; k <= 24; k++) {
 		mixer.setTime((k / 24) * clipDuration);
@@ -285,7 +285,7 @@ function avatarState(t) {
 		return { ...place(POSE_MOTION, outCubic(prog(t, BEATS.motionIn + 0.15, BEATS.motionIn + 0.85)), inCubic(prog(t, BEATS.motionOut - 0.3, BEATS.motionOut + 0.1))), clipT: BEATS.motionClipOffset + (t - BEATS.motionIn) };
 	}
 	if (t >= BEATS.close) {
-		return { ...place(POSE_CLOSE, outCubic(prog(t, BEATS.close, BEATS.close + 0.8)), 0), clipT: (0.4 + (t - BEATS.close)) % clipDuration };
+		return { ...place(POSE_CLOSE, outCubic(prog(t, BEATS.close, BEATS.close + 0.8)), 0), clipT: Math.min(clipDuration - 0.02, BEATS.closeClipOffset + (t - BEATS.close)) };
 	}
 	return { op: 0, x: 0, y: 0, s: 1, clipT: 0 };
 }

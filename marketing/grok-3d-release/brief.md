@@ -15,13 +15,15 @@ assets/screens/toolkit-why-blank.png: integrations/grok/three-ws-3d-toolkit/list
   real output of the 3D Toolkit's blank-canvas probe from a Grok Build session, 2026-12-19.
 assets/screens/grok-hub.png: the live https://three.ws/grok page, captured by src/capture-hub.mjs on
   2026-12-20 (manifest: assets/screens/grok-hub.json, HTTP 200, no page errors).
-assets/motion/source-2step.webm: "Demonstration of a 2-step" by VincaniTV, CC BY 3.0, Wikimedia Commons
-  (https://commons.wikimedia.org/wiki/File:Demonstration_of_a_2-step.webm), resized to 1280x720 with no other change.
-assets/motion/avatar-2step.glb: that clip captured by the production Video to Motion service
-  (motion.three.ws, create_motion_from_video, quality best, job_OueiyzzKteBJqlcznD18GQ, 2026-12-20) and retargeted
+assets/motion/source-skate.webm: Mixkit stock video #34388 ("Boy skating in a park on a sunny day"), Mixkit Stock Video Free License
+  (https://mixkit.co/free-stock-video/boy-skating-in-a-park-on-a-sunny-day-34388/), 8.0 s to 16.4 s, resized to
+  1280x720 with no other change. Not committed (Mixkit's User Terms bar making items available on a stock basis);
+  src/fetch-motion-source.sh rebuilds it.
+assets/motion/avatar-skate.glb: that clip captured by the production Video to Motion service
+  (motion.three.ws, create_motion_from_video, quality best, job_wDVXyHd05qD6zBOizdFSWQ, 2026-12-20) and retargeted
   by the same service onto https://three.ws/avatars/studio.glb (retarget_motion, root_motion false,
-  job_1CKjP57qDUIpx-HQzCimnQ). The reports are beside it: capture-report.json (100% tracked, 0% low-confidence
-  frames, 18.3 mm jitter) and retarget-report.json (22 bones mapped by name, 5.3 mm/s foot slip).
+  job_9WiFrgnnz4YlkEGCDdkuxQ). The reports are beside it: capture-report.json (100% tracked, 0% low-confidence
+  frames, 2.2 mm jitter, no warnings) and retarget-report.json (22 bones mapped by name, 15.8 mm/s foot slip).
   The film plays this GLB unedited with three.js; the source video and the 3D clip are set to the same second on
   every frame.
 Type and colour: marketing/motion-studio/style-guide.md (Space Grotesk, Inter, JetBrains Mono; the one accent gradient).
@@ -43,7 +45,7 @@ ON-SCREEN WORDS, AND THE PAGE THAT MAKES EACH TRUE TODAY
 "Give Grok a 3D studio and a body.": the H1 of three.ws/grok.
 "three.ws/grok": returns 200.
 "Built by three.ws. Not made by xAI.": three.ws/grok FAQ: "Is three.ws made by xAI? No. three.ws is an independent company building on the Grok API."
-Clip credit: the CC BY 3.0 attribution the source clip requires.
+Clip credit: Mixkit needs no attribution; the film names the clip anyway so nobody mistakes the skater for our own footage.
 
 VISUAL RULES
 Follow marketing/motion-studio/style-guide.md. One accent element per beat. No xAI, X or Grok logos anywhere.

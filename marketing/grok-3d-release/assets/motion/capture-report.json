@@ -1,46 +1,44 @@
 {
-  "frames": 147,
+  "frames": 202,
   "fps": 23.976023976023978,
-  "duration_s": 6.089,
+  "duration_s": 8.383,
   "tracked_share": 1.0,
   "low_confidence_share": 0.0,
   "low_confidence_frames": [],
   "filled_gap_share": 0.0,
-  "jitter_mm": 18.3,
-  "foot_contact_share": 0.3061,
-  "airborne_share": 0.2789,
-  "max_turn_speed_deg_s": 1033.5,
+  "jitter_mm": 2.2,
+  "foot_contact_share": 0.7921,
+  "airborne_share": 0.0446,
+  "max_turn_speed_deg_s": 41.1,
   "lr_flips_corrected": 0,
   "tracker_reseeds": 1,
   "depth_reliable": true,
-  "warnings": [
-    "The clip has very fast turns; spins this fast can be smoothed or come out with the wrong direction."
-  ],
+  "warnings": [],
   "people": [
     {
       "index": 0,
       "coverage": 1.0,
       "median_center": [
-        0.454,
-        0.518
+        0.27,
+        0.496
       ],
-      "median_height": 0.505
+      "median_height": 0.895
     }
   ],
   "timings": {
-    "video_s": 6.131,
-    "discover_s": 1.24,
-    "track_s": 17.09,
+    "video_s": 8.425,
+    "discover_s": 1.75,
+    "track_s": 22.4,
     "solve_s": 0.11,
-    "preview_s": 1.13,
-    "total_s": 19.73
+    "preview_s": 2.27,
+    "total_s": 26.68
   },
   "retarget": {
     "rig": "mannequin",
-    "scale": 1.1055,
+    "scale": 1.0493,
     "foot_lock": true,
-    "ik_frames": 71,
-    "foot_slip_mm_s": 4.4
+    "ik_frames": 252,
+    "foot_slip_mm_s": 12.8
   },
-  "foot_slip_mm_s": 4.4
+  "foot_slip_mm_s": 12.8
 }

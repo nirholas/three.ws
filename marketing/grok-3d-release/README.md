@@ -59,7 +59,7 @@ Lengths as X counts them (every link and every bare domain, including "three.ws"
 | "Give Grok a 3D studio and a body." | H1 of three.ws/grok (captured 2026-12-20: [assets/screens/grok-hub.json](assets/screens/grok-hub.json)) |
 | Video to Motion is free, no account, sign-in or key | `integrations/grok/three-ws-video-to-motion/README.md`; live since 2026-12-19 |
 | GLB, BVH, loops, retargeting onto your own GLB or VRM | The service's tools: `create_motion_from_video`, `make_loop`, `retarget_motion` |
-| The dancer in the film is real output | Captured and retargeted by `motion.three.ws` on 2026-12-20; job ids and reports are in [brief.md](brief.md) and `assets/motion/` |
+| The skater's motion in the film is real output | Captured and retargeted by `motion.three.ws` on 2026-12-20; job ids and reports are in [brief.md](brief.md) and `assets/motion/` |
 | Grok plans the shot, Grok Imagine films it, pose capture rigs it | `integrations/grok/prompt-to-3d-animation/README.md` |
 | $0.86 to $1.20 for a 6 to 8 s clip | Same README, "Cost" (`grok-imagine-video-1.5` billed $0.14 a second) |
 | Open source, Apache-2.0 | `LICENSE` in each of the four public repositories |
@@ -98,9 +98,10 @@ The screens are real:
 
 - `assets/screens/grok-hub.png` is the live hub, captured by `src/capture-hub.mjs`.
 - The Prompt to 3D Animation and 3D Toolkit screens are the shipped listing screenshots of real runs.
-- The dancer is a GLB that the production Video to Motion service made from a CC BY 3.0 clip. The film plays it unedited, credited on screen and in [brief.md](brief.md).
+- The avatar's motion is a GLB that the production Video to Motion service made from a Mixkit stock clip of a skater kick-pushing. The film plays it unedited, credited on screen and in [brief.md](brief.md).
 
 ```bash
+marketing/grok-3d-release/src/fetch-motion-source.sh      # assets/motion/source-skate.webm (not committed, see Credits)
 node marketing/grok-3d-release/src/capture-hub.mjs        # refresh the hub screenshot
 node marketing/grok-3d-release/src/audio.mjs              # out/audio.wav
 node marketing/grok-3d-release/src/render.mjs             # both formats with sound, about 10 min each in software WebGL
@@ -114,10 +115,11 @@ The contact sheets in [reviews/](reviews/) record each pass and the worst defect
 
 1. **v1.** The first motion source was the service's own sample, a festival clip with a crowd and a moving camera. Next to it, you could not tell which dancer the avatar copied. The clip was replaced with a single dancer and a locked-off camera, captured live.
 2. **v2.** Root motion carried the avatar into the caption. In portrait, the corner stamp sat on top of the caption. Fix: an in-place retarget and re-spaced portrait text.
-3. **v3 and v4.** Wide floor moves crossed into the video panel and the chip. Fix: the body is framed from its whole-clip bounding box, not one pose.
+3. **v3 and v4.** Wide moves crossed into the video panel and the chip. Fix: the body is framed from its whole-clip bounding box, not one pose.
 4. **v5.** The toolkit push-in landed on an empty strip of canvas, and the ring cut through text. Fix: the camera now pushes into the probe report, and the ring is fitted to the three error lines.
+5. **v6.** The 2-step was floor-work breaking: hands on the floor, legs folded under, spins at 1033 degrees a second. The capture lost the floor contact, so the avatar floated, its legs knotted, and at 10.6 s it lay sideways while the dancer crouched. The clip was replaced with an upright skater kick-pushing toward a tracking camera (capture jitter 2.2 mm against 18.3 mm, no warnings). The shot's window ends on the push, and the end card plays the push once instead of looping the ride.
 
 ## Credits
 
-- "Demonstration of a 2-step" by VincaniTV, CC BY 3.0, via Wikimedia Commons (https://commons.wikimedia.org/wiki/File:Demonstration_of_a_2-step.webm). It was resized to 1280x720 for the film. Its motion was captured and retargeted by three.ws Video to Motion.
+- Skater clip: Mixkit stock video #34388 ("Boy skating in a park on a sunny day", https://mixkit.co/free-stock-video/boy-skating-in-a-park-on-a-sunny-day-34388/), under the Mixkit Stock Video Free License, which allows commercial use and needs no attribution. Its User Terms bar making items available to others on a stock basis, so the raw clip stays out of this public repository. The film uses 8.0 s to 16.4 s at 1280x720, credited on screen anyway. `src/fetch-motion-source.sh` rebuilds it. Its motion was captured and retargeted by three.ws Video to Motion.
 - The avatar is `public/avatars/studio.glb`, shipped with three.ws.

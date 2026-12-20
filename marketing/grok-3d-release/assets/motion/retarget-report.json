@@ -24,8 +24,8 @@
     "spine",
     "upperChest"
   ],
-  "scale": 1.2161,
+  "scale": 1.1543,
   "foot_lock": true,
-  "ik_frames": 71,
-  "foot_slip_mm_s": 5.3
+  "ik_frames": 251,
+  "foot_slip_mm_s": 15.8
 }

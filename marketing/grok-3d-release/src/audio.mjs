@@ -76,7 +76,7 @@ hit(BEATS.filmsIt, 0.8, 60);
 
 panelIn(BEATS.animIn, BEATS.animSettle, BEATS.animOut);
 
-// S3: a pulse at 92 BPM under the dance, from cut in to cut out.
+// S3: a pulse at 92 BPM under the ride, from cut in to cut out.
 whoosh(BEATS.motionIn - 0.2, 0.5, 0.28, true);
 hit(BEATS.motionIn, 0.6, 58);
 const beat = 60 / 92;
