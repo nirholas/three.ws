@@ -6,7 +6,7 @@ More than 5,000 projects already use Coinbase checkout links. Adding another che
 
 ## Priority 1 to-do: list three.ws as a Coinbase Wallet MCP plugin
 
-**Status:** recorded, not started. Opening the PR needs the owner's OK, because it is public and under nirholas.
+**Status (2026-12-20):** drafted, PR not opened. Opening it needs the owner's OK, because it is public and under nirholas, and it waits for the deploy of per-tool discovery and for production Forge to serve again (see the draft's listing).
 
 **Draft (2026-12-20):** the chosen endpoint, tools, prices, validate results, self-check and the plugin file are in [coinbase-wallet-mcp-plugin/](coinbase-wallet-mcp-plugin/listing.md).
 
@@ -170,11 +170,12 @@ Since 2026-12-20 tabs are stored and served: the tables, `api/_lib/agent-tab/ser
 
 **Base Sepolia run** (`npm run agent-tab:sepolia`, [scripts/agent-tab-sepolia-run.mjs](../../scripts/agent-tab-sepolia-run.mjs)): the fork test's flow against the same escrow on Base Sepolia with five fresh keys kept in `~/.config/three-ws/agent-tab/sepolia.json`, waiting on receipts, alternating the two public RPCs, checking every balance, plus a real-time reclaim on a 120 s tab and, with `API` set, a second pass through `/api/tab/*`. On 2026-12-20 it passed as a rehearsal on a local fork of Base Sepolia (blocks 74,116,150 to 74,116,172; forged balances, so no Basescan links): $1.00 held, three payouts (creator A $0.098, creator B $0.20 capped at 80%, treasury $0.142), $0.56 voided back, a $0.05 refund from the operator float, the HTTP pass at a 20% owner markup, and the payer reclaiming $0.50 without the operator. Gas: 144k to hold, 68k to 81k per payout, 66k to void, 87k to refund, 66k to reclaim. The live run waits on test funds: no CDP key was reachable from this machine, so the script printed what to fund (below) and exits 2 until then.
 
-**Not done yet:**
+**Done since (2026-12-20, on main, not deployed):**
 
-- the hook in `openAgentCharge` (`api/_lib/ai-billing.js`) so that a visitor's tab pays instead of the owner;
-- the owner markup setting;
-- the signing button for embeds.
+- the hook in `openAgentCharge` (`api/_lib/ai-billing.js`), so a visitor's tab pays for their replies instead of the owner (commit da9271a92a);
+- the owner markup setting on `/spend` (commit 0f57a45c3b);
+- the signing button for embeds, `<agent-3d tab="on">` (commits e1d1a8c76e, 5044909b31);
+- the demo page `/agent-tab` (commits e10aff5a33, 9a28d6ca97), passed in Chromium on a Base Sepolia fork.
 
 **Needs the owner:**
 
@@ -197,15 +198,17 @@ Since 2026-12-20 tabs are stored and served: the tables, `api/_lib/agent-tab/ser
 One-page brief (2026-12-20): [coinbase-meeting-brief.md](coinbase-meeting-brief.md), printable as [coinbase/one-pager.pdf](coinbase/one-pager.pdf).
 
 - **Show:**
-  - Agent Tab on Base Sepolia at [/agent-tab](https://three.ws/agent-tab): sign once, chat, watch both legs of each payout land, close and get the rest back ([how to switch it on](../agent-tab.md#the-demo-page); `npm run test:agent-tab:e2e` rehearses it on a fork);
-  - the checkout agent, which made a real payment on 12-16 (`demo.three.ws`);
-  - Agent Stage, controlled by any MCP assistant.
-- **Ask:**
-  - access to Mandates;
-  - inclusion in the curated x402 catalog and the bundles;
-  - when `clearing` reaches mainnet;
-  - whether SpendRouter will be deployed;
-  - whether third parties may use the Wallet MCP key sign-in;
-  - Payment Acceptance for recurring charges;
-  - review of the Wallet MCP plugin PR.
+  - the checkout agent at `demo.three.ws`, live: on 12-16 a $0.52 payment on Base started a job and the agent paid its 3D seller $0.15 over x402;
+  - Agent Stage, live and controlled by any MCP assistant (the watercooler is on main, proven on Base Sepolia, not yet on the live stage);
+  - Agent Tab, proven in Chromium on a Base Sepolia fork (`npm run test:agent-tab:e2e`). The page `/agent-tab` answers 404 on production until the owner deploys and funds the Sepolia operator ([how to switch it on](../agent-tab.md#the-demo-page)).
+- **Ask** (in this order; each one written up with its question and contact in [What to ask for](coinbase-2026-12.md#what-to-ask-for)):
+  1. review of our Wallet MCP plugin, and how third-party plugins get in now;
+  2. a place in the curated x402 catalog and the discovery bundles;
+  3. Mandates access;
+  4. Payment Acceptance for recurring charges;
+  5. whether third parties may use the Wallet MCP key sign-in;
+  6. Onramp production access for Apple Pay top-ups;
+  7. a look at the watch demo, and sharing the video;
+  8. a date for `clearing` on Base mainnet;
+  9. whether SpendRouter will be deployed.
 - **Never** say "partner". Never claim Base traction we don't have.
