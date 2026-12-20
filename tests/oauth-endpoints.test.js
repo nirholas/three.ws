@@ -313,10 +313,11 @@ describe('GET /oauth/authorize', () => {
 		expect(res.body).not.toContain('<img src=x');
 	});
 
-	it('allows the client origin in form-action so the post-consent 302 is not blocked', async () => {
+	it('sets no form-action, so neither the post-consent 302 nor the client\'s onward redirects are blocked', async () => {
 		seedClient();
 		const res = await call('authorize', { query: authorizeQuery() });
-		expect(res.getHeader('content-security-policy')).toContain("form-action 'self' https://client.example");
+		expect(res.getHeader('content-security-policy')).not.toContain('form-action');
+		expect(res.getHeader('content-security-policy')).toContain("default-src 'none'");
 	});
 
 	it('sends an anonymous visitor to /login with the consent URL as the return target', async () => {

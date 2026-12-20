@@ -159,15 +159,18 @@ function renderConsent(res, { client, user, params, csrf, grantedScope }) {
 	res.statusCode = 200;
 	res.setHeader('content-type', 'text/html; charset=utf-8');
 	res.setHeader('cache-control', 'no-store');
-	// form-action governs the WHOLE submission redirect chain, not just the POST
-	// target. The form posts to /api/oauth/authorize ('self'), which then 302s to
-	// the client's redirect_uri (e.g. https://claude.ai/...). Without the client
-	// origin here, that cross-origin hop is blocked and the OAuth code never
-	// reaches the client. redirect_uri is already validated against the client's
-	// registered URIs before we render, so trusting its origin is safe.
-	let redirectOrigin = '';
-	try { redirectOrigin = ` ${new URL(params.redirect_uri).origin}`; } catch { /* validated upstream */ }
-	res.setHeader('content-security-policy', `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'${redirectOrigin}; frame-ancestors 'none'; base-uri 'none'`);
+	// No form-action directive, on purpose. Chrome applies form-action to the
+	// WHOLE redirect chain of a submission: the POST to /api/oauth/authorize
+	// ('self'), our 302 to the client's redirect_uri, and every hop the client
+	// makes after that. Allowing the redirect_uri origin covered claude.ai, which
+	// finishes on its own origin, but Grok Build registers as Cursor with an
+	// https://www.cursor.com callback that redirects again (to grok.com or a
+	// cursor:// handler), so Authorize silently did nothing. We cannot know a
+	// client's later hops, and form-action does not fall back to default-src, so
+	// leaving it out is what lets any registered client finish. The page stays
+	// locked: no script runs (default-src 'none'), every value is escaped, it
+	// cannot be framed, and the POST itself is CSRF-checked and same-site only.
+	res.setHeader('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
 	res.setHeader('x-frame-options', 'DENY');
 	res.setHeader('x-content-type-options', 'nosniff');
 	res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
