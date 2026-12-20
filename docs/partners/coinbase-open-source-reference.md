@@ -269,7 +269,7 @@ No Coinbase account is needed. Notes:
 
 - A plugin is one Markdown file at `skills/wallet-mcp/plugins/<slug>.md`, added by PR.
 - The spec is `skills/wallet-mcp/references/plugin-spec.md`. Required frontmatter: `title`, `description`, `tags`, `name`, `version`, `integration`, `chains`. Optional: `requires.shell`, `allowlist`, `externalMcp`, `cliPackage`, `auth`, `risk`.
-- The body sections come in a fixed order. Conformance is checked by review, and authors self-check with the `/plugin-review` skill (`.claude/skills/plugin-review/`).
+- The body sections come in a fixed order. Conformance is checked by review, and authors self-check with the `/plugin-review` skill (`.claude/skills/plugin-review/`). (Checked 2026-12-20: the spec names the skill, but `.claude/skills/plugin-review/` is not in the public tree; review by hand against the spec's checklist.)
 - Listed on 2026-12-18: aave, aerodrome, avantis, balancer, bankr, basenames, bitrefill, brickken, clawnch, flaunch, gmgn, hydrex, kyberswap, moonwell, morpho, o1-exchange, opensea, printr, uniswap, venice, virtuals, yo.
 - Open plugin PRs at the time: #55–72 (Kosmo, Clanker, SafeToCall and others).
 - Wallet MCP's x402 tools try schemes in this order: `exact`, `auth-capture`, `upto`, `batch-settlement` (SKILL.md near line 295).
@@ -445,6 +445,17 @@ Watch these. Each could change what we build.
 - **Base Verify** moving to mainnet.
 - **cb-mpc** adding P-521.
 - **SpendRouter** being deployed.
+
+**Checked 2026-12-20** (monthly check, order 570; previous baseline 2026-12-18). Nothing on the list reached mainnet. One item moved: two of the four validity hardening PRs merged.
+
+1. **Base `clearing`:** unchanged. The mainnet URL in [`scheme_clearing_base.md`](https://github.com/x402-foundation/x402/blob/main/specs/schemes/clearing/scheme_clearing_base.md) still reads "Reserved (published at mainnet launch)" (last change to `specs/schemes/clearing/`: [dc60ffe5f6](https://github.com/x402-foundation/x402/commit/dc60ffe5f6), 2026-12-17). `micropayments.base.org` has no DNS record; `https://sepolia.micropayments.base.org/v1/deployment` answers with chain 84532 and the Base Sepolia USDC asset.
+2. **Everest and Keystore PR #114:** unchanged. [`config.rs`](https://github.com/base/base/blob/main/crates/common/chains/src/config.rs) has `everest_timestamp: None` for mainnet, Sepolia, zeronet and devnet (Denim is scheduled on mainnet for `1_793_901_600`, 2026-11-05 18:00 UTC). [base/eip-8130#114](https://github.com/base/eip-8130/pull/114) "Minimal Keystore" is open, last updated 2026-12-15, head `ad9c1697`.
+3. **Signature enforcement for conditional transactions:** still not on. The builder flag `--validity-signature-mode` defaults to `ValiditySignatureMode::Off` in [`crates/builder/cli/src/args.rs`](https://github.com/base/base/blob/main/crates/builder/cli/src/args.rs); latest release [v1.7.0](https://github.com/base/base/releases/tag/v1.7.0) (2026-12-09). **Changed:** [#7027](https://github.com/base/base/pull/7027) merged 2026-12-18 and [#7026](https://github.com/base/base/pull/7026) merged 2026-12-19; [#7021](https://github.com/base/base/pull/7021) and [#7036](https://github.com/base/base/pull/7036) (private validity transactions leaking into `txpool_content`) are still open. Source shows the default only; what the Base sequencer runs is not public.
+4. **x402 cards and spending policies:** unchanged. [#4667](https://github.com/x402-foundation/x402/pull/4667), [#4634](https://github.com/x402-foundation/x402/pull/4634) and [#4681](https://github.com/x402-foundation/x402/pull/4681) are open (all updated 2026-12-19 or 2026-12-20), as are #4639 (SSE) and #1024 (reputation). `npm view @x402/core version`: 2.34.0, published 2026-12-10.
+5. **Base Verify:** unchanged. [base/base-verify-demo](https://github.com/base/base-verify-demo) (last push 2026-07-30) still points its claim and registry contracts at Base Sepolia (`NEXT_PUBLIC_CLAIM_CHAIN_ID="84532"` in `env.example`, with a comment that the mainnet migration is pending).
+6. **SpendRouter:** unchanged. The [spend-permissions README](https://github.com/coinbase/spend-permissions/blob/main/README.md) still lists `SpendRouter`: TBD; the repository was last pushed 2026-03-24.
+7. **Wallet MCP plugin PRs:** unchanged. No plugin PR was merged or refused after 2026-12-18 (the newest PR, #84, is a skill sync). 22 files in `skills/wallet-mcp/plugins/`; of the last 100 PRs whose title mentions a plugin, 9 merged, 26 open, 1 closed. The closed one, #27, was closed by its own author on 2026-12-12 with no review, so it says nothing about what Coinbase refuses.
+8. **Also re-checked:** `@coinbase/cdp-sdk` is 1.65.0 (published 2026-12-16), unchanged. Mandates and Payment Sessions are still only in the generated OpenAPI client: the 1.65.0 package has no wrapper outside `openapi-client`. The `plugin-review` skill is still not in the public coinbase/agents tree (HEAD [06b441d95f](https://github.com/coinbase/agents/commit/06b441d95f), 2026-12-18), although `plugin-spec.md` tells authors to run it.
 
 ---
 

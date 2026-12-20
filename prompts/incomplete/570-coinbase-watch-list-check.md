@@ -1,5 +1,7 @@
 # coinbase 570: check the Coinbase watch list (recurring, about monthly) and update the tasks it affects
 
+**Status (2026-12-20):** all eight rows measured; nothing reached mainnet. Only change: validity hardening PRs #7027 and #7026 merged (#7021, #7036 open; enforcement default still `off`). Results in `docs/partners/coinbase-open-source-reference.md` section 9.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/570-coinbase-watch-list-check.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/570-coinbase-watch-list-check.md`. **This order is recurring: it is never archived.** Each run adds a dated status line under the title and leaves the file in place.
 
 **Priority:** Watch list (monthly) · **Area:** Upstream tracking (docs) · **Dev port:** 5570 (not used) · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, "Watch list"; `docs/partners/coinbase-open-source-reference.md` section 9

@@ -1,5 +1,7 @@
 # coinbase 565: proactive commerce: the watch agent pre-signs a purchase that lands only when its condition holds
 
+**Upstream (2026-12-20):** signature enforcement is still not on: `--validity-signature-mode` defaults to `Off` in base/base `crates/builder/cli/src/args.rs`. Of the hardening PRs, [#7027](https://github.com/base/base/pull/7027) merged 2026-12-18 and [#7026](https://github.com/base/base/pull/7026) merged 2026-12-19; [#7021](https://github.com/base/base/pull/7021) and [#7036](https://github.com/base/base/pull/7036) (the `txpool_content` leak) are still open. Source: order 570's check.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of `nirholas/three.ws` (or say "run prompts/incomplete/565-coinbase-proactive-commerce.md"). Self-contained; depends on no other order; safe to run alone, in any order and in parallel with every other order. Path: `prompts/incomplete/565-coinbase-proactive-commerce.md`.
 
 **Priority:** 4 · **Area:** Watch agent, Base conditional transactions · **Dev port:** 5565 · **Written:** 2026-12-18 · **Source:** `docs/partners/coinbase-todo.md`, Priority 4 item "Proactive commerce"; plan section 6
