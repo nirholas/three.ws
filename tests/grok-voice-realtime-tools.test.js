@@ -357,6 +357,42 @@ describe('typed turns, context and fixed lines', () => {
 		expect(voice.sendText('hello')).toBe(false);
 	});
 
+	it('keeps a line typed while the session is still connecting and sends it right after the config', async () => {
+		// Regression (live run 2026-12-20): /voice/grok/world enables its type box
+		// and starter chips as soon as a session starts connecting, and a line sent
+		// before the socket opened was dropped with no reply and no feedback.
+		const voice = new GrokRealtime({ sessionUrl: '/api/voice/grok/session', ctx: fakeCtx(), fetchImpl: makeFetch(), WebSocketImpl: FakeWS, MicImpl: FakeMic, mouth: { setMouthShape() {} }, now: () => 0 });
+		const transcripts = [];
+		voice.addEventListener('transcript', (e) => transcripts.push(e.detail));
+		const connecting = voice.connect();
+		expect(voice.state).toBe('connecting');
+		expect(voice.sendText('Put a wooden table here')).toBe(true);
+		expect(transcripts.at(-1)).toMatchObject({ role: 'user', text: 'Put a wooden table here', typed: true });
+		await connecting;
+		const ws = FakeWS.all.at(-1);
+		expect(ws.types()).toEqual(['session.update', 'conversation.item.create', 'response.create']);
+		expect(ws.of('conversation.item.create')[0].item.content).toEqual([{ type: 'input_text', text: 'Put a wooden table here' }]);
+		voice.close();
+	});
+
+	it('keeps a line typed while a dropped socket reconnects and sends it on the new socket', async () => {
+		const { voice } = await make();
+		FakeWS.all.at(-1).onclose?.({ code: 1006 });
+		expect(voice.state).toBe('reconnecting');
+		expect(voice.sendText('Make it night')).toBe(true);
+		await vi.waitFor(() => expect(FakeWS.all.length).toBe(2), { timeout: 3000 });
+		const again = FakeWS.all.at(-1);
+		await vi.waitFor(() => expect(again.of('response.create')).toHaveLength(1), { timeout: 3000 });
+		expect(again.of('conversation.item.create').map((m) => m.item.content?.[0]?.text)).toContain('Make it night');
+		voice.close();
+	});
+
+	it('refuses a typed line once the session is closed', async () => {
+		const { voice } = await make();
+		voice.close();
+		expect(voice.sendText('hello')).toBe(false);
+	});
+
 	it('injects a system item and speaks about it only once the current reply has ended', async () => {
 		const { voice, ws } = await make();
 		ws.server(DOC.server['response.created']);

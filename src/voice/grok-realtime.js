@@ -287,14 +287,21 @@ export class GrokRealtime extends EventTarget {
 	 */
 	sendText(text) {
 		const t = String(text || '').trim();
-		if (!t || this._closed || !this._ws || this._ws.readyState !== 1) return false;
-		if (this._responseActive) this._send({ type: 'response.cancel' });
+		if (!t || this._closed) return false;
+		const open = this._ws?.readyState === 1;
+		// A line typed while the session is still connecting, or while a dropped
+		// socket reconnects, is kept and goes out right after the session config
+		// when the socket opens (_flushOutbox, then _continue). The world page
+		// enables its type box and starter chips as soon as a session starts, and a
+		// line sent in that gap used to vanish with no reply.
+		if (!open && this.state !== 'connecting' && this.state !== 'reconnecting') return false;
+		if (open && this._responseActive) this._send({ type: 'response.cancel' });
 		if (this._item && this.player?.speaking) this._bargeIn();
 		this._turnEpoch++;
 		this._resetTurnMarks();
 		this._turnMarks.speechEnd = this._clock();
 		const itemId = `typed-${++this._typedSeq}`;
-		this._send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } });
+		this._sendOrQueue({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } });
 		this._emit('transcript', { role: 'user', text: t, final: true, itemId, typed: true });
 		this._needsResponse = true;
 		this._setState('thinking');

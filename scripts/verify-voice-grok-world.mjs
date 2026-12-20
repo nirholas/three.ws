@@ -6,6 +6,8 @@
 //
 //   node scripts/verify-voice-grok-world.mjs [--base http://127.0.0.1:3201] [--out <dir>]
 //   node scripts/verify-voice-grok-world.mjs --base https://three.ws --live --profile <signed-in user-data-dir>
+//   VOICE_SESSION_COOKIE=<__Host-sid value> node scripts/verify-voice-grok-world.mjs --base http://localhost:<port> --live
+//     (an internal run against a local keyed server: signed in with that session, no profile needed)
 //
 // Replay mode (default, no xAI key needed). The network boundary is answered
 // and nothing inside the page is touched:
@@ -81,6 +83,17 @@ const launch = { headless: true, args: launchArgs, ...(EXECUTABLE ? { executable
 const context = PROFILE
 	? await chromium.launchPersistentContext(PROFILE, { ...launch, viewport: VIEWPORT, permissions: ['microphone', 'clipboard-read', 'clipboard-write'] })
 	: await (await chromium.launch(launch)).newContext({ viewport: VIEWPORT, permissions: ['microphone', 'clipboard-read', 'clipboard-write'] });
+
+// Signed in without a profile, the way scripts/verify-voice-grok.mjs does it:
+// VOICE_SESSION_COOKIE holds the __Host-sid value, set as a cookie for
+// localhost only (never a context-wide header, so it never reaches xAI). A
+// __Host- cookie needs Secure, which Chromium accepts on http://localhost but
+// not on http://127.0.0.1, so a signed-in run uses a localhost BASE.
+const SESSION_COOKIE = process.env.VOICE_SESSION_COOKIE || '';
+if (SESSION_COOKIE) {
+	if (new URL(BASE).hostname !== 'localhost') throw new Error('VOICE_SESSION_COOKIE needs --base http://localhost:<port> (Chromium refuses a Secure cookie on http://127.0.0.1)');
+	await context.addCookies([{ name: '__Host-sid', value: SESSION_COOKIE, url: 'https://localhost/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
+}
 
 function watch(page, label) {
 	page.on('console', (m) => {
