@@ -2,7 +2,7 @@
 
 Who pays for an AI model, and how much, is decided in one file: [api/_lib/pricing/ai-charges.js](../api/_lib/pricing/ai-charges.js). The same rules can be set with the `AI_CHARGES` environment variable, which needs a restart but no code change.
 
-People pay with [credits](https://three.ws/credits), which they can buy with SOL, USDC, $THREE or [Coinbase](coinbase-business.md). One credit is one US dollar.
+People pay with [credits](https://three.ws/credits), which they can buy with SOL, USDC, $THREE or [Coinbase](coinbase-business.md). One credit is one US dollar. With [automatic refills](coinbase-business.md#automatic-refills) on, a balance that drops under the person's limit is topped up from their Coinbase approval, so a paid model keeps answering instead of returning `insufficient_credits`.
 
 ## Recipes
 

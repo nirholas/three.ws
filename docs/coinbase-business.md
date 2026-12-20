@@ -88,6 +88,40 @@ To switch it off, remove the key and restart. A payment made just before then is
 
 `COINBASE_BUSINESS_MODE=sandbox` uses Coinbase's test environment and free test USDC. Production ignores a sandbox key and keeps the option off, so test money can never buy real credits.
 
+## Automatic refills
+
+People can let their credits top themselves up so they never see "not enough credits" in the middle of a conversation. On [/credits](https://three.ws/credits), under **Refill automatically**, they choose three numbers: the balance under which a refill happens, how much one refill adds, and the most it may add in a month. They approve those limits once on Coinbase's page (a Coinbase account, or a wallet, Solana wallets included). After that, whenever their balance drops under the limit, three.ws charges up to the approved amount and adds it as credits.
+
+**This is off until Coinbase grants Mandates access.** Mandates are Coinbase's standing approvals ([recurring payments](https://docs.cdp.coinbase.com/payments/payment-acceptance/recurring-payments)). They belong to Payment Acceptance, which has its own onboarding review (about a month; `coinbase.payments@coinbase.com`), and the API may be allow-listed per account. Until then `/api/credits/autorefill` and the cron answer `503 mandates_not_configured` and the card stays hidden.
+
+What the person approves and what three.ws does with it:
+
+- **Limits are Coinbase's, not only ours.** The mandate carries the refill amount as its cap per charge and the monthly limit as its cap per month, so Coinbase itself refuses anything above them. three.ws also checks the month's total before it asks.
+- **One refill at a time.** A refill starts when a paid action leaves the balance under the limit, or when the five-minute pass finds it there. A second refill never starts while one is under way.
+- **Credits land only after Coinbase confirms.** Each refill is a payment session authorized under the mandate and then captured. three.ws reads the session back from Coinbase and adds credits only when Coinbase reports it captured for the exact amount, once per session, however often the pass runs.
+- **A decline stops refills.** If Coinbase refuses a charge (the wallet is short, the approval was revoked, a cap was hit), refills pause, the person gets a notification, and nothing is retried until they press **Turn back on**.
+- **Cancel any time.** **Turn off** cancels the approval at Coinbase. Revoking it on Coinbase's side works too: the next refill finds it gone and stops.
+- **The monthly limit resets on the 1st** (UTC). Changing only the threshold keeps the approval; changing the refill amount or the monthly limit asks for a new one.
+
+API (signed-in session, or a key with `wallet:read` / `wallet:write`):
+
+| Call | Does |
+|---|---|
+| `GET /api/credits/autorefill` | The settings, status (`pending_approval`, `active`, `paused`, `canceled`, `failed`), the last error and the last 10 refills |
+| `POST /api/credits/autorefill` `{ threshold_usd, refill_usd, monthly_cap_usd }` | Starts or changes refills. Answers `approval_url` while the limits wait for approval on Coinbase |
+| `POST /api/credits/autorefill` `{ action: "resume" }` | After a decline, turns refills back on if the approval still holds |
+| `DELETE /api/credits/autorefill` | Cancels the approval and stops refills |
+
+Limits: a refill is $5 to $500, the threshold up to $500, the monthly limit up to $2,000 and at least one refill.
+
+To switch it on, once Coinbase has granted access:
+
+1. Use a CDP secret API key (`CDP_API_KEY_ID`, `CDP_API_KEY_SECRET`) on the account that holds the Payment Acceptance onboarding, and note the id of the account refills are paid into (`account_...`).
+2. Apply `20261218150000_credit_autorefill.sql`.
+3. Set `COINBASE_MANDATES_ENABLED=true` and `COINBASE_MANDATES_TARGET_ACCOUNT_ID`, then restart. `CDP_API_HOST` points the calls at another CDP host if Coinbase gives you a sandbox one.
+4. Schedule `/api/cron/credit-autorefill` (every five minutes in `vercel.json`). Production has no scheduler tick yet, so the cron does not fire until one is added.
+5. Approve a $5 refill with a $10 monthly limit on your own account, spend under the threshold, and watch the refill land once.
+
 ## Where the code is
 
 | Piece | File |
@@ -98,7 +132,8 @@ To switch it off, remove the key and restart. A payment made just before then is
 | Buying plans and passes | [api/_lib/purchases.js](../api/_lib/purchases.js), [api/purchases.js](../api/purchases.js), [src/shared/buy.js](../src/shared/buy.js) |
 | Webhook | [api/webhooks/coinbase.js](../api/webhooks/coinbase.js) |
 | Page | [src/credits.js](../src/credits.js) |
-| Tests | [tests/credit-coinbase.test.js](../tests/credit-coinbase.test.js), [tests/purchases.test.js](../tests/purchases.test.js) |
+| Automatic refills | [api/_lib/coinbase-mandates.js](../api/_lib/coinbase-mandates.js), [api/_lib/credit-autorefill.js](../api/_lib/credit-autorefill.js), [api/credits/autorefill.js](../api/credits/autorefill.js), [api/cron/credit-autorefill.js](../api/cron/credit-autorefill.js), [src/credit-autorefill-card.js](../src/credit-autorefill-card.js) |
+| Tests | [tests/credit-coinbase.test.js](../tests/credit-coinbase.test.js), [tests/purchases.test.js](../tests/purchases.test.js), [tests/credit-autorefill.test.js](../tests/credit-autorefill.test.js) |
 
 ## What Coinbase offers that this does not use
 
@@ -106,6 +141,5 @@ Read from Coinbase's docs on 2026-12-17.
 
 | Product | Why not yet |
 |---|---|
-| Recurring charges and automatic top-ups ([mandates](https://docs.cdp.coinbase.com/payments/payment-acceptance/recurring-payments)) | Part of Payment Acceptance, not Coinbase Business. It is aimed at payment companies and large platforms, and needs an onboarding review of about a month. Ask `coinbase.payments@coinbase.com`. Wallets on Solana can approve one |
 | Invoices | The API can only read them. Send Enterprise invoices from the Coinbase dashboard |
 | Selling other people's work through this account | The money would be ours to hold and pass on, which can need a money transmitter license. Creator sales keep paying the seller's wallet directly |

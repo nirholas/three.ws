@@ -17,6 +17,13 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Credits that refill themselves (coming once Coinbase switches it on)",
+			"summary": "The credits page can now keep your balance topped up: pick the balance under which to refill, how much to add and a monthly limit, approve those limits once on Coinbase, and three.ws adds credits whenever you run low, so a conversation never stops for credits. A declined charge pauses refills and tells you, and you can turn it off at any time. It stays hidden until Coinbase grants three.ws access to recurring approvals.",
+			"tags": ["feature"],
+			"link": "/credits"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Embedded agents can charge per reply",
 			"summary": "An agent's owner can now sell each reply their embedded agent gives, from a tenth of a cent up. Visitors pay from their own Solana wallet in USDC: one small deposit covers many replies, each reply after that is a free wallet signature, and closing returns whatever is left. A visitor can pick up the same session on another device by signing in with the same wallet. Add pay=\"reply\" to the agent-3d tag to show the price and the wallet panel above the chat.",
 			"tags": ["feature"]
