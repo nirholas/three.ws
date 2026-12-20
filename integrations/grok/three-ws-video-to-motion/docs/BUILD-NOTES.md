@@ -55,6 +55,24 @@ noisier (+10% jitter). 15 fps halves the cost but loses the fast motion the serv
 `V2M_MODEL=full`, capture at the video's rate capped at 30 fps, frames processed at up to 1280 px on the long
 side. See [Pose benchmark](#pose-benchmark).
 
+**Update 2026-12-20: default is now `heavy`, with `quality: "fast"` for `full`.** A user clip on
+motion.three.ws (two people, side-on runner, handheld phone, a caption over the body, the head often cut off by the
+top of the frame) came out unusable on `full`: with the head out of frame the model shrank the whole skeleton to
+fit, placing the wrists at the real shoulders with visibility above 0.9, so 49 of 364 frames had a hand above the
+head and one frame sprawled backwards. `heavy` on the same clip: 15 such frames, peak turn speed 806 deg/s instead
+of 1,601, and the poses match the video at every checked instant. On the 14 Commons clips `heavy` is not uniformly
+better by the jitter metric (lower on 7, higher on 5, e.g. Mayan deer dance 29.8 -> 47.6 mm, swing poi 20.5 -> 27.3
+mm), and hand-above-head frames on the DDR clip fall from 277 to 87. The service is for real-world clips, where the
+failures `full` makes are the visible ones, so `best` (heavy) is the default and `fast` keeps `full` for clean
+front-on clips at half the CPU.
+
+**Per-limb left/right swaps** (`pipeline.fix_limb_swaps`, after `fix_flips`): seen side-on, the model swaps the
+labels of just the arms or just the legs for 1 to 3 frames while the hips keep theirs, which the hip-line check in
+`fix_flips` cannot see. A two-state Viterbi per limb pair (elbow down, knee down; never shoulders or hips, which
+steer the torso) over the whole clip minimises image (torso lengths) plus 3D (half metres) landmark motion between
+tracked frames, with a 0.15 cost per swapped frame. On the six Commons clips checked it never increased jitter
+(e.g. heavy on the assemble clip: 35.1 -> 24.9 mm) and found no swaps on clean front-on clips.
+
 ### D8. Bot template name "Mocap Studio", not "Animator"
 "Animator" is already taken twice on grok-bot.directory (one with about 2,500 adds), and a second "Animator" would
 break the directory's "not a copy of an existing bot" rule. The template's behaviour is the planned

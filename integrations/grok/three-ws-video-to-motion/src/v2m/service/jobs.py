@@ -79,13 +79,20 @@ def write_motion_outputs(motion: Motion, rig_key: str, out_dir: str, report: dic
     return {"files": files, "report": report}
 
 
+def model_for(quality: str | None, default: str) -> str:
+    """Pose model for a capture: ``fast`` asks for the lighter full model, anything else gets the server default
+    (V2M_MODEL, heavy unless configured otherwise). Jobs queued before ``quality`` existed carry no value."""
+    return "full" if quality == "fast" else default
+
+
 def run_capture(store: Store, job_id: str, params: dict, model: str, progress: Progress, cancelled: Cancelled) -> dict:
     src = store.inbox_path(job_id, "video")
     out = store.job_dir(job_id)
     os.makedirs(out, exist_ok=True)
     trim = params.get("trim") or {}
     opts = CaptureOptions(person=params.get("person"), trim_start=float(trim.get("start", 0.0) or 0.0),
-                          trim_end=trim.get("end"), fps=float(params.get("fps") or 30.0), model=model)
+                          trim_end=trim.get("end"), fps=float(params.get("fps") or 30.0),
+                          model=model_for(params.get("quality"), model))
     # The source video is deleted the moment capture ends: here on a definite failure, or once the files are
     # written. After an unexpected error it stays for the automatic retry, and the worker deletes it when the job
     # ends for good.

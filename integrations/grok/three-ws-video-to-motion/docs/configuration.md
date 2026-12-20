@@ -49,7 +49,7 @@ Defaults are the production defaults.
 | Variable | Default | Meaning |
 |---|---|---|
 | `V2M_WORKERS` | 1 | Parallel captures (each needs about one CPU) |
-| `V2M_MODEL` | full | Pose model: `lite`, `full` or `heavy` (trade-offs in [BUILD-NOTES.md](BUILD-NOTES.md#pose-benchmark)) |
+| `V2M_MODEL` | heavy | Pose model for `quality: "best"` captures: `lite`, `full` or `heavy` (trade-offs in [BUILD-NOTES.md](BUILD-NOTES.md#pose-benchmark)). `quality: "fast"` always uses `full`. |
 | `V2M_JOB_TIMEOUT_S` | 900 | A job is stopped after this |
 | `V2M_WORKER_MEM_MB` | 2560 (production env: 2048) | Address-space limit of each job's child process; keep it below the container's memory cap |
 | `V2M_FFMPEG`, `V2M_FFPROBE` | from `PATH` | ffmpeg binaries |

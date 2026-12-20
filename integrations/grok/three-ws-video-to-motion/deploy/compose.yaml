@@ -53,7 +53,7 @@ services:
     network_mode: none
     environment:
       V2M_WORKERS: ${V2M_WORKERS:-1}
-      V2M_MODEL: ${V2M_MODEL:-full}
+      V2M_MODEL: ${V2M_MODEL:-heavy}
       V2M_JOB_TIMEOUT_S: ${V2M_JOB_TIMEOUT_S:-900}
       V2M_WORKER_MEM_MB: ${V2M_WORKER_MEM_MB:-2048}
     volumes: ["motion-data:/data"]

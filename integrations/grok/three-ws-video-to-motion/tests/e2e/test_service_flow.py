@@ -174,8 +174,9 @@ def test_tools_listed_with_schemas(flow):
         assert name in tools, name
         assert tools[name].description and len(tools[name].description) > 40
     props = tools["create_motion_from_video"].input_schema["properties"]
-    for p in ("video_url", "person", "trim", "fps", "rig", "loop"):
+    for p in ("video_url", "person", "trim", "fps", "rig", "loop", "quality"):
         assert p in props, p
+    assert props["quality"]["enum"] == ["best", "fast"] and props["quality"]["default"] == "best"
     assert tools["get_motion_job"].annotations.read_only_hint is True
     assert flow["protocol"] >= "2025-06-18"
 

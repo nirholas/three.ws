@@ -93,7 +93,7 @@ class Settings:
             uploads_per_hour=_env_int("V2M_UPLOADS_PER_HOUR", 20),
             fetch_total_timeout_s=_env_float("V2M_FETCH_TIMEOUT_S", 120.0),
             max_redirects=_env_int("V2M_MAX_REDIRECTS", 3),
-            model=os.environ.get("V2M_MODEL", "full"),
+            model=os.environ.get("V2M_MODEL", "heavy"),
             job_timeout_s=_env_float("V2M_JOB_TIMEOUT_S", 900.0),
             worker_mem_bytes=_env_int("V2M_WORKER_MEM_MB", 2560) * 1024 * 1024,
             api_keys=keys,

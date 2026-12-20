@@ -81,7 +81,7 @@ Best input: one person, whole body in view, steady camera, plain background, 5 t
 
 | Tool | What it does |
 |---|---|
-| `create_motion_from_video` | `video_url` (https MP4/MOV/WebM, up to 30 s and 200 MB) or `upload_id`; optional `person`, `trim`, `fps`, `rig`, `loop` (adds seamless-loop files; the full capture is kept), `idempotency_key`. Returns `job_id`, an estimate, the preview link and a private `delete_token`. |
+| `create_motion_from_video` | `video_url` (https MP4/MOV/WebM, up to 30 s and 200 MB) or `upload_id`; optional `person`, `trim`, `fps`, `rig`, `loop` (adds seamless-loop files; the full capture is kept), `quality` (`best`, the default, uses the heavy pose model; `fast` uses the lighter one for clean front-on clips, about twice as fast), `idempotency_key`. Returns `job_id`, an estimate, the preview link and a private `delete_token`. |
 | `get_motion_job` | Status, progress, queue position; when done: download links (character GLB, animation-only GLB, BVH, report, preview video, and the `loop_*` files when asked), the preview page, a key-pose thumbnail as MCP image content, and quality warnings in plain language. |
 | `make_loop` | Best loop window (pose + velocity match) or a given window, seam blended; in place or with root motion. |
 | `retarget_motion` | `avatar_url` / `avatar_upload_id` (humanoid GLB or VRM) or a bundled `rig`; returns the animated avatar GLB. |
@@ -158,8 +158,11 @@ In detail:
 2. **Probe.** The worker checks the file with ffprobe, using allow-listed demuxers and codecs and resource limits.
 3. **Find people.** The BlazePose detector runs at 4 fps and one person is picked: by `person` index, or the
    most central and steadiest.
-4. **3D pose per frame.** BlazePose GHUM 3D runs on the LiteRT interpreter with a tracked region of interest.
-5. **Clean up.** Left/right flips are fixed, gaps filled, and a One Euro filter applied.
+4. **3D pose per frame.** BlazePose GHUM 3D (the heavy model by default, full with `quality: "fast"`) runs on the
+   LiteRT interpreter with a tracked region of interest.
+5. **Clean up.** Left/right flips of the whole body are fixed, then short left/right label swaps of just the arms
+   or just the legs (common when someone is side-on to the camera), then gaps are filled and a One Euro filter
+   applied.
 6. **Floor and root path.** A pinhole fit of world to image landmarks gives the root path; the floor follows the
    ground under the person, and foot contacts are detected.
 7. **Solve.** A swing/twist solve puts the motion on a standard humanoid (VRM bone names, T-pose rest, no
@@ -201,7 +204,8 @@ From the [build notes](docs/BUILD-NOTES.md#known-limits-for-the-readme-listings-
   noisiest axis, and very fast spins can blur or flip left/right (corrected flips are reported).
 - **One person per job.** Crowds work when the chosen person stays separable (`person` picks who).
 - **No fingers or face;** hands follow the wrist.
-- **CPU only:** about 5 s of work per second of video on one CPU; a full queue answers "busy, retry in N s".
+- **CPU only:** about 10 s of work per second of video on one CPU with the default heavy model, about half that
+  with `quality: "fast"`; a full queue answers "busy, retry in N s".
 - **Foot contact** on stomping or crowd dances is partial; foot lock only acts on detected contacts.
 - **No FBX output** (see above).
 

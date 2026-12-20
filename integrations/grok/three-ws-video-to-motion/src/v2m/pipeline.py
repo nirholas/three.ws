@@ -100,6 +100,68 @@ def fix_flips(world: np.ndarray, image: np.ndarray, vis: np.ndarray, ok: np.ndar
     return world, image, vis, flips
 
 
+ARM_L, ARM_R = [13, 15, 17, 19, 21], [14, 16, 18, 20, 22]
+LEG_L, LEG_R = [25, 27, 29, 31], [26, 28, 30, 32]
+
+
+def limb_swaps(world: np.ndarray, image: np.ndarray, ok: np.ndarray, left: list[int], right: list[int],
+               prior: float = 0.15) -> np.ndarray:
+    """Frames where one limb pair's left/right labels are swapped, by Viterbi over the clip.
+
+    Seen side-on, the landmark model sometimes swaps the labels of the two arms or the two legs for a few frames
+    while the rest of the body keeps its labels, so the hip-line check in ``fix_flips`` cannot see it, and the
+    character kicks the wrong leg. Each tracked frame is either as labelled or swapped; the path through the clip
+    minimises how far each labelled landmark moves between consecutive tracked frames, in the image (in torso
+    lengths) and in the model's 3D landmarks (in half metres), plus ``prior`` per swapped frame so the model's own
+    labels win a tie. The whole clip is solved at once, so legs passing each other (a real crossing) are kept: a
+    crossing is continuous in both, a label swap is a jump. Returns a (T,) bool mask."""
+    idx = np.flatnonzero(ok)
+    mask = np.zeros(len(ok), dtype=bool)
+    if len(idx) < 2:
+        return mask
+    sh = 0.5 * (image[idx, 11, :2] + image[idx, 12, :2])
+    hp = 0.5 * (image[idx, 23, :2] + image[idx, 24, :2])
+    torso = float(np.nanmedian(np.linalg.norm(sh - hp, axis=-1))) or 1.0
+    orders = (left + right, right + left)
+    img = [image[idx][:, o, :2] for o in orders]  # (N, 2k, 2) per state
+    wld = [world[idx][:, o] for o in orders]
+    trans = np.zeros((len(idx) - 1, 2, 2))
+    for a in (0, 1):
+        for b in (0, 1):
+            d_img = np.linalg.norm(img[b][1:] - img[a][:-1], axis=-1).mean(axis=-1) / torso
+            d_w = np.linalg.norm(wld[b][1:] - wld[a][:-1], axis=-1).mean(axis=-1) / 0.5
+            trans[:, a, b] = np.nan_to_num(d_img + d_w, nan=0.0)
+    pen = np.array([0.0, prior])
+    cost = pen.copy()
+    back = np.zeros((len(idx) - 1, 2), dtype=np.int8)
+    for t in range(len(idx) - 1):
+        tot = cost[:, None] + trans[t] + pen[None, :]
+        back[t] = tot.argmin(axis=0)
+        cost = tot.min(axis=0)
+    state = int(np.argmin(cost))
+    states = np.empty(len(idx), dtype=bool)
+    states[-1] = bool(state)
+    for t in range(len(idx) - 2, -1, -1):
+        state = int(back[t, state])
+        states[t] = bool(state)
+    mask[idx] = states
+    return mask
+
+
+def fix_limb_swaps(world: np.ndarray, image: np.ndarray, vis: np.ndarray, ok: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Undo per-limb left/right label swaps (see ``limb_swaps``). Returns the arrays and the number of swapped frames."""
+    world, image, vis = world.copy(), image.copy(), vis.copy()
+    total = 0
+    for left, right in ((ARM_L, ARM_R), (LEG_L, LEG_R)):
+        m = limb_swaps(world, image, ok, left, right)
+        if m.any():
+            for a in (world, image):
+                a[np.ix_(m, left + right)] = a[np.ix_(m, right + left)]
+            vis[np.ix_(m, left + right)] = vis[np.ix_(m, right + left)]
+            total += int(m.sum())
+    return world, image, vis, total
+
+
 def active_window(tracked: np.ndarray, vis: np.ndarray, fps: float) -> tuple[int, int]:
     """[a, b) frames from the first to the last solid stretch of tracking.
 
@@ -183,6 +245,7 @@ def capture(path: str, opts: CaptureOptions, work_dir: str, progress: ProgressFn
     prog(0.87, "solving skeleton")
     ts = time.time()
     world, image, vis, flips = fix_flips(tr.world, tr.image, tr.visibility, tr.tracked)
+    world, image, vis, limb_fixed = fix_limb_swaps(world, image, vis, tr.tracked)
     max_gap = int(0.5 * fps)
     world, long_gap = fill_gaps(world, tr.tracked, max_gap)
     image, _ = fill_gaps(image, tr.tracked, max_gap)

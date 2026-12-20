@@ -318,6 +318,7 @@ class App:
             fps: Annotated[int, Field(ge=10, le=60, description="Animation frame rate. Default 30; capped at the video's own rate.")] = 30,
             rig: Annotated[Literal["mannequin", "blocky"], Field(description="Bundled character to animate (see list_rigs).")] = "mannequin",
             loop: Annotated[bool, Field(description="Also make a seamless in-place loop (best window found automatically), returned as extra loop_* files; the full capture is kept.")] = False,
+            quality: Annotated[Literal["best", "fast"], Field(description="best (default): the most accurate pose model; holds up on hard clips (side-on, a moving phone camera, a body cut off by the frame) and takes about twice as long. fast: a lighter model, fine for a clean front-on clip with the whole body in view.")] = "best",
             idempotency_key: Annotated[str | None, Field(max_length=100, description="Optional key; repeating a call with the same key returns the same job instead of starting a new one.")] = None,
         ) -> CallToolResult:
             """Start capturing 3D motion from a video of a person. Returns a job_id immediately; capture takes about
@@ -336,7 +337,7 @@ class App:
                 return err
             assert client is not None
             tag = client.tag(app.s.secret)
-            params = {"person": person, "trim": trim.model_dump() if trim else None, "fps": fps, "rig": rig, "loop": loop}
+            params = {"person": person, "trim": trim.model_dump() if trim else None, "fps": fps, "rig": rig, "loop": loop, "quality": quality}
             if video_url:
                 try:
                     _syntax_check(video_url, app.s.fetch_allow_hosts)
