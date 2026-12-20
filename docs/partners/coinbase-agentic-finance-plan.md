@@ -8,6 +8,8 @@ More than 5,000 projects already use Coinbase checkout links. Adding another che
 
 **Status:** recorded, not started. Opening the PR needs the owner's OK, because it is public and under nirholas.
 
+**Draft (2026-12-20):** the chosen endpoint, tools, prices, validate results, self-check and the plugin file are in [coinbase-wallet-mcp-plugin/](coinbase-wallet-mcp-plugin/listing.md).
+
 - **What.** Add one Markdown file, `skills/wallet-mcp/plugins/three-ws.md`, to the public repo [coinbase/agents](https://github.com/coinbase/agents). That repo is the source of Coinbase's plugins for Claude, ChatGPT, Codex and Cursor.
   - 22 plugins are listed today: aave, aerodrome, avantis, balancer, bankr, basenames, bitrefill, brickken, clawnch, flaunch, gmgn, hydrex, kyberswap, moonwell, morpho, o1-exchange, opensea, printr, uniswap, venice, virtuals, yo.
   - Third parties get in by pull request. Bitrefill, Venice and OpenSea did, and more are open.

@@ -86,6 +86,16 @@ const SKIP_FILES = new Set(['docs/ALL.md', 'docs/EVERYTHING.md', 'EVERYTHING.md'
 // files that no longer exist. Audited only when named explicitly.
 const SKIP_TREES = ['prompts', 'data/reports'];
 
+// Drafts written for another repository: their relative links are meant to
+// resolve against that repo's layout once the file is copied there, exactly
+// like vendor/ above. Keyed by the draft's path; each value lists the relative
+// link prefixes that point into the upstream tree. Every other link in the
+// draft is still audited.
+const UPSTREAM_DRAFT_LINKS = new Map([
+	// coinbase/agents skills/wallet-mcp/plugins/three-ws.md (see listing.md there).
+	['docs/partners/coinbase-wallet-mcp-plugin/three-ws.md', ['../references/']],
+]);
+
 // Link targets a build step writes rather than git tracking. .gitignore excludes
 // them on purpose (marketing/*/kit/*.png and its images/ are rebuilt by
 // `npm run build:x-grid`), so they are absent in a fresh clone or deploy worktree
@@ -226,6 +236,7 @@ const auditFile = (file) => {
 			} catch {
 				continue; // malformed escape, not our business to guess
 			}
+			if ((UPSTREAM_DRAFT_LINKS.get(relPath) || []).some((prefix) => decoded.startsWith(prefix))) continue;
 			const fromRoot = relative(root, resolve(dir, decoded));
 			if (GENERATED_LINK_TARGETS.some((rx) => rx.test(fromRoot))) continue; // built, not tracked
 			if (!existsSync(resolve(dir, decoded))) report(file, lineNo, 'dead-link', target);
