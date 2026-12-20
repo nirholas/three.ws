@@ -164,14 +164,13 @@ Gas: about 161k to hold the money and 69k to 158k per payout.
 
 `tests/agent-tab.test.js` pins the pure helpers offline in `npm test`: the escrow hash against `getHash` vectors read from the live contract on Base and Base Sepolia, the typed data, terms validation, fee bounds, the share cap, payout grouping and order, `TabExhaustedError` and `shouldSettle`.
 
+Since 2026-12-20 tabs are stored and served: the tables, `api/_lib/agent-tab/service.js`, the routes `/api/tab/open`, `/api/tab/activate`, `GET /api/tab/:id`, `POST /api/tab/:id/close`, and the sweep cron `api/cron/agent-tab-sweep.js`, all off until configured ([docs/agent-tab.md](../agent-tab.md)). `scripts/agent-tab-routes-fork-run.mjs` passed through the HTTP routes on a Base mainnet fork at block 72,752,042.
+
 **Not done yet:**
 
-- the database tables (tabs, charges);
-- the API routes `/api/tab/*`;
 - the hook in `openAgentCharge` (`api/_lib/ai-billing.js`) so that a visitor's tab pays instead of the owner;
 - the owner markup setting;
-- the signing button for embeds;
-- a cron job that settles and voids expiring tabs.
+- the signing button for embeds.
 
 **Needs the owner:**
 

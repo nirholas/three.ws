@@ -3901,6 +3901,12 @@ URL: https://three.ws/docs/coinbase-business
 
 Top up three.ws credits on a Coinbase payment page instead of connecting a wallet, paying USDC from a Coinbase account or any wallet, and buy plans the same way. One dollar paid is one dollar of credits.
 
+### Docs · Agent Tab
+
+URL: https://three.ws/docs/agent-tab
+
+Pay an agent from one gasless USDC signature on Base: the ceiling waits in Base's audited escrow, each use is charged against it, creators are paid at settlement, and the rest goes back to your wallet. Off until it is switched on.
+
 ### Docs · x402 upto on Solana
 
 URL: https://three.ws/docs/x402-upto

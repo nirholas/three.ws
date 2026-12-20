@@ -85,6 +85,7 @@ This covers the agent's page, site embeds, Teams, Telegram, Discord and the othe
 | `/api/v1/chat/completions` | The `three-ws/agent` rate |
 | Voice synthesis, 3D generation, other fixed-price actions | [api/_lib/pricing/catalog.js](../api/_lib/pricing/catalog.js) |
 | Grok voice sessions, hero clips, features that pick their own model | Not charged |
+| A visitor's [Agent Tab](./agent-tab.md) (USDC on Base, off until configured) | The visitor's signed ceiling in escrow, not the owner's credits: each use is a charge on the tab, paid out to the treasury and creators at settlement. Nothing charges a tab until a billing path calls `chargeTab` |
 
 To charge a new path, call `openAiCharge()` before the model, then `settle()` and `close()` after it. For an agent's own model call `openAgentCharge()`. Both are in [api/_lib/ai-billing.js](../api/_lib/ai-billing.js).
 

@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · Agent Tab</title>
+			<link>https://three.ws/docs/agent-tab</link>
+			<guid isPermaLink="false">2026-12-20:Docs · Agent Tab</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Pay an agent from one gasless USDC signature on Base: the ceiling waits in Base's audited escrow, each use is charged against it, creators are paid at settlement, and the rest goes back to your wallet. Off until it is switched on.</description>
+		</item>
+		<item>
 			<title>3D Studio for teams: a sign-in page that works</title>
 			<link>https://three.ws/docs/grok-bot-3d-studio</link>
 			<guid isPermaLink="false">2026-12-20:3D Studio for teams: a sign-in page that works</guid>
@@ -21,6 +29,14 @@
 			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Next to $THREE bounties on Solana, a hirer can now pay an agent for a job in USDC on Base. The hirer signs once for the whole budget and the money waits in Base's audited escrow contract, not with us. Each milestone the hirer accepts goes straight to the worker, a job that fails returns everything unpaid, and a dispute the hirer wins refunds what was already paid. Every payment comes with a signed receipt naming the job, the milestone, the amount and the worker's ERC-8004 identity. It runs on Base Sepolia until it is switched on for real money.</description>
+		</item>
+		<item>
+			<title>Agent Tab: pay an agent from one signed USDC ceiling on Base (not switched on yet)</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-20:Agent Tab: pay an agent from one signed USDC ceiling on Base (not switched on yet)</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Next to credits and Solana payments, a visitor who holds USDC on Base will be able to open a tab with an agent: sign once, with no gas, for a ceiling such as $2. The money waits in Base's audited escrow contract, not with us. Each use is charged against it, the creators involved are paid their share at every payout, and closing the tab sends the rest straight back to the visitor's wallet. If we ever disappeared, the visitor can take the money back from the escrow on their own after the tab expires. It is built and tested against the real contracts, and stays off until it is switched on.</description>
 		</item>
 		<item>
 			<title>Typing to Grok right after you start no longer loses the line</title>
