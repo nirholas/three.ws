@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type Page, type Route } from 'playwright-core';
 import { ToolError, type ToolkitConfig } from '../config.js';
+import { VERSION } from '../version.js';
 
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -158,7 +159,7 @@ export class RenderEngine {
       }
     }
     throw new ToolError(
-      `Could not start headless Chromium, which rendering needs. Install it once with:\n  npx playwright-core install chromium-headless-shell\nor point THREE_WS_3D_CHROMIUM at a Chrome/Chromium executable.\nAttempts:\n- ${errors.join('\n- ')}`,
+      `Could not start headless Chromium, which rendering needs. Install it once with:\n  npx -y @three-ws/3d-toolkit@${VERSION} install-browser\nor point THREE_WS_3D_CHROMIUM at a Chrome/Chromium executable.\nAttempts:\n- ${errors.join('\n- ')}`,
       'no_browser',
     );
   }

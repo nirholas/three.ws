@@ -399,8 +399,11 @@ def _make_handler(state: SimState):
                 self._send(404, {"title": "Not Found"})
                 return
             limit = min(100, int((qs.get("max_results") or ["50"])[0]))
+            start = int((qs.get("pagination_token") or ["0"])[0] or 0)
             with state.lock:
-                newest_first = list(reversed(conv.events))[:limit]
+                everything = list(reversed(conv.events))
+                newest_first = everything[start : start + limit]
+                more = start + limit < len(everything)
                 key_events = [e.encoded for e in reversed(conv.events) if e.kind == "key_change"]
             rows = [
                 {
@@ -412,7 +415,10 @@ def _make_handler(state: SimState):
                 }
                 for e in newest_first
             ]
-            self._send(200, {"data": rows, "meta": {"result_count": len(rows), "conversation_key_events": key_events}})
+            meta: dict[str, Any] = {"result_count": len(rows), "conversation_key_events": key_events}
+            if more:
+                meta["next_token"] = str(start + limit)  # X API v2 style paging: meta.next_token -> pagination_token
+            self._send(200, {"data": rows, "meta": meta})
 
         def add_keys(self, caller: str, path: str, qs) -> None:
             conv = self._conv_for(caller, path.split("/")[4])

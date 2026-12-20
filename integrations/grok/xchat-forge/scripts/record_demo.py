@@ -2,7 +2,8 @@
 
 What is real: the bot code, X Chat crypto (chatxdk on both ends), the simulator's API, the 3D model
 (from the image-to-3D backend at --backend-url; TripoSR by default), the turntable render and the STL.
-What is a fixture: the xAI responses (sim/xai_sim.py) until an xAI key is available. The video says so.
+What is a fixture: the xAI responses (sim/xai_sim.py) unless --live is given. The stand-in's safety check is
+fake (it allows any ordinary photo) and its bill is simulated; the video and the final line say so.
 
     python scripts/record_demo.py --photo eval/subjects/dog-puppy.jpg --backend-url http://127.0.0.1:8090 \
         --out demo/out/demo.mp4
@@ -221,7 +222,9 @@ def run_conversation(photo: bytes, backend_url: str, token: str, work: Path, *, 
         items.append(Item("user", images=[Image.open(io.BytesIO(photo)).convert("RGB")]))
         alice.send_photo(photo)
         world.step(jobs=False)
-        got = alice.wait_for(lambda g: any(r.quick_reply for r in g))
+        got = alice.wait_for(lambda g: bool(g))
+        if not any(r.quick_reply for r in got):
+            raise SystemExit(f"the bot did not offer styles for this photo; it said: {[r.text for r in got]}")
         collect(got)
         from forge_bot import styles
 
@@ -303,7 +306,12 @@ def main() -> None:
     proc.stdin.close()  # type: ignore[union-attr]
     proc.wait()
     comp.frame(duration - 0.1).save(out.with_suffix(".jpg"), quality=90)
-    print(f"wrote {out} ({duration:.0f}s); xAI + X API spend recorded by the bot: ${spent:.4f}")
+    if key:
+        print(f"wrote {out} ({duration:.0f}s); xAI + X API spend recorded by the bot: ${spent:.4f} "
+              "(xAI as reported by the live API; X API sends and reads are estimates, X was the simulator)")
+    else:
+        print(f"wrote {out} ({duration:.0f}s); nothing was charged: xAI was the local stand-in and X the simulator "
+              f"(the bot's simulated bill for this run: ${spent:.4f})")
 
 
 if __name__ == "__main__":

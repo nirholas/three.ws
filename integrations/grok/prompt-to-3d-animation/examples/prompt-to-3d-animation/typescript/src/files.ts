@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Folder names come from the move, which is user input, or from the plan, which is model output. Both
 // become lowercase letters, digits, and dashes, so neither can name a path outside output/.
@@ -35,4 +36,13 @@ export async function outputDir(root: string, name: string): Promise<string> {
     }
   }
   throw new Error(`There are already 999 output folders for ${slug}.`);
+}
+
+// Where `npm start` and `npm run web` read the API key from: the .env at the root of the repository, three
+// folders above this app (package.json's scripts pass it to Node with --env-file-if-exists).
+export const ENV_FILE = resolve(fileURLToPath(new URL("../../../../.env", import.meta.url)));
+
+// The SDK reads XAI_API_KEY, or GROK_API_KEY.
+export function hasApiKey(): boolean {
+  return Boolean(process.env.XAI_API_KEY?.trim() || process.env.GROK_API_KEY?.trim());
 }

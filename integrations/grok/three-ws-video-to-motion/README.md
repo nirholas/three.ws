@@ -69,28 +69,63 @@ Along the way it:
 
 ## Connect
 
+The server is `https://motion.three.ws/mcp` (Streamable HTTP). It is free, with no account, sign-in or key.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http video-to-motion https://motion.three.ws/mcp
+```
+
+**Cursor, Grok Build and other clients** that read an `mcpServers` file:
+
 ```json
 { "mcpServers": { "video-to-motion": { "type": "http", "url": "https://motion.three.ws/mcp" } } }
 ```
 
-No account or key is needed for the free tier. An optional API key (`Authorization: Bearer …`) raises the limits.
+**Grok Bot:** open Connect apps, choose Add a custom connector, pick Remote HTTPS, paste
+`https://motion.three.ws/mcp` and choose no authentication. Or send Grok Bot this message and confirm when it asks:
+`Add the MCP server https://motion.three.ws/mcp (call it "video-to-motion").`
 
-Best input: one person, whole body in view, steady camera, plain background, 5 to 10 seconds.
+**xAI API** (Grok calls the server from xAI's side as a remote MCP tool of the Responses API; your own xAI key):
+
+```bash
+curl -s https://api.x.ai/v1/responses \
+  -H "Authorization: Bearer $XAI_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "model": "grok-4.7",
+    "input": "Turn this video into a looping 3D animation: https://example.com/dance.mp4",
+    "tools": [{ "type": "mcp", "server_label": "video-to-motion", "server_url": "https://motion.three.ws/mcp" }]
+  }'
+```
+
+`get_motion_job` waits on the server for up to 25 s per call and answers as soon as the job is done, so a client
+that calls it again right away needs only a few calls per job.
+
+**Limits.** Each network (one IPv4 address, or one IPv6 /64) can open 60 new MCP sessions a minute;
+calls inside a session don't count. A session can start 10 jobs an hour and have 3 waiting or running at
+once; a network can start 120 jobs an hour and have 10 waiting or running. Over a limit, the answer says
+how many seconds to wait. There are no paid plans or public API keys.
+
+Best input: one person, whole body in view, steady camera, plain background, 5 to 10 seconds. Clips longer than
+30 s are not refused: the first 30 s (or the `trim` window you give) are captured and the result carries a warning.
+The link must be the video file itself (MP4, MOV or WebM, redirects are fine); a YouTube or other web-page link is
+refused at once.
 
 ## MCP tools
 
 | Tool | What it does |
 |---|---|
-| `create_motion_from_video` | `video_url` (https MP4/MOV/WebM, up to 30 s and 200 MB) or `upload_id`; optional `person`, `trim`, `fps`, `rig`, `loop` (adds seamless-loop files; the full capture is kept), `quality` (`best`, the default, uses the heavy pose model; `fast` uses the lighter one for clean front-on clips, about twice as fast), `idempotency_key`. Returns `job_id`, an estimate, the preview link and a private `delete_token`. |
-| `get_motion_job` | Status, progress, queue position; when done: download links (character GLB, animation-only GLB, BVH, report, preview video, and the `loop_*` files when asked), the preview page, a key-pose thumbnail as MCP image content, and quality warnings in plain language. |
+| `create_motion_from_video` | `video_url` (https MP4/MOV/WebM file, up to 200 MB; longer than 30 s is trimmed to 30 s with a warning) or `upload_id`; optional `person`, `trim`, `fps`, `rig`, `loop` (adds seamless-loop files; the full capture is kept), `quality` (`best`, the default, uses the heavy pose model; `fast` uses the lighter one for clean front-on clips, about twice as fast), `idempotency_key`. Returns `job_id`, an estimate, the preview link and a private `delete_token`. |
+| `get_motion_job` | Waits up to 25 s on the server (`wait: false` answers at once), then status, progress, queue position; when done: download links (character GLB, animation-only GLB, BVH, report, preview video, and the `loop_*` files when asked), the preview page, a key-pose thumbnail as MCP image content, and quality warnings in plain language. |
 | `make_loop` | Best loop window (pose + velocity match) or a given window, seam blended; in place or with root motion. |
-| `retarget_motion` | `avatar_url` / `avatar_upload_id` (humanoid GLB or VRM) or a bundled `rig`; returns the animated avatar GLB. |
+| `retarget_motion` | `avatar_url` / `avatar_upload_id` (humanoid GLB or VRM) or a bundled `rig`; returns the animated avatar GLB with the model's own animations kept. A VRM comes back as a GLB that keeps its `VRMC_vrm` data. |
 | `list_rigs`, `list_sample_motions` | Bundled characters and three CC0 sample motions to try at once. |
 | `create_upload_url` | One-time signed PUT URL for a local file (video up to 95 MB, avatar up to 64 MB). |
 | `cancel_motion_job`, `delete_motion` | For the caller that created the job (same session or API key, or with its `delete_token`). |
 
-A typical agent flow: `create_motion_from_video` → poll `get_motion_job` every 10 to 20 s until `done` → show the
-preview link → offer `make_loop` or `retarget_motion`.
+A typical agent flow: `create_motion_from_video` → call `get_motion_job` again right away until `done` (each call
+waits up to 25 s) → show the preview link → offer `make_loop` or `retarget_motion`.
 
 ## Quick start (local)
 
@@ -131,7 +166,7 @@ translation. The skeleton uses VRM humanoid bone names.
 | `thumbnail` | `thumbnail.png` | Key poses of the solved skeleton as a stick figure, not video frames |
 | `preview_video` | `preview.webm` | Silent 480p copy of the captured part of the video (skip with `--no-preview`) |
 | `loop_character_glb`, `loop_animation_glb`, `loop_bvh` | `loop.glb`, `loop_animation.glb`, `loop.bvh` | With `loop`: an in-place loop whose last key equals its first |
-| `avatar_glb` (from `retarget_motion`) | `avatar.glb` (with `--avatar`) | Your own model with the clip added |
+| `avatar_glb` (from `retarget_motion`) | `avatar.glb` (with `--avatar`) | Your own model with the clip added as the first animation; its own animations are kept after it. A VRM in gives a GLB out that keeps `VRMC_vrm` (and its other VRM extensions) |
 | (not served) | `motion.npz` | The captured motion in the project's own format |
 
 The [game-animation skill](skills/game-animation/SKILL.md) has import steps for Unity 6, Unreal Engine 5,
@@ -299,13 +334,15 @@ listings/                           Directory and marketplace listings, screensh
 
 **How do I turn a video into a 3D animation?**
 Call `create_motion_from_video` with an https link to an MP4, MOV or WebM (or upload a local file with
-`create_upload_url`), poll `get_motion_job` until it's done, and download the GLB or BVH. Without the hosted
+`create_upload_url`), call `get_motion_job` until it's done (each call waits up to 25 s), and download the GLB or BVH. Without the hosted
 service, run `python -m v2m.cli my-clip.mp4 out/` locally.
 
 **Can I use my own character?**
 Yes. Pass a humanoid GLB or VRM to `retarget_motion` (or `--avatar` on the command line). VRM humanoid metadata
 is used when present; otherwise bone names from Mixamo, Unreal, Rigify/Blender, VRoid, Character Creator and
-Unity-style rigs are recognized, and the skeleton's structure is the fallback.
+Unity-style rigs are recognized, and the skeleton's structure is the fallback. The result is your model with the
+captured clip added as its first animation; its own animations stay. A VRM comes back as a GLB that keeps its VRM
+data (`VRMC_vrm`), so VRM tools still read it.
 
 **How do I import the animation into Unity, Unreal, Godot, three.js or Blender?**
 Follow the [game-animation skill](skills/game-animation/SKILL.md). It covers each engine, including root motion

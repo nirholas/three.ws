@@ -1,4 +1,4 @@
-import { fmtBytes } from '../config.js';
+import { fmtBytes, fmtFileSize } from '../config.js';
 import type { Analysis } from './analyze.js';
 
 export type BudgetName = 'mobile-web' | 'desktop-web' | 'ar-quick-look' | 'ar-scene-viewer' | 'vr-quest';
@@ -131,7 +131,7 @@ export function checkBudget(a: Analysis, name: BudgetName): BudgetResult {
     lines.push({ metric, actual: fmt(actual), limit: fmt(limit), over: actual > limit, fix: actual > limit ? fix : undefined });
   };
   add('triangles (rendered, with instances)', a.counts.renderedTriangles, b.maxTriangles, n, `Simplify: optimize_model with preset "${name === 'desktop-web' ? 'web' : name.startsWith('ar') ? 'ar' : 'mobile'}" (meshoptimizer simplification), or bake detail into a normal map.`);
-  add('file size (with all resources)', a.bytes.total, b.maxFileBytes, fmtBytes, 'optimize_model: compress geometry (meshopt) and textures (WebP), resize textures.');
+  add('file size (with all resources)', a.bytes.total, b.maxFileBytes, fmtFileSize, 'optimize_model: compress geometry (meshopt) and textures (WebP), resize textures.');
   add('draw calls (approx.)', a.counts.drawCalls, b.maxDrawCalls, n, 'Merge meshes that share a material (glTF-Transform join/flatten), reduce material count, or use instancing for repeated meshes.');
   add('materials', a.counts.materials, b.maxMaterials, n, 'Merge materials into a texture atlas in the DCC tool; dedupe identical materials (optimize_model does).');
   const largest = a.textures.reduce((m, t) => Math.max(m, t.width, t.height), 0);

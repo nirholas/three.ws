@@ -48,6 +48,13 @@ SERVER_NAME = "three-ws-video-to-motion"
 # Wall seconds per second of video on one worker CPU before any job has finished (measured: docs/BUILD-NOTES.md, "One CPU").
 DEFAULT_RATE = 5.0
 TYPICAL_CLIP_S = 10.0  # assumed length when a job gives no trim window (the file is not downloaded yet)
+# get_motion_job holds the call this long for the job to finish or change status, so a client that ignores
+# poll_after_s and calls again at once still makes a handful of calls per job, not dozens. Well under the 60 s tool
+# timeout of Grok's remote MCP client (and the common 60 s HTTP proxy limits). V2M_JOB_WAIT_S overrides it.
+JOB_WAIT_S = 25.0
+MAX_WAITS_PER_IP = 8  # calls held at once per network; more answer at once (each held call is cheap, but not free)
+FINISHED = ("done", "failed", "cancelled")
+PROBES_PER_IP_PER_MIN = 30  # create-time link checks per network; beyond this the link is only checked at download
 DOWNLOAD_NAMES = {
     "character.glb": "model/gltf-binary", "animation.glb": "model/gltf-binary", "avatar.glb": "model/gltf-binary",
     "motion.bvh": "text/plain; charset=utf-8", "report.json": "application/json", "thumbnail.png": "image/png",
@@ -57,9 +64,12 @@ DOWNLOAD_NAMES = {
 INSTRUCTIONS = """three.ws Video to Motion turns a video of one person moving into 3D animation.
 
 Typical flow:
-1. create_motion_from_video with an https link to an MP4, MOV or WebM (up to 30 s, 200 MB). For a local file,
+1. create_motion_from_video with an https link to an MP4, MOV or WebM file (up to 200 MB; a longer clip is trimmed
+   to its first 30 s with a warning). A YouTube or other web-page link does not work. For a local file,
    call create_upload_url first and PUT the bytes, then pass upload_id.
-2. Poll get_motion_job every 10 to 20 s until status is done. Show the user the preview_url and the files.
+2. Call get_motion_job with the job_id. Each call waits on the server (up to 25 s) and answers as soon as the job
+   finishes, so call it again right away, with no pause, until status is done. Then show the user the preview_url
+   and the files.
 3. Offer make_loop (seamless game-ready loop) or retarget_motion (put the motion on their own GLB/VRM humanoid).
 list_sample_motions gives ready-made CC0 motions to try retargeting or looping immediately.
 Results are deleted after 24 hours; input videos are deleted as soon as capture finishes.
@@ -83,6 +93,8 @@ class App:
         self.started = time.time()
         self.tasks: list[asyncio.Task] = []  # fetchers and the janitor, started with the ASGI app
         self.ip_jobs: dict[str, set[str]] = {}  # in memory only
+        self.waiting: dict[str, int] = {}  # get_motion_job calls being held, per network (in memory only)
+        self.job_wait_s = float(os.environ.get("V2M_JOB_WAIT_S", JOB_WAIT_S))
         self.mcp = self._build_mcp()
 
     # ------------------------------------------------------------------ helpers
@@ -168,7 +180,7 @@ class App:
     def admit(self, ctx: Context, tool: str) -> tuple[Client | None, CallToolResult | None]:
         client = self.client_of(ctx)
         if client is None:
-            return None, self.error("invalid_api_key", "The API key is not valid. Remove it to use the free tier.")
+            return None, self.error("invalid_api_key", "The API key is not valid. Remove it: no key is needed.")
         busy, retry = self.busy()
         if busy:
             self.store.metric_add("v2m_rejected_total", 1, reason="busy")
@@ -186,8 +198,7 @@ class App:
         ok, retry, scope = self.limiter.allow(client)
         if not ok:
             self.store.metric_add("v2m_rejected_total", 1, reason="rate_limited")
-            hint = " Use an API key for higher limits." if client.key is None else ""
-            return client, self.error("rate_limited", f"Rate limit reached ({scope}); retry in {retry:.0f} s.{hint}",
+            return client, self.error("rate_limited", f"Rate limit reached ({scope}); retry in {retry:.0f} s.",
                                       retry_after_s=round(retry), scope=scope)
         _log("tool", tool=tool, client=client.tag(self.s.secret))
         return client, None
@@ -231,14 +242,18 @@ class App:
     def created_view(self, job: Job, created: bool) -> CallToolResult:
         body = {"job_id": job.id, "motion_id": job.id, "status": job.status, "created": created,
                 "estimated_seconds": self.estimate(job), "preview_url": self.preview_url(job),
-                "poll_with": "get_motion_job", "poll_after_s": 20, "expires_at": int(job.expires_at),
+                "poll_with": "get_motion_job", "poll_after_s": 0, "expires_at": int(job.expires_at),
                 "delete_token": self.delete_token(job.id)}
-        return self.ok("Capture started. Poll get_motion_job with job_id; the preview page works once it is done. "
+        return self.ok(f"Capture started. Call get_motion_job with job_id now: each call waits up to "
+                       f"{self.job_wait_s:.0f} s for the job, so call it again right away until status is done. "
+                       "The preview page works once it is done. "
                        "Keep delete_token private: it lets you cancel or delete this job from another session.", body)
 
-    def job_view(self, job: Job, with_image: bool = True, token: str | None = None) -> CallToolResult:
+    def job_view(self, job: Job, with_image: bool = True, token: str | None = None, waited: bool = False) -> CallToolResult:
+        # A finished job's stage column still holds the last working stage ("writing files"); report "done".
+        stage = "done" if job.status == "done" else (job.stage or None)
         body: dict[str, Any] = {"job_id": job.id, "kind": job.kind, "status": job.status,
-                                "progress": round(job.progress, 3), "stage": job.stage or None,
+                                "progress": 1.0 if job.status == "done" else round(job.progress, 3), "stage": stage,
                                 "expires_at": int(job.expires_at)}
         if token:
             body["delete_token"] = token
@@ -246,8 +261,12 @@ class App:
             body["queue_position"] = self.store.ahead_of(job)
             body["estimated_seconds_remaining"] = self.estimate(job) if job.status != "running" else \
                 round(max(5.0, self.job_seconds(job) * (1 - job.progress)))
-            body["poll_after_s"] = 10 if job.status == "running" else 15
-            return self.ok(f"Job {job.status}" + (f" ({job.stage}, {job.progress:.0%})" if job.status == "running" else "") + ".", body)
+            # A call that waited may be repeated at once (it waits again); one that did not should pause first.
+            body["poll_after_s"] = 0 if waited else (10 if job.status == "running" else 15)
+            body["next"] = (f"Not finished yet. Call get_motion_job again now; it waits up to {self.job_wait_s:.0f} s."
+                            if waited else "Not finished yet. Call get_motion_job again (it waits for the job by default).")
+            return self.ok(f"Job {job.status}" + (f" ({job.stage}, {job.progress:.0%})" if job.status == "running" else "")
+                           + ". " + body["next"], body)
         if job.status in ("failed", "cancelled"):
             body.update({"error": job.error_code, "message": job.error_message, "hint": _hint(job.error_code)})
             return self.ok(f"Job {job.status}: {job.error_message}", body)
@@ -277,6 +296,29 @@ class App:
             summary += " Quality notes: " + " ".join(body["warnings"])
         return self.ok(summary, body, image)
 
+    async def wait_change(self, job: Job, seconds: float, ip: str) -> tuple[Job | None, bool]:
+        """Hold a get_motion_job call until the job finishes or changes status, or ``seconds`` pass.
+
+        Returns the latest job (None if it was deleted meanwhile) and whether the call was held. At most MAX_WAITS_PER_IP calls are held at once per
+        network; any more answer at once."""
+        if seconds <= 0 or job.status in FINISHED or self.waiting.get(ip, 0) >= MAX_WAITS_PER_IP:
+            return job, False
+        self.waiting[ip] = self.waiting.get(ip, 0) + 1
+        try:
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                await asyncio.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
+                j = self.store.get(job.id)
+                if j is None or j.status != job.status or j.status in FINISHED:
+                    return j, True
+            return self.store.get(job.id), True
+        finally:
+            left = self.waiting.get(ip, 1) - 1
+            if left > 0:
+                self.waiting[ip] = left
+            else:
+                self.waiting.pop(ip, None)
+
     async def wait_for(self, job: Job, seconds: float) -> Job:
         deadline = time.time() + seconds
         while time.time() < deadline:
@@ -285,6 +327,23 @@ class App:
                 return j or job
             await asyncio.sleep(0.5)
         return self.store.get(job.id) or job
+
+    async def check_video_url(self, ctx: Context, url: str) -> CallToolResult | None:
+        """A quick look at a video link before a job is made, so a web page (YouTube, a news article) or a dead link
+        fails now and not minutes later after polling. Only certain failures stop it (ssrf.probe); the download still
+        decides the rest. Returns the error to send, or None. Limited per network, since it runs before admit."""
+        client = self.client_of(ctx)
+        ip = client.ip if client is not None else "unknown"
+        try:
+            _syntax_check(url, self.s.fetch_allow_hosts)
+            if not ssrf.is_page_link(url) and not self.limiter.win.check(f"probe:{ip}", PROBES_PER_IP_PER_MIN, 60.0)[0]:
+                return None  # over the probe budget: skip the look, the download still checks everything
+            await ssrf.probe(url, sniff=ssrf.sniff_video, max_bytes=self.s.max_input_bytes,
+                             max_redirects=self.s.max_redirects, allow_hosts=self.s.fetch_allow_hosts)
+        except ssrf.FetchError as e:
+            self.store.metric_add("v2m_fetch_failures_total", 1, code=e.code)
+            return self.error(e.code, str(e), hint=_hint(e.code))
+        return None
 
     def source_motion(self, motion_id: str) -> str | None:
         """Error message if motion_id is unusable, else None."""
@@ -296,7 +355,7 @@ class App:
         if job.kind not in ("capture", "loop"):
             return "motion_id must come from create_motion_from_video, make_loop or list_sample_motions."
         if job.status != "done":
-            return f"That motion is not finished yet (status {job.status}); poll get_motion_job first."
+            return f"That motion is not finished yet (status {job.status}); call get_motion_job until it is done."
         return None
 
     # ------------------------------------------------------------------ MCP
@@ -322,7 +381,8 @@ class App:
             idempotency_key: Annotated[str | None, Field(max_length=100, description="Optional key; repeating a call with the same key returns the same job instead of starting a new one.")] = None,
         ) -> CallToolResult:
             """Start capturing 3D motion from a video of a person. Returns a job_id immediately; capture takes about
-            1 to 3 minutes for a 10 s clip. Then poll get_motion_job(job_id). Output: an animated GLB character, an
+            1 to 3 minutes for a 10 s clip. Then call get_motion_job(job_id), which waits on the server, again right away
+            until done. Clips over 30 s are trimmed to their first 30 s (or the trim window) with a warning. Output: an animated GLB character, an
             animation-only GLB for game engines, BVH, a quality report and a preview page link. Best input: one person,
             whole body visible, steady camera, plain background, 5 to 10 seconds."""
             if bool(video_url) == bool(upload_id):
@@ -332,6 +392,8 @@ class App:
             prior = app.replay(ctx, idempotency_key)
             if prior is not None:
                 return app.created_view(prior, created=False)
+            if video_url and (bad := await app.check_video_url(ctx, video_url)) is not None:
+                return bad
             client, err = app.admit(ctx, "create_motion_from_video")
             if err:
                 return err
@@ -376,15 +438,28 @@ class App:
 
         @mcp.tool(name="get_motion_job", title="Get motion job",
                   annotations=ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False))
-        async def get_motion_job(ctx: Context, job_id: Annotated[str, Field(min_length=8, max_length=64, description="job_id returned by create_motion_from_video, make_loop or retarget_motion.")]) -> CallToolResult:
-            """Status of a capture, loop or retarget job. While running: progress (0 to 1), stage, queue position and
-            estimated seconds left; poll again after poll_after_s. When done: download links (character GLB,
-            animation-only GLB, BVH, quality report), the preview page URL, a thumbnail image of key poses and quality
-            warnings in plain language. Links expire after 24 hours."""
+        async def get_motion_job(
+            ctx: Context,
+            job_id: Annotated[str, Field(min_length=8, max_length=64, description="job_id returned by create_motion_from_video, make_loop or retarget_motion.")],
+            wait: Annotated[bool, Field(description="Wait on the server (up to 25 s) for the job to finish or change status before answering. Default true; false answers at once.")] = True,
+        ) -> CallToolResult:
+            """Status of a capture, loop or retarget job. One call waits on the server for up to 25 s and answers as
+            soon as the job finishes, so while status is queued or running just call it again right away (no pause
+            needed). While running: progress (0 to 1), stage, queue position and estimated seconds left. When done:
+            download links (character GLB, animation-only GLB, BVH, quality report), the preview page URL, a
+            thumbnail image of key poses and quality warnings in plain language. Links expire after 24 hours."""
             job = app.store.get(job_id)
             if job is None:
                 return app.error("not_found", "No such job, or it has expired (results are kept for 24 hours).")
-            return app.job_view(job)
+            waited = False
+            if wait:
+                client = app.client_of(ctx)
+                ip = client.ip if client is not None else app.client_ip(getattr(ctx.request_context, "request", None))
+                latest, waited = await app.wait_change(job, app.job_wait_s, ip)
+                if latest is None:
+                    return app.error("not_found", "The job was deleted.")
+                job = latest
+            return app.job_view(job, waited=waited)
 
         @mcp.tool(name="retarget_motion", title="Retarget motion to an avatar",
                   annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True))
@@ -400,7 +475,8 @@ class App:
             """Put a captured motion onto another humanoid character and return that character as an animated GLB.
             The skeleton is mapped automatically (VRM humanoid data, common bone names, or body structure), A-pose and
             T-pose binds both work, and feet are re-planted for the new proportions. Usually finishes within a few
-            seconds; if not, poll get_motion_job."""
+            seconds; if not, call get_motion_job (it waits for the job). A GLB keeps its own animations (the new clip is
+            added first); a VRM comes back as a GLB that keeps its VRM data (VRMC_vrm)."""
             given = [x for x in (avatar_url, avatar_upload_id, rig) if x]
             if len(given) != 1:
                 return app.error("bad_request", "Give exactly one of avatar_url, avatar_upload_id or rig.")
@@ -926,7 +1002,8 @@ def _hint(code: str | None) -> str:
         "no_person": "Use a clip where one person's whole body is clearly visible.",
         "not_tracked": "Use a steadier clip with the whole body in frame and good light.",
         "too_large": "Use a smaller file: up to 200 MB by link, 95 MB by upload (trim or re-encode it).",
-        "unsupported_format": "Link directly to an MP4, MOV or WebM file, not a web page.",
+        "unsupported_format": "Link directly to an MP4, MOV or WebM file, not a web page (YouTube and similar pages do "
+                              "not work). For a video you have on disk, upload it with create_upload_url.",
         "unsupported_codec": "Re-encode the video as H.264 MP4.",
         "blocked_address": "Use a public https link.",
         "bad_url": "Use a public https:// link on the default port.",

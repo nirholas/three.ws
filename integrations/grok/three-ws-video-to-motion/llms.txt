@@ -6,7 +6,7 @@ Key facts:
 - Language: Python 3.11+ (NumPy, ai-edge-litert; the service uses the official `mcp` SDK, Starlette and Uvicorn); ffmpeg for media
 - Status: built and tested locally, not deployed yet; planned endpoint https://motion.three.ws/mcp
 - MCP tools: create_motion_from_video, get_motion_job, make_loop, retarget_motion, list_rigs, list_sample_motions, create_upload_url, cancel_motion_job, delete_motion
-- Input: one https MP4/MOV/WebM link (up to 30 s and 200 MB) or a signed upload (up to 95 MB); best with one person, whole body in view, steady camera, 5 to 10 s
+- Input: one https link to an MP4/MOV/WebM file, not a web page (up to 200 MB; past 30 s it is trimmed to 30 s with a warning) or a signed upload (up to 95 MB); best with one person, whole body in view, steady camera, 5 to 10 s
 - Outputs: character GLB, animation-only GLB, BVH, report.json, stick-figure thumbnail, silent 480p preview video, optional loop files and avatar GLB
 - Retargeting: VRM 1.0/0.x humanoid metadata, then Mixamo, Unreal (Manny/Quinn), Rigify/Blender, VRoid, Character Creator and Unity-style bone names, then skeleton structure
 - Measured: median 3.3 CPU s per second of video (full model, 30 fps, 14 clips); a 10 s clip took 50 s on one CPU

@@ -3,7 +3,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docs/DEPLOY.md)
-[![No GPU needed](https://img.shields.io/badge/GPU-not%20required-555)](docs/DEPLOY.md)
+[![No GPU needed](https://img.shields.io/badge/GPU-not%20required-555)](#what-you-need)
 
 **DM a photo or a description of anything to the bot in X Chat (X's end-to-end encrypted messaging) and get back
 a real 3D model:** a GLB file, a turntable video rendered from the actual mesh, and on request a watertight STL
@@ -15,14 +15,17 @@ The bot runs on one Linux VM with Docker Compose and needs no GPU. Its tests run
 X Chat simulator with real chatxdk crypto on both ends, so they need no API keys and cost nothing.
 
 **Status: this repository is the software only.** The maintainers don't run a public instance, so there is no
-Forge 3D account to DM. To try it, run it locally against the simulator (with or without a live xAI key) as
-described in [`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md), or deploy your own.
+Forge 3D account to DM. To try it, [chat with it locally](#quick-start-chat-with-it-locally): the bot runs on
+your machine against the X Chat simulator, with no X account and no keys. Live Grok and a real 3D worker are
+optional steps in [`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md).
 
 ## Contents
 
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
 - [What's in here](#whats-in-here)
+- [Quick start: chat with it locally](#quick-start-chat-with-it-locally)
+- [What you need](#what-you-need)
 - [Run the tests](#run-the-tests)
 - [Try it locally with live Grok](#try-it-locally-with-live-grok)
 - [Deploy](#deploy)
@@ -88,7 +91,9 @@ flowchart LR
 3. **Reference image.** Grok Imagine redraws the subject in a "3D-ready" framing (one subject, three-quarter
    view, plain background) and applies the chosen style. Consistent framing is what makes image-to-3D output clean.
 4. **3D.** The configured backend turns the reference image into a GLB. Jobs are durable with checkpoints, so a
-   restart never pays twice.
+   restart never pays twice. Single-image models often come out leaning (a mug tipped about 25 degrees), so the
+   bot stands each model on its base (`forge_bot/render/upright.py`); models that already stand well are left
+   as they are, and the rotation is added as a root node, so the mesh itself is untouched.
 5. **Render.** The turntable and still are rendered from the real mesh with pyrender on OSMesa (CPU) and encoded
    with FFmpeg. A rendered mesh can't warp, loops exactly, and matches the delivered file.
 6. **Deliver.** The still and turntable go in one encrypted message; the GLB goes as a file attachment in its own
@@ -110,8 +115,58 @@ flowchart LR
 | `workers/triposr/` | self-hosted CPU image-to-3D worker (TripoSR, MIT) |
 | `sim/` | X Chat API simulator with real chatxdk crypto (plus public posts), an xAI stand-in and a three.ws Forge service-lane stand-in |
 | `eval/` | the style eval: licensed subjects, harness, reports |
+| `scripts/chat.py` | chat with the bot yourself in the terminal, over the simulator (no keys) |
 | `scripts/provision_bot.py` | creates the bot with `POST /2/bots` and registers its X Chat key |
 | `docker/` | Dockerfiles for the bot and the TripoSR worker, and `compose.yaml` |
+
+## Quick start: chat with it locally
+
+No X account, no API keys, no cost. The real bot runs against the local X Chat simulator (real chatxdk
+encryption on both ends) and you play the person DMing it:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .venv/bin/pip install --no-deps PyOpenGL==3.1.9
+sudo apt-get install -y libosmesa6 ffmpeg        # turntable rendering (OSMesa) and encoding
+PYOPENGL_PLATFORM=osmesa .venv/bin/python scripts/chat.py
+```
+
+```text
+you> a mug
+bot> Got it. Which style?
+     buttons: [1] Realistic (real)  [2] Toy (toy)  [3] Clay (clay)  [4] Low-poly (lowpoly)  ...
+you> :tap clay
+bot> On it. Making your model now, this takes a few minutes.
+bot> Here's your model.
+     image saved: chat-out/02_image_model.jpg (46,243 bytes)
+     video saved: chat-out/03_video_turntable.mp4 (10,778 bytes)
+bot> The 3D model (GLB). Opens in most 3D apps and AR viewers.
+     file saved: chat-out/04_file_model.glb (103,396 bytes)
+you> print
+bot> Printable STL, 80 mm tall with a base (50 x 50 mm). Watertight and ready to slice.
+     file saved: chat-out/05_file_model.stl (275,784 bytes)
+```
+
+Type anything the bot understands (descriptions, `print`, `animate`, `/help`); `:photo PATH [caption]` sends a
+photo, `:tap` presses a button, `:burst N TEXT` sends a burst, `:spend` shows the bot's ledger and `:quit` stops.
+Files the bot sends are saved in `chat-out/`.
+
+What is real and what isn't, without keys: the bot, the encryption, the simulator, rendering and the STL are
+real. xAI is a local stand-in (`sim/xai_sim.py`): its safety check is **fake** (it allows ordinary photos and
+text; refusals in the tests come from explicit fixtures), its "Imagine" hands back your photo or a fixture
+image, and the spend it records is simulated, so nothing is charged. The 3D model is a test shape. For real
+meshes add `--backend-url http://127.0.0.1:8090` with the TripoSR worker, and for real Grok add `--live`
+(paid); both are in [`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md). More in [`docs/SIMULATOR.md`](docs/SIMULATOR.md).
+
+## What you need
+
+| | Disk | RAM |
+|---|---|---|
+| Bot, tests and `scripts/chat.py` (Python venv) | about 0.5 GB | about 1 GB (0.7 GB peak measured) |
+| Optional TripoSR worker image (`docker/Dockerfile.triposr`) | about 3.1 GB | 3.5 GB peak measured making a model; its compose limit is 6 GB |
+| Its model weights (TripoSR + u2net, downloaded on first start) | about 1.9 GB | (included above) |
+
+Python 3.10 or later, OSMesa and FFmpeg; no GPU. With the worker, plan on about 6 GB of disk and 8 GB of RAM.
+(Measured 2026-12-20 on a mug photo: an 80,712-face model, 65 s of TripoSR on a busy 8-vCPU machine.)
 
 ## Run the tests
 
@@ -146,7 +201,8 @@ eval. No X account is involved. It also lists the models, measured cost per requ
 
 ## Deploy
 
-See [`docs/DEPLOY.md`](docs/DEPLOY.md) (one VM, Docker Compose, no GPU). In short:
+Running your own public bot needs an X account for it, X API access and an xAI key. Try it locally first
+(above). Then see [`docs/DEPLOY.md`](docs/DEPLOY.md) (one VM, Docker Compose, no GPU). In short:
 
 ```bash
 # 1. create the bot account and its X Chat key (writes a mode-600 env file outside the repo)
@@ -243,7 +299,7 @@ interface in `forge_bot/three_d/base.py`.
 
 **Can I run the tests without X or xAI API keys?**
 Yes. The suite uses the X Chat simulator in `sim/` (real chatxdk crypto on both ends), an xAI stand-in and a
-test 3D worker, and no test needs a key. To try the real Grok steps without an X account, see
+test 3D worker, and no test needs a key. `scripts/chat.py` lets you chat with the bot the same way. To try the real Grok steps without an X account, see
 [`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md).
 
 **How do I build an X Chat bot with end-to-end encryption in Python?**

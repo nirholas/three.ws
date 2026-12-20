@@ -41,8 +41,10 @@ export const PLAN_SCHEMA = {
         additionalProperties: false,
       },
     },
+    declined: { type: "string", description: "Why this move won't be planned, or empty" },
+    not_a_person: { type: "string", description: "What the subject is when it isn't one person moving their own body, or empty" },
   },
-  required: ["name", "prompt", "view", "seconds", "loop", "key_poses"],
+  required: ["name", "prompt", "view", "seconds", "loop", "key_poses", "declined", "not_a_person"],
   additionalProperties: false,
 };
 

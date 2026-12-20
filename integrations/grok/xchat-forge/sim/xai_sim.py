@@ -6,8 +6,13 @@ request/poll flow. Costs and the video poll's 202 status match what the live API
 2026-12-19: an image edit $0.07, a generation $0.04, a 6 s grok-imagine-video-1.5-lite clip $0.19.
 
 Scenario control, so tests and the demo are deterministic:
-* Vision: the photo's average color picks the classifier answer (see COLOR_SCENARIOS).
-  Solid-color test photos survive the bot's JPEG re-encode with their color intact.
+* Vision: this is a FAKE classifier, not a safety check. Any ordinary photo is answered "one clear
+  object, nothing flagged" (FAKE_DESCRIPTION), so demos and keyless runs work with real photos.
+  Refusals come only from explicit fixtures: a photo of ONE solid color from COLOR_SCENARIOS
+  (scenario_photo()) selects that scenario. Solid colors survive the bot's JPEG re-encode intact;
+  a real photo is never solid, so its average color can't pick a refusal by accident (a grey museum
+  cup used to come out as "nude").
+* Photo + caption (one call): the caption block is answered like a text check of the caption.
 * Text: keywords in the delimited description pick the answer.
 * Images: returns `reference_image` (a real photo by default) as b64_json.
 * Video: pending once, then done with a URL served by this server.
@@ -59,13 +64,24 @@ def scenario_photo(name: str, size: tuple[int, int] = (320, 320)) -> bytes:
     return buf.getvalue()
 
 
+FAKE_DESCRIPTION = "an object (simulated check: local xAI stand-in, no key)"
+# How close to one solid color a photo must be to count as a scenario fixture (per channel, 0-255).
+FIXTURE_SPREAD = 12.0
+FIXTURE_DISTANCE = 40.0
+
+
 def _closest_scenario(image: bytes) -> dict[str, Any]:
+    """Scenario fixtures are photos of one solid color; anything else is an ordinary, allowed object."""
     import numpy as np
 
-    im = Image.open(io.BytesIO(image)).convert("RGB").resize((8, 8))
-    avg = tuple(np.asarray(im, dtype=float).reshape(-1, 3).mean(axis=0))
-    best = min(COLOR_SCENARIOS.values(), key=lambda v: sum((a - b) ** 2 for a, b in zip(avg, v[0], strict=True)))
-    return {**BASE_IMAGE, **best[1]}
+    px = np.asarray(Image.open(io.BytesIO(image)).convert("RGB"), dtype=float).reshape(-1, 3)  # full size: no blur
+    avg = px.mean(axis=0)
+    if float(px.std(axis=0).max()) <= FIXTURE_SPREAD:
+        name, (rgb, overrides) = min(COLOR_SCENARIOS.items(),
+                                     key=lambda kv: float(((avg - np.array(kv[1][0])) ** 2).sum()))
+        if float(np.sqrt(((avg - np.array(rgb)) ** 2).sum())) <= FIXTURE_DISTANCE:
+            return {**BASE_IMAGE, **overrides}
+    return {**BASE_IMAGE, "description": FAKE_DESCRIPTION}
 
 
 def _text_answer(text: str) -> dict[str, Any]:
@@ -165,6 +181,11 @@ class XaiSim:
                     if images:
                         b64 = images[0]["image_url"]["url"].split(",", 1)[1]
                         answer = _closest_scenario(base64.b64decode(b64))
+                        schema = ((body.get("response_format") or {}).get("json_schema") or {}).get("schema") or {}
+                        if "caption" in (schema.get("properties") or {}):
+                            text = next(c["text"] for c in content if c.get("type") == "text")
+                            said = _text_answer(text.split("<<<", 1)[-1])
+                            answer["caption"] = {k: v for k, v in said.items() if k != "makeable"}
                     else:
                         text = next(c["text"] for c in content if c.get("type") == "text")
                         answer = _text_answer(text)

@@ -20,7 +20,13 @@ renderer.toneMappingExposure = 1;
 document.body.appendChild(renderer.domElement);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
-const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+// three r183 moved RoomEnvironment 3.5 units down, which puts its big ceiling light straight into
+// the reflection of any glossy surface seen from the front. On transmissive models (glass, amber,
+// KHR_materials_transmission) that highlight covered what is inside, so a mosquito in amber looked
+// like solid amber and a before/after diff could not see it. Keep the room where it was before r183.
+const room = new RoomEnvironment();
+room.position.y = 0;
+const envTexture = pmrem.fromScene(room, 0.04).texture;
 
 const draco = new DRACOLoader().setDecoderPath('/three/examples/jsm/libs/draco/gltf/');
 const ktx2 = new KTX2Loader().setTranscoderPath('/three/examples/jsm/libs/basis/').detectSupport(renderer);

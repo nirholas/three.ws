@@ -19,7 +19,7 @@ import {
   retryPlan,
   shouldRefilm,
 } from "./animation.ts";
-import { outputDir, slugify } from "./files.ts";
+import { ENV_FILE, hasApiKey, outputDir, slugify } from "./files.ts";
 import { sniffVideo } from "./media.ts";
 import { ensurePoseModel } from "./model.ts";
 import { MAX_UPLOAD_BYTES } from "./pipeline.ts";
@@ -30,7 +30,11 @@ import { CSP, allowedHost, sendFile, staticPath } from "./static.ts";
 // the server. Each step streams to the page as server-sent events, and every call to the API gets an
 // AbortSignal that fires when the page closes the request, which is what Stop does.
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = Number(process.env.PORT || 3000);
+if (!(Number.isInteger(PORT) && PORT > 0 && PORT < 65536)) {
+  console.error(`PORT has to be a port number from 1 to 65535, like PORT=3001 npm run web (it's "${process.env.PORT}").`);
+  process.exit(1);
+}
 const MAX_SHEET_BYTES = 8 * 1024 * 1024;
 const MAX_GLB_BYTES = 80 * 1024 * 1024;
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
@@ -91,7 +95,15 @@ function refuse(res: ServerResponse, stream: boolean, status: number, text: stri
   res.end(`event: failure\ndata: ${JSON.stringify({ message: text })}\n\n`);
 }
 
+if (!hasApiKey()) console.warn(`No XAI_API_KEY is set, so runs will fail. Put it in ${ENV_FILE} as XAI_API_KEY=your-key (or export it), then restart.`);
 await ensurePoseModel((line) => console.log(line));
+server.once("error", (error: NodeJS.ErrnoException) => {
+  // The usual one is another server (or an earlier run of this one) on the same port.
+  if (error.code === "EADDRINUSE") console.error(`Port ${PORT} is already in use. Stop whatever is using it, or pick another port: PORT=3001 npm run web`);
+  else if (error.code === "EACCES") console.error(`This user isn't allowed to listen on port ${PORT}. Pick another: PORT=3001 npm run web`);
+  else console.error(`The server couldn't start: ${error.message}`);
+  process.exit(1);
+});
 server.listen(PORT, "127.0.0.1", () => console.log(`Open http://localhost:${PORT}`));
 
 // Plans and films a move, streaming each step. The page captures the video when it arrives.
@@ -123,7 +135,7 @@ async function startRun(params: URLSearchParams, res: ServerResponse, stream: bo
 }
 
 // Films the next take of a run whose check failed, or (framing=<the capture's message>) of a run whose take
-// the page couldn't capture because the body left the frame, before any check was paid for. Either way it's
+// the page couldn't capture because pose tracking lost the body, before any check was paid for. Either way it's
 // the same single retry: the server keeps count, so the page can't ask for more.
 async function retry(params: URLSearchParams, res: ServerResponse, stream: boolean): Promise<void> {
   const run = runs.get(params.get("run") ?? "");
@@ -363,7 +375,10 @@ function finite(raw: string | null, min: number, max: number): number | undefine
 
 // Only the message reaches the page: never a stack, a request body, or a header.
 function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  const text = error instanceof Error ? error.message : String(error);
+  // The SDK's own wording ("SpaceXSI: apiKey is missing ...") doesn't say where this app reads the key.
+  if (/apiKey is missing/.test(text)) return `No XAI_API_KEY is set. Put it in ${ENV_FILE} as XAI_API_KEY=your-key, then restart the server.`;
+  return text;
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {

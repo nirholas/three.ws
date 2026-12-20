@@ -1,5 +1,5 @@
 import type { Document, Node, Primitive, Scene, Texture } from '@gltf-transform/core';
-import { fmtBytes } from '../config.js';
+import { fmtBytes, fmtFileSize } from '../config.js';
 import { estimateGpuBytes, readImageHeader } from '../io/images.js';
 import type { LoadedModel } from '../io/model.js';
 
@@ -399,7 +399,7 @@ export function analyze(model: LoadedModel, opts: { treeLimit?: number; topology
     if (t.usedBy.length === 0) model.notes.push(`Texture ${t.index} is not used by any material (prune it).`);
   }
   for (const m of meshes) for (const p of m.primitives) if (p.mode === 'TRIANGLES' && !p.attributes.includes('NORMAL')) model.notes.push(`Mesh "${m.name}" has no normals; three.js will flat-shade it (three computes none for glTF).`);
-  if (model.gltf?.missing.length) for (const m of model.gltf.missing) warnings.push(`Missing ${m.kind} "${m.uri}": ${m.reason}. It will fail to load in the browser.`);
+  for (const m of model.missing) warnings.push(`Missing ${m.kind} "${m.uri}": ${m.reason}. It will fail to load in the browser.`);
   if (drawCalls > 300) warnings.push(`${drawCalls} draw calls per frame. Merge meshes that share a material (glTF-Transform join) or use instancing.`);
   const topo = topology(doc, opts.topologyMaxTriangles ?? 2_000_000, D);
   if (topo && topo.duplicateTriangles > 0) warnings.push(`${topo.duplicateTriangles} duplicate triangles (the same face stored twice). Overlapping coplanar faces flicker (z-fighting); delete the duplicates (Blender: Merge by Distance).`);
@@ -440,7 +440,7 @@ export function analyze(model: LoadedModel, opts: { treeLimit?: number; topology
     skins,
     morphs: { meshes: morphMeshes, maxTargets, names: morphNames },
     topology: topo,
-    missing: model.gltf?.missing.map((m) => `${m.kind} ${m.index}: ${m.uri}`) ?? [],
+    missing: model.missing.map((m) => `${m.kind} ${m.index}: ${m.uri}`),
     warnings,
     notes: model.notes,
   };
@@ -529,7 +529,7 @@ function upAxisGuess(bounds: Analysis['bounds'], roots: Node[]): Analysis['upAxi
 export function summarize(a: Analysis): string {
   const c = a.counts;
   const L: string[] = [];
-  L.push(`${a.file.name} (${a.file.format.toUpperCase()}, ${fmtBytes(a.bytes.total)})${a.asset.generator ? ` · generator: ${a.asset.generator}` : ''}`);
+  L.push(`${a.file.name} (${a.file.format.toUpperCase()}, ${fmtFileSize(a.bytes.total)})${a.asset.generator ? ` · generator: ${a.asset.generator}` : ''}`);
   L.push(`Geometry: ${c.triangles.toLocaleString('en-US')} triangles, ${c.vertices.toLocaleString('en-US')} vertices, ${c.meshes} meshes / ${c.primitives} primitives, ~${c.drawCalls} draw calls${c.renderedTriangles !== c.triangles ? `, ${c.renderedTriangles.toLocaleString('en-US')} triangles rendered with instances` : ''}`);
   L.push(`Materials: ${c.materials} · Textures: ${c.textures} (${fmtBytes(a.bytes.textures)} on disk, ~${fmtBytes(a.bytes.textureGpu)} GPU) · Geometry data: ${fmtBytes(a.bytes.geometry)}`);
   if (c.animations || c.skins || c.morphTargets) {

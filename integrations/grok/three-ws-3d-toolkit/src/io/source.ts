@@ -125,6 +125,33 @@ export function decodeDataUri(uri: string, maxBytes: number): Uint8Array {
   return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
 }
 
+/** The raw-file URL for a GitHub page URL (github.com/o/r/blob/ref/path), else null. */
+export function githubRawUrl(u: string | undefined): string | null {
+  if (!u) return null;
+  const m = /^https:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i.exec(u.split(/[?#]/)[0]);
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : null;
+}
+
+/** Throw a clear error for the common things people pass in place of a model: web pages and ZIPs. */
+function notAModel(bytes: Uint8Array, display: string, url?: string): void {
+  const head = Buffer.from(bytes.subarray(0, 256)).toString('utf8');
+  if (/^\s*<(!doctype|html|head|body)/i.test(head)) {
+    const raw = githubRawUrl(display) ?? githubRawUrl(url);
+    throw new ToolError(
+      raw
+        ? `${display} is a GitHub web page, not the model file. Use the raw file URL instead: ${raw}`
+        : `${display} is HTML, not a model. A dev server or CDN probably returned an error or index.html page in place of the file (wrong path, or SPA fallback). For a file on GitHub, use its raw URL (raw.githubusercontent.com/...), not the github.com/.../blob/... page.`,
+      'not_a_model',
+    );
+  }
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05) && (bytes[3] === 0x04 || bytes[3] === 0x06)) {
+    throw new ToolError(
+      `${display} is a ZIP archive, not a model (whatever its file extension says). Unzip it and pass the .glb or .gltf inside (downloads from Sketchfab and similar sites usually come zipped).`,
+      'not_a_model',
+    );
+  }
+}
+
 /**
  * Open a model from a workspace path or an https URL. In remote mode only URLs are accepted.
  */
@@ -172,6 +199,8 @@ export async function openSource(input: string, ctx: ToolContext): Promise<Model
   const byName = formatFromName(name);
   if (UNSUPPORTED[byName]) throw new ToolError(UNSUPPORTED[byName], 'unsupported_format');
   const sniffed = sniffFormat(bytes);
+  // Only content no model format claims (OBJ sniffing is loose, so it is checked too).
+  if (!sniffed || sniffed === 'obj') notAModel(bytes, display, url);
   if (sniffed === 'fbx') throw new ToolError(UNSUPPORTED.fbx, 'unsupported_format');
   let format: ModelFormat | null = (SUPPORTED_FORMATS as string[]).includes(byName) ? (byName as ModelFormat) : null;
   // Trust content over a misleading extension for the binary container types.
@@ -179,13 +208,7 @@ export async function openSource(input: string, ctx: ToolContext): Promise<Model
   if (format === 'glb' && sniffed !== 'glb') {
     if (sniffed === 'gltf') format = 'gltf';
     else {
-      const head = Buffer.from(bytes.subarray(0, 64)).toString('utf8');
-      if (/^\s*<(!doctype|html)/i.test(head)) {
-        throw new ToolError(
-          `${display} is HTML, not a GLB. A dev server or CDN probably returned an error or index.html page in place of the file (wrong path, or SPA fallback).`,
-          'not_a_model',
-        );
-      }
+      notAModel(bytes, display, url);
       throw new ToolError(`${display} does not start with the GLB magic bytes "glTF"; the file is corrupt or not a GLB.`, 'not_a_model');
     }
   }

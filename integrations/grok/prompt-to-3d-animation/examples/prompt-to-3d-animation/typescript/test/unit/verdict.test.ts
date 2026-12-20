@@ -21,6 +21,7 @@ test("betterVerdict prefers a passing verdict, then the higher score", () => {
 test("a take the capture refused for framing is retried with the framing rules repeated", () => {
   assert.equal(isFramingError(new Error("No full body found in 74% of frames. The whole body, head to feet, has to stay in view.")), true);
   assert.equal(isFramingError("No full body found in 100% of frames."), true);
+  assert.equal(isFramingError(new Error("Pose tracking lost the full body in 41% of frames: part of the body left the picture, or the pose model couldn't follow it (as in a flip).")), true);
   assert.equal(isFramingError(new Error("Grok Imagine wouldn't make this video: no")), false);
   assert.equal(isFramingError(new Error("The video failed: No full body found in 3% of frames")), false, "only the capture's own message");
   const plan = { ...PLAN, view: "front" as const };

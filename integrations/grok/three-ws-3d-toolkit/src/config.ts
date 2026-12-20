@@ -130,6 +130,15 @@ export function fmtBytes(n: number): string {
   return `${i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)} ${units[i]}`;
 }
 
+/**
+ * A file size with the exact byte count, e.g. "23.1 MB (24,229,904 bytes)". MB here are 1024 x 1024
+ * bytes while file managers and `ls -h` may round differently, so the exact count settles it.
+ */
+export function fmtFileSize(n: number): string {
+  if (!Number.isFinite(n) || n < 1024) return fmtBytes(n);
+  return `${fmtBytes(n)} (${n.toLocaleString('en-US')} bytes)`;
+}
+
 export class ToolError extends Error {
   constructor(message: string, readonly code = 'tool_error') {
     super(message);

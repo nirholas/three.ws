@@ -21,9 +21,18 @@ export interface MeshConvertOptions {
   limits?: Pick<Limits, 'maxTexturePixels' | 'maxTotalTexturePixels'>;
 }
 
+/** A file the model references that could not be read (same shape as glTF's missing list). */
+export interface MissingResource {
+  uri: string;
+  kind: 'image' | 'buffer' | 'material library';
+  index: number;
+  reason: string;
+}
+
 export interface MeshConvertResult {
   doc: Document;
   notes: string[];
+  missing: MissingResource[];
 }
 
 const srgbToLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -121,7 +130,7 @@ class Builder {
   }
 }
 
-async function objMaterials(src: ModelSource, text: string, b: Builder, notes: string[], limits?: MeshConvertOptions['limits']): Promise<Map<string, Material>> {
+async function objMaterials(src: ModelSource, text: string, b: Builder, notes: string[], missing: MissingResource[], limits?: MeshConvertOptions['limits']): Promise<Map<string, Material>> {
   let totalPx = 0;
   const out = new Map<string, Material>();
   const libs = [...text.matchAll(/^\s*mtllib\s+(.+?)\s*$/gm)].map((m) => m[1]);
@@ -131,6 +140,7 @@ async function objMaterials(src: ModelSource, text: string, b: Builder, notes: s
       mtlText = Buffer.from(await src.resolveUri(lib)).toString('utf8');
     } catch (e) {
       notes.push(`Material library ${lib} could not be read (${(e as Error).message}); using a default grey material.`);
+      missing.push({ uri: lib, kind: 'material library', index: missing.length, reason: (e as Error).message });
       continue;
     }
     const creator = new MTLLoader().parse(mtlText, '');
@@ -160,6 +170,9 @@ async function objMaterials(src: ModelSource, text: string, b: Builder, notes: s
           if (kd) m.setBaseColorFactor([1, 1, 1, alpha]);
         } catch (e) {
           notes.push(`Texture ${mapKd} for material ${name} could not be read (${(e as Error).message}).`);
+          // Several materials often share one texture: list each file once.
+          const uri = relativeTo(lib, mapKd);
+          if (!missing.some((m) => m.uri === uri)) missing.push({ uri, kind: 'image', index: missing.length, reason: (e as Error).message });
         }
       }
       if (info.map_bump || info.bump) notes.push(`Material ${name} has a bump map; OBJ bump maps are height maps and are not converted to glTF normal maps.`);
@@ -178,6 +191,7 @@ function relativeTo(base: string, rel: string): string {
 /** Convert an OBJ, STL or PLY source into a glTF Document. */
 export async function meshToDocument(src: ModelSource, opts: MeshConvertOptions = {}): Promise<MeshConvertResult> {
   const notes: string[] = [];
+  const missing: MissingResource[] = [];
   const scale = UNIT_TO_METERS[opts.sourceUnits ?? 'm'];
   const zUp = opts.sourceUp === 'z';
   const b = new Builder(scale, zUp);
@@ -216,7 +230,7 @@ export async function meshToDocument(src: ModelSource, opts: MeshConvertOptions 
     if (isPoints) notes.push('PLY has no faces; converted as a point cloud (glTF POINTS primitive).');
   } else if (src.format === 'obj') {
     const text = Buffer.from(src.bytes).toString('utf8');
-    const mats = await objMaterials(src, text, b, notes, opts.limits);
+    const mats = await objMaterials(src, text, b, notes, missing, opts.limits);
     let group: THREE.Group;
     try {
       group = new OBJLoader().parse(text);
@@ -246,5 +260,5 @@ export async function meshToDocument(src: ModelSource, opts: MeshConvertOptions 
   }
   // Generate an index buffer by merging identical vertices (flat-shaded normals stay separate).
   await b.doc.transform(weld());
-  return { doc: b.doc, notes };
+  return { doc: b.doc, notes, missing };
 }

@@ -1,4 +1,4 @@
-import { ToolError, fmtBytes } from '../config.js';
+import { ToolError, fmtBytes, fmtFileSize } from '../config.js';
 import type { Units } from '../io/convert.js';
 import { loadModel } from '../io/model.js';
 import { openSource } from '../io/source.js';
@@ -115,7 +115,7 @@ export async function renderModelTool(env: ToolEnv, args: RenderArgs): Promise<T
   const errs = [...new Set(out.loaded.errors.concat(out.sheet.errors))].filter(Boolean);
   const lines = [
     `Rendered ${src.display}: ${views.length} views (${views.map((v) => v.name).join(', ')}) at ${size}x${size}, mode ${mode}, three.js r187 in headless Chromium (SwiftShader), neutral studio environment, auto-framed.`,
-    `Model: ${stats.counts.triangles.toLocaleString('en-US')} triangles, ${stats.counts.materials} materials, ${stats.counts.textures} textures, ${fmtBytes(stats.bytes.total)}. Bounds size ${f.max.map((v, i) => +(v - f.min[i]).toPrecision(4)).join(' x ')}.`,
+    `Model: ${stats.counts.triangles.toLocaleString('en-US')} triangles, ${stats.counts.materials} materials, ${stats.counts.textures} textures, ${fmtFileSize(stats.bytes.total)}. Bounds size ${f.max.map((v, i) => +(v - f.min[i]).toPrecision(4)).join(' x ')}.`,
     out.sheet.animation ? `Pose: animation "${out.sheet.animation.name}" at ${out.sheet.animation.time}s of ${out.sheet.animation.duration}s.` : loaded(out.loaded.animations),
     out.anim ? `Turntable: ${tt?.frames ?? 24} frames, ${tt?.format ?? 'webp'}, ${fmtBytes(out.anim.length)}.` : '',
     stats.warnings.length ? `Warnings: ${stats.warnings.join(' | ')}` : '',

@@ -11,9 +11,9 @@ Run `check_budget` with the platform name to compare a model with these numbers;
 
 | Platform | Triangles | File size | Draw calls | Textures | Other |
 |---|---|---|---|---|---|
-| `ar-scene-viewer` (Google, Android AR) | 100,000 (30k–50k ideal) | 10 MB recommended, 15 MB maximum | — | 2048 px max | 10 materials, 254 bones, 4 weights/vertex, 1 UV set, no morph targets, no vertex colors, only the first animation plays |
-| `ar-quick-look` (Apple, iOS AR) | 100,000 polygons | ~10 MB practical | — | one set of 2048² textures | 10 s of animation |
-| `vr-quest` (Meta Quest 2, whole scene per frame) | 750,000 | — | 100 | 2048 px | Quest 3: 1.5M triangles, 200 draw calls |
+| `ar-scene-viewer` (Google, Android AR) | 100,000 (30k to 50k ideal) | 10 MB recommended, 15 MB maximum | not specified | 2048 px max | 10 materials, 254 bones, 4 weights/vertex, 1 UV set, no morph targets, no vertex colors, only the first animation plays |
+| `ar-quick-look` (Apple, iOS AR) | 100,000 polygons | ~10 MB practical | not specified | one set of 2048² textures | 10 s of animation |
+| `vr-quest` (Meta Quest 2, whole scene per frame) | 750,000 | not specified | 100 | 2048 px | Quest 3: 1.5M triangles, 200 draw calls |
 | `mobile-web` (toolkit default) | 100,000 | 5 MB | 50 | 2048 px (1024 preferred) | 64 MB texture GPU memory, 128 joints |
 | `desktop-web` (toolkit default) | 1,000,000 | 25 MB | 300 | 4096 px | 256 MB texture GPU memory |
 
@@ -31,9 +31,9 @@ A texture uploads uncompressed: width × height × 4 bytes, plus a third more fo
 
 | Texture | On disk (WebP/JPEG) | GPU memory |
 |---|---|---|
-| 1024² | ~0.2–0.5 MB | 5.3 MB |
-| 2048² | ~0.5–2 MB | 21 MB |
-| 4096² | ~2–8 MB | 85 MB |
+| 1024² | ~0.2 to 0.5 MB | 5.3 MB |
+| 2048² | ~0.5 to 2 MB | 21 MB |
+| 4096² | ~2 to 8 MB | 85 MB |
 
 A model with five 4096² PBR maps needs over 400 MB of GPU memory however small its file is. KTX2/Basis textures stay compressed on the GPU (about 1 byte per pixel), 4 to 8 times less.
 

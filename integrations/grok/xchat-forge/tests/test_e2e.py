@@ -438,7 +438,7 @@ def _stream(world, sender):
 
 
 def test_triage_is_capped_per_user(make_world):
-    world = make_world(DAILY_USER_QUOTA="1")  # cap = max(10, 4) = 10 safety checks a day
+    world = make_world(DAILY_USER_QUOTA="1", RATE_LIMIT_PER_MIN="0")  # cap = max(10, 4) = 10 checks a day
     alice = world.user()
     alice.send_text("hi")
     world.step()  # first sight of the thread: only its newest message counts

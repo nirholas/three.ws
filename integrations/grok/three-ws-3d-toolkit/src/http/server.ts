@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PACKAGE_ROOT, RenderEngine } from '../render/engine.js';
 import { createServer, ICON_URL, SITE_URL } from '../server.js';
+import { DownloadStore, downloadName } from './downloads.js';
 import type { ResolveFn } from '../security/ssrf.js';
 import { VERSION } from '../version.js';
 
@@ -97,6 +98,17 @@ function originAllowed(req: http.IncomingMessage, config: ToolkitConfig): boolea
   }
 }
 
+/** The origin clients reach this server at, for download links (the Host header was checked by hostAllowed). */
+function publicBase(req: http.IncomingMessage, config: ToolkitConfig, opts: HttpOptions): string {
+  const host = String(req.headers.host ?? 'localhost').toLowerCase();
+  const name = host.replace(/:\d+$/, '');
+  const fwd = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
+  let proto = 'http';
+  if (opts.trustProxy && (fwd === 'https' || fwd === 'http')) proto = fwd;
+  else if (opts.publicHosts?.includes(name) && !LOOPBACK_NAMES.includes(name)) proto = 'https';
+  return `${proto}://${host}`;
+}
+
 function send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
   if (res.headersSent) return;
   res.writeHead(status, { 'content-type': 'application/json', ...headers });
@@ -153,8 +165,14 @@ function costOf(body: unknown): number {
  * server + transport; nothing about a client survives the request. One browser engine
  * is shared across requests.
  */
-export async function startHttp(config: ToolkitConfig, opts: HttpOptions): Promise<{ server: http.Server; engine: RenderEngine; url: string; close: () => Promise<void> }> {
+export async function startHttp(
+  config: ToolkitConfig,
+  opts: HttpOptions,
+): Promise<{ server: http.Server; engine: RenderEngine; downloads: DownloadStore | null; url: string; close: () => Promise<void> }> {
   const engine = new RenderEngine(config);
+  // Hosted mode has no workspace to write results into: optimize_model and convert_model results
+  // are served from memory for a few minutes instead. Local HTTP mode writes into the workspace.
+  const downloads = config.mode === 'remote' ? new DownloadStore() : null;
   const mcpPath = opts.path ?? '/mcp';
   const rate = { ...DEFAULT_RATE, ...(opts.rate ?? {}) };
   const keyBuckets = new Buckets(rate.perKeyPerMinute, rate.burst);
@@ -219,6 +237,22 @@ export async function startHttp(config: ToolkitConfig, opts: HttpOptions): Promi
         source: 'https://github.com/nirholas/three-ws-3d-toolkit',
       });
     }
+    const dl = /^\/dl\/([\w-]{22})\/([\w.-]{1,100})$/.exec(url.pathname);
+    if (dl && downloads && (req.method === 'GET' || req.method === 'HEAD')) {
+      const ip = clientIp(req, !!opts.trustProxy);
+      const check = ipBuckets.take(`ip:${ip}`, 1);
+      if (!check.ok) return send(res, 429, { error: `Rate limited. Retry in ${check.retryAfter} s.` }, { 'retry-after': String(check.retryAfter) });
+      const d = downloads.get(dl[1]);
+      if (!d || d.name !== dl[2]) return send(res, 404, { error: 'This download link has expired or never existed. Run the tool again for a new one.' });
+      res.writeHead(200, {
+        'content-type': d.mimeType,
+        'content-length': String(d.data.length),
+        'content-disposition': `attachment; filename="${d.name}"`,
+        'cache-control': 'private, no-store',
+        'x-robots-tag': 'noindex',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : d.data);
+    }
     if (url.pathname !== mcpPath) return send(res, 404, { error: 'not found' });
     if (req.method !== 'POST') {
       // Stateless server: no server-initiated SSE stream and no sessions to delete.
@@ -251,7 +285,15 @@ export async function startHttp(config: ToolkitConfig, opts: HttpOptions): Promi
     inFlight++;
     // The request's lifetime bounds the work: a client that hangs up stops its render too.
     const lifetime = new AbortController();
-    const { server: mcp } = createServer(config, { engine, resolve: opts.resolve, signal: lifetime.signal, trackWork, clientRoots: false });
+    const base = publicBase(req, config, opts);
+    const publishBlob = downloads
+      ? (b: { uri: string; mimeType: string; data: Buffer }) => {
+          const name = downloadName(b.uri);
+          const r = downloads.put(name, b.mimeType, b.data);
+          return r ? { url: `${base}/dl/${r.token}/${name}`, name, expiresAt: r.expiresAt } : null;
+        }
+      : undefined;
+    const { server: mcp } = createServer(config, { engine, resolve: opts.resolve, signal: lifetime.signal, trackWork, clientRoots: false, publishBlob, userAgent: String(req.headers['user-agent'] ?? '').slice(0, 200) });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     let cleaned = false;
     const cleanup = () => {
@@ -286,11 +328,13 @@ export async function startHttp(config: ToolkitConfig, opts: HttpOptions): Promi
   return {
     server,
     engine,
+    downloads,
     url: `http://${shownHost}:${boundPort}${mcpPath}`,
     close: async () => {
       clearInterval(sweeper);
       await new Promise<void>((r) => server.close(() => r()));
       server.closeAllConnections?.();
+      downloads?.close();
       await engine.close();
     },
   };
@@ -303,7 +347,7 @@ function landingHtml(mcpPath: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>three.ws 3D Toolkit — MCP server</title>
+<title>three.ws 3D Toolkit: MCP server</title>
 <meta name="description" content="${desc}">
 <meta property="og:site_name" content="three.ws 3D Toolkit">
 <meta property="og:title" content="three.ws 3D Toolkit">

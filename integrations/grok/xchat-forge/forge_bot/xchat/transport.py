@@ -30,6 +30,9 @@ logger = logging.getLogger("forge.transport")
 RECENT_S = 30 * 60  # on first sight of a thread, only its newest inbound message within this window counts
 MAX_DOWNLOAD = 16 * 1024 * 1024
 POLL_EVENTS = 20  # DM event reads are billed per event ($0.01 each, docs.x.com pricing, 2026-12-18)
+# A burst longer than one page is read page by page, but only while every event on the page is new,
+# so the extra reads are paid only for messages that would otherwise be dropped.
+POLL_MAX_PAGES = 5
 STREAM_GRACE_S = 300.0
 
 
@@ -226,10 +229,21 @@ class Transport:
 
     def poll(self, conversation_id: str, *, is_request: bool = False) -> None:
         conv = hyphen(conversation_id)
+        first_time = not self.store.bootstrapped(conv)
         doc = self.api.events(conv, max_results=POLL_EVENTS)
         rows = [r for r in (doc.get("data") or []) if isinstance(r, dict)]
         key_events = list((doc.get("meta") or {}).get("conversation_key_events") or [])
-        first_time = not self.store.bootstrapped(conv)
+        page, pages = rows, 1
+        # First sight answers only the newest message, so older pages are never needed then.
+        while not first_time and pages < POLL_MAX_PAGES and page:
+            token = (doc.get("meta") or {}).get("next_token")
+            if not token or any(self.store.seen(conv, str(r.get("id") or "")) for r in page):
+                break
+            doc = self.api.events(conv, max_results=POLL_EVENTS, pagination_token=str(token))
+            page = [r for r in (doc.get("data") or []) if isinstance(r, dict)]
+            rows += page
+            key_events += [k for k in (doc.get("meta") or {}).get("conversation_key_events") or [] if k not in key_events]
+            pages += 1
         self.ingest(conv, rows, key_events, bootstrap=first_time, is_request=is_request)
         if first_time:
             self.store.set_bootstrapped(conv)

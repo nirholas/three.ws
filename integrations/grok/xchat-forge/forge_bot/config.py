@@ -77,6 +77,7 @@ class Settings:
     max_queued_jobs: int
     refusal_threshold: int
     refusal_cooldown_hours: int
+    rate_limit_per_min: int
     job_timeout_s: int
     followup_window_min: int
     print_enabled: bool
@@ -252,6 +253,7 @@ class Settings:
             max_queued_jobs=int(number("MAX_QUEUED_JOBS", 50, 1, 10000, integer=True)),
             refusal_threshold=int(number("REFUSAL_COOLDOWN_THRESHOLD", 3, 1, 100, integer=True)),
             refusal_cooldown_hours=int(number("REFUSAL_COOLDOWN_HOURS", 24, 1, 720, integer=True)),
+            rate_limit_per_min=int(number("RATE_LIMIT_PER_MIN", 8, 0, 1000, integer=True)),
             job_timeout_s=int(number("JOB_TIMEOUT_S", 600, 30, 7200, integer=True)),
             followup_window_min=int(number("FOLLOWUP_WINDOW_MIN", 30, 0, 1440, integer=True)),
             print_enabled=flag("PRINT_ENABLED", True),

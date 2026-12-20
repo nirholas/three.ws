@@ -285,10 +285,37 @@ def retarget(motion: Motion, rig: Rig, *, root_motion: bool = True, foot_lock: b
         path[:, 2] = path[0, 2]
     pose.hips_world = floor_pt + Q.rotate(np.broadcast_to(b, (t_count, 4)), path * scale)
     report = {"scale": round(float(scale), 4), "foot_lock": False}
+    looped = bool(motion.meta.get("loop")) and t_count > 2
+    if looped:  # the cycle as solved, before grounding and foot lock (which do not know the clip wraps around)
+        base_local = {n: pose.local(n) for n in pose.animated}
+        base_hips = pose.hips_local_translation()
     if foot_lock:
         report.update(_ground_and_lock(pose, motion, scale))
-    local = {n: Q.make_continuous(pose.local(n)) for n in sorted(pose.animated)}
-    return Posed(rig, motion.fps, local, pose.hips_local_translation(), report)
+    local = {n: pose.local(n) for n in sorted(pose.animated)}
+    hips_t = pose.hips_local_translation()
+    if looped:
+        _close_cycle(local, hips_t, base_local, base_hips)
+    local = {n: Q.make_continuous(q) for n, q in local.items()}
+    return Posed(rig, motion.fps, local, hips_t, report)
+
+
+def _close_cycle(local: dict[int, np.ndarray], hips_t: np.ndarray, base_local: dict[int, np.ndarray],
+                 base_hips: np.ndarray) -> None:
+    """Make a loop's last key relate to its first exactly as it did before grounding and foot lock.
+
+    Grounding, the anchored root path and the leg IK work on the clip as a straight line, so they leave the closing
+    key a little off the first (0.2 degrees and 2.8 cm on a walk). The change they made at the last frame is eased
+    toward the change they made at the first, linearly over the clip, so an in-place loop's last key equals its first
+    and a root-motion loop's last key is its first plus one cycle of travel, as make_loop wrote them."""
+    t_count = hips_t.shape[0]
+    w = np.linspace(0.0, 1.0, t_count)
+    for n, q in local.items():
+        r = Q.mul(q, Q.conj(base_local[n]))  # what the lock did to this joint, per frame
+        corr = Q.mul(r[0], Q.conj(r[-1]))
+        step = Q.exp(Q.log(corr)[None, :] * w[:, None])
+        local[n] = Q.normalize(Q.mul(step, q))
+    shift = (hips_t[0] - base_hips[0]) - (hips_t[-1] - base_hips[-1])
+    hips_t += w[:, None] * shift[None, :]
 
 
 def _anchored_path(path: np.ndarray, feet: list[np.ndarray], planted: list[np.ndarray], fps: float) -> np.ndarray:
@@ -450,7 +477,10 @@ def foot_slip(pose: _Pose, planted: list[np.ndarray], fps: float) -> float:
 
 
 def write_animation(posed: Posed, glb: GLB, name: str) -> GLB:
-    """Return a copy of ``glb`` carrying ``posed`` as its only animation."""
+    """Return a copy of ``glb`` with ``posed`` added as its first animation.
+
+    Animations the model already has (a user's own idle, walk, wave...) are kept after it, so a retargeted avatar
+    is the user's model with the clip added. If ``name`` is taken, the new clip gets a numbered name."""
     import copy
 
     from ..io.gltf import add_animation, strip_for_output
@@ -458,7 +488,13 @@ def write_animation(posed: Posed, glb: GLB, name: str) -> GLB:
     g = GLB(copy.deepcopy(glb.json), bytearray(glb.bin))
     times = np.arange(posed.hips_t.shape[0]) / posed.fps
     hips = posed.rig.mapping["hips"]
-    add_animation(g, name, times, posed.local, {hips: posed.hips_t})
+    anims = g.json.get("animations")
+    taken = {a.get("name") for a in anims} if isinstance(anims, list) else set()
+    unique, k = name, 2
+    while unique in taken:
+        unique, k = f"{name}_{k}", k + 1
+    idx = add_animation(g, unique, times, posed.local, {hips: posed.hips_t}, replace=not isinstance(anims, list))
+    g.json["animations"].insert(0, g.json["animations"].pop(idx))  # players and the preview page show the first
     strip_for_output(g)
     return g
 

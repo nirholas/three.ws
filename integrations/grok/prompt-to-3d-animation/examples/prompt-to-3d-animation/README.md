@@ -30,32 +30,39 @@ Animation is one of the slowest and most expensive parts of making a game. Here 
 
 ## Run it
 
-You need Node.js 22.13 or later. Put your API key in `.env` at the root of the repo, or export `XAI_API_KEY`.
+You need Node.js 22.13 or later and an xAI API key. Every run is billed to that key (see the cost table below). Put the key in `.env` at the root of the repository as `XAI_API_KEY=your-key`, or export `XAI_API_KEY` in your shell. The root is three folders above `typescript/`: the npm scripts pass `--env-file-if-exists=../../../.env` to Node, so a `.env` in `typescript/` or anywhere else is ignored. If no key is set, the server says so when it starts, with the full path it reads.
 
 ```bash
 cd examples/prompt-to-3d-animation/typescript
 npm install
-npm run web
+npm run web                 # or PORT=3001 npm run web
 ```
 
-The first start downloads MediaPipe's pose model (30 MB) into `models/` and checks its checksum. Open http://localhost:3000, type a move or click one of the samples, and click **Animate**. The page works like a notebook. Each step appears as a cell as it runs: the plan, with Grok's reasoning and the video prompt it wrote; the filming, with its progress; the capture, frame by frame; the motion's numbers; and the check, with the frames Grok compared and its verdict. When it's done, the video and the 3D character play side by side on the right, in step. Drag the 3D view to orbit it, and drag the slider to scrub both. **Download GLB** saves the animation on the character, and the files are also saved to `output/<move>/`. **Stop** stops the run at any point, but a video that has started still renders and is billed, because the API can't cancel one.
+The server listens on 127.0.0.1, port 3000, or the port in `PORT`. If the port is taken, it says so and suggests `PORT=`. The first start downloads MediaPipe's pose model (30 MB) into `models/` and checks its checksum. Open http://localhost:3000, type a move or click one of the samples, and click **Animate**. The page works like a notebook. Each step appears as a cell as it runs: the plan, with Grok's reasoning and the video prompt it wrote; the filming, with its progress; the capture, frame by frame; the motion's numbers; and the check, with the frames Grok compared and its verdict. When it's done, the video and the 3D character play side by side on the right, in step. Drag the 3D view to orbit it, and drag the slider to scrub both. **Download GLB** saves the animation on the character, and the files are also saved to `output/<move>/`. **Stop** stops the run at any point, but a video that has started still renders and is billed, because the API can't cancel one.
 
-Under **Options** you can describe how the move is performed, set the length, choose image-to-video or the cheaper `grok-imagine-video-1.5-lite` model, make the clip loop or play once, and take the travel out of the motion so the character moves on the spot. You can also load your own GLB or VRM humanoid to get the motion on it instead of the mannequin, or capture a video of your own instead of filming one.
+While the capture runs, the video panel already plays the filmed clip, and the log follows the step that's running.
 
-To make an animation from the terminal instead, pass the move. Terminal mode reads the video in headless Chromium, which you install once:
+The run is done when the **Export** cell turns green and says *Saved*: the video and the 3D character then play side by side, the check's verdict is under them, **Download GLB**, **BVH**, **Video** and **Report** appear, and the line under the buttons names the folder the files were saved to.
+
+Only one person's motion can be captured. The plan step checks the move first: an animal ("a cat jumping"), a vehicle, an object or a group stops there with a message, before any video is paid for, and so does a move Grok won't film, such as graphic violence. Either way the message says what the plan cost, about a cent. "A person pouncing like a cat" is fine.
+
+Under **Options** you can describe how the move is performed, set the length, choose image-to-video or the cheaper `grok-imagine-video-1.5-lite` model, make the clip loop or play once, and take the travel out of the motion so the character moves on the spot, centered (**Travel: In place**, which applies to both the GLB and the BVH). You can also load your own GLB or VRM humanoid to get the motion on it instead of the mannequin, or capture a video of your own instead of filming one. **Retry once if the check fails** is off by default, because a retake bills a second video; next to it the page shows what that video would add.
+
+To make an animation from the terminal instead, pass the move. Terminal mode reads the video in headless Chromium, which you install once with Playwright. On Linux, add `--with-deps` to also install the system libraries Chromium needs (it uses `sudo apt-get`); without them Chromium fails to start with a missing-library error. `npm test` needs the same browser.
 
 ```bash
-npx playwright-core install chromium
-npm start -- "a victory dance"
-npm start -- "a zombie walk" --style "slow and stiff" --lite
+npx playwright-core install chromium               # macOS and Windows
+npx playwright-core install --with-deps chromium   # Linux
+npm start -- "a zombie walk"
+npm start -- "a zombie walk" --style "slow and stiff" --lite --in-place
 npm start -- "my dance" --video ./my-dance.mp4 --character ./my-character.vrm
 ```
 
-`npm start -- --help` lists the options. Both versions save `output/<move>/<move>.glb`, `<move>.bvh`, `video.mp4`, `check.png` (the frames Grok compared), and `report.json`, with each step's settings, what it cost, and the verdict, plus each take's own video. A second run of the same move goes to `output/<move>-2/`, so nothing is overwritten.
+`npm start` with no move prints the usage and exits without calling the API; `npm start -- --demo` runs the sample move, "a victory dance", which is billed like any run. `--retry` lets a failed check film one more take. A run in the terminal is done when it prints `Saved to <full path>/output/<move>/: ...` and `Total cost: $...`. `npm start -- --help` lists the options. Both versions save `output/<move>/<move>.glb`, `<move>.bvh`, `video.mp4`, `check.png` (the frames Grok compared), and `report.json`, with each step's settings, what it cost, and the verdict, plus each take's own video. A second run of the same move goes to `output/<move>-2/`, so nothing is overwritten.
 
-If the check can't run, the animation is still saved, unchecked. If a retry fails, the first take is kept. If the capture refuses the first take because the person left the frame ("No full body found in N% of frames"), that take is filmed once more with the framing rules repeated, before any check is paid for; that uses the run's one retry, and `report.json` says why under `refilmed`.
+If the check can't run, the animation is still saved, unchecked. If a retry fails, the first take is kept. With the retry on, if the capture refuses the first take because it lost the body ("Pose tracking lost the full body in N% of frames", which happens when the body leaves the picture and also when the pose model can't follow it, as in a flip), that take is filmed once more with the framing rules repeated, before any check is paid for; that uses the run's one retry, and `report.json` says why under `refilmed`.
 
-A run films one clip of 5 to 8 seconds and, if the check fails or the person leaves the frame, one more, never more. Almost all of the cost is the video, at 720p:
+A run films one clip of 5 to 8 seconds and, only when the retry is on and the check fails or the capture loses the body, one more, never more. Almost all of the cost is the video, at 720p:
 
 | Video model | Billed per second | 5 s clip | One-take run (plan + clip + check) | Measured |
 | --- | --- | --- | --- | --- |
@@ -93,11 +100,11 @@ We filmed and captured eight Grok Imagine clips live: a jab-cross (three takes),
 - **Steps, stances, arm swings and sitting** match moment by moment: the jab-cross with the right arm in front, the victory dance's raised fists on the right side, the zombie walk's reaching arms, the sit. Foot locking kept planted feet within 0.04 to 0.22 cm a frame.
 - **A hunched back comes out flatter.** The zombie walk's drooped head and rounded upper back are less bent on the mannequin.
 - **Fast arms can stay shaky.** After filtering, frame-to-frame noise was 5 to 20 degrees a second on most clips, but 28 on the text-to-video victory dance and 33 on one jab-cross take, which you can see in the arms.
-- **Flips don't work.** The backflip clip was exactly what the plan asked for, but the pose model loses a body that's upside down, so 59% of frames had no full body and the run was refused with "No full body found in 59% of frames" before anything was retargeted.
+- **Flips are hit and miss.** The backflip clip was exactly what the plan asked for, but the pose model loses a body that's upside down, so 59% of frames had no full body and the run was refused before anything was retargeted. A later backflip (2026-12-20, on the web page) was tracked in 63% of frames, just over the 60% the capture needs, and passed the check at 75/100 with the airborne part approximate. Both ran before the jump fixes below; no flip has been filmed since, so whether those help flips is untested. Its BVH knee channels used to flip between equivalent angles (-174, +168, +26 degrees, 18 times), which made a BVH player spin the knee; the BVH now keeps every channel continuous, with the legs, spine and hips written in Y, Z, X order so a knee bent past 90 degrees or the hips going round stay clear of the Euler lock.
 
 We also ran the capture on 13 real videos of people from Wikimedia Commons. Only three came out usable as they were, because most broke the rules the shot plan gives Imagine: other people in view (the pose jumped to a bystander), a panning camera, a small performer, a body that leaves the frame, or equipment that hides the legs. That's what the plan is for, and it's why your own videos, under **Options**, work best when they follow the same rules.
 
-On 2026-12-19 we also ran a jump, a wave, a squat, a 360° spin and an overhead jump on `grok-imagine-video-1.5-lite` in the terminal, a side lunge on lite through the web page (86/100), a jab-cross on lite in reference mode (52, then 80 on the retake), and a jump (three times) and a wave on the default model, all as 5-second clips, and checked every GLB with the Khronos glTF validator (no errors; one warning, a skinned mesh that isn't a root node, which three.js and Blender ignore), with every animation 5 s long, no NaNs and unit quaternions:
+On 2026-12-19 we also ran a jump, a wave, a squat, a 360° spin and an overhead jump on `grok-imagine-video-1.5-lite` in the terminal, a side lunge on lite through the web page (86/100), a jab-cross on lite in reference mode (52, then 80 on the retake), and a jump (three times) and a wave on the default model, all as 5-second clips, and checked every GLB with the Khronos glTF validator (the `gltf-validator` npm package, which is a JavaScript library with no command line: `validateBytes()` from Node; no errors; one warning, a skinned mesh that isn't a root node, which three.js and Blender ignore), with every animation 5 s long, no NaNs and unit quaternions:
 
 - **Lite works for most moves.** The wave (front), squat (side, 88/100) and spin (the hips turn 176°, every facing labeled correctly) came out usable. Lite costs about a fifth of the default and renders faster. On the wave, the one move both models filmed cleanly, both captures were smooth (4 and 5 degrees a second of noise) and passed.
 - **Jumps were cropped at the top.** Before the fix, all three jump takes, on both models, let the head leave the top of the frame at the peak, and one lite take had the body out of frame in 74% of frames, so the capture refused it. The plan now asks Imagine to frame for the highest point, and all five jump takes filmed since, on both models, kept the whole body in frame. A take that still leaves the frame is filmed once more.
@@ -107,7 +114,7 @@ On 2026-12-19 we also ran a jump, a wave, a squat, a 360° spin and an overhead 
 - **Three-quarter views can over-turn.** On one default-model jump filmed in a three-quarter view, the mannequin turned closer to side-on than the person, and the check failed it (52) for facing; the retake, filmed from the side, passed (72).
 - **The check is still noisy on jumps.** Jump takes scored 38 to 72, some of them when the capture looked right by eye, sometimes because the judge objected to the performance (for example "jumping jacks rather than a jump"), which it's told to ignore.
 
-When Grok does score a take low, the app films one more take with a better prompt.
+When Grok does score a take low and the retry is on, the app films one more take with a better prompt.
 
 ## Tests
 

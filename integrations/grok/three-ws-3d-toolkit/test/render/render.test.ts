@@ -11,7 +11,7 @@ import type { ToolEnv } from '../../src/tools/types.js';
 import { FIXTURES, REPO, tmpWorkspace } from '../helpers.js';
 
 const t = tmpWorkspace('render-');
-for (const f of ['khronos/Fox.glb', 'khronos/Box.glb', 'khronos/AnimatedMorphCube.glb', 'made/crate.glb', 'made/missing-texture.gltf', 'made/invalid-accessor.glb', 'made/crate.obj', 'made/crate.mtl', 'made/crate-checker.png', 'made/points.ply', 'made/z-up.glb']) {
+for (const f of ['khronos/Fox.glb', 'khronos/Box.glb', 'khronos/AnimatedMorphCube.glb', 'made/crate.glb', 'made/missing-texture.gltf', 'made/invalid-accessor.glb', 'made/crate.obj', 'made/crate.mtl', 'made/crate-checker.png', 'made/points.ply', 'made/z-up.glb', 'khronos/MosquitoInAmber-256.glb']) {
   fs.mkdirSync(path.join(t.dir, path.dirname(f)), { recursive: true });
   fs.copyFileSync(path.join(FIXTURES, f), path.join(t.dir, f));
 }
@@ -135,6 +135,28 @@ describe('compare_models', () => {
     expect((diff.data as { ssim: Array<{ ssim: number }> }).ssim[0].ssim).toBeLessThan(0.9);
     expect(diff.text).toMatch(/\| triangles \(rendered, with instances\) \|/);
   });
+});
+
+describe('transmission (KHR_materials_transmission)', () => {
+  // A newcomer test found the mosquito in Khronos' MosquitoInAmber invisible in every render:
+  // since three r183, RoomEnvironment's ceiling light reflected over the whole front of the amber,
+  // so render_model showed solid amber and optimize_model's before/after diff could not see the
+  // inside at all. Removing the mosquito must visibly change the front view.
+  it('what is inside a transmissive material shows in the render', async () => {
+    const { NodeIO } = await import('@gltf-transform/core');
+    const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+    const doc = await io.read(path.join(t.dir, 'khronos/MosquitoInAmber-256.glb'));
+    const bug = doc.getRoot().listMeshes().filter((m) => /mosquito/i.test(m.getName()));
+    expect(bug).toHaveLength(1);
+    bug[0].dispose();
+    await io.write(path.join(t.dir, 'khronos/AmberOnly.glb'), doc);
+    const shot = async (model: string) => (await renderModelTool(env, { model, size: 256, views: ['front'] })).images![0].data;
+    const [withBug, without] = await Promise.all([shot('khronos/MosquitoInAmber-256.glb'), shot('khronos/AmberOnly.glb')]);
+    const [a, b] = await Promise.all([dropTop(withBug).then(toRaw), dropTop(without).then(toRaw)]);
+    const s = ssim(a, b, { background: hexToRgb('#dfe2e6') });
+    expect(s, `the mosquito inside the amber should change the front view (SSIM ${s})`).toBeLessThan(0.95);
+  }, 240_000);
 });
 
 describe('optimize_model', () => {

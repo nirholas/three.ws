@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { makeConfig } from '../../src/config.js';
+import { DownloadStore } from '../../src/http/downloads.js';
 import { startHttp } from '../../src/http/server.js';
+import { DROPS_TEXT_WITH_STRUCTURED, toResult } from '../../src/server.js';
 import { FIXTURES } from '../helpers.js';
 
 type Started = Awaited<ReturnType<typeof startHttp>>;
@@ -120,5 +122,50 @@ describe('Streamable HTTP, remote mode', () => {
     const limited = await post(h.url, init(), { authorization: 'Bearer agent-a' });
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
+  it('serves a produced file at a short-lived download URL (newcomer test: Claude Code saved the embedded GLB as a .bin)', async () => {
+    const glb = Buffer.from('glTF fake body for the download test');
+    const put = h.downloads!.put('Fox.web.glb', 'model/gltf-binary', glb)!;
+    const base = h.url.replace(/\/mcp$/, '');
+    const ok = await fetch(`${base}/dl/${put.token}/Fox.web.glb`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-disposition')).toBe('attachment; filename="Fox.web.glb"');
+    expect(ok.headers.get('cache-control')).toMatch(/no-store/);
+    expect(Buffer.from(await ok.arrayBuffer()).equals(glb)).toBe(true);
+    expect((await fetch(`${base}/dl/${put.token}/other.glb`)).status).toBe(404);
+    expect((await fetch(`${base}/dl/${'A'.repeat(22)}/Fox.web.glb`)).status).toBe(404);
+  });
+});
+
+describe('hosted results as download links', () => {
+  it('toResult swaps the embedded file for a link when the server can publish it', () => {
+    const out = { text: 'Optimized.', blobs: [{ uri: 'file:///Fox.web.glb', mimeType: 'model/gltf-binary', data: Buffer.alloc(2048) }], data: { preset: 'web' } };
+    const linked = toResult(out, (b) => ({ url: `https://h.example/dl/tok/${b.uri.split('/').pop()}`, name: 'Fox.web.glb', expiresAt: Date.now() + 15 * 60_000 }));
+    expect(linked.content.some((c) => c.type === 'resource')).toBe(false);
+    const text = linked.content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
+    expect(text).toMatch(/Download Fox\.web\.glb \(2\.0 KB \(2,048 bytes\)\): https:\/\/h\.example\/dl\/tok\/Fox\.web\.glb/);
+    expect(text).toMatch(/works for 15 minutes/);
+    expect(linked.structuredContent).toMatchObject({ preset: 'web', downloads: [{ name: 'Fox.web.glb', bytes: 2048 }] });
+    // The text is repeated in structuredContent only for clients that drop it (Claude Code).
+    expect(linked.structuredContent).not.toHaveProperty('summary');
+    expect(toResult(out, undefined, true).structuredContent).toMatchObject({ summary: 'Optimized.', preset: 'web' });
+    expect(DROPS_TEXT_WITH_STRUCTURED.test('claude-code 2.1.353')).toBe(true);
+    expect(DROPS_TEXT_WITH_STRUCTURED.test('grok-build 1.0.116')).toBe(false);
+    const embedded = toResult(out);
+    expect(embedded.content.some((c) => c.type === 'resource')).toBe(true);
+  });
+
+  it('the store expires files and evicts the oldest when full', async () => {
+    const store = new DownloadStore(50, 10, 2);
+    const a = store.put('a.glb', 'x', Buffer.alloc(4))!;
+    const b = store.put('b.glb', 'x', Buffer.alloc(4))!;
+    store.put('c.glb', 'x', Buffer.alloc(4));
+    expect(store.get(a.token)).toBeNull();
+    expect(store.get(b.token)).not.toBeNull();
+    expect(store.put('huge.glb', 'x', Buffer.alloc(11))).toBeNull();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(store.get(b.token)).toBeNull();
+    store.close();
   });
 });

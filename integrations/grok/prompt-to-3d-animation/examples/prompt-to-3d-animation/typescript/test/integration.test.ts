@@ -132,7 +132,7 @@ test("your own video skips planning and filming", { timeout: 15 * 60_000 }, asyn
 
 test("a filmed take the capture refuses because the body left the frame is filmed once more, before any check", { timeout: 15 * 60_000 }, async () => {
   const result = await run("framing");
-  assert.match(result.refilmed ?? "", /^No full body found in \d+% of frames/);
+  assert.match(result.refilmed ?? "", /^Pose tracking lost the full body in \d+% of frames/);
   assert.equal(requests("/v1/videos/generations").length, 2);
   // The retake repeats the framing rules; the take that couldn't be captured was never checked.
   assert.match(requests("/v1/videos/generations")[1].body.prompt, /even at the highest point of the move/);
@@ -141,23 +141,23 @@ test("a filmed take the capture refuses because the body left the frame is filme
   assert.equal(result.best, 2);
   assert.ok(result.files.includes("jumping-jacks.glb"));
   const report = JSON.parse(await readFile(join(result.dir, "report.json"), "utf8"));
-  assert.match(report.refilmed, /No full body/);
+  assert.match(report.refilmed, /Pose tracking lost the full body/);
   assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "video", "check"]);
 });
 
 test("a run whose retake also leaves the frame fails with both reasons, and films no third take", { timeout: 15 * 60_000 }, async () => {
-  await assert.rejects(run("framing-twice"), /No full body found.*The first take was refilmed for the same reason: No full body found/);
+  await assert.rejects(run("framing-twice"), /Pose tracking lost the full body.*The first take was refilmed for the same reason: Pose tracking lost the full body/);
   assert.equal(requests("/v1/videos/generations").length, 2);
   assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 0);
 });
 
 test("with retries off, a take that left the frame isn't filmed again", { timeout: 15 * 60_000 }, async () => {
-  await assert.rejects(run("framing", "jumping jacks", { retries: 0 }), /^Error: No full body found/);
+  await assert.rejects(run("framing", "jumping jacks", { retries: 0 }), /^Error: Pose tracking lost the full body/);
   assert.equal(requests("/v1/videos/generations").length, 1);
 });
 
 test("a video with nobody in it fails with a clear message, before any check is paid for", { timeout: 15 * 60_000 }, async () => {
-  await assert.rejects(run("pass", "empty", { video: new URL("./fixtures/no-person.mp4", import.meta.url).pathname }), /No full body found in \d+% of frames/);
+  await assert.rejects(run("pass", "empty", { video: new URL("./fixtures/no-person.mp4", import.meta.url).pathname }), /Pose tracking lost the full body in \d+% of frames/);
   assert.equal(requests("/v1/responses").length, 0);
 });
 
@@ -176,6 +176,28 @@ test("API failures come back as clear errors", async () => {
   mock.setScenario("bad-plan");
   await assert.rejects(runMove("jumping jacks", { outputRoot: root }, { cost: (c) => planCosts.push(c.step) }), /doesn't match the schema/);
   assert.deepEqual(planCosts, ["plan"]);
+});
+
+test("a move Grok declines, or one that isn't a person's, stops at the plan with a clear message and its cost", async () => {
+  for (const [scenario, expected] of [
+    // As seen live: reasoning that says why, then a plan with an empty video prompt.
+    ["plan-declined", /^Grok didn't write a video prompt for this move, which usually means it declined it \(for example graphic violence\)\. Nothing was filmed; the plan cost \$0\.0\d\d\./],
+    ["plan-refusal", /^Grok declined to plan this move: I can't help plan a video of someone being killed\. Nothing was filmed; the plan cost \$0\.0\d\d\./],
+    ["not-a-person", /^Only one person's motion can be captured, and this isn't that: A cat is an animal, not a person\. Nothing was filmed/],
+  ] as const) {
+    mock.setScenario(scenario);
+    const costs: { step: string; usd: number }[] = [];
+    await assert.rejects(runMove("a move", { outputRoot: root }, { cost: (c) => costs.push(c) }), (error: Error) => {
+      assert.match(error.message, expected);
+      assert.doesNotMatch(error.message, /schema/);
+      assert.equal(error.name, "PlanStopped");
+      return true;
+    });
+    // The plan was billed and is counted; nothing else was asked for.
+    assert.deepEqual(costs.map((c) => c.step), ["plan"], scenario);
+    assert.ok(costs[0].usd > 0.001, `${scenario} plan cost ${costs[0].usd}`);
+    assert.equal(requests("/v1/videos/generations").length, 0, scenario);
+  }
 });
 
 test("stopping a run aborts it while the video renders", async () => {

@@ -11,7 +11,7 @@ Key facts:
 - Plain-language follow-ups ("make it dance", "print it 12 cm tall") parsed locally by a rule-based parser, scored on 251 labelled messages
 - Rendering: pyrender on OSMesa (CPU) and FFmpeg; STL built with trimesh and manifold3d
 - Cost per model: xAI measured 2026-12-19 at about $0.073 from a photo and $0.042 from a description (plus estimated X API costs); animate +$0.19
-- Software only: the maintainers run no public instance; it runs locally against an X Chat simulator, with or without a live xAI key
+- Software only: the maintainers run no public instance; it runs locally against an X Chat simulator, with or without a live xAI key (`python scripts/chat.py` to chat with it)
 - Safety triage fails closed; refuses minors, public figures, sexual content, violence, hate, weapons and trademarks
 - Tests run the real bot against a local X Chat simulator with real chatxdk crypto; no API keys needed
 - Required secrets for a deployment: X bot token and app bearer, the bot's X Chat key blob, XAI_API_KEY, and a 3D backend key unless using the local worker
@@ -39,6 +39,7 @@ Key facts:
 - [forge_bot/render/turntable.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/render/turntable.py): turntable video and still renderer
 - [forge_bot/render/printable.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/render/printable.py): watertight STL on a base
 - [workers/triposr/server.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/workers/triposr/server.py): self-hosted CPU TripoSR worker
+- [scripts/chat.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/scripts/chat.py): chat with the bot in the terminal over the local simulator, no keys
 - [scripts/provision_bot.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/scripts/provision_bot.py): creates the bot account and registers its X Chat key
 
 ## Optional

@@ -63,7 +63,7 @@ export type Take = {
   seconds: { film: number; capture: number; check: number };
 };
 
-// refilmed: why take 1 was filmed again without being captured (its body left the frame), or null.
+// refilmed: why take 1 was filmed again without being captured (pose tracking lost its body), or null.
 export type RunResult = { dir: string; name: string; plan: ShotPlan | null; takes: Take[]; best: number; retryError: string | null; refilmed: string | null; costs: Cost[]; totalUsd: number; files: string[]; seconds: number };
 
 export async function runMove(move: string, options: RunOptions = {}, on: RunEvents = {}, signal?: AbortSignal): Promise<RunResult> {
@@ -100,7 +100,7 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
 
   // A failure after a take has been captured never costs the user that take: a failed check still saves
   // the animation, and a failed retry falls back to the take before it. A first take the capture refuses
-  // because the body left the frame is filmed again, using the same single retry.
+  // because it lost the body is filmed again, using the same single retry.
   let retryError: string | null = null;
   let refilmed: string | null = null;
   for (let take = 1; take <= 1 + (plan ? retries : 0); take++) {

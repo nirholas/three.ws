@@ -9,7 +9,7 @@ Key facts:
 - Outputs: <move>.glb, <move>.bvh, video.mp4, check.png and report.json in output/<move>/
 - Characters: the built-in mannequin, or any humanoid GLB or VRM (Mixamo, Unreal, Blender, VRoid and VRM bone names)
 - Run: `npm run web` (local web page on :3000) or `npm start -- "<move>"` (terminal, headless Chromium)
-- Limits: flips and upside-down poses fail; a hunched back comes out flatter; fast arms can stay shaky
+- Limits: one person only (no animals, vehicles or groups); flips and upside-down poses are hit and miss; a hunched back comes out flatter; fast arms can stay shaky
 
 ## Docs
 

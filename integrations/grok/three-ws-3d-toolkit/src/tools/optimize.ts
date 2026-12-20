@@ -3,7 +3,7 @@ import type { Document, Transform } from '@gltf-transform/core';
 import { dedup, draco, flatten, instance, join, meshopt, prune, quantize, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { ToolError, fmtBytes } from '../config.js';
+import { ToolError, fmtBytes, fmtFileSize } from '../config.js';
 import { getIO } from '../io/gltf.js';
 import { loadModel, type LoadedModel } from '../io/model.js';
 import { bytesSource, openSource } from '../io/source.js';
@@ -295,10 +295,10 @@ export async function optimizeModelTool(env: ToolEnv, args: OptimizeArgs): Promi
   }
 
   lines.push(
-    `${regressed ? (keep ? 'WARNING — ' : 'REFUSED — ') : ''}Optimized ${src.display} with preset "${preset}": ${fmtBytes(statsBefore.bytes.total)} → ${fmtBytes(outBytes.byteLength)} (${reduction >= 0 ? '-' : '+'}${Math.abs(reduction * 100).toFixed(1)}%), triangles rendered ${statsBefore.counts.renderedTriangles.toLocaleString('en-US')} → ${statsAfter.counts.renderedTriangles.toLocaleString('en-US')}, texture GPU memory ${fmtBytes(statsBefore.bytes.textureGpu)} → ${fmtBytes(statsAfter.bytes.textureGpu)}.`,
+    `${regressed ? (keep ? 'WARNING: ' : 'REFUSED: ') : ''}Optimized ${src.display} with preset "${preset}": ${fmtFileSize(statsBefore.bytes.total)} → ${fmtFileSize(outBytes.byteLength)} (${reduction >= 0 ? '-' : '+'}${Math.abs(reduction * 100).toFixed(1)}%), triangles rendered ${statsBefore.counts.renderedTriangles.toLocaleString('en-US')} → ${statsAfter.counts.renderedTriangles.toLocaleString('en-US')}, texture GPU memory ${fmtBytes(statsBefore.bytes.textureGpu)} → ${fmtBytes(statsAfter.bytes.textureGpu)}.`,
     verdict,
     `SSIM per view, over the object's pixels (1 = identical): ${proof.scores.map((x) => `${x.view} ${x.ssim.toFixed(4)}`).join(', ')}.`,
-    written ? `Wrote ${written} (the input was not modified${args.overwrite && written === env.workspace?.rel(src.absPath ?? '') ? ' — it was overwritten as requested' : ''}).` : blobs.length ? 'Returned the optimized GLB inline (embedded resource).' : `Output discarded because of the regression. Retry with a gentler setting (e.g. preset "web", a higher simplify_ratio, larger texture_max_size), or on_regression: "warn" to keep it anyway.`,
+    written ? `Wrote ${written} (the input was not modified${args.overwrite && written === env.workspace?.rel(src.absPath ?? '') ? '; it was overwritten as requested' : ''}).` : blobs.length ? 'The optimized GLB is attached below (on the hosted server: a download link).' : `Output discarded because of the regression. Retry with a gentler setting (e.g. preset "web", a higher simplify_ratio, larger texture_max_size), or on_regression: "warn" to keep it anyway.`,
     reduction < 0.02 && !regressed ? 'Note: almost no size gain; the model was already optimized.' : '',
     `Steps: ${steps.join('; ')}.`,
     `Pipeline took ${(optMs / 1000).toFixed(1)} s.`,

@@ -14,7 +14,7 @@
   "tracker_reseeds": 9,
   "depth_reliable": true,
   "warnings": [
-    "3 people were found; person 1 (numbered left to right) was captured. Pass person to choose another."
+    "3 people were found; person 1 was captured (counting from 0 at the left). To capture someone else, run it again and say which person."
   ],
   "people": [
     {

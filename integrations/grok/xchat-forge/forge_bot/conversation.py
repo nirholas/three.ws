@@ -67,6 +67,12 @@ class Conversation:
         self.clock = clock
         self.forget_remote = forget_remote  # deletes this person's models where the 3D backend keeps them
         self.posts = posts  # XApi: reads the photo of a public post someone links to
+        # Per-person message times for the per-minute limit, and when each was last told about it or
+        # about a running job. In memory only: a restart forgets them, which only loosens the limit.
+        self._recent: dict[str, list[float]] = {}
+        self._rate_told: dict[str, float] = {}
+        self._busy_told: dict[str, str] = {}
+        self._pruned_at = 0.0
 
     # -- helpers ----------------------------------------------------------------------------
 
@@ -104,6 +110,51 @@ class Conversation:
         self.store.save_user(user)
         self.say(conv, copy.refusal(reason))
 
+    def _rate_limited(self, user_id: str, conv: str, lowered: str) -> bool:
+        """More than RATE_LIMIT_PER_MIN messages in the last minute: say so once, then drop the rest
+        until the minute has passed. stop and /delete always go through; the admin is never limited."""
+        limit = self.s.rate_limit_per_min
+        if limit <= 0 or self.budget.is_admin(user_id) or lowered in ("/delete", "delete my data", "delete"):
+            return False
+        now = self.clock()
+        recent = [t for t in self._recent.get(user_id, []) if now - t < 60] + [now]
+        self._recent[user_id] = recent[-(limit + 1):]
+        if now - self._pruned_at >= 60:  # forget people who went quiet: nothing is kept past a minute or so
+            self._pruned_at = now
+            for uid in [u for u, ts in self._recent.items() if now - ts[-1] >= 60]:
+                self._recent.pop(uid, None)
+                self._rate_told.pop(uid, None)
+                self._busy_told.pop(uid, None)
+        if len(recent) <= limit:
+            return False
+        self.store.bump("rate_limited")
+        if now - self._rate_told.get(user_id, -1e9) >= 60:
+            self._rate_told[user_id] = now
+            self.say(conv, copy.SLOW_DOWN)
+        return True
+
+    def _busy(self, user, conv) -> bool:
+        """A job of theirs is queued or running: answer for free, before any paid check, and only
+        once per job (later messages while it runs get no reply)."""
+        job = self.store.active_job_id(user["user_id"])
+        if job is None:
+            self._busy_told.pop(user["user_id"], None)
+            return False
+        if self._busy_told.get(user["user_id"]) != job:
+            self._busy_told[user["user_id"]] = job
+            self.say(conv, copy.ONE_AT_A_TIME)
+        return True
+
+    def _triage_allowed(self, user, conv) -> bool:
+        """The per-day cap on paid checks. Over it, say so once a day, then stay quiet until tomorrow (UTC)."""
+        if self.budget.triage_allowed(user["user_id"]):
+            return True
+        told = f"{user['user_id']}#triage_told"
+        if self.store.usage(told) == 0:
+            self.store.add_usage(told, 1)
+            self.say(conv, copy.TRIAGE_LIMIT)
+        return False
+
     def _reset(self, user: dict[str, Any], keep: list[str] | tuple[str, ...] = ()) -> None:
         old = user.get("state_data") or {}
         if old.get("image_path") and not old.get("keep_image") and old["image_path"] not in keep:
@@ -130,6 +181,9 @@ class Conversation:
                 media.unlink_all(images)
                 self.store.save_user(user)
                 self.say(conv, copy.STOPPED)
+                return
+            if self._rate_limited(sender, conv, lowered):
+                media.unlink_all(images)
                 return
             if self._admin(user, conv, lowered):
                 media.unlink_all(images)
@@ -190,6 +244,9 @@ class Conversation:
             return
 
         if images:
+            if self._busy(user, conv):
+                media.unlink_all(images)
+                return
             if len(images) > 1:
                 media.unlink_all(images[1:])
             self._reset(user, keep=images)  # a replayed message may already own this photo
@@ -199,7 +256,8 @@ class Conversation:
         # A link to a public post is a photo sent by link: it replaces anything waiting, like a photo.
         post = intent_rules.POST_RE.search(text) if self.posts is not None else None
         if post:
-            self._post_photo(user, conv, event_id, post.group(1), text)
+            if not self._busy(user, conv):
+                self._post_photo(user, conv, event_id, post.group(1), text)
             return
 
         if lowered in ("cancel", "/cancel"):
@@ -250,22 +308,25 @@ class Conversation:
             return
 
         if state == "await_style":
-            style = styles.BY_ID.get(option) if option else styles.find(text)
+            # Only a button tap or a message that is nothing but a style ("clay", "2", "the plush one
+            # please") picks the style. "a teddy bear" names a new thing that happens to contain a
+            # style word: it is a new request (with that style), never a style for the waiting one.
+            style = styles.BY_ID.get(option) if option else (styles.find(text) if _only_style(lowered) else None)
             if style:
                 self._start_forge(user, conv, event_id, style)
                 return
-            if len(lowered.split()) < 3:
+            if not _DESCRIPTION_START.match(lowered) and len(lowered.split()) < 3:
                 self.say(conv, copy.PICK_STYLE_AGAIN + ", ".join(s.label for s in styles.STYLES) + ".",
                          quick_reply=self._style_buttons(data.get("req") or f"style-{event_id}"))
                 return
-            # A longer message is a new description.
+            # Anything else ("a teddy bear", "red sports car") is a new description.
 
         if not lowered or lowered in GREETINGS:
             self.say(conv, copy.GREETING)
             return
         if self._understood(user, conv, event_id, text):
             return
-        if len(re.findall(r"[a-z]{2,}", lowered)) < 2:
+        if not _names_a_thing(lowered):
             self.say(conv, copy.TOO_SHORT)
             return
         self._new_description(user, conv, event_id, text)
@@ -356,9 +417,8 @@ class Conversation:
         if not self.budget.can_afford(self.budget.estimate("triage").usd + self.budget.estimate("forge").usd):
             self.say(conv, copy.SOLD_OUT)
             return
-        if not self.budget.triage_allowed(user["user_id"]):
-            self.say(conv, copy.TRIAGE_LIMIT)  # before the read: a capped person's links cost nothing
-            return
+        if not self._triage_allowed(user, conv):
+            return  # before the read: a capped person's links cost nothing
         self.out.typing(conv)
         try:
             urls = self.posts.post_photo_urls(post_id)
@@ -398,9 +458,8 @@ class Conversation:
             media.unlink_all([path])
             self.say(conv, copy.SOLD_OUT)
             return
-        if not self.budget.triage_allowed(user["user_id"]):
+        if not self._triage_allowed(user, conv):
             media.unlink_all([path])
-            self.say(conv, copy.TRIAGE_LIMIT)
             return
         name = ""
         style = styles.find(caption) if caption else None
@@ -411,21 +470,15 @@ class Conversation:
                 self._refuse(user, conv, verdict.reason, counts=verdict.reason not in LOCAL_SOFT)
                 return
         self.out.typing(conv)
-        decision = self.safety.check_image(media.read(path))
+        # One paid call checks the photo and what the caption says beyond style words (safety.py).
+        caption_rest = _without_style_words(caption)
+        decision = self.safety.check_image(media.read(path), caption=caption_rest)
         self._record_triage_cost(decision)
         if decision.refused:
             media.unlink_all([path])
             self._refuse(user, conv, decision.reason)
             return
-        caption_rest = _without_style_words(caption)
         if caption_rest:
-            text_decision = self.safety.check_text(caption_rest, need_makeable=False)
-            self._record_triage_cost(text_decision)
-            if text_decision.refused:
-                media.unlink_all([path])
-                self._refuse(user, conv, text_decision.reason,
-                             counts=not (text_decision.local and text_decision.reason in LOCAL_SOFT))
-                return
             name = _name_from_caption(caption)
         user["state_data"] = {
             "source": "photo",
@@ -453,8 +506,7 @@ class Conversation:
         if not self.budget.can_afford(self.budget.estimate("triage").usd + self.budget.estimate("forge").usd):
             self.say(conv, copy.SOLD_OUT)
             return
-        if not self.budget.triage_allowed(user["user_id"]):
-            self.say(conv, copy.TRIAGE_LIMIT)
+        if self._busy(user, conv) or not self._triage_allowed(user, conv):
             return
         style = styles.find(text)
         self.out.typing(conv)
@@ -569,6 +621,8 @@ class Conversation:
             return True
         if kind == "animate":
             action = re.sub(r"^(animate|dance)\s*", "", text.strip(), flags=re.I)
+            if action and self._busy(user, conv):
+                return False  # its paid check would be wasted: the job admission says no anyway
             if action:
                 verdict = textfilter.check(action)
                 if not verdict.ok:
@@ -720,6 +774,41 @@ _COMMAND_WORDS = {
     "base", "to", "like", "and", "low", "poly", "low-poly", "lowpoly", "clay", "realistic", "real", "cartoon", "toon",
     "pixar", "anime", "voxel", "lego", "brick", "voronoi", "toy", "statue", "plush", "marble",
 }
+
+
+# Words that name nothing on their own: "a", "the one", "pls make it".
+_FILLER = {
+    "a", "an", "the", "some", "one", "two", "my", "me", "it", "its", "this", "that", "these", "those", "pls", "plz",
+    "please", "make", "do", "can", "could", "you", "u", "i", "want", "like", "of", "and", "or", "to", "for", "with",
+    "in", "as", "now", "just", "lol", "ok", "okay", "hmm", "um", "uh", "so", "yes", "no", "what", "why", "how",
+}
+
+
+def _names_a_thing(lowered: str) -> bool:
+    """At least one word that could name a thing: "mug", "a cat" and "a gun" do; "a", "the one" and
+    "?!" don't. The welcome message suggests "a mug", so single nouns must get through (to the
+    safety check, which refuses "a gun" as a weapon)."""
+    return any(w not in _FILLER for w in re.findall(r"[a-z][a-z'-]*[a-z]|[a-z]{2,}", lowered))
+
+
+# Words that may sit around a style name in a bare style pick: "clay please", "the plush one",
+# "go with low poly", "number 2", "make it realistic".
+_STYLE_PICK_WORDS = {
+    "please", "pls", "plz", "the", "a", "an", "one", "style", "make", "it", "in", "as", "go", "with", "lets", "let's",
+    "do", "i", "want", "like", "pick", "choose", "option", "number", "ok", "okay", "yes", "that", "is", "fine",
+    "looks", "good", "sounds", "would", "be", "try", "for", "me", "version", "thanks", "thank", "you",
+}
+
+
+def _only_style(lowered: str) -> bool:
+    """True when the message is a style and nothing else ("clay", "2", "low poly please")."""
+    if styles.find(lowered) is None:
+        return False
+    rest = lowered
+    for style in styles.STYLES:
+        for alias in sorted((style.label.lower(), *style.aliases), key=len, reverse=True):
+            rest = re.sub(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])", " ", rest)
+    return all(w in _STYLE_PICK_WORDS or w.isdigit() for w in re.findall(r"[a-z0-9']+", rest))
 
 
 def _only_command(lowered: str) -> bool:

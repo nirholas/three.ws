@@ -37,6 +37,7 @@ Defaults are the production defaults.
 | `V2M_MAX_ACTIVE_PER_CLIENT` | 3 | Jobs waiting or running per MCP session (API keys are exempt) |
 | `V2M_MAX_ACTIVE_PER_IP` | 10 | Jobs waiting or running per IP address, IPv6 counted per /64 (kept generous: platforms share IPs) |
 | `V2M_SESSIONS_PER_IP_PER_MIN` | 60 | New MCP sessions (`initialize` requests) per IP per minute; a refusal is logged as `new_session_refused` with the client name and user agent, never the IP |
+| `V2M_JOB_WAIT_S` | 25 | How long one `get_motion_job` call waits for its job to finish or change status (0 answers at once). Keep it well under MCP clients' tool timeouts (Grok: 60 s). At most 8 calls are held at once per IP |
 | `V2M_MAX_SESSIONS` | 2000 | Open MCP sessions, service-wide |
 | `V2M_SESSION_IDLE_S` | 600 | An idle MCP session is closed after this |
 | `V2M_FETCH_TIMEOUT_S` | 120 | Total time for one download |

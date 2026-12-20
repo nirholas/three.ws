@@ -60,23 +60,35 @@ That is a real Grok Build session, not a mock-up: [demo video](listings/assets/d
 
 ## Install
 
-The plugin bundles the MCP server, four skills and five slash commands. Rendering needs a headless Chromium once per machine:
+### Claude Code, local (recommended)
+
+From your project folder:
 
 ```bash
-npx -y @three-ws/3d-toolkit@0.1.0 install-browser     # downloads Playwright's headless Chromium (about 290 MB on disk), once
+npx -y @three-ws/3d-toolkit@0.1.0 install-browser            # once per machine: headless Chromium for rendering
+claude mcp add threews -- npx -y @three-ws/3d-toolkit@0.1.0   # then start claude in this folder
 ```
 
-This also installs the package into npx's cache, so the plugin's first start is quick (5 s). Without it, the first start downloads about 170 MB of dependencies (17 s to 43 s on a test VM, depending on load), and Grok Build gives an MCP server 30 s to start. If `grok mcp doctor` says the server timed out, run the line above once, or start Grok with `GROK_MCP_STARTUP_TIMEOUT_SECS=120`. A plugin's `.mcp.json` cannot raise that limit itself (tested on Grok 1.0.116).
+Then ask in plain words, e.g. "render public/models/robot.glb and tell me what's wrong with it" or "my three.js scene at http://localhost:5173 is just black". The local server reads and writes files in your project, opens your dev server, and can audit a whole folder.
 
-(Or point `THREE_WS_3D_CHROMIUM` at an installed Chrome/Chromium.) `inspect_model`, `validate_model`, `check_budget`, `convert_model`, `audit_models` and `generate_embed` work without a browser.
+To get the four skills and five slash commands too, install the plugin instead (it starts the same local server, so skip `claude mcp add`): `/plugin marketplace add nirholas/three-ws-3d-toolkit`, then `/plugin install three-ws-3d-toolkit@three-ws`. Claude Code shows plugin commands with the plugin's name in front: `/three-ws-3d-toolkit:3d-why-blank`, `/three-ws-3d-toolkit:3d-optimize`, and so on.
+
+### Other hosts
 
 | Host | Install |
 |---|---|
-| **Claude Code** | `/plugin marketplace add nirholas/three-ws-3d-toolkit` then `/plugin install three-ws-3d-toolkit@three-ws` |
 | **Grok Build** | `grok plugin marketplace add nirholas/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit` |
 | **Cursor** | Cursor Marketplace (once listed), or add the MCP server below to `.cursor/mcp.json` and copy `skills/` |
 | **Any MCP client (stdio)** | `{"mcpServers": {"threews": {"command": "npx", "args": ["-y", "@three-ws/3d-toolkit@0.1.0"]}}}` |
-| **Remote (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp`, e.g. `claude mcp add --transport http threews https://3d-toolkit.three.ws/mcp` |
+| **Hosted (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp`, e.g. `claude mcp add --transport http threews-hosted https://3d-toolkit.three.ws/mcp` |
+
+Run `install-browser` once on each machine first. It also fills npx's cache, so the first start is quick (5 s). Without it, the first start downloads about 170 MB of dependencies (17 s to 43 s on a test VM, depending on load), and Grok Build gives an MCP server 30 s to start. If `grok mcp doctor` says the server timed out, run `install-browser` once, or start Grok with `GROK_MCP_STARTUP_TIMEOUT_SECS=120`. A plugin's `.mcp.json` cannot raise that limit itself (tested on Grok 1.0.116). Instead of downloading Chromium you can point `THREE_WS_3D_CHROMIUM` at an installed Chrome/Chromium. `inspect_model`, `validate_model`, `check_budget`, `convert_model`, `audit_models` and `generate_embed` work without a browser.
+
+Running `npx -y @three-ws/3d-toolkit` by hand in a terminal just waits for an MCP client on stdin (it prints how to add it to your agent and exits on Ctrl+C). It is not meant to be used on its own.
+
+**What the hosted server cannot do.** It runs on our machine, not yours, so it only takes `https://` model URLs: it cannot read files on your disk, cannot open `localhost` (no `screenshot_scene`, so no blank-canvas debugging), has no `audit_models` (no folder to scan), and cannot save into your project (`save_to` and `output` are not offered). `optimize_model` and `convert_model` return a download link that works for 15 minutes. For your own files and dev server, use the local server above.
+
+**Seeing the pictures yourself.** `render_model` returns its images to the agent. To look at them too, ask for them to be saved: `save_to: "renders/robot.png"` writes the contact sheet into your project (and the turntable next to it). `optimize_model` writes the optimized file next to the input (or to `output`).
 
 The server works on one folder, the workspace root: `--root <dir>` if given, otherwise the workspace the client reports through MCP roots, otherwise the folder it was started in (refused if that is your home directory or `/`). Paths outside the root, and symlinks leading out of it, are refused.
 
@@ -107,7 +119,7 @@ Design decisions and their reasons are in [docs/BUILD-NOTES.md](docs/BUILD-NOTES
 
 | Tool | What it does |
 |---|---|
-| `render_model` | Renders a model with three.js r187 in headless Chromium: a labelled contact sheet of 6 views (front, right, back, left, top, three-quarter), auto-framed to the bounds, neutral studio lighting and environment map. Modes `shaded`, `wireframe`, `normals`, `uv` (checker texture). Optional turntable as animated WebP or GIF. Optional pose at an animation time. Returns real MCP `image` content. |
+| `render_model` | Renders a model with three.js r187 in headless Chromium: a labelled contact sheet of 6 views (front, right, back, left, top, three-quarter), auto-framed to the bounds, neutral studio lighting and environment map. Modes `shaded`, `wireframe`, `normals`, `uv` (checker texture). Optional turntable as animated WebP or GIF. Optional pose at an animation time. Returns real MCP `image` content; `save_to: "renders/model.png"` also writes the sheet into the project so you can open it. |
 | `inspect_model` | Scene graph; counts of nodes, meshes, primitives, triangles, vertices; draw-call estimate; materials (PBR factors, alpha, double-sided); textures (resolution, format, file size, estimated GPU memory, which material slot uses each); animations; skins and joints; morph targets; bounds (skinned meshes posed through their joints); likely units and up axis with warnings; extensions used/required and which ones three.js cannot load; missing files; topology (open, non-manifold, degenerate and duplicate faces). |
 | `validate_model` | The official Khronos glTF-Validator, issues grouped by severity with JSON pointers and plain-language fixes for 44 common codes. |
 | `check_budget` | Compares a model with `mobile-web`, `desktop-web`, `ar-quick-look`, `ar-scene-viewer` or `vr-quest` and lists exactly what is over. Each budget cites its source. |
@@ -139,7 +151,7 @@ Each finding says what is wrong and how to fix it. The test suite has a delibera
 | `threejs-r3f-best-practices` | Current patterns for three.js r187, React Three Fiber 9, drei 10 and model-viewer 4 (checked against npm on 2026-12-18). |
 | `3d-performance-budgets` | Numbers per platform with sources, and the GPU-memory math. |
 
-Commands: `/3d-see <model>`, `/3d-inspect <model>`, `/3d-optimize <model> [web|mobile|ar]`, `/3d-why-blank <url>`, `/3d-embed <model> [three|r3f|model-viewer]`.
+Commands: `/3d-see <model>`, `/3d-inspect <model>`, `/3d-optimize <model> [web|mobile|ar]`, `/3d-why-blank <url>`, `/3d-embed <model> [three|r3f|model-viewer]`. In Claude Code they appear with the plugin name in front, e.g. `/three-ws-3d-toolkit:3d-why-blank http://localhost:5173/`.
 
 ![generate_embed output for three.js next to the fixed page, re-checked with screenshot_scene](listings/assets/04-embed-code.png)
 
@@ -211,7 +223,7 @@ passed with every toolkit call succeeding on `grok-4.20-0309-non-reasoning` ($0.
 
 ## Remote mode
 
-`three-ws-3d-toolkit --remote` (or the Docker image) serves Streamable HTTP for hosted use: https model URLs only, no file access, `screenshot_scene` off unless `THREE_WS_3D_ALLOW_HOSTS` is set, tighter limits, a generous per-IP rate ceiling (plus per-token or per-session buckets), no storage of user models. `GET /health`; `GET /` with `Accept: text/html` serves a landing page. Deploy script and runbook: [`deploy/`](deploy/RUNBOOK.md).
+`three-ws-3d-toolkit --remote` (or the Docker image) serves Streamable HTTP for hosted use: https model URLs only, no file access, `screenshot_scene` off unless `THREE_WS_3D_ALLOW_HOSTS` is set, tighter limits, a generous per-IP rate ceiling (plus per-token or per-session buckets), no storage of user models on disk. Files that `optimize_model` and `convert_model` produce are held in memory for 15 minutes at `GET /dl/<random token>/<name>` (256 MB in total, oldest dropped first), then forgotten. `GET /health`; `GET /` with `Accept: text/html` serves a landing page. Deploy script and runbook: [`deploy/`](deploy/RUNBOOK.md).
 
 ```bash
 three-ws-3d-toolkit --http --port 8787            # local HTTP (127.0.0.1, workspace = cwd)

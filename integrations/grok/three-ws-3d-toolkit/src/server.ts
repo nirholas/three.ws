@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import * as z from 'zod';
-import { isBroadRoot, rootProblem as findRootProblem, ToolError, type ToolkitConfig } from './config.js';
+import { fmtFileSize, isBroadRoot, rootProblem as findRootProblem, ToolError, type ToolkitConfig } from './config.js';
 import { BlockedWorkspace, Workspace } from './security/paths.js';
 import type { ResolveFn } from './security/ssrf.js';
 import type { RenderEngine } from './render/engine.js';
@@ -24,7 +24,17 @@ export interface ServerOptions {
   clientRoots?: boolean;
   /** Called with each tool call's work, which may outlive the response after a cancel (HTTP mode counts it). */
   trackWork?: (work: Promise<unknown>) => void;
+  /**
+   * Hosted mode: turn a produced file into a short-lived download URL. Without it (or when it
+   * returns null) the file goes back as an embedded MCP resource.
+   */
+  publishBlob?: (blob: { uri: string; mimeType: string; data: Buffer }) => { url: string; name: string; expiresAt: number } | null;
+  /** HTTP mode: the request's User-Agent. Stateless requests carry no clientInfo after initialize. */
+  userAgent?: string;
 }
+
+/** Clients that pass the model structuredContent instead of the text content (see toResult). */
+export const DROPS_TEXT_WITH_STRUCTURED = /claude-code|claude code/i;
 
 export const ICON_URL = 'https://raw.githubusercontent.com/nirholas/three-ws-3d-toolkit/main/assets/logo.png';
 export const SITE_URL = 'https://github.com/nirholas/three-ws-3d-toolkit';
@@ -42,13 +52,32 @@ const viewSchema = z.union([
 
 const unitsSchema = z.enum(['m', 'cm', 'mm', 'in', 'ft']);
 
-function toResult(out: ToolOutput): CallToolResult {
+export function toResult(out: ToolOutput, publishBlob?: ServerOptions['publishBlob'], textInStructured = false): CallToolResult {
   const text = out.text.length > MAX_TEXT ? `${out.text.slice(0, MAX_TEXT)}\n… (truncated; the full data is in structuredContent)` : out.text;
   const content: CallToolResult['content'] = [{ type: 'text', text }];
   for (const img of out.images ?? []) content.push({ type: 'image', data: img.data.toString('base64'), mimeType: img.mimeType });
-  for (const b of out.blobs ?? []) content.push({ type: 'resource', resource: { uri: b.uri, mimeType: b.mimeType, blob: b.data.toString('base64') } });
+  const downloads: Array<{ name: string; url: string; bytes: number; expires: string }> = [];
+  for (const b of out.blobs ?? []) {
+    const d = publishBlob?.(b);
+    if (d) {
+      const minutes = Math.max(1, Math.round((d.expiresAt - Date.now()) / 60_000));
+      downloads.push({ name: d.name, url: d.url, bytes: b.data.length, expires: new Date(d.expiresAt).toISOString() });
+      content.push({
+        type: 'text',
+        text: `Download ${d.name} (${fmtFileSize(b.data.length)}): ${d.url}\nGive the user this link. It works for ${minutes} minutes; the server keeps no copy after that.`,
+      });
+    } else {
+      content.push({ type: 'resource', resource: { uri: b.uri, mimeType: b.mimeType, blob: b.data.toString('base64') } });
+    }
+  }
   const result: CallToolResult = { content };
-  if (out.data) result.structuredContent = out.data;
+  // Claude Code (2.1.353) shows the model only structuredContent when a result has it and drops the
+  // text, which carries the verdict, the fixes and notes such as the decoder line an optimized file
+  // needs. For such clients the text goes into structuredContent too. Clients that read both (Grok)
+  // would get it twice, so they don't.
+  if (out.data || downloads.length) {
+    result.structuredContent = { ...(textInStructured ? { summary: text } : {}), ...(out.data ?? {}), ...(downloads.length ? { downloads } : {}) };
+  }
   return result;
 }
 
@@ -85,18 +114,18 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
     })());
   let engineP: Promise<RenderEngine> | null = opts.engine ? Promise.resolve(opts.engine) : null;
   let warmed = false;
-  const getEnv = async (signal?: AbortSignal): Promise<ToolEnv> => {
+  // Chromium (up to several hundred MB) starts only for tools that render. A tool that renders
+  // starts it in the background while the model loads, unless the workspace is refused anyway.
+  const getEnv = async (signal?: AbortSignal, willRender = false): Promise<ToolEnv> => {
     engineP ??= import('./render/engine.js').then((m) => new m.RenderEngine(config));
     const engine = await engineP;
-    if (!warmed) {
-      // The first tool call of any kind starts a renderer in the background, so a render that
-      // usually follows an inspect does not wait for Chromium to boot.
+    await adoptClientRoot();
+    if (willRender && !warmed && !(workspace instanceof BlockedWorkspace)) {
       warmed = true;
       void import('./render/session.js')
         .then((m) => m.prewarm(engine, config.limits.requestTimeoutMs))
         .catch(() => {});
     }
-    await adoptClientRoot();
     return { config, workspace, engine, resolve: opts.resolve, signal };
   };
   const close = async () => {
@@ -152,7 +181,8 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
         });
         const work = fn(a, ac.signal);
         opts.trackWork?.(work.catch(() => {}));
-        return toResult(await Promise.race([work, timeout]));
+        const client = `${server.server.getClientVersion()?.name ?? ''} ${opts.userAgent ?? ''}`;
+        return toResult(await Promise.race([work, timeout]), opts.publishBlob, DROPS_TEXT_WITH_STRUCTURED.test(client));
       } catch (e) {
         return errorResult(e);
       } finally {
@@ -274,7 +304,7 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
       },
       annotations: { title: 'Render a 3D model', ...ro, idempotentHint: true, readOnlyHint: remote },
     },
-    run(async (a, signal) => (await import('./tools/render.js')).renderModelTool(await getEnv(signal), a)),
+    run(async (a, signal) => (await import('./tools/render.js')).renderModelTool(await getEnv(signal, true), a)),
   );
 
   server.registerTool(
@@ -294,7 +324,7 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
       },
       annotations: { title: 'Compare two models', ...ro },
     },
-    run(async (a, signal) => (await import('./tools/compare.js')).compareModelsTool(await getEnv(signal), a)),
+    run(async (a, signal) => (await import('./tools/compare.js')).compareModelsTool(await getEnv(signal, true), a)),
   );
 
   server.registerTool(
@@ -329,7 +359,7 @@ export function createServer(config: ToolkitConfig, opts: ServerOptions = {}): {
       },
       annotations: { title: 'Optimize a model', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    run(async (a, signal) => (await import('./tools/optimize.js')).optimizeModelTool(await getEnv(signal), a)),
+    run(async (a, signal) => (await import('./tools/optimize.js')).optimizeModelTool(await getEnv(signal, true), a)),
   );
 
   server.registerTool(

@@ -5,7 +5,7 @@ import { TRACK_DEFAULTS, prepareTrack } from "./landmarks.js";
 import { findStage, retarget } from "./retarget.js";
 import { describeRig, resetPose } from "./rig.js";
 
-/** Below this share of frames with a full body in view, the capture is reported as failed. */
+/** Below this share of frames with the full body tracked, the capture is reported as failed. */
 export const MIN_FULL_BODY = 0.6;
 
 /**
@@ -44,7 +44,9 @@ export function solveMotion(capture, model, options = {}) {
   const fullBody = share(track.fullBody);
   if (fullBody < MIN_FULL_BODY) {
     const missing = Math.round((1 - fullBody) * 100);
-    throw new CaptureError(`No full body found in ${missing}% of frames. The whole body, head to feet, has to stay in view.`, { fullBody, found: share(track.found) });
+    // The share says what the pose model found, not why: a body that leaves the picture and one the model
+    // loses while it's still in view (upside down in a flip, blurred, or hidden) look the same here.
+    throw new CaptureError(`Pose tracking lost the full body in ${missing}% of frames: part of the body left the picture, or the pose model couldn't follow it (as in a flip). The whole body, head to feet, has to stay in view and upright enough to track.`, { fullBody, found: share(track.found) });
   }
   const rig = options.rig ?? describeRig(model, { vrmHumanBones: options.vrmHumanBones });
   resetPose(rig);
@@ -80,6 +82,25 @@ export function solveMotion(capture, model, options = {}) {
     loop,
   };
   return { track, stage, rig, motion, root, report };
+}
+
+/**
+ * The motion every output needs, solved from one capture: `judged` on the mannequin with root motion, which
+ * lines up with the video for the check; `exported`, what the GLB gets, on the user's character if there is
+ * one, with the travel as asked; and `bvh`, the mannequin's skeleton with the same travel setting, which is
+ * what the BVH is written from (it needs the mannequin's zero rest rotations). With root motion and no
+ * character of the user's, all three are the same solve.
+ * @param {Capture} capture @param {import("three").Object3D} mannequin
+ * @param {{ loop: boolean, rootMotion?: "root" | "in-place", character?: { model: import("three").Object3D, vrmHumanBones?: Record<string, import("three").Object3D>, rig?: import("./rig.js").Rig } }} options
+ */
+export function solveOutputs(capture, mannequin, options) {
+  const { loop, character } = options;
+  const rootMotion = options.rootMotion ?? "root";
+  const judged = solveMotion(capture, mannequin, { loop, rootMotion: "root" });
+  const loopWindow = judged.report.loop;
+  const bvh = rootMotion === "root" ? judged : solveMotion(capture, mannequin, { loop, loopWindow, rootMotion });
+  const exported = character ? solveMotion(capture, character.model, { loop, loopWindow, rootMotion, vrmHumanBones: character.vrmHumanBones, rig: character.rig }) : bvh;
+  return { judged, exported, bvh };
 }
 
 /** A capture that didn't find enough of a body to animate. */

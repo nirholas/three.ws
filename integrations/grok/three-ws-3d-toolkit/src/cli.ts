@@ -34,6 +34,23 @@ Options:
 Environment: THREE_WS_3D_ROOT, THREE_WS_3D_MODE=remote, THREE_WS_3D_ALLOW_HOSTS (comma list),
 THREE_WS_3D_PUBLIC_HOSTS, THREE_WS_3D_TRUST_PROXY=1, THREE_WS_3D_CHROMIUM, PORT.`;
 
+const PKG = `@three-ws/3d-toolkit@${VERSION}`;
+const TTY_HINT = `
+This is an MCP server: it is now waiting for an AI coding tool to talk to it on stdin, so
+nothing more will happen here. Press Ctrl+C to quit, then add it to your agent instead:
+
+  Claude Code   claude mcp add threews -- npx -y ${PKG}
+  Cursor        .cursor/mcp.json: {"mcpServers":{"threews":{"command":"npx","args":["-y","${PKG}"]}}}
+  Grok Build    grok plugin marketplace add nirholas/three-ws-3d-toolkit
+                then grok plugin install three-ws-3d-toolkit --trust
+
+Run this once first to download the headless Chromium used for rendering:
+
+  npx -y ${PKG} install-browser
+
+More: https://github.com/nirholas/three-ws-3d-toolkit#readme
+`;
+
 function parse(argv: string[]) {
   const o: Record<string, string | boolean | string[]> = {};
   const multi = new Set(['allow-host', 'public-host']);
@@ -87,7 +104,22 @@ async function main() {
   if (cmd === 'install-browser') {
     const require = createRequire(import.meta.url);
     const cli = path.join(path.dirname(require.resolve('playwright-core/package.json')), 'cli.js');
-    const r = spawnSync(process.execPath, [cli, 'install', 'chromium-headless-shell'], { stdio: 'inherit' });
+    // Playwright prints a box telling npx users to "npm install @playwright/test" whenever its
+    // script path contains "_npx", which is always true under `npx @three-ws/3d-toolkit`. That
+    // advice is for Playwright test projects, not for us, so run its CLI under a neutral name.
+    process.stderr.write(`Installing the headless Chromium that 3d-toolkit renders with (once per machine, about 290 MB on disk; nothing is downloaded if it is already there)...\n`);
+    const r = spawnSync(process.execPath, ['-e', 'process.argv.splice(1, 0, "three-ws-3d-toolkit"); require(process.env.TK_PLAYWRIGHT_CLI)', 'install', 'chromium-headless-shell'], {
+      stdio: 'inherit',
+      env: { ...process.env, TK_PLAYWRIGHT_CLI: cli },
+    });
+    if (r.status === 0) {
+      process.stderr.write(
+        `\nDone: headless Chromium is installed, so render_model, compare_models, optimize_model and screenshot_scene can render.\n` +
+          `Next, add the server to your agent, e.g. Claude Code:\n  claude mcp add threews -- npx -y @three-ws/3d-toolkit@${VERSION}\n`,
+      );
+    } else {
+      process.stderr.write(`\nThe Chromium download failed (exit ${r.status ?? r.signal}). Check your network or proxy and run this again, or set THREE_WS_3D_CHROMIUM to an installed Chrome/Chromium.\n`);
+    }
     process.exit(r.status ?? 1);
   }
   if (cmd) {
@@ -138,13 +170,28 @@ async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
   process.stderr.write(`[3d-toolkit] ${VERSION} stdio, workspace ${config.root}\n`);
-  const stop = async () => {
-    await close();
-    process.exit(0);
-  };
+  // Someone ran it by hand: it is waiting for an MCP client on stdin, which looks like a hang.
+  // Explain on stderr only, so stdout stays pure JSON-RPC.
+  if (process.stdin.isTTY) process.stderr.write(TTY_HINT);
+  let stopping: Promise<void> | null = null;
+  const stop = () =>
+    (stopping ??= (async () => {
+      // Never hang on the way out: if closing the browser stalls, exit anyway (Playwright kills
+      // the Chromium it launched when this process exits).
+      setTimeout(() => process.exit(0), 5_000).unref();
+      await close().catch(() => {});
+      process.exit(0);
+    })());
   transport.onclose = () => void stop();
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  // The SDK's StdioServerTransport does not watch for stdin ending, so a client that exits never
+  // triggers onclose. Once a render has started Chromium, its handles keep Node alive, and the
+  // server and browser would outlive the agent session. End of input means the client is gone.
+  process.stdin.once('end', () => void stop());
+  process.stdin.once('close', () => void stop());
+  process.stdin.once('error', () => void stop());
+  // A client that went away also breaks stdout: writing a late result must not crash or hang us.
+  process.stdout.on('error', () => void stop());
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(sig, () => void stop());
 }
 
 main().catch((e) => {

@@ -56,7 +56,9 @@ CI (`.github/workflows/ci.yml`) runs ruff, mypy, pytest and pip-audit, in that o
 - `forge_bot/render/`: `turntable.py` (pyrender on OSMesa + FFmpeg), `printable.py` (STL), `quality.py`
 - `forge_bot/web.py`: `/healthz`, `/readyz`, expiring viewer links; `copy.py`: everything the bot says
 - `workers/triposr/`: self-hosted CPU TripoSR worker; `shim/torchmcubes.py` replaces torchmcubes
-- `sim/`: X Chat simulator (`server.py`), xAI stand-in (`xai_sim.py`), three.ws stand-in (`threews_sim.py`)
+- `sim/`: X Chat simulator (`server.py`), xAI stand-in (`xai_sim.py`; its safety check is fake and permissive,
+  refusals come from solid-color `scenario_photo()` fixtures and keywords), three.ws stand-in (`threews_sim.py`)
+- `scripts/chat.py`: chat with the bot in the terminal over the simulator (stdin in, replies and files out)
 - `tests/`: `conftest.py` builds the whole world (simulator, stand-ins, bot); `tests/intent/` holds labelled sets
 - `eval/`: style eval harness and licensed subjects; `docs/`: deploy, build notes, licenses, simulator, research,
   local and live-xAI testing (`LIVE-TESTING.md`)

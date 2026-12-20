@@ -15,7 +15,7 @@ The hosted server lets Grok Bot and other remote MCP clients use the toolkit wit
 | Public URL | `https://3d-toolkit.three.ws/mcp` (Streamable HTTP, stateless, JSON responses) |
 | Health | `GET /health` → `{"status":"ok",...}`; Docker `HEALTHCHECK` uses it |
 | Landing page | `GET /` with `Accept: text/html` (title, og tags, apple-touch-icon) for directory listings |
-| Storage | none. Models are fetched into memory, rendered, and dropped. `/tmp` is a 1 GB tmpfs. |
+| Storage | nothing on disk. Models are fetched into memory, rendered, and dropped. Files that `optimize_model` and `convert_model` produce are kept in memory for 15 minutes and served at `/dl/<128-bit token>/<name>` (256 MB and 64 files in total, oldest dropped first; a restart forgets them). `/tmp` is a 1 GB tmpfs. |
 | Secrets | none |
 
 ## Limits (from `REMOTE_LIMITS` in `src/config.ts`)

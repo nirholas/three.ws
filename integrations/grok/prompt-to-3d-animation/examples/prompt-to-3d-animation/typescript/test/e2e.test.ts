@@ -56,6 +56,12 @@ test("a full run: the steps appear as cells, the player syncs, and the files dow
   mock.setScenario("pass");
   const page = await open();
   await page.getByRole("button", { name: "a jab-cross" }).click();
+  // While the capture reads the clip, the video panel already plays it, and the filming cell says it's done.
+  await page.waitForSelector(".cell h3:text-is('Find the pose in every frame')");
+  assert.match((await page.getAttribute("#player", "src")) ?? "", /^\/files\/[\w-]+\/take-1\.mp4$/);
+  assert.equal(await page.isHidden("#video-empty"), true);
+  assert.match((await page.locator(".cell .note").allTextContents()).join(" "), /Filmed 6 seconds of video\./);
+  assert.doesNotMatch((await page.locator(".cell .note").allTextContents()).join(" "), /Rendering/);
   await page.waitForSelector("#saved:not([hidden])", { timeout: 18 * 60_000 });
   const steps = await cells(page);
   assert.deepEqual(
@@ -105,6 +111,8 @@ test("a full run: the steps appear as cells, the player syncs, and the files dow
 test("a failed check shows its problems and films one more take", { timeout: 25 * 60_000 }, async () => {
   mock.setScenario("retry");
   const page = await open();
+  await page.click("summary");
+  await page.check("#auto-retry");
   await page.fill("#move", "jumping jacks");
   await page.press("#move", "Enter");
   await page.waitForSelector("#saved:not([hidden])", { timeout: 24 * 60_000 });
@@ -123,18 +131,64 @@ test("a failed check shows its problems and films one more take", { timeout: 25 
 test("a take whose body left the frame is filmed once more before any check, and the retake is kept", { timeout: 25 * 60_000 }, async () => {
   mock.setScenario("framing");
   const page = await open();
+  await page.click("summary");
+  await page.check("#auto-retry");
   await page.fill("#move", "jumping jacks");
   await page.press("#move", "Enter");
   await page.waitForSelector("#saved:not([hidden])", { timeout: 24 * 60_000 });
   const steps = await cells(page);
-  assert.match(steps.find((c) => c.state.includes("failed"))?.error ?? "", /No full body found in \d+% of frames/);
+  assert.match(steps.find((c) => c.state.includes("failed"))?.error ?? "", /Pose tracking lost the full body in \d+% of frames/);
   assert.ok(steps.some((c) => c.title === "Film take 2"));
   assert.ok(steps.some((c) => c.title === "Check take 2" && c.status === "82/100"));
-  assert.match((await page.locator(".cell .note, .note").allTextContents()).join(" "), /left the frame, so Grok Imagine films one more take/);
+  assert.match((await page.locator(".cell .note, .note").allTextContents()).join(" "), /lost the body in too many frames, so Grok Imagine films one more take/);
   const videos = mock.state.requests.filter((r) => r.path === "/v1/videos/generations");
   assert.equal(videos.length, 2);
   assert.match(videos[1].body.prompt, /even at the highest point of the move/);
   assert.equal(mock.state.requests.filter((r) => r.body?.text?.format?.name === "capture_verdict").length, 1, "only take 2 was checked");
+  await page.close();
+});
+
+test("the retry is off until asked for, says what it would cost, and a failed check then films nothing more", { timeout: 15 * 60_000 }, async () => {
+  mock.setScenario("retry");
+  const page = await open();
+  await page.click("summary");
+  assert.equal(await page.isChecked("#auto-retry"), false);
+  assert.equal(await page.textContent("#retry-cost"), "(films a second video: $0.70 to $1.12 more)");
+  await page.selectOption("#model", "grok-imagine-video-1.5-lite");
+  await page.selectOption("#seconds", "5");
+  assert.equal(await page.textContent("#retry-cost"), "(films a second video: about $0.15 more)");
+  await page.selectOption("#model", "grok-imagine-video-1.5");
+  await page.selectOption("#seconds", "");
+  await page.fill("#move", "jumping jacks");
+  await page.press("#move", "Enter");
+  await page.waitForSelector("#saved:not([hidden])", { timeout: 14 * 60_000 });
+  const steps = await cells(page);
+  assert.ok(steps.some((c) => c.title === "Check it against the video" && c.status === "45/100"));
+  assert.ok(!steps.some((c) => c.title === "Film take 2"), JSON.stringify(steps));
+  assert.equal(mock.state.requests.filter((r) => r.path === "/v1/videos/generations").length, 1, "one video only");
+  await page.close();
+});
+
+test("a move Grok declines says so, films nothing, and shows what the plan cost", async () => {
+  mock.setScenario("plan-declined");
+  const page = await open();
+  await page.fill("#move", "stabbing a man to death with a knife");
+  await page.press("#move", "Enter");
+  await page.waitForSelector(".cell.failed .error");
+  const failed = (await cells(page)).find((c) => c.state.includes("failed"));
+  assert.equal(failed?.title, "Plan the shot");
+  assert.match(failed?.error ?? "", /^Grok didn't write a video prompt for this move, which usually means it declined it .*Nothing was filmed; the plan cost \$0\.0\d\d\./);
+  assert.doesNotMatch(failed?.error ?? "", /schema/);
+  assert.match(await page.textContent("#cost") ?? "", /^\$0\.0\d\d so far$/);
+  assert.equal(mock.state.requests.filter((r) => r.path === "/v1/videos/generations").length, 0);
+
+  // An animal is caught at the plan too, before any video.
+  mock.setScenario("not-a-person");
+  await page.fill("#move", "a cat jumping");
+  await page.press("#move", "Enter");
+  await page.waitForSelector(".cell.failed .error");
+  assert.match((await cells(page)).find((c) => c.state.includes("failed"))?.error ?? "", /^Only one person's motion can be captured, and this isn't that: A cat is an animal/);
+  assert.equal(mock.state.requests.filter((r) => r.path === "/v1/videos/generations").length, 0);
   await page.close();
 });
 
@@ -175,7 +229,7 @@ test("your own video with nobody in it fails at the capture with a clear message
   await page.click("#go");
   await page.waitForSelector(".cell.failed .error", { timeout: 9 * 60_000 });
   const failed = (await cells(page)).find((c) => c.state.includes("failed"));
-  assert.match(failed?.error ?? "", /No full body found in \d+% of frames/);
+  assert.match(failed?.error ?? "", /Pose tracking lost the full body in \d+% of frames/);
   await page.close();
 });
 

@@ -367,7 +367,7 @@ def _finish(g: GLB, sk: Skeleton, spec: CharacterSpec, parts: list, joint_node: 
             jn[:, 0] = ja
             if blend > 0 and jb >= 0:
                 wp = 0.5 * (1 - np.clip(t / blend, 0, 1))
-                jn[:, 1] = jb
+                jn[:, 1] = np.where(wp > 0, jb, 0)  # an unused slot points at joint 0 (glTF: no zero-weight joints)
                 wt[:, 0] = 1 - wp
                 wt[:, 1] = wp
             else:

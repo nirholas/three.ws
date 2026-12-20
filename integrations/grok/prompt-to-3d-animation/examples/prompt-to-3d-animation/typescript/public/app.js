@@ -92,6 +92,31 @@ $("character").addEventListener("change", async (event) => {
   }
 });
 
+// What the retry would add: one more clip of the same length on the same video model, billed per second
+// (the rates the API billed on 2026-12-19). The plan picks the length when it's left to Grok: 5 to 8 s.
+const PRICE_PER_SECOND = { "grok-imagine-video-1.5": 0.14, "grok-imagine-video-1.5-lite": 0.03 };
+function showRetryCost() {
+  const rate = PRICE_PER_SECOND[/** @type {keyof typeof PRICE_PER_SECOND} */ (value("model"))] ?? 0.14;
+  const seconds = Number(value("seconds"));
+  const extra = seconds ? `about $${(rate * seconds).toFixed(2)} more` : `$${(rate * 5).toFixed(2)} to $${(rate * 8).toFixed(2)} more`;
+  $("retry-cost").textContent = `(films a second video: ${extra})`;
+}
+for (const id of ["model", "seconds"]) $(id).addEventListener("change", showRetryCost);
+showRetryCost();
+
+// The log follows the step that's running, unless the reader has scrolled up to look at an earlier one.
+let stick = true;
+log.addEventListener("scroll", () => {
+  stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 48;
+});
+new MutationObserver(() => {
+  if (stick) log.scrollTop = log.scrollHeight;
+}).observe(log, { childList: true, subtree: true, characterData: true });
+// A picture (the frames Grok compares) grows its cell when it loads, after the mutation above.
+log.addEventListener("load", () => {
+  if (stick) log.scrollTop = log.scrollHeight;
+}, true);
+
 $("video").addEventListener("change", (event) => {
   const input = /** @type {HTMLInputElement} */ (event.target);
   const file = input.files?.[0] ?? null;
@@ -153,20 +178,23 @@ async function start() {
       const params = new URLSearchParams({ move, style, seconds: value("seconds"), mode: value("mode"), model: value("model") });
       take = await stream(api("/api/run", Object.fromEntries(params)), signal);
     }
+    preview(take);
     const autoRetry = /** @type {HTMLInputElement} */ ($("auto-retry")).checked;
     let first;
     try {
       first = await processTake(take, signal);
     } catch (error) {
-      // A filmed take the capture refuses because the body left the frame is the video's fault, so it
+      // A filmed take the capture refuses because it lost the body is usually the video's fault, so it
       // gets the run's one retry, before any check is paid for. If the retake fails too, the run fails.
       const framing = messageOf(error);
-      if (signal.aborted || ownVideo || !autoRetry || !/^No full body found in \d+% of frames/.test(framing)) throw error;
+      if (signal.aborted || ownVideo || !autoRetry || !/^(?:Pose tracking lost the full body|No full body found) in \d+% of frames/.test(framing)) throw error;
       const note = document.createElement("p");
       note.className = "note";
-      note.textContent = "The person left the frame, so Grok Imagine films one more take.";
+      note.textContent = "Pose tracking lost the body in too many frames, so Grok Imagine films one more take.";
       log.append(note);
-      first = await processTake(await stream(api("/api/retry", { run: take.run, framing }), signal), signal);
+      const retake = await stream(api("/api/retry", { run: take.run, framing }), signal);
+      preview(retake);
+      first = await processTake(retake, signal);
     }
     const takes = [first];
     // One retry at most, and only when the check says a new video would help. If the retry fails, the
@@ -175,6 +203,7 @@ async function start() {
     if (!last.passed && last.canRetry && autoRetry) {
       try {
         const next = await stream(api("/api/retry", { run: take.run }), signal);
+        preview(next);
         takes.push(await processTake(next, signal));
       } catch (error) {
         if (signal.aborted) throw error;
@@ -201,6 +230,22 @@ async function start() {
   }
 }
 
+/**
+ * Plays the filmed (or uploaded) clip in the video panel while the capture reads it, so the panel isn't
+ * blank for the minutes the capture takes. The 3D view joins it when the motion is ready.
+ * @param {{ url: string, name: string }} take
+ */
+function preview(take) {
+  $("title").textContent = take.name;
+  player.src = take.url;
+  player.loop = true;
+  $("video-empty").hidden = true;
+  // Play and the slider work on the clip alone until the 3D view joins it.
+  playButton.disabled = false;
+  scrub.disabled = false;
+  void player.play().catch(() => {});
+}
+
 function stop() {
   running?.abort(new DOMException("Stopped", "AbortError"));
   running = null;
@@ -224,6 +269,8 @@ function stream(url, signal) {
     let cell = null;
     /** @type {HTMLElement | null} */
     let thought = null;
+    /** @type {HTMLElement | null} */
+    let rendering = null;
     const close = () => source.close();
     signal.addEventListener("abort", () => {
       close();
@@ -253,7 +300,8 @@ function stream(url, signal) {
     on("started", ({ seconds }) => {
       if (!cell) return;
       status(cell, "Rendering");
-      append(cell, "p", "note", `Rendering ${seconds} seconds of video.`);
+      rendering = append(cell, "p", "note", `Rendering ${seconds} seconds of video.`);
+      rendering.dataset.seconds = String(seconds);
       append(cell, "div", "bar", "<i></i>");
     });
     on("progress", ({ percent }) => {
@@ -270,6 +318,7 @@ function stream(url, signal) {
       // The video is ready, whatever the last progress report said.
       const bar = /** @type {HTMLElement | null} */ (cell?.querySelector(".bar > i") ?? null);
       if (bar) bar.style.width = "100%";
+      if (rendering) rendering.textContent = `Filmed ${rendering.dataset.seconds} seconds of video.`;
       if (cell) finishCell(cell, "Done");
       close();
       resolve(data);
@@ -336,7 +385,7 @@ async function processTake(take, signal) {
         } else if (step === "solve" && detail && motionCell) {
           const r = detail;
           append(motionCell, "div", "stats", [
-            stat("Full body in view", `${Math.round(r.fullBody * 100)}%`),
+            stat("Full body tracked", `${Math.round(r.fullBody * 100)}%`),
             stat("Noise", `${r.noiseDegPerSecond.toFixed(0)}°/s`),
             stat("Foot slide", `${r.footSlideBeforeCm.toFixed(2)} → ${r.footSlideAfterCm.toFixed(2)} cm`),
             stat("Planted frames", String(r.plantedFrames)),
@@ -452,6 +501,7 @@ function reset() {
   for (const url of blobs) URL.revokeObjectURL(url);
   blobs = [];
   cells = 0;
+  stick = true;
   log.replaceChildren();
   viewer.clear();
   player.removeAttribute("src");
@@ -525,7 +575,8 @@ function label(text) {
 }
 /** @param {number} usd */
 function setCost(usd) {
-  $("cost").textContent = `$${usd.toFixed(2)} so far`;
+  // A run stopped after the plan costs under a cent, which two decimals would show as $0.00.
+  $("cost").textContent = `$${usd > 0 && usd < 0.01 ? usd.toFixed(3) : usd.toFixed(2)} so far`;
 }
 /** @param {string} id */
 function value(id) {

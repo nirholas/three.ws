@@ -27,6 +27,7 @@ from forge_bot.log import event
 from forge_bot.render.printable import make_printable
 from forge_bot.render.quality import mesh_quality
 from forge_bot.render.turntable import Renderer, RenderError
+from forge_bot.render.upright import upright_glb
 from forge_bot.store import Store
 from forge_bot.three_d.base import BackendDisabled, BackendError, ImageTo3D
 from forge_bot.xai import Blocked, Xai, XaiError
@@ -167,7 +168,7 @@ class Pipeline:
                     self.budget.record(job["id"], result.backend, "image_to_3d", result.usd, result.actual_cost)
                 elif result.actual_cost and abs(result.usd - charged) > 1e-9:
                     self.budget.record(job["id"], result.backend, "image_to_3d adjustment", result.usd - charged, True)
-                self._save(job, cp, "glb_path", result.glb, ".glb")
+                self._save(job, cp, "glb_path", _stood_up(result.glb), ".glb")
                 cp["t_mesh"] = round(self.clock() - t0, 1)
 
         if cp.get("glb_path") and "mesh_ok" not in cp:
@@ -506,3 +507,17 @@ class Workers:
             except Exception:  # noqa: BLE001
                 logger.exception("worker_loop_error")
                 self._stop.wait(2.0)
+
+
+def _stood_up(glb: bytes) -> bytes:
+    """Single-image models often come out leaning (render/upright.py). Stand the delivered GLB on its
+    base, so the file, the turntable and the STL agree. Never fails the job: on any error the GLB is
+    kept as made."""
+    try:
+        out, turn = upright_glb(glb)
+    except Exception as err:  # noqa: BLE001 - a model that can't be analysed is delivered as made
+        event(logger, "upright_skipped", logging.WARNING, error=type(err).__name__)
+        return glb
+    if turn:
+        event(logger, "upright_turned", degrees=round(turn, 1))
+    return out

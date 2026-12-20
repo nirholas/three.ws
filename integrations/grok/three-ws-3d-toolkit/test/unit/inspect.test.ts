@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import { Document, NodeIO } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { openSource } from '../../src/io/source.js';
+import { githubRawUrl, openSource } from '../../src/io/source.js';
 import { loadModel } from '../../src/io/model.js';
 import { analyze, summarize } from '../../src/tools/analyze.js';
 import { checkBudget, summarizeBudget } from '../../src/tools/budget.js';
@@ -79,7 +79,7 @@ describe('inspect_model', () => {
   });
 
   it('HTML saved as .glb is explained', async () => {
-    await expect(inspect('made/html-as-glb.glb')).rejects.toThrow(/HTML, not a GLB/);
+    await expect(inspect('made/html-as-glb.glb')).rejects.toThrow(/HTML, not a model.*raw URL/);
   });
 
   it('glTF URIs cannot escape the workspace', async () => {
@@ -116,6 +116,37 @@ describe('inspect_model', () => {
     const s = summarize(await inspect('khronos/Fox.glb'));
     expect(s).toMatch(/576 triangles/);
     expect(s).toMatch(/"Walk"/);
+  });
+});
+
+describe('things people pass in place of a model (newcomer test)', () => {
+  const t = tmpWorkspace('notmodel-');
+  afterAll(() => t.cleanup());
+
+  it('a ZIP renamed to .glb is called a ZIP', async () => {
+    // Local file header "PK\x03\x04", then junk: enough for the sniff.
+    fs.writeFileSync(path.join(t.dir, 'download.glb'), Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), crypto.randomBytes(200)]));
+    await expect(openSource('download.glb', t.ctx)).rejects.toThrow(/is a ZIP archive.*Unzip it/);
+  });
+
+  it('a GitHub /blob/ page URL gets its raw URL', () => {
+    expect(githubRawUrl('https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/Models/Fox/glTF-Binary/Fox.glb')).toBe(
+      'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Fox/glTF-Binary/Fox.glb',
+    );
+    expect(githubRawUrl('https://github.com/o/r/blob/v1.2/a%20b.glb?raw=false#x')).toBe('https://raw.githubusercontent.com/o/r/v1.2/a%20b.glb');
+    expect(githubRawUrl('https://raw.githubusercontent.com/o/r/main/a.glb')).toBeNull();
+    expect(githubRawUrl('https://github.com/o/r/tree/main/models')).toBeNull();
+  });
+
+  it('OBJ textures that are not there are listed as missing, like glTF images (and audit flags them)', async () => {
+    fs.copyFileSync(path.join(ctx.config.root!, 'made/crate.obj'), path.join(t.dir, 'crate.obj'));
+    fs.writeFileSync(path.join(t.dir, 'crate.mtl'), fs.readFileSync(path.join(ctx.config.root!, 'made/crate.mtl'), 'utf8').replace(/map_Kd\s+\S+/, 'map_Kd textures/gone.jpg') + '\nnewmtl second\nKd 1 1 1\nmap_Kd textures/gone.jpg\n');
+    const a = analyze(await loadModel(await openSource('crate.obj', t.ctx), t.ctx.config.limits));
+    expect(a.missing).toEqual(['image 0: textures/gone.jpg']);
+    expect(a.warnings.join(' ')).toMatch(/Missing image "textures\/gone.jpg"/);
+    const { auditModelsTool } = await import('../../src/tools/audit.js');
+    const r = await auditModelsTool({ ...t.ctx } as never, { validate: false });
+    expect(r.text).toMatch(/crate\.obj.*MISSING_FILE/);
   });
 });
 

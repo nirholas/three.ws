@@ -21,7 +21,12 @@ import { fileURLToPath } from "node:url";
 // 75 but finds swapped limbs, which a new video can't fix. refuse, moderation, failed, slow, bad-plan:
 // the video is refused, blocked, fails, never finishes, or the plan is malformed. framing: the first video
 // has nobody in it, as when Imagine frames a jump so the body leaves the picture; framing-twice: both do.
-export type Scenario = "pass" | "retry" | "second-opinion" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan" | "framing" | "framing-twice";
+// plan-declined: Grok declines the plan the way it did live on a violent move (reasoning that says why,
+// then a plan with an empty prompt); plan-refusal: a refusal in place of the answer; not-a-person: the
+// plan says the subject is an animal.
+export type Scenario =
+  | "pass" | "retry" | "second-opinion" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan" | "framing" | "framing-twice"
+  | "plan-declined" | "plan-refusal" | "not-a-person";
 export type MockRequest = { method: string; path: string; body: any };
 
 const FIXTURES = new URL("./fixtures/", import.meta.url);
@@ -100,7 +105,13 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
   function respond(res: ServerResponse, body: any) {
     const format = body?.text?.format?.name;
     let answer: unknown;
-    if (format === "shot_plan") answer = state.scenario === "bad-plan" ? { name: 5 } : PLAN;
+    if (format === "shot_plan") {
+      const plan = { ...PLAN, declined: "", not_a_person: "" };
+      if (state.scenario === "bad-plan") answer = { name: 5 };
+      else if (state.scenario === "plan-declined") answer = { ...plan, name: "", prompt: "", key_poses: [] };
+      else if (state.scenario === "not-a-person") answer = { ...plan, name: "Cat jump", prompt: "", not_a_person: "A cat is an animal, not a person." };
+      else answer = plan;
+    }
     else if (format === "capture_verdict") {
       state.verdicts++;
       if (state.scenario === "check-broken") return json(res, 503, { code: "service_unavailable", error: "The model is overloaded." });
@@ -125,13 +136,14 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
       cost_in_usd_ticks: Math.round((input * PRICE.input + output * PRICE.output) * TICKS),
     };
     const id = `resp_mock_${state.requests.length}`;
-    const response = { id, object: "response", status: "completed", model: body.model, output: [{ type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text, annotations: [] }] }], usage };
+    const content = format === "shot_plan" && state.scenario === "plan-refusal" ? [{ type: "refusal", refusal: "I can't help plan a video of someone being killed." }] : [{ type: "output_text", text, annotations: [] }];
+    const response = { id, object: "response", status: "completed", model: body.model, output: [{ type: "message", role: "assistant", status: "completed", content }], usage };
     if (!body.stream) return json(res, 200, response);
     res.writeHead(200, { "content-type": "text/event-stream", "x-request-id": id });
     const send = (event: object) => res.write(`event: ${(event as { type: string }).type}\ndata: ${JSON.stringify(event)}\n\n`);
     send({ type: "response.created", response: { ...response, status: "in_progress", output: [] } });
     for (const piece of ["Working out the camera framing", " and which view shows the move."]) send({ type: "response.reasoning_text.delta", delta: piece });
-    for (let i = 0; i < text.length; i += 80) send({ type: "response.output_text.delta", delta: text.slice(i, i + 80) });
+    if (content[0].type === "output_text") for (let i = 0; i < text.length; i += 80) send({ type: "response.output_text.delta", delta: text.slice(i, i + 80) });
     send({ type: "response.completed", response });
     res.end();
   }

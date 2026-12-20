@@ -16,7 +16,8 @@ Use the `video-to-motion` MCP server (three.ws Video to Motion) to capture, then
 
 1. `create_motion_from_video` with a direct https link to an MP4, MOV or WebM (or `create_upload_url` first for a
    local file). Best input: one person, whole body in view, steady camera, plain background, 5 to 10 s.
-2. Poll `get_motion_job` every 10 to 20 s until `status` is `done`. Show the `preview_url` and the `warnings`.
+2. Call `get_motion_job` until `status` is `done`. Each call waits on the server (up to 25 s) and answers as soon as
+   the job finishes, so call it again right away, with no pause. Show the `preview_url` and the `warnings`.
 3. For idles, dances and cycles, call `make_loop` (in place by default; `in_place: false` keeps root motion).
 4. To use the user's own character, call `retarget_motion` with `avatar_url` (a humanoid .glb or .vrm).
 

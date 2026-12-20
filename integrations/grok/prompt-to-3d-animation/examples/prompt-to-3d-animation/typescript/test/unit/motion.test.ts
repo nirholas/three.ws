@@ -12,7 +12,9 @@ import { applyFrame, retarget } from "../../public/motion/retarget.js";
 // @ts-ignore
 import { describeRig } from "../../public/motion/rig.js";
 // @ts-ignore
-import { CaptureError, solveMotion } from "../../public/motion/solve.js";
+import { CaptureError, solveMotion, solveOutputs } from "../../public/motion/solve.js";
+// @ts-ignore
+import { toBVH } from "../../public/motion/export.js";
 import { LEVEL, landmarks, pose, trackFrom } from "./pose-helpers.ts";
 
 // What MediaPipe would report for a world-space pose seen by a pinhole camera at the origin looking down
@@ -53,7 +55,7 @@ test("frames with no body are counted, and a mostly empty clip fails with a clea
   capture.frames.forEach((frame, i) => {
     if (i % 5 !== 0) Object.assign(frame, { image: null, world: null });
   });
-  assert.throws(() => solveMotion(capture, createMannequin(), {}), (error: Error) => error instanceof CaptureError && /No full body found in 80% of frames/.test(error.message));
+  assert.throws(() => solveMotion(capture, createMannequin(), {}), (error: Error) => error instanceof CaptureError && /Pose tracking lost the full body in 80% of frames/.test(error.message));
 });
 
 // A walk-like motion: the left foot planted while the body drifts, so it slides unless locked.
@@ -269,4 +271,55 @@ test("a clip too short to loop is left as it is, reported as not looped, and a s
   // What the page does next for a custom character or in-place travel: pass the first loop window on.
   const second = solveMotion(captureOf(frames), createMannequin(), { loop: true, loopWindow: first.report.loop, rootMotion: "in-place" });
   assert.equal(second.motion.n, 20);
+});
+
+// A person stepping across the picture: 1.2 m to the right over 2 s, starting left of center.
+function crossing() {
+  const body = createMannequin();
+  const frames: Vector3[][] = [];
+  for (let i = 0; i < 60; i++) {
+    const swing = Math.sin(i / 4) * 25;
+    pose(body, { LeftUpperLeg: [-swing, 0, 0], RightUpperLeg: [swing, 0, 0], LeftUpperArm: [0, 0, 70], RightUpperArm: [0, 0, -70] });
+    frames.push(landmarks(body).map((p) => p.clone().add(new Vector3(-0.6 + i * 0.02, -1.1, -4.5))));
+  }
+  return captureOf(frames);
+}
+
+// The Hips position channels of a BVH, in centimeters.
+function hipsPositions(bvh: string): number[][] {
+  return bvh.split("MOTION\n")[1].trim().split("\n").slice(2).map((line) => line.trim().split(/\s+/).slice(0, 3).map(Number));
+}
+
+test("the BVH follows the Travel setting: in place it stays centered, with root motion it travels", () => {
+  const capture = crossing();
+  const inPlace = solveOutputs(capture, createMannequin(), { loop: false, rootMotion: "in-place" });
+  // The judged motion always keeps the travel, so it lines up with the video.
+  assert.notEqual(inPlace.bvh, inPlace.judged);
+  assert.equal(inPlace.exported, inPlace.bvh, "with no character of the user's, the GLB and BVH share one solve");
+  const still = hipsPositions(toBVH(inPlace.bvh.motion, inPlace.bvh.rig, inPlace.bvh.root));
+  const xs = still.map((p) => p[0]);
+  const zs = still.map((p) => p[2]);
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  // Was: the Hips X channel travelled 47 to 66 cm in place, starting where the person stood.
+  assert.ok(Math.max(...xs) - Math.min(...xs) < 10, `in place, the hips move ${(Math.max(...xs) - Math.min(...xs)).toFixed(1)} cm across`);
+  assert.ok(Math.abs(mean(xs)) < 5 && Math.abs(mean(zs)) < 5, `in place, the hips are centered: x ${mean(xs).toFixed(1)} cm, z ${mean(zs).toFixed(1)} cm`);
+
+  const travelling = solveOutputs(capture, createMannequin(), { loop: false, rootMotion: "root" });
+  assert.equal(travelling.bvh, travelling.judged);
+  const moved = hipsPositions(toBVH(travelling.bvh.motion, travelling.bvh.rig, travelling.bvh.root)).map((p) => p[0]);
+  assert.ok(moved.at(-1)! - moved[0] > 80, `with root motion, the hips travel ${(moved.at(-1)! - moved[0]).toFixed(1)} cm`);
+});
+
+test("in place on the user's own character, the GLB's hips stay centered over the rest position", () => {
+  const capture = crossing();
+  const character = createMannequin();
+  const { exported, bvh } = solveOutputs(capture, createMannequin(), { loop: false, rootMotion: "in-place", character: { model: character } });
+  assert.notEqual(exported, bvh);
+  assert.equal(exported.root, null, "no root track in place");
+  const xs = Array.from({ length: exported.motion.n }, (_, i) => exported.motion.hips[i * 3]);
+  const zs = Array.from({ length: exported.motion.n }, (_, i) => exported.motion.hips[i * 3 + 2]);
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  // Was: in-place output sat 0.22 m to one side on a Mixamo character, where the person started.
+  assert.ok(Math.abs(mean(xs)) < 0.05 && Math.abs(mean(zs)) < 0.05, `hips at x ${mean(xs).toFixed(3)} m, z ${mean(zs).toFixed(3)} m`);
+  assert.ok(Math.max(...xs) - Math.min(...xs) < 0.1);
 });

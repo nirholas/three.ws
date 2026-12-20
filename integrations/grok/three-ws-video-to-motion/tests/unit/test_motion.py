@@ -379,3 +379,62 @@ def test_local_floor_follows_a_sloped_walk():
     assert contacts.any(axis=1).mean() > 0.8 and airborne.mean() < 0.1
     raw_contacts, raw_air = foot_contacts(pts, fps)  # without the local floor most of the clip looks airborne
     assert raw_air.mean() > 0.3
+
+
+def test_loop_files_close_exactly_after_foot_lock():
+    """Grounding and foot lock treat the clip as a line; the loop's closing key must still equal its first key in
+    loop.bvh and both loop GLBs (a live walk loop.bvh was 0.2 degrees and 2.3 cm off before)."""
+    m = cyclic_motion(period_s=1.0, seconds=4.0, travel=1.2)
+    m.hips = m.hips + np.stack([0.03 * np.sin(np.arange(m.frames) * 0.9), np.zeros(m.frames),
+                                0.03 * np.cos(np.arange(m.frames) * 0.7)], -1)  # a sliding capture
+    out, _ = make_loop(m, in_place=True)
+    files = outputs.loop_files(out, "blocky")
+    _, local, root, _ = bvh.read(files["loop.bvh"].decode())
+    assert np.degrees(Q.angle_between(local[0], local[-1])).max() < 2e-3
+    assert np.linalg.norm(root[0] - root[-1]) < 2e-6  # metres (the file has 4 decimals of a centimetre)
+    for name in ("loop.glb", "loop_animation.glb"):
+        g = GLB.parse(files[name])
+        _, tracks = read_animation(g)
+        for (_, path), v in tracks.items():
+            if path == "rotation":
+                assert np.abs(Q.dot(Q.normalize(v[0]), Q.normalize(v[-1]))).min() > 1 - 1e-6, name
+            else:
+                assert np.abs(v[0] - v[-1]).max() < 1e-6, name
+    # a capture that is not a loop is left alone
+    assert not m.meta.get("loop")
+
+
+def test_retarget_keeps_the_models_own_clips():
+    """A user's GLB with its own animations gets the captured clip added first; its clips stay, intact and used
+    (before, Xbot.glb's 7 clips were dropped and their 1415 accessors were left unused)."""
+    from v2m.io.gltf import add_animation
+    from v2m.rigs.retarget import Rig, write_animation
+
+    g, rig = outputs.bundled_rig("mannequin")
+    own = GLB(copy.deepcopy(g.json), bytearray(g.bin))
+    hips = rig.mapping["hips"]
+    for clip in ("idle", "capture"):
+        add_animation(own, clip, np.array([0.0, 1.0]), {hips: np.tile(Q.IDENTITY, (2, 1))}, replace=False)
+    before = [own.read_accessor(s["output"]).copy() for a in own.json["animations"] for s in a["samplers"]]
+    rig2 = Rig.from_glb(own)
+    out = GLB.parse(write_animation(retarget(cyclic_motion(seconds=1.0), rig2), own, "capture").to_bytes())
+    anims = out.json["animations"]
+    assert [a["name"] for a in anims] == ["capture_2", "idle", "capture"]
+    after = [out.read_accessor(s["output"]) for a in anims[1:] for s in a["samplers"]]
+    assert all(np.array_equal(x, y) for x, y in zip(before, after, strict=True))
+    used = {s[k] for a in anims for s in a["samplers"] for k in ("input", "output")}
+    used |= {v for m in out.json.get("meshes", []) for p in m["primitives"] for v in
+             [*p["attributes"].values(), *([p["indices"]] if "indices" in p else [])]}
+    used |= {s["inverseBindMatrices"] for s in out.json.get("skins", []) if "inverseBindMatrices" in s}
+    assert used == set(range(len(out.json["accessors"])))  # nothing left unused
+
+
+@pytest.mark.parametrize("key", ["mannequin", "blocky", "skeleton"])
+def test_bundled_characters_have_no_zero_weight_joints(key):
+    """glTF validators warn (ACCESSOR_JOINTS_USED_ZERO_WEIGHT) when a joint index has weight 0 and is not 0."""
+    g = GLB.parse(outputs.bundled_glb_bytes(key))
+    for mesh in g.json["meshes"]:
+        for p in mesh["primitives"]:
+            joints = g.read_accessor(p["attributes"]["JOINTS_0"])
+            weights = g.read_accessor(p["attributes"]["WEIGHTS_0"])
+            assert not ((weights == 0) & (joints != 0)).any()

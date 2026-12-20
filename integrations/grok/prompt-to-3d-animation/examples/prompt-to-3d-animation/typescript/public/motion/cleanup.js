@@ -299,7 +299,8 @@ function turn(bone, from, to, scratch) {
 /**
  * Separates the travel from the hips. "root" puts the hips' path along the floor on the rig's root bone,
  * if it has one, which is what game engines read as root motion. "in-place" removes the travel, so the
- * character moves on the spot. Turning stays on the hips either way.
+ * character moves on the spot, centered over its rest position rather than wherever the person stood in
+ * the video. Turning stays on the hips either way.
  * @param {Motion} motion @param {Rig} rig @param {"root" | "in-place"} mode
  * @returns {{ bone: import("three").Bone, positions: Float32Array } | null}  The root bone's track, if any.
  */
@@ -314,9 +315,13 @@ export function extractRootMotion(motion, rig, mode) {
   const pathX = oneEuro(world.map((p) => p.x), motion.fps, { minCutoff: 0.8, beta: 0.1 });
   const pathZ = oneEuro(world.map((p) => p.z), motion.fps, { minCutoff: 0.8, beta: 0.1 });
   const start = new Vector3(pathX[0], 0, pathZ[0]);
+  // In place, the sway that's left goes around the hips' rest spot (usually the origin), so the character
+  // doesn't stand off to one side where the person happened to start.
+  const rest = /** @type {Vector3} */ (rig.restWorldPosition.get(rig.bones.hips));
+  const anchor = mode === "in-place" ? new Vector3(rest.x, 0, rest.z) : start;
   for (let i = 0; i < n; i++) {
     const path = new Vector3(pathX[i], 0, pathZ[i]);
-    parent.worldToLocal(world[i].clone().sub(path).add(start)).toArray(motion.hips, i * 3);
+    parent.worldToLocal(world[i].clone().sub(path).add(anchor)).toArray(motion.hips, i * 3);
   }
   if (mode === "in-place" || !rootBone) return null;
   const grand = /** @type {import("three").Object3D} */ (rootBone.parent);

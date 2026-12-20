@@ -7,7 +7,7 @@ import { toBVH, toClip, toGLB } from "./export.js";
 import { createMannequin } from "./mannequin.js";
 import { contactSheet, renderPairs, sampleFrames } from "./render.js";
 import { resetPose } from "./rig.js";
-import { solveMotion } from "./solve.js";
+import { solveOutputs } from "./solve.js";
 
 /** How many moments go on the contact sheet Grok judges. */
 export const SHEET_MOMENTS = 6;
@@ -37,11 +37,11 @@ export async function processClip(options) {
 
   options.step?.("solve");
   // The mannequin always gets the motion: Grok judges it, and the BVH is written from its skeleton.
+  // Root motion keeps the judged mannequin where the person was, so it lines up with the video; the GLB
+  // and the BVH both follow the Travel setting (solveOutputs).
   const mannequin = createMannequin();
-  // Root motion keeps the mannequin where the person was, so it lines up with the video.
-  const judged = solveMotion(capture, mannequin, { loop, rootMotion: "root" });
   const target = options.character;
-  const exported = target ? solveMotion(capture, target.model, { loop, loopWindow: judged.report.loop, rootMotion, vrmHumanBones: target.vrmHumanBones, rig: target.rig }) : rootMotion === "root" ? judged : solveMotion(capture, mannequin, { loop, loopWindow: judged.report.loop, rootMotion });
+  const { judged, exported, bvh: bvhMotion } = solveOutputs(capture, mannequin, { loop, rootMotion, character: target });
   const exportModel = target?.model ?? mannequin;
   options.step?.("solve", judged.report);
 
@@ -57,7 +57,7 @@ export async function processClip(options) {
   resetPose(exported.rig);
   const clip = toClip(exported.motion, exported.rig, exported.root, name);
   const glb = await toGLB(exportModel, clip);
-  const bvh = toBVH(judged.motion, judged.rig, judged.root, { looped: Boolean(judged.report.loop) });
+  const bvh = toBVH(bvhMotion.motion, bvhMotion.rig, bvhMotion.root, { looped: Boolean(bvhMotion.report.loop) });
   options.step?.("export", { glbBytes: glb.byteLength });
 
   return {

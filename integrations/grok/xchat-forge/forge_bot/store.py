@@ -555,6 +555,14 @@ class Store:
         )
         return int(row["n"]) if row else 0
 
+    def active_job_id(self, user_id: str) -> str | None:
+        """A queued or running job of this person, if any (the oldest)."""
+        row = self._one(
+            "SELECT id FROM jobs WHERE user_id=? AND status IN ('queued','running') ORDER BY created_at, id LIMIT 1",
+            (user_id,),
+        )
+        return str(row["id"]) if row else None
+
     def jobs_finished(self, day: str | None = None) -> dict[str, int]:
         day = day or utc_day(self.clock())
         start = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()

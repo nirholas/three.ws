@@ -79,6 +79,9 @@ def make_printable(glb: bytes, height_mm: float = 80.0, base: bool = True, targe
             mesh = trimesh.boolean.union([mesh, plinth], engine="manifold")
         except Exception as err:  # noqa: BLE001
             raise RenderError(f"could not join the base ({type(err).__name__})") from None
+        # A recessed foot (a mug's) leaves sealed air pockets between it and the plinth: separate
+        # inner shells. Keep the outer solid only, which fills them.
+        mesh = _largest(mesh)
     if len(mesh.faces) > target_faces:
         try:
             smaller = mesh.simplify_quadric_decimation(face_count=target_faces)

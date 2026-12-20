@@ -295,6 +295,22 @@ Seen, not fixed:
 - Grok Bot's Imagine step itself (filming inside the chat, the 480p default the template warns about) cannot be
   run through the API and is untested.
 
+## Newcomer test fixes, checked live (2026-12-20)
+
+Production at 8503d67, `V2M_MODEL=heavy`. Calls made with the `mcp` Python client against
+`https://motion.three.ws/mcp`, and one fresh `claude -p` session (`--mcp-config`, `--strict-mcp-config`,
+`--permission-mode default`).
+
+| Check | Before | After |
+|---|---|---|
+| `get_motion_job` calls per job, client calling again at once (as Grok did) | 21, 77 and 65 in three grok-4.7 runs | 3 (8 s dance clip with `loop`: held 1.1 s, 25.1 s, 21.2 s; 48 s create to done) |
+| Same, fresh `claude -p` ("looping walk cycle I can use in Blender", CC0 walk clip) | | 3 calls, 68 s, $0.27 |
+| `stage` of a finished job | last working stage ("writing files") | `done` |
+| loop.bvh seam (first vs closing frame) | 0.2 degrees, 2.3 cm (walk) | 0.0 degrees, 0.0 cm (walk); loop GLBs equal too |
+| glTF validator on a capture's four GLBs (npm `gltf-validator` 2.0.0-dev.3.10, JS API) | character GLB: 680 ACCESSOR_JOINTS_USED_ZERO_WEIGHT | 0 errors, 0 warnings, 0 infos on all four |
+| Retarget onto Xbot.glb (7 clips) | 1 clip, 1415 UNUSED_OBJECT | 8 clips (capture first), same 2 infos as the original file |
+| YouTube link to `create_motion_from_video` | `created: true`, failed after polling | `unsupported_format` in 0.21 s; a Commons file page in 0.62 s; a redirecting `Special:FilePath` media link accepted |
+
 ## Known limits (for the README, listings and users)
 
 - One camera: occluded limbs are guessed (the report says how much), depth (toward/away travel) is the noisiest

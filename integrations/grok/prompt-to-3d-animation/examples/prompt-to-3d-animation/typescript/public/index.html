@@ -76,7 +76,7 @@
   .file { position: relative; }
   .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .file:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
+  .options .check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg); }
   details > summary { cursor: pointer; font-size: 13px; color: var(--muted); }
   #log { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 18px 20px 26px; overflow-y: auto; }
   .start { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 100%; padding: 12px; text-align: center; }
@@ -129,6 +129,7 @@
   .score.fail { color: var(--bad); }
   .downloads { display: flex; flex-wrap: wrap; gap: 8px; }
   .note { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .cost-note { color: var(--muted); font-size: 12px; }
   .more { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
   .more .chips { justify-content: flex-start; }
 
@@ -183,7 +184,7 @@
           <div class="wide">
             <span class="pill pill-secondary pill-sm file"><span id="character-label">Your character (GLB or VRM)</span><input id="character" type="file" accept=".glb,.vrm,model/gltf-binary" aria-label="Your own character, a GLB or VRM humanoid"></span>
             <span class="pill pill-secondary pill-sm file"><span>Use your own video</span><input id="video" type="file" accept="video/mp4,video/webm,.mp4,.webm" aria-label="Capture your own video instead of filming one"></span>
-            <label class="check"><input id="auto-retry" type="checkbox" checked> Retry once if the check fails</label>
+            <label class="check"><input id="auto-retry" type="checkbox"><span>Retry once if the check fails <span class="cost-note" id="retry-cost">(films a second video: up to $1.12 more)</span></span></label>
           </div>
         </div>
       </details>
@@ -192,6 +193,7 @@
       <div class="start" id="start">
         <h2>Type a move, get an animation</h2>
         <p>Grok writes a video prompt made for motion capture, Grok Imagine films a person doing the move, pose estimation in this browser finds the skeleton in every frame, and the motion goes on a rigged character you can download as a GLB.</p>
+        <p class="note">One person's motion only: animals, vehicles and groups can't be captured. Each run is billed to your xAI key, about $0.71 to $1.20, or about $0.18 on the lite video model.</p>
         <p class="label">Try one</p>
         <div class="chips" id="chips">
           <button type="button" class="pill pill-secondary pill-sm">jumping jacks</button>

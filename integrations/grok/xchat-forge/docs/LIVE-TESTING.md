@@ -22,10 +22,18 @@ PYOPENGL_PLATFORM=osmesa .venv/bin/pytest -q
 .venv/bin/python -m forge_bot.intent.evaluate
 ```
 
+To play the user yourself on this level, `PYOPENGL_PLATFORM=osmesa .venv/bin/python scripts/chat.py` (see
+`docs/SIMULATOR.md`); add `--backend-url` for level 2 and `--live` for level 3.
+
 The suite has no tests that call live services; everything below is run by hand. It took 3.6 minutes on
 8 vCPUs on 2026-12-19, and about 12 minutes on a heavily loaded machine.
 
 ## 2. A real 3D worker on this machine
+
+Disk and memory: the worker image is about 3.1 GB, its weights about 1.9 GB more (in the `forge-models`
+volume) and the Python venv about 0.5 GB, so plan on about 6 GB free. The worker peaked at 3.5 GB of RAM
+making a model (an 80,712-face mug, 2026-12-20; its limit in `docker/compose.yaml` is 6 GB) and the bot at
+0.7 GB; plan on 8 GB in all.
 
 Build and start the TripoSR worker, published on loopback only:
 

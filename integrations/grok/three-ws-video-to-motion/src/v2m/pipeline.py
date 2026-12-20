@@ -193,8 +193,8 @@ def capture(path: str, opts: CaptureOptions, work_dir: str, progress: ProgressFn
         raise CaptureError("bad_trim", "The trim window is empty or outside the video.")
     if end - start > media.MAX_SECONDS:
         end = start + media.MAX_SECONDS
-        warnings.append(f"The video is longer than {media.MAX_SECONDS:.0f} s; only {start:.1f}-{end:.1f} s was captured. "
-                        "Pass trim to choose a different window.")
+        warnings.append(f"The video is longer than {media.MAX_SECONDS:.0f} s, so only {start:.1f} to {end:.1f} s was "
+                        "captured. To capture a different part, run it again with a start and end time.")
     dur = end - start
     fps = float(min(max(opts.fps, 10.0), 60.0, info.fps))
     size = media.processing_size(info, min(opts.max_side, 1920))
@@ -214,8 +214,8 @@ def capture(path: str, opts: CaptureOptions, work_dir: str, progress: ProgressFn
         raise CaptureError("bad_person", f"person must be between 0 and {len(people) - 1}; {len(people)} people were found.") from e
     summaries = [p.summary(fsize[0], fsize[1], n_samples) for p in people]
     if len(people) > 1 and opts.person is None:
-        warnings.append(f"{len(people)} people were found; person {person.index} (numbered left to right) was captured. "
-                        "Pass person to choose another.")
+        warnings.append(f"{len(people)} people were found; person {person.index} was captured (counting from 0 at the "
+                        "left). To capture someone else, run it again and say which person.")
     if stop():
         raise CaptureError("cancelled", "The job was cancelled.")
 

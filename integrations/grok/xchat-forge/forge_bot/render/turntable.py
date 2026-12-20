@@ -20,6 +20,8 @@ import numpy as np  # noqa: E402
 import trimesh  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
+from forge_bot.render.upright import stand_upright  # noqa: E402
+
 if "infty" not in np.__dict__:
     np.infty = np.inf  # type: ignore[attr-defined]  # pyrender 0.1.45 still uses the NumPy 1 alias
 
@@ -55,8 +57,10 @@ def load_scene(glb: bytes) -> trimesh.Scene:
     return loaded
 
 
-def normalized(scene: trimesh.Scene) -> trimesh.Scene:
-    """Center on the vertical axis, rest on y=0, scale to unit height."""
+def normalized(scene: trimesh.Scene, *, upright: bool = True) -> trimesh.Scene:
+    """Stand it on its base (render/upright.py), center on the vertical axis, rest on y=0, scale to unit height."""
+    if upright:
+        scene, _ = stand_upright(scene)
     scene = scene.copy()
     lo, hi = scene.bounds
     size = hi - lo

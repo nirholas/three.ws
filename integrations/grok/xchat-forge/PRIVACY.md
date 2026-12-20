@@ -50,6 +50,7 @@ readable, and the bot fetches photos only from X's own media host.
 | A model file behind a 3D viewer link (only with `PUBLIC_BASE_URL`) | until the link expires (`LINK_TTL_MIN`, default 60 minutes); only that one file |
 | Leftover temp files after a crash | deleted by the sweeper after **2 hours** |
 | Other message text (commands, chat) | dropped from the database **as soon as the message is handled** |
+| Arrival times of your last few messages (no content), for the per-minute limit (`RATE_LIMIT_PER_MIN`) | in memory only, about **1 minute** after your last message; never written to disk |
 | Your user record: user id, conversation id, "welcomed" flag, refusal timestamps (24 h), cooldown end | until you send `/delete` |
 | Your per-day model count | 2 days (only today's count is used) |
 | Job rows (job id, your user id, kind, status, timings; no content) | 30 days, for `/stats`; `/delete` removes your id from them at once |

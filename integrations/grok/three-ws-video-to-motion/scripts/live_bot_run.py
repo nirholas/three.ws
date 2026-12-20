@@ -6,7 +6,7 @@ conversation starter runs as a fresh thread. Nothing is mocked on the server sid
 
 - Grok Bot films reference clips with its built-in Imagine; the API has no such tool here, so starters that need a
   clip get one made beforehand by scripts/imagine_clips.py (--clip-url), shown as an earlier bot message;
-- starter 4's model link is a placeholder in the template; --avatar-url replaces it with a real humanoid GLB;
+- --avatar-url replaces a placeholder model link in a starter, if one has it (the current starters have none);
 - time: when a capture is still running at the end of a reply, the harness waits --wait seconds and sends
   "(a minute later) Any update?", at most --follow-ups times;
 - one scripted answer when the bot asks a question before it has started any capture or retarget.

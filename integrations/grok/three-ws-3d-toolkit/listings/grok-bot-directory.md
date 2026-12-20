@@ -13,9 +13,9 @@ Grok Bot runs the local `npx` server in its own sandbox; rendering there needs C
 
 ## Optional: the hosted server as a "server" app
 
-The hosted server is live (checked 2026-12-19 against the checks below; re-run the runbook checks in `deploy/RUNBOOK.md` before submitting). Use it only if you accept that the directory's scan may flag it as a duplicate of the repo listing.
+The hosted server is live: initialize in 0.28 s and `tools/list` gave 8 tools on 2026-12-19. Re-run the runbook checks in `deploy/RUNBOOK.md` before submitting. This is also the place for the hosted server, because grok-build.directory has no form for a bare MCP URL. Use it only if you accept that the directory's scan may flag it as a duplicate of the repo listing.
 
-Submit at https://grok-bot.directory/submit?kind=app:
+Submit at https://grok-bot.directory/submit?kind=app (sign in first). Form limits, from the site's source (`cursor/community-plugins`, `apps/grok-bot`): Name 2 to 80 characters, Description 10 to 2,000. The values below are 19 and 484.
 
 | Field | Value |
 |---|---|
@@ -25,4 +25,4 @@ Submit at https://grok-bot.directory/submit?kind=app:
 | Logo URL | `https://raw.githubusercontent.com/nirholas/three-ws-3d-toolkit/main/assets/logo.png` |
 | Website | `https://github.com/nirholas/three-ws-3d-toolkit` |
 
-What the directory checks on that URL (`inspectMcpServer`), and what the server does: POST answers directly within 5 s (yes: stateless JSON responses), `initialize` on protocol 2025-06-18 (yes), `serverInfo.name/title/version/websiteUrl/icons` (yes), `tools/list` without auth (yes: 8 tools in remote mode, checked against the Docker image on 2026-12-19; `screenshot_scene` is added when `THREE_WS_3D_ALLOW_HOSTS` is set), landing page with title, `og:site_name`, description, apple-touch-icon (yes, `GET /` with `Accept: text/html`).
+What the directory checks on that URL (`inspectMcpServer`), and what the server does: POST answers directly within 5 s (yes: stateless JSON responses), `initialize` on protocol 2025-06-18 (yes), `serverInfo.name/title/version/websiteUrl/icons` (yes), `tools/list` without auth (yes: 8 tools on the live server on 2026-12-19: `inspect_model`, `validate_model`, `check_budget`, `render_model`, `compare_models`, `optimize_model`, `convert_model`, `generate_embed`. `screenshot_scene` is added when `THREE_WS_3D_ALLOW_HOSTS` is set; `audit_models` needs files and is local only), landing page with title, `og:site_name`, description, apple-touch-icon (yes, `GET /` with `Accept: text/html`).
