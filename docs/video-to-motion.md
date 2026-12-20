@@ -106,6 +106,15 @@ XAI_BYOK_KEY=xai-... node scripts/grok-film-e2e.mjs --base http://127.0.0.1:3000
 
 The script fails if the key is ever sent anywhere but `api.x.ai`.
 
+## See it in your room
+
+The **See it in your room** card puts the captured move in AR, life size, on the avatar you chose (or the whole cast when Who is set to everyone). [src/video-to-motion-ar.js](../src/video-to-motion-ar.js) picks the hand-off by device:
+
+- **iPhone or iPad in Safari:** the animated GLB is baked to a USDZ on the device (`glbBlobToAnimatedUsdzBlob` with `MOTION_AR_OPTIONS`, see [ar.md](ar.md)) and opens in Quick Look. Nothing is uploaded and no account is needed.
+- **Android, an in-app iOS browser, or a computer:** the GLB is hosted through `POST /api/avatar/presign-glb` (an account, as for FBX) and handed to `/ar/view`, which opens Scene Viewer or WebXR on Android and bakes the moving USDZ itself on an iPhone. A computer shows a QR code of that link.
+
+Signed out, the card says to sign in and that an iPhone needs no account.
+
 ## What leaves your device
 
 In the default mode the video is never uploaded, and neither is the motion. Your

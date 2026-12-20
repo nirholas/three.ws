@@ -10,6 +10,13 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Put a captured move in your room, and iPhone AR moves play at the right speed",
+			"summary": "Video to Motion has a new See it in your room button. On an iPhone it builds the AR file on the phone and opens the move in Quick Look, life size and dancing, with no account. On Android or a computer it hosts the move and opens it in Scene Viewer or WebXR, or shows a QR code for your phone. /ar/view now plays a rigged model's own animation in iPhone AR instead of a still pose. Fixed: animated iPhone AR files, including the idle on avatar AR pages, played too fast and then froze on the last frame.",
+			"tags": ["feature", "fix"],
+			"link": "/video-to-motion"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Type a move, get a real 3D animation: Grok's release page",
 			"summary": "New page /grok/3d shows a real run from one line of text, \"a joyful celebration dance\": the clip Grok Imagine filmed, playing next to the 3D avatar dancing the motion three.ws captured from it, in step. It shows Grok's shot plan second by second, what the run cost ($1.15), Grok's own grade of the result, and a download of the animated GLB. Make your own move on Video to Motion with your own xAI key.",
 			"tags": [

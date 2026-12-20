@@ -29,6 +29,7 @@ examples/**         linguist-documentation
 
 # --- Treat binary assets as binary (no diff, no EOL conversion) ---
 *.glb       binary
+*.usdz      binary
 *.gltf      binary
 *.fbx       binary
 *.png       binary

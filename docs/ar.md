@@ -31,7 +31,7 @@ three.ws selects the right AR method automatically based on the device and brows
 | | Quick Look | Scene Viewer | WebXR |
 |---|---|---|---|
 | Platform | iOS Safari | Android Chrome | Any WebXR browser |
-| Animations | Baked idle clip (static pose only if the bake fails) | Yes | Yes |
+| Animations | One baked clip: the idle loop, or the GLB's own clip on `/ar/view` and Video to Motion (static pose only if the bake fails) | Yes | Yes |
 | Agent conversation | No | No | Yes — mic + chat live |
 | `lookAt('user')` | No | No | Yes — tracks XR camera |
 | Agent skills / tools | No | No | Yes — full runtime |
@@ -218,6 +218,8 @@ The same animated bake serves the `/irl` Place-in-AR button and the `/avatars/:i
 
 **USDZ limitations to know:**
 - Quick Look plays exactly one baked clip; the full animation library and live retargeting need WebXR
+- A captured move (a GLB carrying its own clip, from `/video-to-motion` or any rigged GLB on `/ar/view`) is baked with `MOTION_AR_OPTIONS` from [src/usdz-animated.js](../src/usdz-animated.js): 15 fps sampling under an 18 MB budget for the baked points, never fewer than the idle's 24 frames. On the default avatar (8k vertices) a 7.8 s dance bakes to 71 frames and an 18 MB file in about 4 s
+- Every animated geometry layer repeats the root layer's `timeCodesPerSecond`. Without it USD reads the layer at its default 24 and rescales the samples, so the clip played fast and then froze on its last frame (fixed 2026-12-20, test in [tests/usdz-animated.test.js](../tests/usdz-animated.test.js))
 - Draco-compressed geometry must be decompressed first (the exporter handles this)
 - USDZ files over ~30 MB may fail to open in Quick Look on older devices
 
