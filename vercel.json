@@ -967,6 +967,18 @@
 			"dest": "/api/agents/[id]/earnings?id=$1"
 		},
 		{
+			"src": "/api/agents/([^/]+)/reply",
+			"dest": "/api/agents/[id]/reply?id=$1"
+		},
+		{
+			"src": "/api/agents/([^/]+)/reply-session",
+			"dest": "/api/agents/[id]/reply-session?id=$1"
+		},
+		{
+			"src": "/api/agents/([^/]+)/reply-settings",
+			"dest": "/api/agents/[id]/reply-settings?id=$1"
+		},
+		{
 			"src": "/api/agents/([^/]+)/skills-pricing",
 			"dest": "/api/agents/[id]/skills-pricing?id=$1"
 		},
@@ -8587,6 +8599,10 @@
 		{
 			"path": "/api/cron/x402-batch-redeem",
 			"schedule": "*/5 * * * *"
+		},
+		{
+			"path": "/api/cron/embed-reply-payouts",
+			"schedule": "40 4 * * *"
 		},
 		{
 			"path": "/api/cron/wallets-leak-scan",
