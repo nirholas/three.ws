@@ -70,7 +70,6 @@
     }
   },
   "devDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "*",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.2",
     "bigint-buffer": "file:vendor/bigint-buffer",
