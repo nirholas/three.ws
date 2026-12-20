@@ -312,6 +312,8 @@ const UNPUBLISHED_DOCS = new Map([
 	['launch-directories-kit', 'internal: launch-board submission plan and copy the owner files by hand, not a reader-facing doc'],
 	['grok-ecosystem-opportunities', 'internal: Grok for Startups research sweep that feeds docs/grok-roadmap.md, not a reader-facing doc'],
 	['grok-showcase-and-tools', 'internal: second Grok research pass ranking demos and giveaway tools, not a reader-facing doc'],
+	['grok-sdk', 'internal: reference for agents mapping the official @grok/sdk against what three.ws already has, read with grok-roadmap, not a reader-facing doc'],
+	['grokipedia', 'internal: status and research for the owner-submitted Grokipedia suggestion, tracked in listings-registry, not a reader-facing doc'],
 	['x-timeline-ideas', 'internal: third Grok research pass on X-native ideas, with unverified sources flagged, not a reader-facing doc'],
 	['x-demo-playbook', 'internal: study of how other accounts post demos, input to our own posting, not a reader-facing doc'],
 	['digital-human-booth', 'internal: booth staff and on-call runbook for the /audio2face kiosk (booth key setup, drills, the monitor called with the cron secret), not a reader-facing doc'],
