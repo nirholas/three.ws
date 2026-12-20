@@ -1,6 +1,8 @@
 {
 	"platform": "macos",
-	"macos": { "xcode": "27.2" },
+	"macos": {
+		"xcode": "27.2"
+	},
 	"baseInstall": "export HOMEBREW_NO_AUTO_UPDATE=1; brew list --versions node@24 >/dev/null 2>&1 || brew install node@24",
-	"install": "bash ios/scripts/mac-bootstrap.sh --cloud"
+	"install": "export PATH=\"/opt/homebrew/opt/node@24/bin:$PATH\"; bash ios/scripts/mac-bootstrap.sh --cloud --skip-sim && { bash ios/scripts/sim.sh build || echo \"warm Simulator build failed (see ios/native/App/build/sim-build.log); agents start cold\"; }"
 }

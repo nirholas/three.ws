@@ -144,8 +144,8 @@ Which surfaces leave, and why, is in
   it) until a `.p8` key from the same Apple Developer account is set on the
   production server as `APNS_KEY_ID` and `APNS_AUTH_KEY`, alongside `APPLE_TEAM_ID`. Steps in
   [`ios/docs/SUBMISSION.md`](../ios/docs/SUBMISSION.md).
-- **The build Mac.** Setup for a fresh Mac and for Grok Build agents (local and cloud Macs) is in
-  [`ios/docs/MAC-SETUP.md`](../ios/docs/MAC-SETUP.md).
+- **The build Mac** is a Grok Build macOS cloud agent, for development and for the TestFlight
+  upload alike. Setup is in [`ios/docs/MAC-SETUP.md`](../ios/docs/MAC-SETUP.md).
 - **Listing screenshots**, which have to be captured on a real device. The icon
   and launch images are generated from the brand mark (`npm run ios:icons`) and
   a guard keeps them from drifting (`npm run check:ios-icons`).

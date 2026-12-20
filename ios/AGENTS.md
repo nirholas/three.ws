@@ -15,14 +15,15 @@ There are two halves, and they ship differently:
 
 | Half | Files | Ships with |
 |---|---|---|
-| Native | `native/App/**`, `../apple/**` | an App Store build (owner uploads) |
+| Native | `native/App/**`, `../apple/**` | an App Store build (a release run the owner starts) |
 | Web | `src/native-bridge.js`, `../src/**` | a site deploy (owner approves) |
 
 A bug you see in the Simulator is usually in the web half. Check that first.
 
 ## Commands
 
-All of these run on a Mac with Xcode (the build machine, or a Grok Build macOS cloud agent).
+All of these run on a Mac with Xcode. The app is built on Grok Build macOS cloud agents
+([`docs/MAC-SETUP.md`](docs/MAC-SETUP.md)); any other Mac works the same way.
 
 ```bash
 bash ios/scripts/mac-bootstrap.sh --cloud --skip-sim   # deps + cap sync + structural check
@@ -37,10 +38,11 @@ APPLE_TEAM_ID=XXXXXXXXXX npm run ios:release:dry        # print what a release w
 
 To debug the web half inside the app: Safari on the same Mac, Develop menu, Simulator, then the
 three.ws page. Capacitor makes the WebView inspectable in Debug builds, which is what `sim.sh` builds.
+On a cloud agent, do it over the agent's remote desktop.
 
-The machine is a MacBook Neo with 8 GB of memory. Boot one Simulator at a time, build from the
-command line rather than the Xcode editor, and shut a Simulator down when you finish
-(`xcrun simctl shutdown all`).
+Boot one Simulator at a time, build from the command line rather than the Xcode editor, and shut a
+Simulator down when you finish (`xcrun simctl shutdown all`). A cloud agent that sleeps keeps its
+files but loses every running process, the Simulator included: boot it again after a wake.
 
 ## Definition of done for a native change
 
@@ -57,8 +59,10 @@ capture.
 
 ## Do not
 
-- **Sign, archive or upload.** `npm run ios:release` sends a build to Apple. Only the owner runs
-  it. Do not set `DEVELOPMENT_TEAM`, provisioning profiles or signing style in `project.pbxproj`.
+- **Sign, archive or upload, unless this run is a release.** `npm run ios:release` sends a build
+  to Apple. Run it only when the owner's prompt for this agent says to release in so many words,
+  following "Release run" below. Never set `DEVELOPMENT_TEAM`, provisioning profiles or signing
+  style in `project.pbxproj`: the release script passes the team per run.
 - **Turn on CarPlay.** `App-CarPlay.entitlements` stays out of the default build until Apple
   grants the entitlement ([`docs/CARPLAY.md`](docs/CARPLAY.md)).
 - **Move payments into the app.** Anything that spends money opens Safari. The policy and its
@@ -71,10 +75,27 @@ capture.
 - **Raise the deployment target** (iOS 16 for the app, 17 for the widget) without the owner.
 - **Deploy the site** to ship a web-half fix. Commit it; the owner deploys.
 
+## Release run (TestFlight)
+
+Only when the owner's prompt for this agent asks for a release. The owner adds the App Store
+Connect secrets right before starting the agent and removes them after
+([`docs/MAC-SETUP.md`](docs/MAC-SETUP.md), IOS-8), so an agent that does not have them is not a
+release agent.
+
+1. Check the secrets are present without showing them:
+   `for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do [ -n "${!v:-}" ] && echo "$v set" || echo "$v MISSING"; done`
+2. Release from the commit the owner named (default: `main` as pushed), with a clean tree:
+   `npm run ios:release:dry`, then `npm run ios:release`.
+3. Report the build number it printed and the last 30 lines of output. Processing in App Store
+   Connect takes 5 to 30 minutes before the build shows under TestFlight.
+
+The key is a credential for the whole App Store account. Never print, echo, `cat`, log or commit
+`ASC_KEY_P8`, never write it anywhere yourself (the script writes and deletes its own copy), and
+never pass it on a command line. Do not upload with `--carplay` unless the owner says Apple has
+granted CarPlay.
+
 ## Git
 
-Grok Build cloud agents: work on a branch and open a pull request with the Simulator video in the
-description. Commits are authored as `nirholas <22895867+nirholas@users.noreply.github.com>`;
-`mac-bootstrap.sh` sets this, so do not change the git identity.
-
-On the build Mac: commit with explicit paths, push only when the owner says so (CLAUDE.md gate 2).
+Work on a branch and open a pull request with the Simulator screenshot or video attached. Commits
+are authored as `nirholas <22895867+nirholas@users.noreply.github.com>`; `mac-bootstrap.sh` sets
+this, so do not change the git identity. Never push to `main`: the owner merges.

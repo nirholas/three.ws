@@ -6,6 +6,7 @@
 // wrong value in any of them fails as an upload rejection minutes into a
 // build on someone's laptop, which is the slowest possible place to find it.
 
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +15,7 @@ import {
 	BASE_ENTITLEMENTS,
 	CARPLAY_ENTITLEMENTS,
 	IOS,
+	ascKeyFromEnv,
 	authArgs,
 	buildNumberFor,
 	exportOptionsPlist,
@@ -87,6 +89,45 @@ describe('authArgs', () => {
 
 	it('refuses a partial key', () => {
 		expect(() => authArgs({ ASC_KEY_ID: 'KEY123' })).toThrow(/go together/);
+	});
+});
+
+// A Grok Build cloud agent gets the key as a secret, which is an environment
+// variable. These pin how that text becomes the file xcodebuild needs.
+const PEM = '-----BEGIN PRIVATE KEY-----\nTESTKEYBODY\n-----END PRIVATE KEY-----\n';
+
+describe('ascKeyFromEnv', () => {
+	it('is null without ASC_KEY_P8, so ASC_KEY_PATH and the Xcode account still work', () => {
+		expect(ascKeyFromEnv({})).toBeNull();
+		expect(ascKeyFromEnv({ ASC_KEY_PATH: '/keys/AuthKey_KEY123.p8' })).toBeNull();
+	});
+
+	it('accepts the key with real newlines', () => {
+		expect(ascKeyFromEnv({ ASC_KEY_P8: PEM })).toBe(PEM);
+	});
+
+	it('accepts the key from a one-line secret field with literal \\n', () => {
+		expect(ascKeyFromEnv({ ASC_KEY_P8: PEM.trim().replace(/\n/g, '\\n') })).toBe(PEM);
+	});
+
+	it('refuses text that is not a .p8 key', () => {
+		expect(() => ascKeyFromEnv({ ASC_KEY_P8: 'KEY123' })).toThrow(/not the text of a \.p8 key/);
+	});
+
+	it('refuses both forms at once, so it is clear which key signed the build', () => {
+		expect(() => ascKeyFromEnv({ ASC_KEY_P8: PEM, ASC_KEY_PATH: '/keys/k.p8' })).toThrow(/not both/);
+	});
+
+	it('hands xcodebuild a key file for the run and deletes it afterwards', () => {
+		const res = spawnSync(process.execPath, [join(IOS, 'scripts/release.mjs'), '--dry-run'], {
+			encoding: 'utf8',
+			env: { PATH: process.env.PATH, APPLE_TEAM_ID: 'ABCDE12345', ASC_KEY_ID: 'KEY123', ASC_ISSUER_ID: 'issuer-uuid', ASC_KEY_P8: PEM },
+		});
+		expect(res.status, res.stderr).toBe(0);
+		const keyFile = join(IOS, 'native/App/build/AuthKey_KEY123.p8');
+		expect(res.stdout).toContain(`-authenticationKeyPath ${keyFile}`);
+		expect(res.stdout).not.toContain('TESTKEYBODY');
+		expect(existsSync(keyFile)).toBe(false);
 	});
 });
 

@@ -5,8 +5,9 @@ before "On a Mac" can be done from this repo on any machine; everything after
 needs macOS with Xcode, because Apple's code signing and `altool` upload path
 exist nowhere else.
 
-Read [`REVIEW-RISK.md`](REVIEW-RISK.md) first. Setting up the Mac itself (and Grok Build
-agents) is in [`MAC-SETUP.md`](MAC-SETUP.md). Step 1 is the long pole and does
+Read [`REVIEW-RISK.md`](REVIEW-RISK.md) first. The Mac is a Grok Build macOS cloud agent;
+setting those up, and the release run that uploads to TestFlight from one, is in
+[`MAC-SETUP.md`](MAC-SETUP.md). Step 1 is the long pole and does
 not depend on any code, so start it the day this is decided.
 
 ## 1. Apple Developer Program, enrolled as an organization
@@ -192,6 +193,11 @@ ASC_KEY_PATH=/path/to/AuthKey_<key id>.p8
 ```
 
 Setting only some of the three fails before anything builds.
+
+On a Grok Build cloud agent, whose secrets arrive as environment variables, set
+`ASC_KEY_P8` to the text of the `.p8` in place of `ASC_KEY_PATH`. The script
+writes it to a private file for the run and deletes it afterwards
+([`MAC-SETUP.md`](MAC-SETUP.md), IOS-8).
 
 ### Or: Xcode Cloud
 

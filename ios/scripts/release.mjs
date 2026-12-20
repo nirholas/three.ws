@@ -31,6 +31,10 @@
  *                   role App Manager). With all three, signing and upload run
  *                   with no Xcode account signed in, which is what a CI Mac needs.
  *                   Without them xcodebuild uses the account in Xcode > Settings.
+ *   ASC_KEY_P8      the key's text in place of ASC_KEY_PATH, for a Grok Build
+ *                   cloud agent, whose secrets arrive as environment variables.
+ *                   The script writes it to a 0600 file in the gitignored build
+ *                   directory for the length of the run and deletes it after.
  *
  * --carplay signs with App/App-CarPlay.entitlements. Use it only once Apple has
  * granted the CarPlay entitlement to ws.three.app: codesign refuses an archive
@@ -41,7 +45,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -127,6 +131,23 @@ export function authArgs(env) {
 	return ['-authenticationKeyPath', resolve(ASC_KEY_PATH), '-authenticationKeyID', ASC_KEY_ID, '-authenticationKeyIssuerID', ASC_ISSUER_ID];
 }
 
+/**
+ * The App Store Connect key as PEM text from ASC_KEY_P8, or null when it is
+ * not set. Grok Build cloud agents receive secrets as environment variables,
+ * never as files, so this is how a release run on a cloud Mac gets the key.
+ * Secret fields that hold one line store the newlines as a literal \n; both
+ * forms are accepted.
+ */
+export function ascKeyFromEnv(env) {
+	if (!env.ASC_KEY_P8) return null;
+	if (env.ASC_KEY_PATH) throw new Error('set ASC_KEY_P8 or ASC_KEY_PATH, not both');
+	const pem = `${env.ASC_KEY_P8.replace(/\\n/g, '\n').trim()}\n`;
+	if (!pem.startsWith('-----BEGIN PRIVATE KEY-----\n') || !pem.endsWith('-----END PRIVATE KEY-----\n')) {
+		throw new Error('ASC_KEY_P8 is not the text of a .p8 key (it starts with -----BEGIN PRIVATE KEY-----)');
+	}
+	return pem;
+}
+
 /** Every command the release runs, in order, as [cmd, args, cwd]. */
 export function releasePlan(opts, env) {
 	const teamId = env.APPLE_TEAM_ID;
@@ -187,10 +208,24 @@ function main() {
 	const opts = parseArgs(process.argv.slice(2));
 	loadRepoEnv();
 	const env = { ...process.env };
+	const pem = ascKeyFromEnv(env);
+	if (!pem) return release(opts, env);
+	// xcodebuild only reads the key from a file. It lives in the gitignored
+	// build directory, readable by this user alone, for as long as the run.
+	const keyFile = join(BUILD_DIR, `AuthKey_${env.ASC_KEY_ID || 'unknown'}.p8`);
+	mkdirSync(BUILD_DIR, { recursive: true });
+	writeFileSync(keyFile, pem, { mode: 0o600 });
+	try {
+		release(opts, { ...env, ASC_KEY_P8: undefined, ASC_KEY_PATH: keyFile });
+	} finally {
+		rmSync(keyFile, { force: true });
+	}
+}
+
+function release(opts, env) {
 	const problems = preflight(opts, env);
 	if (problems.length && !(opts.dryRun && problems.every((p) => p.startsWith('APPLE_TEAM_ID')))) {
-		for (const p of problems) console.error(`[ios-release] ${p}`);
-		process.exit(1);
+		throw new Error(problems.join('\n[ios-release] '));
 	}
 	if (opts.dryRun && !env.APPLE_TEAM_ID) {
 		console.warn('[ios-release] APPLE_TEAM_ID is not set; the plan below uses TEAMID0000 in its place');

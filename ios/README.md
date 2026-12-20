@@ -218,8 +218,9 @@ npm run check:ios-icons  # verify the committed assets match (wired into `npm ru
 
 ## Working on it
 
-New Mac, or setting up Grok Build agents: [`docs/MAC-SETUP.md`](docs/MAC-SETUP.md). On a Mac
-that is already set up, `bash ios/scripts/sim.sh run /create` builds the app for the
+The app is built, tested and shipped from Grok Build macOS cloud agents:
+[`docs/MAC-SETUP.md`](docs/MAC-SETUP.md) sets them up, including the TestFlight release run. On
+any Mac that is set up, `bash ios/scripts/sim.sh run /create` builds the app for the
 Simulator (no Apple account needed) and opens a page in it.
 
 ```bash

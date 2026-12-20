@@ -22,8 +22,8 @@
 # git identity, GitHub sign-in, clone, ios/ npm install + cap sync, the repo's
 # structural check, a Simulator build with a screenshot, and optionally Grok Build.
 #
-# Never touches signing. Signing and TestFlight need the Apple Developer team;
-# see ios/docs/MAC-SETUP.md.
+# Never touches signing. Signing and TestFlight run through `npm run ios:release`
+# with the Apple Developer team; see ios/docs/MAC-SETUP.md.
 #
 # Written for macOS's bash 3.2.
 set -euo pipefail
