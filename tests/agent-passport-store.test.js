@@ -98,6 +98,13 @@ describe('passportView', () => {
 		expect(again.passport.sig).toEqual(view.passport.sig);
 	});
 
+	it('turns an RPC that does not answer into a 502 chain_unavailable', async () => {
+		const stored = await checkPassportOnChain(AGENT, BODY, { client: chain() });
+		const down = { getBlock: async () => { throw new Error('fetch failed'); }, readContract: async () => { throw new Error('fetch failed'); } };
+		await expect(passportView({ ...AGENT, passport: stored }, { client: down })).rejects.toMatchObject({ code: 'chain_unavailable', status: 502 });
+		await expect(checkPassportOnChain(AGENT, BODY, { client: down })).rejects.toMatchObject({ code: 'chain_unavailable' });
+	});
+
 	it('answers 503 agent_passport_not_configured without an attester key', async () => {
 		const saved = process.env.ATTEST_AGENT_SECRET_KEY;
 		delete process.env.ATTEST_AGENT_SECRET_KEY;

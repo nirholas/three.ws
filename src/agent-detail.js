@@ -39,6 +39,7 @@ import { track, trackError, ANALYTICS_EVENTS } from './analytics.js';
 import { mountViewSwitcher } from './view-switcher.js';
 import { mountCoinStatus } from './pump/coin-status-card.js';
 import { mountEarningsCard } from './shared/agent-earnings-card.js';
+import { mountPassportCard } from './shared/agent-passport-card.js';
 import { agentBodyReadable } from './shared/agent-body-access.js';
 import { mountAgentTokenPlan } from './agent-token-plan.js';
 import { mountAgentLaunchCard } from './agent-launch-card.js';
@@ -60,6 +61,7 @@ let _strategyHandle = null;
 let _cardHandle = null;
 let _patronageHandle = null;
 let _earnedHandle = null;
+let _passportHandle = null;
 let _watchHandle = null;
 let _achievementsHandle = null;
 // Live WebGL avatar mounts (hero + fullscreen modal). Disposed on re-render so a
@@ -1568,6 +1570,22 @@ function render(agent) {
 				isOwner: !!agent.isOwner,
 				onState: (state) => {
 					if (earnedCard) earnedCard.hidden = state === 'private';
+				},
+			});
+		}
+		// Passport: onchain spending limits for the agent's key. A visitor only sees
+		// the card once there is a passport to check (no skeleton flash on the many
+		// agents without one); the owner also gets the empty state on how to add one.
+		const passportBody = $('ad-passport-body');
+		const passportCard = $('ad-passport-card');
+		if (_passportHandle) { try { _passportHandle.destroy(); } catch { /* idempotent */ } _passportHandle = null; }
+		if (passportBody && passportCard && agent.id) {
+			_passportHandle = mountPassportCard({
+				mount: passportBody,
+				agentId: agent.id,
+				isOwner: !!agent.isOwner,
+				onState: (state) => {
+					passportCard.hidden = agent.isOwner ? state === 'private' : !(state === 'passport' || state === 'error');
 				},
 			});
 		}

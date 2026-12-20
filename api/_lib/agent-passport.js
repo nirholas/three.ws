@@ -630,20 +630,35 @@ function amountWords(units, token) {
 const isoDay = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 
 /**
- * Plain-words lines for a grant: "This agent may spend up to $5 a day in USDC
- * until 2027-01-31." Uses token metadata read from chain.
+ * Plain words for a grant, in the tense its chain status calls for:
+ * "This agent may spend up to $5 a day in USDC until 2027-01-31." while it is
+ * live, and a past-tense line once it is revoked or expired, so the page never
+ * reads as a live limit when the chain says otherwise. Token metadata is read
+ * from chain.
  */
-export function describeGrant(grant, tokens = {}) {
+export function describeGrant(grant, tokens = {}, status = 'active') {
 	const token = grant.token ? tokens[grant.token] : null;
 	const unit = token?.symbol ? ` in ${token.symbol}` : '';
-	const until = grant.end ? ` until ${isoDay(grant.end)}` : '';
-	if (grant.kind === 'spend-permission') {
-		return `This agent may spend up to ${amountWords(grant.allowance, token)} ${periodWords(grant.period)}${unit}${until}.`;
-	}
-	if (grant.allowance && grant.period) {
-		return `An installed account policy lets this agent move up to ${amountWords(grant.allowance, token)} ${periodWords(grant.period)}${unit}${until}.`;
-	}
-	return `An installed account policy lets this agent act for the account within that policy's rules${until}.`;
+	const endDay = grant.end ? isoDay(grant.end) : null;
+	const until = endDay ? ` until ${endDay}` : '';
+	const limit =
+		grant.allowance && grant.period
+			? `up to ${amountWords(grant.allowance, token)} ${periodWords(grant.period)}${unit}`
+			: "within that policy's rules";
+	const what = grant.kind === 'spend-permission' ? 'allowance' : 'account policy';
+	if (status === 'revoked') return `The owner revoked this agent's ${what} (${limit}). Its key can no longer spend under it.`;
+	if (status === 'expired') return `This agent's ${what} (${limit}) ended${endDay ? ` on ${endDay}` : ''}.`;
+	if (status === 'not_approved' || status === 'unverified') return `Claimed but not found on chain: an ${what} ${limit}${until}.`;
+	const starts = status === 'not_started' && grant.start ? ` from ${isoDay(grant.start)}` : '';
+	if (grant.kind === 'spend-permission') return `This agent may spend ${limit}${starts}${until}.`;
+	return grant.allowance && grant.period
+		? `An installed account policy lets this agent move ${limit}${starts}${until}.`
+		: `An installed account policy lets this agent act for the account ${limit}${starts}${until}.`;
+}
+
+/** The revoke line, shown while at least one grant can still be used. */
+export function revokeWords(statuses) {
+	return statuses.some((s) => s === 'active' || s === 'not_started') ? 'The owner can revoke this at any time.' : null;
 }
 
 /** Explorer links a reader can follow to check each part themselves. */

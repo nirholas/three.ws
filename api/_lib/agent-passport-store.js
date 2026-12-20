@@ -22,6 +22,7 @@ import {
 	readPassportChain,
 	evaluatePassport,
 	describeGrant,
+	revokeWords,
 	passportLinks,
 } from './agent-passport.js';
 
@@ -30,6 +31,17 @@ const VIEM_CHAINS = { 8453: base, 84532: baseSepolia };
 /** viem client for a passport chain; RPC_URL_<chainId> overrides the endpoint list (see api/_lib/evm/rpc.js). */
 export function passportClient(chainId) {
 	return createPublicClient({ chain: VIEM_CHAINS[chainId], transport: evmTransport(chainId, { timeout: 8000 }) });
+}
+
+/** Run the chain reads; an RPC that does not answer becomes a 502 the page can offer a retry for. */
+async function readChain(chainId, fn) {
+	try {
+		return await fn();
+	} catch (err) {
+		if (err instanceof PassportError) throw err;
+		console.warn('[agent-passport] chain read failed:', err?.shortMessage || err?.message);
+		throw new PassportError('chain_unavailable', `Could not read ${PASSPORT_CHAINS[chainId].name} right now. Try again in a moment.`, 502);
+	}
 }
 
 /** The platform attester, or a 503 PassportError when this deployment has no key. */
@@ -92,7 +104,9 @@ export async function passportView(agent, { client } = {}) {
 	const keypair = attester();
 	const record = signPassport(recordFor(agent, stored), keypair.secretKey);
 	const issuer = keypair.publicKey.toBase58();
-	const { verification, reads } = await verifyPassport(record, client || passportClient(record.chain_id), { issuer });
+	const { verification, reads } = await readChain(record.chain_id, () =>
+		verifyPassport(record, client || passportClient(record.chain_id), { issuer }),
+	);
 	const chain = PASSPORT_CHAINS[record.chain_id];
 	return {
 		agent_id: agent.id,
@@ -101,8 +115,8 @@ export async function passportView(agent, { client } = {}) {
 		passport: record,
 		verification,
 		summary: {
-			grants: record.grants.map((g, i) => ({ index: i, text: describeGrant(g, reads.tokens), status: verification.grants[i].status })),
-			revoke: record.grants.length ? 'The owner can revoke this at any time.' : null,
+			grants: record.grants.map((g, i) => ({ index: i, text: describeGrant(g, reads.tokens, verification.grants[i].status), status: verification.grants[i].status })),
+			revoke: revokeWords(verification.grants.map((g) => g.status)),
 		},
 		tokens: reads.tokens,
 		links: passportLinks(record),
@@ -142,7 +156,7 @@ export async function checkPassportOnChain(agent, body, { client, now = new Date
 	if (record.basename) stored.basename = record.basename;
 	if (record.erc8004) stored.erc8004 = record.erc8004;
 
-	const reads = await readPassportChain(record, client || passportClient(record.chain_id));
+	const reads = await readChain(record.chain_id, () => readPassportChain(record, client || passportClient(record.chain_id)));
 	const verification = evaluatePassport(record, reads, null);
 	const problems = [...verification.problems];
 	for (const g of verification.grants) {

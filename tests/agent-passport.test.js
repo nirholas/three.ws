@@ -16,6 +16,7 @@ import {
 	readPassportChain,
 	evaluatePassport,
 	describeGrant,
+	revokeWords,
 	formatUnits,
 	normalizeBasename,
 	passportLinks,
@@ -290,6 +291,17 @@ describe('plain words and links', () => {
 			'This agent may spend up to $2.5 a week in USDC until 2027-01-31.',
 		);
 		expect(formatUnits('1234500', 6)).toBe('1.2345');
+	});
+
+	it('switches to past tense once the chain says revoked or expired, and drops the revoke line', () => {
+		const g = buildPassportRecord(baseInput()).grants[0];
+		expect(describeGrant(g, USDC_META, 'revoked')).toBe(
+			"The owner revoked this agent's allowance (up to $5 a day in USDC). Its key can no longer spend under it.",
+		);
+		expect(describeGrant(g, USDC_META, 'expired')).toBe("This agent's allowance (up to $5 a day in USDC) ended on 2027-01-31.");
+		expect(describeGrant(g, USDC_META, 'not_approved')).toMatch(/^Claimed but not found on chain/);
+		expect(revokeWords(['revoked', 'expired'])).toBeNull();
+		expect(revokeWords(['revoked', 'active'])).toBe('The owner can revoke this at any time.');
 	});
 
 	it('links every part to the explorer for the chain', () => {
