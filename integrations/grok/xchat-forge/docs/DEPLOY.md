@@ -1,5 +1,8 @@
 # Deploy runbook
 
+For anyone running their own instance. The maintainers don't run a public one. To try the bot without an
+X account, use the simulator instead: [`LIVE-TESTING.md`](LIVE-TESTING.md).
+
 Target: one small Linux VM (2-4 vCPU, 4-8 GB RAM; 8 GB+ with the self-hosted 3D worker) with
 Docker (for example an Oracle Cloud VM). Nothing here needs a GPU.
 

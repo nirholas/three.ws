@@ -3,8 +3,10 @@
 # into /models, a volume, so restarts are fast.
 FROM python:3.12-slim-bookworm
 
+# NUMBA_CACHE_DIR: rembg imports pymatting, whose numba kernels are compiled with cache=True. The worker user
+# can't write to site-packages, so without a writable cache dir the import fails and the worker never starts.
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    HF_HOME=/models/hf U2NET_HOME=/models/u2net TRIPOSR_SRC=/app/TripoSR
+    HF_HOME=/models/hf U2NET_HOME=/models/u2net NUMBA_CACHE_DIR=/models/numba TRIPOSR_SRC=/app/TripoSR
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git curl ca-certificates libgl1 libglib2.0-0 \

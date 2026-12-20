@@ -9,8 +9,11 @@ under DATA_DIR/tmp and unlinked as soon as nothing references them.
 from __future__ import annotations
 
 import io
+import json
 import os
 import secrets
+import shutil
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -130,6 +133,32 @@ def sweep_orphans(tmp_root: Path | str, keep: set[str], older_than_s: float, now
 def image_size(data: bytes) -> tuple[int, int]:
     with Image.open(io.BytesIO(data)) as im:
         return im.size
+
+
+def video_info(path: str) -> tuple[int, int, int] | None:
+    """(width, height, duration_ms) of a video file's first video stream, or None if ffprobe can't tell.
+
+    Imagine video does not keep the reference image's size (a 832x1248 reference came back as 768x1168),
+    so the attachment's dimensions and duration are read from the file itself.
+    """
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.run(  # noqa: S603 - fixed argv, our own file
+            [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+             "-of", "json", path],
+            capture_output=True, timeout=20, check=True,
+        ).stdout
+        doc = json.loads(out)
+        stream = (doc.get("streams") or [{}])[0]
+        w, h = int(stream["width"]), int(stream["height"])
+        ms = int(round(float((doc.get("format") or {})["duration"]) * 1000))
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError, TypeError):
+        return None
+    if w <= 0 or h <= 0 or ms <= 0:
+        return None
+    return w, h, ms
 
 
 def parse_time(value: Any) -> float | None:

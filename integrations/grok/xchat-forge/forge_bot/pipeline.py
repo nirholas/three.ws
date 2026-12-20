@@ -342,10 +342,15 @@ class Pipeline:
             elif cost.actual and abs(cost.usd - charged) > 1e-9:
                 self.budget.record(job["id"], "xai", "imagine_video adjustment", cost.usd - charged, True)
             self._save(job, cp, "video_path", video, ".mp4")
-        w, h = media.image_size(media.read(p["reference_path"])) if Path(p["reference_path"]).exists() else (720, 720)
+        info = media.video_info(cp["video_path"])
+        if info:
+            w, h, ms = info
+        else:
+            w, h = media.image_size(media.read(p["reference_path"])) if Path(p["reference_path"]).exists() else (720, 720)
+            ms = self.s.video_seconds * 1000
         self._send_once(job, cp, "main", Outbound(
             text=copy.ANIMATED,
-            media=[Media("video", media.read(cp["video_path"]), "animated.mp4", w, h, self.s.video_seconds * 1000)],
+            media=[Media("video", media.read(cp["video_path"]), "animated.mp4", w, h, ms)],
         ))
         media.unlink_all([cp["video_path"]])
         self.store.bump("count:animate")

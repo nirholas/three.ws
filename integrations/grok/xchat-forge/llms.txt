@@ -10,7 +10,8 @@ Key facts:
 - Styles: realistic, toy, clay, low-poly, statue, plush; follow-ups: print, animate (Grok Imagine video), another style, name
 - Plain-language follow-ups ("make it dance", "print it 12 cm tall") parsed locally by a rule-based parser, scored on 251 labelled messages
 - Rendering: pyrender on OSMesa (CPU) and FFmpeg; STL built with trimesh and manifold3d
-- Estimated cost per model: ~$0.26 (local TripoSR) or ~$0.28 (fal TRELLIS), 2026-12-18 price lists
+- Cost per model: xAI measured 2026-12-19 at about $0.073 from a photo and $0.042 from a description (plus estimated X API costs); animate +$0.19
+- Software only: the maintainers run no public instance; it runs locally against an X Chat simulator, with or without a live xAI key
 - Safety triage fails closed; refuses minors, public figures, sexual content, violence, hate, weapons and trademarks
 - Tests run the real bot against a local X Chat simulator with real chatxdk crypto; no API keys needed
 - Required secrets for a deployment: X bot token and app bearer, the bot's X Chat key blob, XAI_API_KEY, and a 3D backend key unless using the local worker
@@ -23,6 +24,7 @@ Key facts:
 - [Privacy](https://github.com/nirholas/three-ws-forge-3d/blob/main/PRIVACY.md): what the bot receives, keeps and deletes, and for how long
 - [License audit](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/LICENSES.md): every dependency, model and vendored file, and rejected image-to-3D models
 - [Simulator](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/SIMULATOR.md): the X Chat API simulator, the xAI stand-in and known gaps
+- [Local and live-xAI testing](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/LIVE-TESTING.md): run it on one machine, models, measured cost per request, known limits
 - [Configuration](https://github.com/nirholas/three-ws-forge-3d/blob/main/.env.example): every environment variable with comments
 
 ## Source

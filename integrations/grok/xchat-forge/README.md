@@ -14,12 +14,17 @@ Imagine and a self-hosted TripoSR worker in one place.
 The bot runs on one Linux VM with Docker Compose and needs no GPU. Its tests run the real bot against a local
 X Chat simulator with real chatxdk crypto on both ends, so they need no API keys and cost nothing.
 
+**Status: this repository is the software only.** The maintainers don't run a public instance, so there is no
+Forge 3D account to DM. To try it, run it locally against the simulator (with or without a live xAI key) as
+described in [`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md), or deploy your own.
+
 ## Contents
 
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
 - [What's in here](#whats-in-here)
 - [Run the tests](#run-the-tests)
+- [Try it locally with live Grok](#try-it-locally-with-live-grok)
 - [Deploy](#deploy)
 - [Image-to-3D backends](#image-to-3d-backends)
 - [Cost per model](#cost-per-model)
@@ -126,11 +131,18 @@ renders, encrypts and replies with media, and the test decrypts and checks every
 `pyrender==0.1.45` pins `PyOpenGL==3.1.0`, whose OSMesa binding doesn't work, so every install adds
 PyOpenGL 3.1.9 over it with `--no-deps` (as above, and in the Dockerfile and CI).
 
-Tests marked `live` spend real money against live APIs and need keys. To score the request parser on its own:
+No test calls a live service. To score the request parser on its own:
 
 ```bash
 .venv/bin/python -m forge_bot.intent.evaluate
 ```
+
+## Try it locally with live Grok
+
+[`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md) runs the real bot over the simulator with a self-hosted TripoSR
+worker on `127.0.0.1` and, optionally, a live xAI key: `scripts/record_demo.py --live` for one conversation
+(photo, style, model, STL, optionally `animate`) and `eval/run_eval.py --mode live --budget <usd>` for the style
+eval. No X account is involved. It also lists the models, measured cost per request and known limits.
 
 ## Deploy
 
@@ -167,16 +179,17 @@ its license excludes the EU, UK and South Korea.
 
 ## Cost per model
 
-Estimates from the 2026-12-18 price lists (details in `docs/BUILD-NOTES.md`):
+xAI costs as reported by the live API on 2026-12-19; the rest are estimates from price lists (details in
+[`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md#cost-per-request-xai-measured-2026-12-19) and `docs/BUILD-NOTES.md`):
 
 | Item | Per model |
 |---|---|
-| Grok vision triage (`grok-4.3`) | ~$0.002 |
-| Grok Imagine reference (`grok-imagine-image-2.0` edit) | $0.05 |
-| 3D: local TripoSR / fal TRELLIS / Meshy | $0 / $0.02 / ~$0.60 |
-| X API reads and sends | ~$0.21 |
-| **Total** | **~$0.26 (local) / ~$0.28 (fal)** |
-| animate (6 s, `grok-imagine-video-1.5-lite`) | +$0.12 |
+| Grok vision triage (`grok-4.3`) | $0.001-0.004 (measured) |
+| Grok Imagine reference (`grok-imagine-image-2.0`): photo edit / description | $0.07 / $0.04 (measured) |
+| 3D: local TripoSR / fal TRELLIS / Meshy | $0 / $0.02 / ~$0.60 (price lists) |
+| X API reads and sends | ~$0.21 (estimate; not measured) |
+| **Total, photo** | **~$0.28 (local) / ~$0.30 (fal)** |
+| animate (6 s, `grok-imagine-video-1.5-lite`) | +$0.19 (measured) |
 
 The bot records the provider's own cost whenever a response carries it, and stops new work at
 `DAILY_SPEND_CAP_USD`.
@@ -230,7 +243,8 @@ interface in `forge_bot/three_d/base.py`.
 
 **Can I run the tests without X or xAI API keys?**
 Yes. The suite uses the X Chat simulator in `sim/` (real chatxdk crypto on both ends), an xAI stand-in and a
-test 3D worker. Only tests marked `live` need keys.
+test 3D worker, and no test needs a key. To try the real Grok steps without an X account, see
+[`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md).
 
 **How do I build an X Chat bot with end-to-end encryption in Python?**
 This repo is one worked example: `forge_bot/xchat/` handles chatxdk 0.8.4 keys, message requests, encrypted
@@ -250,6 +264,7 @@ No. It's an independent bot built on their public APIs. X and xAI don't run or e
 - [`docs/BUILD-NOTES.md`](docs/BUILD-NOTES.md): decisions, evidence, costs and reviews
 - [`docs/LICENSES.md`](docs/LICENSES.md): license audit of every dependency, model and vendored file
 - [`docs/SIMULATOR.md`](docs/SIMULATOR.md): the X Chat simulator and its known gaps
+- [`docs/LIVE-TESTING.md`](docs/LIVE-TESTING.md): run it on one machine (simulator, local TripoSR, live xAI), models, measured costs, known limits
 - [`docs/RESEARCH.md`](docs/RESEARCH.md): X Chat API, xAI API and image-to-3D research with sources
 - [`eval/README.md`](eval/README.md): the style eval
 - [`PRIVACY.md`](PRIVACY.md): what the bot keeps and for how long

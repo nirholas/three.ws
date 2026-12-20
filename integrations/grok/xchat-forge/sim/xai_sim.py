@@ -1,8 +1,9 @@
 """A local stand-in for the xAI API, answering in the documented response shapes.
 
-It is NOT a recording of live responses (there was no xAI key when this was built); the shapes
-follow docs.grok.com as fetched on 2026-12-18 (docs/RESEARCH.md section 3), including
-usage.cost_in_usd_ticks, b64_json images and the async video request/poll flow.
+It is NOT a recording of live responses; the shapes follow docs.grok.com as fetched on 2026-12-18
+(docs/RESEARCH.md section 3), including usage.cost_in_usd_ticks, b64_json images and the async video
+request/poll flow. Costs and the video poll's 202 status match what the live API returned on
+2026-12-19: an image edit $0.07, a generation $0.04, a 6 s grok-imagine-video-1.5-lite clip $0.19.
 
 Scenario control, so tests and the demo are deterministic:
 * Vision: the photo's average color picks the classifier answer (see COLOR_SCENARIOS).
@@ -26,6 +27,10 @@ from typing import Any
 from PIL import Image
 
 TICKS = 10_000_000_000
+# Provider-reported prices from the live API, 2026-12-19.
+EDIT_USD = 0.07
+GENERATION_USD = 0.04
+VIDEO_6S_USD = 0.19
 
 BASE_IMAGE = {
     "subject": "object", "description": "a ceramic teapot", "people_count": 0,
@@ -128,15 +133,15 @@ class XaiSim:
                         sim.videos[rid] = polls + 1
                     sim.calls.append(("GET /v1/videos", {}))
                     if polls == 0:
-                        self._json(200, {"status": "pending", "progress": 40})
+                        self._json(202, {"status": "pending", "progress": 40})  # live answers 202
                     elif sim.block_video:
                         self._json(200, {"status": "done", "video": {"url": "", "duration": 6, "respect_moderation": False},
-                                         "usage": {"cost_in_usd_ticks": int(0.12 * TICKS)}})
+                                         "usage": {"cost_in_usd_ticks": int(VIDEO_6S_USD * TICKS)}})
                     else:
                         self._json(200, {"status": "done", "model": "grok-imagine-video-1.5-lite",
                                          "video": {"url": f"{sim.url}/files/{rid}.mp4", "duration": 6,
                                                    "respect_moderation": True},
-                                         "usage": {"cost_in_usd_ticks": int(0.12 * TICKS)}})
+                                         "usage": {"cost_in_usd_ticks": int(VIDEO_6S_USD * TICKS)}})
                     return
                 if self.path.startswith("/files/"):
                     self.send_response(200)
@@ -177,7 +182,7 @@ class XaiSim:
                         self._json(400, {"error": {"code": "invalid_argument",
                                                    "message": "Generated image rejected by content moderation."}})
                         return
-                    cost = 0.05 if path.endswith("edits") else 0.04
+                    cost = EDIT_USD if path.endswith("edits") else GENERATION_USD
                     self._json(200, {"data": [{"b64_json": base64.b64encode(sim.reference_image).decode(),
                                                "mime_type": "image/jpeg"}],
                                      "usage": {"cost_in_usd_ticks": int(cost * TICKS)}})

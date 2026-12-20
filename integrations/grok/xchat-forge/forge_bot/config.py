@@ -227,9 +227,13 @@ class Settings:
             xai_vision_model=text("XAI_VISION_MODEL", "grok-4.3"),
             xai_image_model=text("XAI_IMAGE_MODEL", "grok-imagine-image-2.0"),
             xai_video_model=text("XAI_VIDEO_MODEL", "grok-imagine-video-1.5-lite"),
+            # Reservation estimates; the ledger records xAI's own cost (usage.cost_in_usd_ticks) when it comes
+            # back. Live, 2026-12-19: triage $0.001-0.004, a grok-imagine-image-2.0 edit $0.07 (a text-only
+            # generation $0.04), a 6 s grok-imagine-video-1.5-lite clip $0.19. An estimate below the real price
+            # lets concurrent jobs push the day past DAILY_SPEND_CAP_USD, so these sit at or above it.
             price_vision_call_usd=number("PRICE_VISION_CALL_USD", 0.005, 0, 5),
-            price_image_usd=number("PRICE_IMAGE_USD", 0.05, 0, 5),
-            price_video_second_usd=number("PRICE_VIDEO_SECOND_USD", 0.02, 0, 5),
+            price_image_usd=number("PRICE_IMAGE_USD", 0.07, 0, 5),
+            price_video_second_usd=number("PRICE_VIDEO_SECOND_USD", 0.035, 0, 5),
             video_seconds=int(number("VIDEO_SECONDS", 6, 1, 15, integer=True)),
             price_x_send_usd=number("PRICE_X_SEND_USD", 0.015, 0, 5),
             price_x_event_usd=number("PRICE_X_EVENT_USD", 0.010, 0, 5),

@@ -32,7 +32,9 @@ X Chat semantics: no conversation keys, no encrypted events, no chat media, no m
 
 ## The xAI stand-in (`sim/xai_sim.py`)
 
-Not a recording: there was no xAI key. It answers in the shapes documented at docs.grok.com
-(fetched 2026-12-18): chat completions with a JSON answer, `b64_json` images, async video with
-`pending` then `done`, and `usage.cost_in_usd_ticks`. Scenarios (person, minor, public figure,
-nudity, weapon, unclear) are selected by the test photo's color, so tests are deterministic.
+Not a recording. It answers in the shapes documented at docs.grok.com (fetched 2026-12-18): chat
+completions with a JSON answer, `b64_json` images, async video with `pending` (HTTP 202, as the live
+API answers) then `done`, and `usage.cost_in_usd_ticks` at the prices the live API reported on
+2026-12-19 (an edit $0.07, a generation $0.04, a 6 s lite video $0.19). Scenarios (person, minor,
+public figure, nudity, weapon, unclear) are selected by the test photo's color, so tests are
+deterministic. The same flows were run against the live API on 2026-12-19 (see `LIVE-TESTING.md`).

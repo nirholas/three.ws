@@ -125,7 +125,10 @@ class Composer:
         heights = [self._bubble(it, i, t, None) for i, it in visible]
         total = sum(h + 16 for h in heights)
         top_area, bottom_area = 110, 100
-        y = max(top_area, H - bottom_area - total)
+        # Anchored to the bottom like a chat app: once the conversation is taller than the screen, older
+        # bubbles scroll off the top (under the header). Pinning to the top instead hid every reply after
+        # the first screenful, so the demo never showed the model.
+        y = H - bottom_area - total
         for (i, it), _h in zip(visible, heights, strict=True):
             h, bw, lines, media = self._bubble(it, i, t, canvas)
             appear = min(1.0, (t - it.at) / 0.25)

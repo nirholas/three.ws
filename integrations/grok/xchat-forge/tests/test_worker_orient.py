@@ -44,3 +44,13 @@ def test_vertex_colors_become_linear():
 
 def test_vertex_colors_without_alpha():
     assert orient.srgb_to_linear_u8(np.array([[255, 255, 255]], dtype=np.uint8)).tolist() == [[255, 255, 255]]
+
+
+def test_worker_image_gives_numba_a_writable_cache():
+    """rembg -> pymatting compiles numba kernels with cache=True. In the image the worker user can't write
+    site-packages, so without NUMBA_CACHE_DIR on the /models volume the import raised "cannot cache function"
+    and the worker exited at start (found running docker/Dockerfile.triposr on 2026-12-19)."""
+    dockerfile = (Path(__file__).resolve().parent.parent / "docker" / "Dockerfile.triposr").read_text()
+    env = " ".join(line for line in dockerfile.replace("\\\n", " ").splitlines() if line.startswith("ENV "))
+    assert "NUMBA_CACHE_DIR=/models/" in env
+    assert "chown worker:worker /models" in dockerfile

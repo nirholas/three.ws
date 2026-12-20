@@ -57,6 +57,18 @@ GRADE_SCHEMA = {
 }
 
 
+# What one live row costs before it runs: an Imagine edit ($0.07) plus a grok-4.3 grade (~$0.005). Live rows on
+# 2026-12-19 cost $0.074-0.075; the old fixed $0.06 let a run end up to one row past --budget.
+ROW_ESTIMATE_USD = 0.08
+
+
+def next_row_cost(results: list[dict]) -> float:
+    """The most a new live row is expected to cost: the larger of the estimate and the dearest row so far."""
+    paid = [float(r["cost_usd"]) for r in results
+            if isinstance(r.get("cost_usd"), (int, float)) and not r.get("reused_reference")]
+    return max([ROW_ESTIMATE_USD, *paid])
+
+
 def frames_metrics(video: bytes) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "v.mp4"
@@ -132,9 +144,12 @@ def main() -> None:
         key = os.environ.get("XAI_API_KEY", "")
         if not key:
             raise SystemExit("live mode needs XAI_API_KEY")
-        xai = Xai(key, os.environ.get("XAI_API_BASE", "https://api.x.ai"), vision_model="grok-4.3",
-                  image_model="grok-imagine-image-2.0", video_model="grok-imagine-video-1.5-lite",
-                  price_vision=0.005, price_image=0.05, price_video_second=0.02)
+        # Same models as the bot (forge_bot/config.py), overridable the same way.
+        xai = Xai(key, os.environ.get("XAI_API_BASE", "https://api.x.ai"),
+                  vision_model=os.environ.get("XAI_VISION_MODEL", "grok-4.3"),
+                  image_model=os.environ.get("XAI_IMAGE_MODEL", "grok-imagine-image-2.0"),
+                  video_model=os.environ.get("XAI_VIDEO_MODEL", "grok-imagine-video-1.5-lite"),
+                  price_vision=0.005, price_image=0.07, price_video_second=0.035)
     style_ids = args.styles.split(",") if args.mode == "live" else ["photo"]
     spent = 0.0
     results: list[dict] = []
@@ -163,7 +178,7 @@ def main() -> None:
             t0 = time.time()
             try:
                 if xai is not None:
-                    if spent + 0.06 > args.budget:
+                    if spent + next_row_cost(results) > args.budget:
                         row["error"] = "budget reached"
                         results.append(row)
                         continue

@@ -27,7 +27,7 @@ it makes any object, not one kind of model.
 | D9 | Message requests: accept, then key the thread, then reply encrypted | docs.x.com/xchat/message-requests: replying does not accept; the first request message is plain text |
 | D10 | Bot account via `POST /2/bots` plus our own key registration (`scripts/provision_bot.py`) | X's Bots API (docs.x.com/xchat/bots) gives a project-owned account with the "Automated by" label; no PIN or phone export |
 | D11 | Follow-up window (default 30 min) instead of "delete the instant it's delivered" | print, animate and another style need the source and the mesh; the window is configurable (0 = delete on delivery) and stated in `/privacy` |
-| D12 | Vision triage on `grok-4.3`, images `grok-imagine-image-2.0` (edits), animate `grok-imagine-video-1.5-lite` | the cheapest image-capable chat model; 2.0 supports edits; lite video is $0.02/s. All three confirmed in `GET /v1/models` on 2026-12-19 |
+| D12 | Vision triage on `grok-4.3`, images `grok-imagine-image-2.0` (edits), animate `grok-imagine-video-1.5-lite` | the cheapest image-capable chat model; 2.0 supports edits; lite is the cheapest video model (a 6 s clip was billed $0.19 live). All three confirmed in `GET /v1/models` on 2026-12-19 |
 | D13 | Slur list stored as SHA-256 digests of normalized tokens | the filter works without spelling slurs out in the repo |
 | D14 | Weapons refused, including toys and replicas | the bot hands out printable STL files |
 | D15 | Bot name "Forge 3D", repo `xchat-forge` | named after three.ws Forge, the 3D generator it follows; three.ws is named in `/about` |
@@ -101,19 +101,26 @@ Results on 2026-12-19 (at a5f91cf, Python 3.12, a fresh `pip install -e '.[dev]'
 | `pip-audit --skip-editable` | no known vulnerabilities |
 
 Everything X and three.ws in the suite is a local stand-in (the X Chat simulator with real chatxdk
-crypto on both ends, a three.ws stand-in). The live eval below is the only run against a live
-service.
+crypto on both ends, a three.ws stand-in). The live eval below and the live-xAI runs over the simulator
+described in `docs/LIVE-TESTING.md` are the only runs against a live service.
 
-## Cost per model (estimates, 2026-12-18 price lists)
+## Cost per model
 
-| Item | Price source | Per model |
+xAI rows are what the live API reported (`usage.cost_in_usd_ticks`) on 2026-12-19; the 2026-12-18 price
+lists had given $0.05 for an edit and $0.12 for the clip. The rest are price-list estimates.
+
+| Item | Source | Per model |
 |---|---|---|
-| Grok vision triage (`grok-4.3`, ~1k tokens) | docs.grok.com models | ~$0.002 |
-| Grok Imagine reference (`grok-imagine-image-2.0` edit) | $0.04 + $0.01 per input image | $0.05 |
+| Grok vision triage (`grok-4.3`) | measured | $0.001-0.004 |
+| Grok Imagine reference (`grok-imagine-image-2.0`): photo edit / text generation | measured | $0.07 / $0.04 |
 | 3D: local TripoSR / fal TRELLIS / Meshy | provider price lists | $0 / $0.02 / ~$0.60 |
 | X API: ~4 `chat.received` x $0.01, ~8 sends x $0.015, ~5 event reads x $0.01 | docs.x.com pricing | ~$0.21 |
-| **Total** | | **~$0.26 (local) / ~$0.28 (fal)** |
-| animate (6 s, 1.5-lite) | $0.02/s | +$0.12 |
+| **Total, photo** | | **~$0.28 (local) / ~$0.30 (fal)** |
+| animate (6 s, 1.5-lite) | measured | +$0.19 |
+
+The bot reserves `PRICE_IMAGE_USD` ($0.07) and `PRICE_VIDEO_SECOND_USD` x seconds ($0.035/s) per job
+against `DAILY_SPEND_CAP_USD`. These were $0.05 and $0.02 until the live run showed a $0.13 cap admitting a
+second model and ending the day at $0.146; see `docs/LIVE-TESTING.md`.
 
 X media upload and download, typing indicators, keys and accept are not on X's price list; if each
 counts as a $0.015 interaction, add ~$0.10. The bot records the provider's own cost

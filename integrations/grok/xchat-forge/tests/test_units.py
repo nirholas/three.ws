@@ -348,6 +348,18 @@ def test_chatxdk_is_pinned():
     assert chat_xdk.__version__ == "0.8.4"
 
 
+# -- eval budget -------------------------------------------------------------------------------
+
+def test_eval_budget_stops_before_a_row_could_pass_it():
+    from eval.run_eval import ROW_ESTIMATE_USD, next_row_cost
+
+    assert next_row_cost([]) == ROW_ESTIMATE_USD >= 0.075  # a live row cost $0.074-0.075 on 2026-12-19
+    rows = [{"cost_usd": 0.0749}, {"cost_usd": 0.11}, {"cost_usd": 0.5, "reused_reference": True}, {"error": "x"}]
+    assert next_row_cost(rows) == 0.11
+    spent, budget = 0.075, 0.14
+    assert spent + next_row_cost(rows[:1]) > budget  # the old fixed $0.06 would have started a row and ended at $0.15
+
+
 # -- xAI client error mapping ----------------------------------------------------------------
 
 def test_xai_maps_moderation_and_costs():
@@ -369,7 +381,7 @@ def test_xai_maps_moderation_and_costs():
             client.image("a teapot")
         assert err.value.retryable
         video, vcost = client.video("dance", b"\xff\xd8\xff" + b"0" * 100, 6)
-        assert video[4:8] == b"ftyp" and vcost.usd == pytest.approx(0.12)
+        assert video[4:8] == b"ftyp" and vcost.usd == pytest.approx(0.19)
         sim.block_video = True
         with pytest.raises(xai_mod.Blocked):
             client.video("dance", b"\xff\xd8\xff" + b"0" * 100, 6)
@@ -470,3 +482,20 @@ def test_attachments_are_read_in_either_shape():
     got = _attachments_of({"attachments": [flat, {"media_hash_key": "a", "type": "IMAGE"}, "junk"]},
                           {"attachments": [nested, {"url": "https://x"}]})
     assert [m and m["media_hash_key"] for m in got] == ["a", None, "b"]  # a top-level non-media entry is skipped
+
+
+# -- demo video ----------------------------------------------------------------------------------
+
+def test_demo_video_scrolls_to_the_latest_message():
+    """The demo pinned the conversation to the top once it overflowed, so the model never appeared."""
+    import numpy as np
+    from PIL import Image
+
+    from scripts.record_demo import Composer, H, Item
+
+    items = [Item("bot" if i % 2 else "user", f"message {i} " + "words " * 30, at=0.0) for i in range(12)]
+    items.append(Item("bot", "Here's your model.", images=[Image.new("RGB", (300, 300), (0, 255, 0))], at=0.0))
+    frame = np.asarray(Composer(items, "footer").frame(1.0))
+    green = (frame[..., 0] < 30) & (frame[..., 1] > 225) & (frame[..., 2] < 30)
+    rows = np.nonzero(green.any(axis=1))[0]
+    assert rows.size and rows.max() > H // 2  # the newest bubble is on screen, near the bottom

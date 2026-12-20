@@ -4,7 +4,9 @@ Guidance for AI coding agents (Claude Code, Codex, Cursor, Copilot and others) w
 
 ## What this is
 
-Forge 3D is an X Chat bot in Python. People DM it a photo, a description or a public post link, and it replies
+Forge 3D is an X Chat bot in Python (software only: the maintainers run no public instance, and the owner keeps
+it build-only, so don't deploy it, provision an X account or call the X API). People DM it a photo, a description
+or a public post link, and it replies
 over end-to-end encrypted X Chat with a GLB, a turntable video and still rendered from the mesh, and on request a
 printable STL. The package is `forge_bot` (distribution name `xchat-forge`); `sim/` is a local X Chat simulator
 used by the tests.
@@ -29,8 +31,11 @@ CI (`.github/workflows/ci.yml`) runs ruff, mypy, pytest and pip-audit, in that o
 - PyOpenGL 3.1.9 is installed with `--no-deps` on purpose: `pyrender==0.1.45` pins 3.1.0, whose OSMesa binding
   doesn't work. Don't add PyOpenGL to `pyproject.toml`; pip then refuses the install.
 - `numpy` is capped below 2.6 so pip doesn't pick a release candidate. Keep the cap unless you check that.
-- Tests marked `live` spend real money against live APIs. Don't run them, `eval/run_eval.py --mode live` or
-  `scripts/record_demo.py --live` unless the user asks.
+- No test calls a live service. `eval/run_eval.py --mode live` and `scripts/record_demo.py --live` spend real xAI
+  money; don't run them unless the user asks, and then follow `docs/LIVE-TESTING.md` (key loaded from a file
+  outside the repo, small `--budget`, everything on 127.0.0.1).
+- `PRICE_IMAGE_USD` / `PRICE_VIDEO_SECOND_USD` are reservation estimates for the daily cap; keep them at or above
+  what xAI reports (`usage.cost_in_usd_ticks`), and keep `sim/xai_sim.py`'s prices in step.
 - Docker images: `docker/Dockerfile` (bot) and `docker/Dockerfile.triposr` (worker), wired in
   `docker/compose.yaml`. The bot image checks the SHA-256 of `forge_bot/web/model-viewer.min.js`; if you
   update that file, update the hash in the Dockerfile and in `docs/LICENSES.md`.
@@ -53,7 +58,8 @@ CI (`.github/workflows/ci.yml`) runs ruff, mypy, pytest and pip-audit, in that o
 - `workers/triposr/`: self-hosted CPU TripoSR worker; `shim/torchmcubes.py` replaces torchmcubes
 - `sim/`: X Chat simulator (`server.py`), xAI stand-in (`xai_sim.py`), three.ws stand-in (`threews_sim.py`)
 - `tests/`: `conftest.py` builds the whole world (simulator, stand-ins, bot); `tests/intent/` holds labelled sets
-- `eval/`: style eval harness and licensed subjects; `docs/`: deploy, build notes, licenses, simulator, research
+- `eval/`: style eval harness and licensed subjects; `docs/`: deploy, build notes, licenses, simulator, research,
+  local and live-xAI testing (`LIVE-TESTING.md`)
 
 ## Conventions
 
