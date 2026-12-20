@@ -139,6 +139,40 @@ describe('screenshot_scene probes (one broken page per check)', () => {
     expect(r.text).toMatch(/EXT_meshopt_compression/);
     expect(r.text).toMatch(/loader\.setMeshoptDecoder\(MeshoptDecoder\)/);
   });
+  it('says when nothing the page loads changed since the last call and it is still broken', async () => {
+    // Found live: an agent printed the fixed code in its reply, never wrote the file, re-checked and
+    // reported success. The second check now says the page is unchanged.
+    const page = path.join(gen.dir, 'changing.html');
+    const broken = fs.readFileSync(path.join(FIXTURES, '..', 'pages', 'no-lights.html'), 'utf8');
+    fs.writeFileSync(page, broken);
+    const once = await shot('generated/changing');
+    expect(once.ids).toContain('no_lights');
+    expect(once.r.text).not.toMatch(/^Unchanged:/m);
+    const again = await shot('generated/changing');
+    expect(again.r.text).toMatch(/^Unchanged: nothing this page loads \(\d+ same-origin files/m);
+    expect((again.r.data as { unchangedSinceLastCall?: unknown }).unchangedSinceLastCall).toBeTruthy();
+    // The edit lands, made of the exact code the finding's fix gives: no note, and the probe is clean.
+    const fix = (again.findings.find((f) => f.id === 'no_lights') as unknown as { fix: string }).fix;
+    const importLine = /import \{ RoomEnvironment \} from '[^']+';/.exec(fix)![0];
+    const envLine = /scene\.environment = new THREE\.PMREMGenerator\(renderer\)\.fromScene\(new RoomEnvironment\(\), 0\.04\)\.texture;/.exec(fix)![0];
+    fs.writeFileSync(page, broken.replace('import * as THREE from "three";', `import * as THREE from "three";\n${importLine}`).replace('scene.add(box);', `scene.add(box);\n${envLine}`));
+    const fixed = await shot('generated/changing');
+    expect(fixed.r.text).not.toMatch(/^Unchanged:/m);
+    expect(fixed.findings.filter((f) => f.severity !== 'info'), fixed.r.text).toEqual([]);
+  });
+  it('no_lights on metallic materials says lights alone are not enough', async () => {
+    // Live Grok runs added only lights to a metallic model and stopped with it still dark.
+    const broken = fs.readFileSync(path.join(FIXTURES, '..', 'pages', 'no-lights.html'), 'utf8');
+    fs.writeFileSync(path.join(gen.dir, 'metal-no-lights.html'), broken.replace('new THREE.MeshStandardMaterial({ color: 0xff6633 })', 'new THREE.MeshStandardMaterial({ color: 0xff6633, metalness: 1 })'));
+    const { r, ids } = await shot('generated/metal-no-lights');
+    expect(ids).toContain('no_lights');
+    expect(r.text).toMatch(/1 of them are metallic, so lights alone would still leave them dark: use the environment map/);
+  });
+  it('a clean page checked twice gets no unchanged note', async () => {
+    await shot('good');
+    const { r } = await shot('good');
+    expect(r.text).not.toMatch(/^Unchanged:/m);
+  });
   it('texture-404 also reports the HTTP error', async () => {
     const { ids, r } = await shot('texture-404');
     expect(ids).toContain('asset_http_error');

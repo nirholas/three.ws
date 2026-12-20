@@ -7,9 +7,8 @@
 //   --reset   recreate the project (otherwise an existing project is served as it is)
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
@@ -41,29 +40,20 @@ renderer.setAnimationLoop(() => renderer.render(scene, camera));
 </script></body></html>
 `;
 
-if (process.argv.includes('--reset') || !fs.existsSync(path.join(dir, 'index.html'))) {
-  const model = path.resolve(arg('--model', path.join(root, 'bench', 'models', 'AntiqueCamera.glb')));
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(path.join(dir, 'public', 'models'), { recursive: true });
-  fs.copyFileSync(model, path.join(dir, 'public', 'models', 'camera.glb'));
-  fs.writeFileSync(path.join(dir, 'index.html'), BROKEN_PAGE);
-  const threeVersion = JSON.parse(fs.readFileSync(path.join(THREE_PKG, 'package.json'), 'utf8')).version;
-  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'camera-product-page', private: true, type: 'module', scripts: { dev: 'node serve.mjs' }, dependencies: { three: `^${threeVersion}` } }, null, 2) + '\n');
-  fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules/\n');
-  fs.mkdirSync(path.join(dir, 'node_modules'));
-  fs.symlinkSync(THREE_PKG, THREE_ROOT, 'dir');
-  fs.writeFileSync(
-    path.join(dir, 'README.md'),
-    '# Antique camera product page\n\nA three.js page that shows `public/models/camera.glb`. The dev server (`npm run dev`) is already running at http://localhost:5173/.\nIt serves `/three/` from `node_modules/three` and `/models/` from `public/models/`.\n',
-  );
-  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
-  git('init', '-q', '-b', 'main');
-  git('-c', 'user.name=demo', '-c', 'user.email=demo@example.invalid', 'add', '.');
-  git('-c', 'user.name=demo', '-c', 'user.email=demo@example.invalid', 'commit', '-q', '-m', 'Product page with the camera model');
-}
+// The project's own dev server: `npm run dev` runs it, and this script starts the same file, so the
+// project matches its README and package.json (an agent that looks for serve.mjs finds it).
+export const SERVE_MJS = `import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const THREE_ROOT = path.join(dir, 'node_modules', 'three');
+const port = Number(process.env.PORT ?? 5173);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png' };
-const server = http.createServer((req, res) => {
+
+// /three/ serves node_modules/three, /models/ serves public/models/, everything else the project root.
+http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
   const file = p.startsWith('/three/')
     ? path.join(THREE_ROOT, p.slice(7))
@@ -74,5 +64,31 @@ const server = http.createServer((req, res) => {
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end('not found');
   res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
   res.end(fs.readFileSync(file));
-});
-server.listen(port, '127.0.0.1', () => console.log(`serving ${dir} at http://localhost:${port}/`));
+}).listen(port, '127.0.0.1', () => console.log(\`serving \${dir} at http://localhost:\${port}/\`));
+`;
+
+if (process.argv.includes('--reset') || !fs.existsSync(path.join(dir, 'index.html'))) {
+  const model = path.resolve(arg('--model', path.join(root, 'bench', 'models', 'AntiqueCamera.glb')));
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(dir, 'public', 'models'), { recursive: true });
+  fs.copyFileSync(model, path.join(dir, 'public', 'models', 'camera.glb'));
+  fs.writeFileSync(path.join(dir, 'index.html'), BROKEN_PAGE);
+  const threeVersion = JSON.parse(fs.readFileSync(path.join(THREE_PKG, 'package.json'), 'utf8')).version;
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'camera-product-page', private: true, type: 'module', scripts: { dev: 'node serve.mjs' }, dependencies: { three: `^${threeVersion}` } }, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules/\n');
+  fs.writeFileSync(path.join(dir, 'serve.mjs'), SERVE_MJS);
+  fs.mkdirSync(path.join(dir, 'node_modules'));
+  fs.symlinkSync(THREE_PKG, THREE_ROOT, 'dir');
+  fs.writeFileSync(
+    path.join(dir, 'README.md'),
+    `# Antique camera product page\n\nA three.js page that shows \`public/models/camera.glb\`. The dev server (\`npm run dev\`, which runs \`serve.mjs\`) is already running at http://localhost:${port}/.\nIt serves \`/three/\` from \`node_modules/three\` and \`/models/\` from \`public/models/\`.\n`,
+  );
+  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
+  git('init', '-q', '-b', 'main');
+  git('-c', 'user.name=demo', '-c', 'user.email=demo@example.invalid', 'add', '.');
+  git('-c', 'user.name=demo', '-c', 'user.email=demo@example.invalid', 'commit', '-q', '-m', 'Product page with the camera model');
+}
+
+if (!fs.existsSync(path.join(dir, 'serve.mjs'))) fs.writeFileSync(path.join(dir, 'serve.mjs'), SERVE_MJS);
+process.env.PORT = String(port);
+await import(pathToFileURL(path.join(dir, 'serve.mjs')).href);

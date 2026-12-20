@@ -10,7 +10,7 @@ Status (re-checked 2026-12-20 at `84d3638`): the repo is public. npm `latest` is
 |---|---|---|---|
 | grok-build.directory (plugin) | `grok-build-directory.md` | https://grok-build.directory/plugins/new | Ready. The site has no form for a bare MCP server URL (`/mcp/new` redirects to `/plugins/new`); the hosted server goes on grok-bot.directory instead |
 | Cursor Marketplace | `cursor-marketplace.md` | https://cursor.com/marketplace/publish | Ready |
-| xAI official Grok Build catalog (`xai-org/plugin-marketplace`) | `xai-plugin-marketplace/` | fork + PR (see `xai-plugin-marketplace/HOW-TO.md`) | Ready once 0.1.1 is published (patch pinned to `84d3638` against catalog `8685721`, catalog checks pass; re-run `make-patch.sh` after the 0.1.1 re-pin, or if the catalog moves, before you open the PR) |
+| xAI official Grok Build catalog (`xai-org/plugin-marketplace`) | `xai-plugin-marketplace/` | fork + PR (see `xai-plugin-marketplace/HOW-TO.md`) | Ready once 0.1.1 is published (patch pinned to `14d566f` against catalog `8685721`, catalog checks pass; re-run `make-patch.sh` after the 0.1.1 re-pin, or if the catalog moves, before you open the PR) |
 | Official MCP Registry (`io.github.nirholas/three-ws-3d-toolkit`) | `mcp-registry.md` | `mcp-publisher publish` from the repo root | Ready (`mcp-publisher validate` passes; the published package carries `mcpName`; needs `mcp-publisher login github` as `nirholas`) |
 | grok-bot.directory | `grok-bot-directory.md` | https://grok-bot.directory/submit?kind=app | Automatic after the grok-build.directory plugin listing. Optional hosted server listing: after that one |
 

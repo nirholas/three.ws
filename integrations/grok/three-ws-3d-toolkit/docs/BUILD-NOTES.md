@@ -122,6 +122,26 @@ got wrong that are not toolkit bugs: all three took the 7.2 m tall model for rea
 `grok-4.20-0309-non-reasoning` looked for the `serve.mjs` that the demo project's `package.json` names but
 `agent-project.mjs` does not write.
 
+### Blank-page reliability on the 0.1.1 candidate (2026-12-20)
+
+The why-blank prompt passed 1 of 3 on main at first, so it was measured on fresh projects (`demo/agent-project.mjs --reset` per run, one Grok session per run, two runs in parallel on ports 5199 and 5201). Pass: `index.html` edited and the last `screenshot_scene` with no errors or warnings.
+
+What the transcripts showed, and what changed:
+
+- **The demo project named a `serve.mjs` it did not contain.** Grok read for it in every failed run and then explored the project instead of fixing the page. `agent-project.mjs` now writes `serve.mjs` and runs it.
+- **The probe's fix gave `pmrem.fromScene(...)` without saying where `PMREMGenerator` comes from.** One run spent all 30 turns searching `node_modules/three` for it. `no_lights` and `metal_without_env` now give complete code (`new THREE.PMREMGenerator(renderer)`, three.js core); a render test applies the finding's own fix text to the page and expects a clean probe.
+- **Lights alone left the metallic camera dark.** Five of six runs in the first round added lights and stopped on `metal_without_env`. `no_lights` now says when the materials are metallic and to use the environment map.
+- **Fixes written only into the reply.** Runs ended with "I fixed index.html" and no edit. `screenshot_scene` now notes when nothing same-origin the page loads changed since the previous call for the URL and the page still has errors (local mode; per-process memory, 50 URLs). `/3d-why-blank` says to edit in the same turn, stay on the blank-canvas problem, and re-edit on an unchanged page.
+
+| Round | Model | Passed |
+|---|---|---|
+| 1 (serve.mjs fix, unchanged-page note, command text) | grok-4.20-0309-non-reasoning | 0 of 6 (5 stopped on `metal_without_env`, 1 ran out of turns looking for PMREMGenerator) |
+| 2 (+ complete environment code, metallic note) | grok-4.20-0309-non-reasoning | 3 of 6 |
+| 3 and 4 (+ "do every step in this one turn") | grok-4.20-0309-non-reasoning | 6 of 10 |
+| 3 and 4 | grok-4.3 | 9 of 9 |
+
+Every failure in rounds 3 and 4 was the model ending its turn after a correct diagnosis and saying it had fixed the file without writing it. A `model: grok-4.3` line in the command's frontmatter (Grok documents `model` for skills) was ignored for a typed slash command in `grok -p`: all 23 calls still went to grok-4.20. So the README tells Grok users to pick grok-4.3. About $2.63 for the 31 runs (one estimated: it hit the turn limit and reported no usage).
+
 ## Docker image
 
 ```

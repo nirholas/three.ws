@@ -77,7 +77,7 @@ To get the four skills and five slash commands too, install the plugin instead (
 
 | Host | Install |
 |---|---|
-| **Grok Build** | `grok plugin marketplace add nirholas/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit` |
+| **Grok Build** | `grok plugin marketplace add nirholas/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit`. Use `grok-4.3` or newer (`grok -m grok-4.3`, or `/model`): see [Which Grok model](#which-grok-model) |
 | **Cursor** | Cursor Marketplace (once listed), or add the MCP server below to `.cursor/mcp.json` and copy `skills/` |
 | **Any MCP client (stdio)** | `{"mcpServers": {"threews": {"command": "npx", "args": ["-y", "@three-ws/3d-toolkit@0.1.0"]}}}` |
 | **Hosted (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp`, e.g. `claude mcp add --transport http threews-hosted https://3d-toolkit.three.ws/mcp` |
@@ -210,6 +210,17 @@ The same three prompts, 2026-12-19, Grok Build 1.0.116 with the plugin from GitH
 About $0.52 for all four, from xAI's listed per-token prices. Two gaps found, both fixed with regression tests:
 - When a page threw after building its environment map, `screenshot_scene` reported PMREMGenerator's internal cube camera (fov -90) as the page camera, and counted its off-screen renders as frames. Renders into render targets are now left out, and `no_render_calls` says when the renderer drew only off-screen.
 - A meshopt-compressed model loaded without `setMeshoptDecoder` was reported as `empty_scene`; the cause was only in the console log. A new `missing_decoder` finding names the extension and gives the exact line, ranked first, for meshopt, Draco and KTX2. `optimize_model` now names the same line when its output needs a decoder.
+
+### Which Grok model
+
+`/3d-why-blank` on the demo page, 2026-12-20, Grok Build 1.0.116 with the 0.1.1 candidate, a fresh project for every run. A run passes when the agent edits `index.html` and its last `screenshot_scene` comes back with no errors or warnings:
+
+| Model | Passed | Typical run |
+|---|---|---|
+| `grok-4.3` (`grok -m grok-4.3`) | 9 of 9 | one screenshot, one edit, one clean re-check; about 28 s and $0.05 |
+| `grok-4.20-0309-non-reasoning` (Grok Build's default with an API key) | 6 of 10 | in all 4 failures the model diagnosed correctly, then ended its turn saying it had fixed `index.html` without writing the file |
+
+The toolkit found the cause (`no_lights`) in every run. A plugin cannot choose the model for its commands in `grok -p` (a `model:` line in the command was ignored), so pick `grok-4.3` yourself.
 
 ### Without Grok Build
 

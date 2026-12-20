@@ -144,6 +144,9 @@
     return pool.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] || null;
   }
 
+  // Complete code for an environment map: an agent that had to look up where PMREMGenerator comes
+  // from spent its whole turn budget searching (live Grok run, 2026-12-20). It is in three.js core.
+  const ENV_FIX = "Give the scene an environment map, which lights every PBR material and is the only thing metals reflect: import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; then, after the renderer and scene exist: scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; (PMREMGenerator is in three.js core: THREE.PMREMGenerator, or import { PMREMGenerator } from 'three').";
   const LIT = ['isMeshStandardMaterial', 'isMeshPhysicalMaterial', 'isMeshLambertMaterial', 'isMeshPhongMaterial', 'isMeshToonMaterial'];
   const COLOR_SLOTS = ['map', 'emissiveMap', 'sheenColorMap', 'specularColorMap'];
   const DATA_SLOTS = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap', 'displacementMap', 'alphaMap', 'clearcoatNormalMap'];
@@ -213,9 +216,9 @@
       add('empty_scene', 'error', 'The scene that was rendered has no visible meshes, points or lines.', 'The model may not have been added (scene.add(gltf.scene)), may still be loading, or every object has visible = false. Check the loader callback and the console for load errors.');
     }
     if (litMaterials > 0 && lights === 0 && !env) {
-      add('no_lights', 'error', `${litMaterials} lit material(s) (MeshStandardMaterial and similar) but the scene has no lights and no scene.environment: they render black.`, 'Add lights (e.g. new THREE.HemisphereLight(0xffffff, 0x444444, 2) and a DirectionalLight), or an environment map: scene.environment = pmrem.fromScene(new RoomEnvironment()).texture. In React Three Fiber: <ambientLight /> <directionalLight /> or drei <Environment preset="city" />.');
+      add('no_lights', 'error', `${litMaterials} lit material(s) (MeshStandardMaterial and similar) but the scene has no lights and no scene.environment: they render black.${metalNoEnv ? ` ${metalNoEnv} of them are metallic, so lights alone would still leave them dark: use the environment map.` : ''}`, `${ENV_FIX} Lights also work for materials that are not metallic: scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 5, 2); scene.add(sun); React Three Fiber: drei <Environment preset="city" />, or <ambientLight /> <directionalLight />.`);
     } else if (metalNoEnv > 0) {
-      add('metal_without_env', 'warning', `${metalNoEnv} metallic material(s) and no environment map: metals reflect only the environment, so they look black or dark.`, 'Set scene.environment (RoomEnvironment through PMREMGenerator, or an HDR), or drei <Environment />.');
+      add('metal_without_env', 'warning', `${metalNoEnv} metallic material(s) and no environment map: metals reflect only the environment, so they look black or dark.`, `${ENV_FIX} An HDR through HDRLoader works too. React Three Fiber: drei <Environment preset="city" />.`);
     } else if (litMaterials > 0 && lights > 0 && ambientOnly && !env) {
       add('ambient_only', 'info', 'Only ambient/hemisphere light: the model will look flat (no shading).', 'Add a DirectionalLight or an environment map for form and highlights.');
     }

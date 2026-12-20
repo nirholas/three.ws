@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Request, Route } from 'playwright-core';
@@ -73,6 +74,13 @@ const ASSET_EXT = /\.(glb|gltf|bin|ktx2|basis|drc|wasm|hdr|exr|png|jpe?g|webp|av
 const LONG_LIVED_TYPES = new Set(['fetch', 'xhr', 'other', 'ping']);
 const STRIP_HEADERS = new Set(['set-cookie', 'content-encoding', 'content-length', 'transfer-encoding', 'connection', 'keep-alive', 'strict-transport-security', 'alt-svc']);
 let probeSource: string | null = null;
+/**
+ * Local mode only: per page URL, a digest of everything same-origin the page loaded at the previous
+ * call. When it is unchanged and the page still has errors, the agent's fix has not reached the page
+ * (seen live: an agent printed the fixed code in its reply, never wrote it, then re-checked).
+ */
+const lastSeen = new Map<string, { digest: string; at: number; files: number }>();
+const SOURCE_TYPES = new Set(['document', 'script', 'stylesheet']);
 
 export function checkScreenshotUrl(raw: string, mode: 'local' | 'remote', allowHosts: string[]): URL {
   let u: URL;
@@ -126,6 +134,10 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   const netFindings: Finding[] = [];
   const decoderFindings: Finding[] = [];
   const seen = new Set<string>();
+  // Same-origin responses: sources (HTML, scripts, styles) by content hash, other files by size and
+  // validators, so a re-exported model or texture also counts as a change.
+  const trackChanges = config.mode !== 'remote';
+  const loaded: Array<Promise<string | null>> = [];
   const pushConsole = (type: string, text: string) => {
     const key = `${type}:${text}`;
     if (seen.has(key) || consoleMsgs.length >= 40) return;
@@ -214,6 +226,15 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
       page.on('response', (r) => {
         const ct = r.headers()['content-type'] ?? '';
         const url = r.url();
+        if (trackChanges && loaded.length < 300 && sameOrigin(url, target)) {
+          const key = `${r.status()} ${url.split('#')[0]}`;
+          const h = r.headers();
+          if (SOURCE_TYPES.has(r.request().resourceType()) && r.status() < 300) {
+            loaded.push(r.body().then((b) => `${key} ${createHash('sha256').update(b).digest('hex')}`, () => `${key} unreadable`));
+          } else {
+            loaded.push(Promise.resolve(`${key} ${h['content-length'] ?? ''} ${h['etag'] ?? ''} ${h['last-modified'] ?? ''}`));
+          }
+        }
         if (r.status() >= 400 && badResponses.length < 40) badResponses.push({ url, status: r.status(), contentType: ct });
         else if (ASSET_EXT.test(url) && /text\/html/i.test(ct) && r.status() < 300) {
           netFindings.push({
@@ -288,7 +309,8 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
       if (!s.image) {
         fallback = await page.screenshot({ timeout: 8_000, animations: 'disabled' }).catch(() => null);
       }
-      return { s, fallback, settle };
+      const files = (await Promise.race([Promise.all(loaded), new Promise<null>((r) => setTimeout(() => r(null), 3000))])) ?? null;
+      return { s, fallback, settle, files };
     },
   );
   const s = snap.s;
@@ -340,6 +362,18 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   findings.sort((a, b) => rank[a.severity] - rank[b.severity]);
   const errors = findings.filter((f) => f.severity === 'error');
 
+  let unchanged: { secondsAgo: number; files: number } | null = null;
+  if (trackChanges && snap.files?.length) {
+    const lines = (snap.files.filter(Boolean) as string[]).sort();
+    const digest = createHash('sha256').update(lines.join('\n')).digest('hex');
+    const key = target.toString();
+    const prev = lastSeen.get(key);
+    if (prev && prev.digest === digest && errors.length) unchanged = { secondsAgo: Math.round((Date.now() - prev.at) / 1000), files: lines.length };
+    lastSeen.delete(key);
+    lastSeen.set(key, { digest, at: Date.now(), files: lines.length });
+    if (lastSeen.size > 50) lastSeen.delete(lastSeen.keys().next().value!);
+  }
+
   const L2: string[] = [];
   L2.push(
     `Opened ${target} in headless Chromium (${viewport.width}x${viewport.height}) in ${((Date.now() - t0) / 1000).toFixed(1)} s` +
@@ -362,6 +396,12 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   if (probe) {
     if (!findings.length) L2.push('', 'Probe: no problems found.');
     else {
+      if (unchanged) {
+        L2.push(
+          '',
+          `Unchanged: nothing this page loads (${unchanged.files} same-origin files: HTML, scripts, styles, models) changed since the previous screenshot_scene call for this URL ${unchanged.secondsAgo} s ago, and it still has the error(s) below. If you meant to fix it, the fix has not reached the page: write the change to the file with your editing tool (code shown only in a reply changes nothing), check that it is the file this page loads, and that the dev server is not serving an old build.`,
+        );
+      }
       L2.push('', errors.length ? `Probe: ${errors.length} problem(s) that can explain a blank or wrong canvas. Most likely cause first:` : 'Probe findings:');
       for (const f of findings) L2.push(`- [${f.severity}] ${f.id}: ${f.message}\n  Fix: ${f.fix}`);
     }
@@ -381,8 +421,16 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   return {
     text: L2.join('\n'),
     images,
-    data: { url: target.toString(), findings, load: settle, three: s.three, babylon: s.babylon, canvas: s.canvas, pixels: s.pixels, console: consoleMsgs, pageErrors, httpErrors: badResponses, failedRequests: failed, glErrors: s.glErrors },
+    data: { url: target.toString(), findings, ...(unchanged ? { unchangedSinceLastCall: unchanged } : {}), load: settle, three: s.three, babylon: s.babylon, canvas: s.canvas, pixels: s.pixels, console: consoleMsgs, pageErrors, httpErrors: badResponses, failedRequests: failed, glErrors: s.glErrors },
   };
+}
+
+function sameOrigin(url: string, target: URL): boolean {
+  try {
+    return new URL(url).origin === target.origin;
+  } catch {
+    return false;
+  }
 }
 
 function dedupe(list: Finding[]): Finding[] {
