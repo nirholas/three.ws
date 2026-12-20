@@ -17,14 +17,31 @@
 //   4. Listing-quality fields — serviceName (≤32 ASCII), tags (≤5, ≤32 ASCII
 //      each), absolute https iconUrl, a non-trivial description (bare names rank
 //      poorly), and an output example (agentic.market uses it for result cards).
+//   5. MCP rows: an entry whose info.input.type is "mcp" must also pass the
+//      @x402/extensions protocol checks (toolName, inputSchema, transport).
+//   6. Coinbase Wallet MCP listing (live mode only): POSTs an unpaid
+//      tools/call of every tool listed in api/_mcp3d/wallet-mcp-listing.js to
+//      /api/mcp-3d and checks the 402 THAT tool gets: a bazaar MCP entry for the
+//      tool that validates (body and PAYMENT-REQUIRED header), `exact` on Base
+//      with Base USDC and its EIP-3009 domain, the Solana accept still first;
+//      and that the listed free tools answer without any 402.
 //
 // Usage:
 //   node scripts/verify-x402-discovery.mjs                 # checks https://three.ws
 //   node scripts/verify-x402-discovery.mjs --base=http://localhost:3000
 //   node scripts/verify-x402-discovery.mjs --json          # machine-readable report
+//   node scripts/verify-x402-discovery.mjs --catalog-only  # skip the live Wallet MCP probe
 
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { validateDiscoveryExtension, validateDiscoveryExtensionSpec } from '@x402/extensions';
+
+import {
+	WALLET_MCP_ENDPOINT_PATH,
+	WALLET_MCP_PAID_TOOLS,
+	WALLET_MCP_FREE_TOOLS,
+	STUDIO_TOOL_EXAMPLES,
+} from '../api/_mcp3d/wallet-mcp-listing.js';
 
 const args = process.argv.slice(2);
 const base = (args.find((a) => a.startsWith('--base='))?.slice('--base='.length) || 'https://three.ws').replace(/\/$/, '');
@@ -33,8 +50,10 @@ const base = (args.find((a) => a.startsWith('--base='))?.slice('--base='.length)
 // pre-push guard) rather than discovering a regression only after we're delisted.
 const filePath = args.find((a) => a.startsWith('--file='))?.slice('--file='.length) || null;
 const asJson = args.includes('--json');
+const catalogOnly = args.includes('--catalog-only') || Boolean(filePath);
 
 const NETWORK_BASE = 'eip155:8453';
+const BASE_USDC = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 const SOLANA_PREFIX = 'solana:';
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -117,9 +136,99 @@ function checkResource(r) {
 		}
 		if (!bazaar.info?.output?.example)
 			warnings.push('no output.example — agentic.market result cards/ranking degraded');
+		// (5) MCP rows also pass the SDK's protocol-level checks.
+		if (bazaar.info?.input?.type === 'mcp') {
+			const spec = validateDiscoveryExtensionSpec(bazaar);
+			if (!spec.valid) errors.push(`MCP entry fails the x402 bazaar spec: ${(spec.errors || []).join('; ')}`);
+		}
 	}
 
 	return { label: label(r), url: r.url, errors, warnings };
+}
+
+// (6) The per-tool 402s behind the Coinbase Wallet MCP listing.
+function bazaarErrors(bazaar, toolName, where) {
+	const errors = [];
+	if (!bazaar?.info?.input) return [`${where}: no bazaar.info.input`];
+	const input = bazaar.info.input;
+	if (input.type !== 'mcp') errors.push(`${where}: bazaar input type is "${input.type}", expected "mcp"`);
+	if (input.toolName !== toolName) errors.push(`${where}: bazaar toolName is "${input.toolName}", expected "${toolName}"`);
+	if (!input.inputSchema || typeof input.inputSchema !== 'object') errors.push(`${where}: no inputSchema`);
+	if (bazaar.discoverable !== true) errors.push(`${where}: bazaar.discoverable is not true`);
+	const own = validateDiscoveryExtension(bazaar);
+	if (!own.valid) errors.push(`${where}: info fails its own schema: ${(own.errors || []).join('; ')}`);
+	const spec = validateDiscoveryExtensionSpec(bazaar);
+	if (!spec.valid) errors.push(`${where}: fails the bazaar spec: ${(spec.errors || []).join('; ')}`);
+	return errors;
+}
+
+async function postMcp(name, args) {
+	const res = await fetch(`${base}${WALLET_MCP_ENDPOINT_PATH}`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json', accept: 'application/json' },
+		body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+	});
+	const text = await res.text();
+	let body = null;
+	try {
+		body = JSON.parse(text);
+	} catch {
+		body = null;
+	}
+	return { status: res.status, header: res.headers.get('payment-required'), body };
+}
+
+async function checkWalletMcpTool(name) {
+	const errors = [];
+	const warnings = [];
+	const label = `${WALLET_MCP_ENDPOINT_PATH} :: ${name} (402)`;
+	const { status, header, body } = await postMcp(name, STUDIO_TOOL_EXAMPLES[name] || {});
+	if (status !== 402) return { label, errors: [`unpaid tools/call answered ${status}, expected 402`], warnings };
+	if (!body) return { label, errors: ['402 body is not JSON'], warnings };
+
+	errors.push(...bazaarErrors(body.extensions?.bazaar, name, 'body'));
+	if (!header) errors.push('no PAYMENT-REQUIRED header (CDP and Wallet MCP read the challenge from it)');
+	else {
+		try {
+			const mirror = JSON.parse(Buffer.from(header, 'base64').toString('utf8'));
+			errors.push(...bazaarErrors(mirror.extensions?.bazaar, name, 'header'));
+		} catch {
+			errors.push('PAYMENT-REQUIRED header is not base64 JSON');
+		}
+	}
+
+	const accepts = Array.isArray(body.accepts) ? body.accepts : [];
+	const baseIdx = accepts.findIndex(
+		(a) => a.scheme === 'exact' && a.network === NETWORK_BASE && String(a.asset).toLowerCase() === BASE_USDC,
+	);
+	if (baseIdx < 0) errors.push('no `exact` accept on Base (eip155:8453) with Base USDC');
+	else {
+		const a = accepts[baseIdx];
+		if (a.extra?.name !== 'USD Coin' || a.extra?.version !== '2')
+			errors.push(`Base accept extra is ${JSON.stringify(a.extra)}, expected EIP-3009 domain name "USD Coin", version "2"`);
+		for (const f of ['amount', 'payTo', 'maxTimeoutSeconds']) if (a[f] == null) errors.push(`Base accept missing ${f}`);
+	}
+	const solanaIdx = accepts.findIndex((a) => String(a.network || '').startsWith(SOLANA_PREFIX));
+	if (solanaIdx < 0) warnings.push('no Solana accept (the platform default rail)');
+	else if (baseIdx >= 0 && solanaIdx > baseIdx) errors.push('Solana accept no longer leads the Base accept');
+	return { label, errors, warnings, base: baseIdx >= 0 ? accepts[baseIdx].amount : null };
+}
+
+async function checkWalletMcpFreeTool(name) {
+	const label = `${WALLET_MCP_ENDPOINT_PATH} :: ${name} (free)`;
+	const args = name === 'generation_status' ? { job_id: 'verify-x402-discovery-probe' } : {};
+	const { status, body } = await postMcp(name, args);
+	const errors = [];
+	if (status !== 200) errors.push(`free tool answered ${status} with no credentials, expected 200`);
+	else if (body?.jsonrpc !== '2.0') errors.push('free tool did not answer JSON-RPC');
+	return { label, errors, warnings: [] };
+}
+
+async function checkWalletMcpListing() {
+	const out = [];
+	for (const name of WALLET_MCP_PAID_TOOLS) out.push(await checkWalletMcpTool(name));
+	for (const name of WALLET_MCP_FREE_TOOLS) out.push(await checkWalletMcpFreeTool(name));
+	return out;
 }
 
 async function loadCatalog() {
@@ -145,13 +254,15 @@ async function main() {
 	const { source: url, doc } = await loadCatalog();
 	const resources = doc.resources || doc.items || [];
 	const report = resources.map(checkResource);
+	const walletMcp = catalogOnly ? [] : await checkWalletMcpListing();
+	report.push(...walletMcp);
 
 	const failing = report.filter((r) => r.errors.length);
 	const warningOnly = report.filter((r) => !r.errors.length && r.warnings.length);
 	const clean = report.filter((r) => !r.errors.length && !r.warnings.length);
 
 	if (asJson) {
-		console.log(JSON.stringify({ base, total: report.length, failing, warningOnly, report }, null, 2));
+		console.log(JSON.stringify({ base, total: report.length, failing, warningOnly, walletMcp, report }, null, 2));
 		process.exit(failing.length ? 1 : 0);
 	}
 
@@ -166,6 +277,14 @@ async function main() {
 	for (const r of warningOnly) {
 		console.log(`▲ ${r.label}`);
 		for (const w of r.warnings) console.log(`    warn   ${w}`);
+	}
+
+	if (walletMcp.length) {
+		console.log(`\nCoinbase Wallet MCP listing (${base}${WALLET_MCP_ENDPOINT_PATH}):`);
+		for (const r of walletMcp) {
+			const price = r.base ? `  exact on Base ${r.base} atomic USDC` : '';
+			console.log(`  ${r.errors.length ? '✗' : '✓'} ${r.label}${price}`);
+		}
 	}
 
 	console.log(`\n--- summary ---`);

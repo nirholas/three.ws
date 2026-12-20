@@ -234,6 +234,14 @@ export const FREE_TOOLS = Object.freeze(
 	]),
 );
 
+// The free tools a caller with NO credentials and NO payment may call. Every
+// other unpriced tool still needs an OAuth token or the flat x402 minimum, so
+// this list is deliberately small: pure reads with no caller-supplied URL to
+// fetch. A pay-per-call agent (Coinbase Wallet MCP pays each call through an
+// approval) must be able to poll the job it paid for and look up a clip name
+// without paying again for every poll.
+export const PUBLIC_FREE_TOOLS = Object.freeze(new Set(['generation_status', 'list_animations']));
+
 // The x402 `amount` (atomic-unit string) for a studio tools/call, or null for
 // the free tools above. Tier-priced tools read the caller's `tier` argument so
 // the 402 quote, the verified payment, and the settled charge all match the work

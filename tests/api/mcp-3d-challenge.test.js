@@ -109,12 +109,22 @@ describe('POST /api/mcp-3d — unauthenticated challenge identity', () => {
 		}
 	});
 
-	it('bazaar discovery example calls text_to_3d, not a main-server tool', async () => {
+	it('endpoint-level bazaar example calls text_to_3d, not a main-server tool', async () => {
+		const res = makeRes();
+		await handler(makeReq({ method: 'GET', body: null }), res);
+		const { extensions } = JSON.parse(res.body);
+		expect(extensions.bazaar.discoverable).toBe(true);
+		expect(extensions.bazaar.info.input.body.params.name).toBe('text_to_3d');
+		expect(extensions.bazaar.info.output.example.result.structuredContent.job_id).toBeTruthy();
+	});
+
+	it('a text_to_3d call gets the text_to_3d MCP entry, not a main-server tool', async () => {
 		const res = makeRes();
 		await handler(makeReq({ body: textTo3dCall() }), res);
 		const { extensions } = JSON.parse(res.body);
 		expect(extensions.bazaar.discoverable).toBe(true);
-		expect(extensions.bazaar.info.input.body.params.name).toBe('text_to_3d');
+		expect(extensions.bazaar.info.input.type).toBe('mcp');
+		expect(extensions.bazaar.info.input.toolName).toBe('text_to_3d');
 		expect(extensions.bazaar.info.output.example.result.structuredContent.job_id).toBeTruthy();
 	});
 

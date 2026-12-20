@@ -1883,6 +1883,21 @@ function bazaarWithoutInfo(bazaar) {
 	return isPlainRecord(rest.schema) ? rest : null;
 }
 
+// An MCP tool entry ({ info.input.type: 'mcp' }) shrunk without losing what a
+// catalog keys on: the tool name, transport, input schema and example stay;
+// the prose description goes first, then the output example (both optional in
+// the MCP info schema). CDP's validator requires `bazaar.info`, so an MCP entry
+// never falls back to the schema-only or HTTP-shaped mirrors below, which would
+// drop the tool name and its schema. Returns [] for any non-MCP entry.
+function mcpBazaarCandidates(bazaar) {
+	const input = bazaar?.info?.input;
+	if (!isPlainRecord(input) || input.type !== 'mcp') return [];
+	const { description: _description, ...bareInput } = input;
+	const withoutProse = { ...bazaar, info: { ...bazaar.info, input: bareInput } };
+	const { output: _output, ...bareInfo } = withoutProse.info;
+	return [withoutProse, { ...bazaar, info: bareInfo }];
+}
+
 // A structurally-valid but compact bazaar mirror for the header: it preserves
 // the input (queryParams/body) and output presence that agent-discovery
 // crawlers key on (agentcash's extractSchemas2 / x402scan's Bazaar probe read
@@ -1958,7 +1973,10 @@ export function paymentRequiredHeaderValue(body) {
 	const slimBase = { x402Version, error, resource, accepts };
 	const bazaar = extensions?.bazaar;
 	if (isPlainRecord(bazaar)) {
-		const candidates = [bazaar, bazaarWithoutInfo(bazaar), compactDiscoveryBazaar(bazaar)];
+		const mcp = mcpBazaarCandidates(bazaar);
+		const candidates = mcp.length
+			? [bazaar, ...mcp]
+			: [bazaar, bazaarWithoutInfo(bazaar), compactDiscoveryBazaar(bazaar)];
 		for (const candidate of candidates) {
 			if (!candidate) continue;
 			const mirror = encode({ ...slimBase, extensions: { bazaar: candidate } });

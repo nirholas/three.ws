@@ -684,6 +684,46 @@ describe('send402 PAYMENT-REQUIRED header', () => {
 			expect(decoded.resource).toEqual(body.resource);
 		});
 
+		it('keeps an oversized MCP tool entry whole, shedding only its prose', async () => {
+			const { paymentRequiredHeaderValue, PAYMENT_REQUIRED_HEADER_MAX } = await loadSpec();
+			const inputSchema = {
+				type: 'object',
+				properties: { prompt: { type: 'string', minLength: 3 } },
+				required: ['prompt'],
+			};
+			const body = {
+				...envelopeWithExtensions(0),
+				extensions: {
+					bazaar: {
+						discoverable: true,
+						info: {
+							input: {
+								type: 'mcp',
+								toolName: 'text_to_3d',
+								description: 'x'.repeat(4_000),
+								transport: 'streamable-http',
+								inputSchema,
+								example: { prompt: 'a fox' },
+							},
+							output: { type: 'json', example: { blob: 'y'.repeat(2_000) } },
+						},
+						schema: { type: 'object', properties: { input: { type: 'object' } }, required: ['input'] },
+					},
+					'offer-receipt': { info: { offers: ['z'.repeat(3_000)] } },
+				},
+			};
+			const header = paymentRequiredHeaderValue(body);
+			expect(header.length).toBeLessThanOrEqual(PAYMENT_REQUIRED_HEADER_MAX);
+			const decoded = JSON.parse(Buffer.from(header, 'base64').toString('utf8'));
+			const input = decoded.extensions.bazaar.info.input;
+			expect(input.type).toBe('mcp');
+			expect(input.toolName).toBe('text_to_3d');
+			expect(input.inputSchema).toEqual(inputSchema);
+			expect(input.example).toEqual({ prompt: 'a fox' });
+			expect(input.description).toBeUndefined();
+			expect(decoded.extensions['offer-receipt']).toBeUndefined();
+		});
+
 		it('returns null when even the slim envelope overflows', async () => {
 			const { paymentRequiredHeaderValue } = await loadSpec();
 			const body = envelopeWithExtensions(100, 80); // ~80 accepts ≫ 8 KB alone

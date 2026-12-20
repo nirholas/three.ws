@@ -12,7 +12,8 @@ import { settlePayment, encodePaymentResponseHeader } from './_lib/x402-spec.js'
 import { priceBatch, isDiscoveryOnlyBatch } from './_lib/mcp-batch-price.js';
 import { PROTOCOL_VERSION, dispatch, isPublicTool } from './_mcp3d/dispatch.js';
 import { STUDIO_CHALLENGE } from './_mcp3d/discovery.js';
-import { studioX402Amount } from './_mcp3d/pricing.js';
+import { studioChallengeFor } from './_mcp3d/tool-discovery.js';
+import { studioX402Amount, PUBLIC_FREE_TOOLS } from './_mcp3d/pricing.js';
 import {
 	send401,
 	sendJsonRpcError,
@@ -45,19 +46,29 @@ export default wrap(async (req, res) => {
 	// tools/call in the (possibly batched) body, tier-aware for the generation
 	// tools. The advertised 402 amount, the verified payment, and the settled
 	// charge are all keyed off this total, mirroring /api/x402/forge pricing.
+	// Free with no credentials: getting_started, plus the job poll and the
+	// animation library a pay-per-call agent needs between paid calls.
 	const { totalAmount: x402Amount, allFree } = priceBatch(body, {
 		priceForTool: studioX402Amount,
-		isFreeName: isPublicTool,
+		isFreeName: (name) => isPublicTool(name) || PUBLIC_FREE_TOOLS.has(name),
 	});
 
+	// One priced tools/call gets a 402 whose bazaar entry describes that tool
+	// (tool-discovery.js); anything else gets the endpoint-level entry.
+	const challenge = studioChallengeFor(body);
 	const result = await authenticateRequest(req, res, {
 		x402Amount,
 		resourcePath: RESOURCE_PATH,
-		challenge: STUDIO_CHALLENGE,
+		challenge,
 		allowFree: allFree || (isDiscoveryOnlyBatch(body) && !isMcpProtocolClient(req)),
 	});
 	if (!result) return;
-	const { auth, x402Ctx } = result;
+	const { x402Ctx } = result;
+	// The anonymous free principal has no rate key; key its limits on the
+	// caller IP so one poller cannot spend every anonymous caller's budget.
+	const auth = result.auth.rateKey || result.auth.userId
+		? result.auth
+		: { ...result.auth, rateKey: `ip:${clientIp(req)}` };
 
 	const ipRl = await limits.mcpIp(clientIp(req));
 	if (!ipRl.success)
@@ -121,7 +132,7 @@ export default wrap(async (req, res) => {
 						{
 							resourceUrl: x402Ctx.resourceUrl,
 							accepts: x402Ctx.requirements,
-							challenge: STUDIO_CHALLENGE,
+							challenge,
 						},
 						err,
 					);
