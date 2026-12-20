@@ -110,6 +110,7 @@ Each item names the Coinbase focus it serves and the a16z idea it answers.
    - three.ws credits become a token: either Coinbase's audited stablecoin code (which works with x402 as-is) or a native B-20 restricted to three.ws agents. A memo on each transfer links it to the call it paid for.
    - A stable-swapper pool redeems credits for USDC at par.
    - **This needs legal review first** (money transmission). Plan only.
+   - The plan, with the options compared, a recommendation and the questions for counsel: [coinbase-credits-stablecoin-plan.md](coinbase-credits-stablecoin-plan.md) (2026-12-20).
 6. **Proactive commerce.** a16z: "buy before you ask".
    - The watch or wearable agent pre-signs a purchase that lands only when its condition holds, for example "when my USDC arrives" or "below this price".
    - It uses `base_sendRawTransactionValidity`, so no keeper service is needed.
