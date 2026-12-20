@@ -7,7 +7,7 @@ const USAGE = `Usage: npm start -- "<move>" [options]
   --style "<how>"        How it's performed, like "exaggerated, cartoonish"
   --seconds <5-8>        Video length
   --reference            Draw the performer first and animate the picture (image-to-video)
-  --lite                 Film with grok-imagine-video-1.5-lite, a quarter of the price
+  --lite                 Film with grok-imagine-video-1.5-lite, about a fifth of the price
   --video <file>         Capture your own MP4 or WebM instead of filming one
   --character <file>     Also put the motion on your own GLB or VRM humanoid
   --in-place             Remove the travel, so the character moves on the spot
@@ -90,6 +90,7 @@ try {
     if (best.checkError) console.log(`The check couldn't run (${best.checkError}), so the animation is saved unchecked.`);
     else if (!best.passed) console.log("It didn't pass the check. The problems are listed above and in report.json.");
     if (run.retryError) console.log(`The retry failed (${run.retryError}), so take ${best.take} is kept.`);
+    if (run.refilmed) console.log(`Take 1 couldn't be captured (${run.refilmed}), so it was filmed again.`);
   }
   console.log(`Total cost: $${run.totalUsd.toFixed(2)} in ${run.seconds.toFixed(0)} s`);
 } catch (error) {
@@ -110,6 +111,7 @@ function label(step: string): string {
       check: "Checking the animation against the video with Grok",
       "check failed": "The check failed",
       "retry failed": "The retry failed",
+      refilm: "The person left the frame, so Grok Imagine films one more take",
     }[step] ?? step
   );
 }

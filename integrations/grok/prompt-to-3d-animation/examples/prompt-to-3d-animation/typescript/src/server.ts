@@ -13,6 +13,7 @@ import {
   type VideoModel,
   filmMove,
   checkTake,
+  isFramingError,
   passes,
   planShot,
   retryPlan,
@@ -35,7 +36,7 @@ const MAX_GLB_BYTES = 80 * 1024 * 1024;
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_RUNS = 50;
 
-type Take = { take: number; prompt: string | null; requestId: string | null; video: string; verdict?: Verdict; secondOpinion?: boolean; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
+type Take = { take: number; prompt: string | null; requestId: string | null; video: string; uncaptured?: string; verdict?: Verdict; secondOpinion?: boolean; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
 type Run = { id: string; move: string; dir: string; slug: string; plan: ShotPlan | null; options: { mode: FilmMode | "uploaded video"; model: VideoModel | null; style?: string }; takes: Take[]; costs: Cost[]; retriesLeft: number; busy: boolean };
 const runs = new Map<string, Run>();
 // A secret for this server's lifetime, written into the page it serves. The API steps require it, and a
@@ -58,7 +59,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/" || url.pathname === "/index.html") return await sendPage(res);
     const stream = (req.headers.accept ?? "").includes("text/event-stream");
     if (url.pathname === "/api/run") return await startRun(url.searchParams, res, stream);
-    if (url.pathname === "/api/retry") return await retry(url.searchParams.get("run") ?? "", res, stream);
+    if (url.pathname === "/api/retry") return await retry(url.searchParams, res, stream);
     if (url.pathname === "/api/upload" && req.method === "POST") return await upload(req, url.searchParams, res);
     if (url.pathname === "/api/check" && req.method === "POST") return await check(req, url.searchParams, res);
     if (url.pathname === "/api/save" && req.method === "POST") return await save(req, url.searchParams, res);
@@ -121,17 +122,26 @@ async function startRun(params: URLSearchParams, res: ServerResponse, stream: bo
   res.end();
 }
 
-// Films the next take of a run whose check failed. The server keeps count, so the page can't ask for more.
-async function retry(id: string, res: ServerResponse, stream: boolean): Promise<void> {
-  const run = runs.get(id);
+// Films the next take of a run whose check failed, or (framing=<the capture's message>) of a run whose take
+// the page couldn't capture because the body left the frame, before any check was paid for. Either way it's
+// the same single retry: the server keeps count, so the page can't ask for more.
+async function retry(params: URLSearchParams, res: ServerResponse, stream: boolean): Promise<void> {
+  const run = runs.get(params.get("run") ?? "");
   const last = run?.takes.at(-1);
-  if (!run || !run.plan || !last?.verdict) return refuse(res, stream, 404, "Not found");
-  if (run.retriesLeft < 1 || last.passed || !shouldRefilm(last.verdict)) return refuse(res, stream, 409, "This run has no retries left.");
+  const framing = params.get("framing")?.slice(0, 300) ?? "";
+  if (framing && !isFramingError(framing)) return refuse(res, stream, 400, "A framing retry needs the capture's message.");
+  if (!run || !run.plan || !last || (framing ? last.checked || last.checking : !last.verdict)) return refuse(res, stream, 404, "Not found");
+  if (run.retriesLeft < 1 || (last.verdict && (last.passed || !shouldRefilm(last.verdict)))) return refuse(res, stream, 409, "This run has no retries left.");
   if (run.busy) return refuse(res, stream, 409, "This run is already filming.");
   run.retriesLeft--;
+  if (framing) {
+    last.uncaptured = framing;
+    // The take can't be checked any more, so a page can't pay for a check on a take it gave up on.
+    last.checked = true;
+  }
   const { emit, signal } = events(res);
   try {
-    run.plan = retryPlan(run.plan, last.verdict);
+    run.plan = retryPlan(run.plan, last.verdict ?? null);
     emit("plan", { run: run.id, plan: run.plan, retries: run.retriesLeft });
     await film(run, emit, signal);
   } catch (error) {

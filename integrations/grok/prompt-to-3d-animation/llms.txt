@@ -5,7 +5,7 @@
 Key facts:
 - Language: TypeScript on Node.js 22.13+, with plain-JavaScript browser modules and no build step
 - Requires an xAI API key (XAI_API_KEY)
-- Cost: $0.86 to $1.20 a run (median $0.86) on five live runs, almost all of it the 720p video
+- Cost: $0.71 to $1.20 a run on grok-imagine-video-1.5 and about $0.18 on grok-imagine-video-1.5-lite (16 live runs), almost all of it the 720p video
 - Outputs: <move>.glb, <move>.bvh, video.mp4, check.png and report.json in output/<move>/
 - Characters: the built-in mannequin, or any humanoid GLB or VRM (Mixamo, Unreal, Blender, VRoid and VRM bone names)
 - Run: `npm run web` (local web page on :3000) or `npm start -- "<move>"` (terminal, headless Chromium)

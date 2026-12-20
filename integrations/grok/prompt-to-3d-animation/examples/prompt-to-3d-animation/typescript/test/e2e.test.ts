@@ -120,6 +120,24 @@ test("a failed check shows its problems and films one more take", { timeout: 25 
   await page.close();
 });
 
+test("a take whose body left the frame is filmed once more before any check, and the retake is kept", { timeout: 25 * 60_000 }, async () => {
+  mock.setScenario("framing");
+  const page = await open();
+  await page.fill("#move", "jumping jacks");
+  await page.press("#move", "Enter");
+  await page.waitForSelector("#saved:not([hidden])", { timeout: 24 * 60_000 });
+  const steps = await cells(page);
+  assert.match(steps.find((c) => c.state.includes("failed"))?.error ?? "", /No full body found in \d+% of frames/);
+  assert.ok(steps.some((c) => c.title === "Film take 2"));
+  assert.ok(steps.some((c) => c.title === "Check take 2" && c.status === "82/100"));
+  assert.match((await page.locator(".cell .note, .note").allTextContents()).join(" "), /left the frame, so Grok Imagine films one more take/);
+  const videos = mock.state.requests.filter((r) => r.path === "/v1/videos/generations");
+  assert.equal(videos.length, 2);
+  assert.match(videos[1].body.prompt, /even at the highest point of the move/);
+  assert.equal(mock.state.requests.filter((r) => r.body?.text?.format?.name === "capture_verdict").length, 1, "only take 2 was checked");
+  await page.close();
+});
+
 test("Stop cancels a run while the video renders", async () => {
   mock.setScenario("slow");
   const page = await open();
@@ -261,6 +279,8 @@ test("the server refuses bad input and serves only its own files", async () => {
   assert.equal(await status(`/api/run?move=${"x".repeat(200)}&token=${t}`, h), 400);
   assert.equal(await status(`/api/run?move=x&seconds=30&token=${t}`, h), 400);
   assert.equal(await status(`/api/retry?run=nope&token=${t}`, h), 404);
+  // A framing retry has to carry the capture's own message.
+  assert.equal(await status(`/api/retry?run=nope&framing=please&token=${t}`, h), 400);
   assert.equal(await status(`/api/save?run=nope&kind=glb&token=${t}`, h), 404);
   assert.equal(await status("/files/../../package.json", h), 404);
   assert.equal(await status("/%2e%2e/src/server.ts", h), 404);

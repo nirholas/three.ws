@@ -118,8 +118,8 @@ test("reference mode draws the performer first and animates the picture", { time
   const [film] = requests("/v1/videos/generations");
   assert.match(film.body.image.url ?? film.body.image, /^data:image\/jpeg;base64,/);
   assert.equal(film.body.model, "grok-imagine-video-1.5-lite");
-  // 6 s at $0.035 a second, plus a $0.04 image.
-  assert.deepEqual(result.costs.map((c) => [c.step, Math.round(c.usd * 1000) / 1000]).slice(1, 3), [["reference image", 0.04], ["video", 0.21]]);
+  // 6 s at $0.03 a second, plus a $0.04 image.
+  assert.deepEqual(result.costs.map((c) => [c.step, Math.round(c.usd * 1000) / 1000]).slice(1, 3), [["reference image", 0.04], ["video", 0.18]]);
 });
 
 test("your own video skips planning and filming", { timeout: 15 * 60_000 }, async () => {
@@ -128,6 +128,32 @@ test("your own video skips planning and filming", { timeout: 15 * 60_000 }, asyn
   assert.equal(requests("/v1/responses").length, 1, "only the check");
   assert.equal(result.plan, null);
   assert.ok(result.files.includes("my-jumps.glb"));
+});
+
+test("a filmed take the capture refuses because the body left the frame is filmed once more, before any check", { timeout: 15 * 60_000 }, async () => {
+  const result = await run("framing");
+  assert.match(result.refilmed ?? "", /^No full body found in \d+% of frames/);
+  assert.equal(requests("/v1/videos/generations").length, 2);
+  // The retake repeats the framing rules; the take that couldn't be captured was never checked.
+  assert.match(requests("/v1/videos/generations")[1].body.prompt, /even at the highest point of the move/);
+  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 1);
+  assert.deepEqual(result.takes.map((t) => t.take), [2]);
+  assert.equal(result.best, 2);
+  assert.ok(result.files.includes("jumping-jacks.glb"));
+  const report = JSON.parse(await readFile(join(result.dir, "report.json"), "utf8"));
+  assert.match(report.refilmed, /No full body/);
+  assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "video", "check"]);
+});
+
+test("a run whose retake also leaves the frame fails with both reasons, and films no third take", { timeout: 15 * 60_000 }, async () => {
+  await assert.rejects(run("framing-twice"), /No full body found.*The first take was refilmed for the same reason: No full body found/);
+  assert.equal(requests("/v1/videos/generations").length, 2);
+  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 0);
+});
+
+test("with retries off, a take that left the frame isn't filmed again", { timeout: 15 * 60_000 }, async () => {
+  await assert.rejects(run("framing", "jumping jacks", { retries: 0 }), /^Error: No full body found/);
+  assert.equal(requests("/v1/videos/generations").length, 1);
 });
 
 test("a video with nobody in it fails with a clear message, before any check is paid for", { timeout: 15 * 60_000 }, async () => {

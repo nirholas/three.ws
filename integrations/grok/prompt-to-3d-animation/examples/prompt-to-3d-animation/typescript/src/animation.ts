@@ -44,11 +44,11 @@ export type FilmEvents = {
   progress?: (percent: number) => void;
 };
 
-const PLAN_PROMPT = `You plan short videos for motion capture. A pose model will track one person in the video frame by frame and copy the motion onto a 3D character, so the video has to make the body easy to see.
+export const PLAN_PROMPT = `You plan short videos for motion capture. A pose model will track one person in the video frame by frame and copy the motion onto a 3D character, so the video has to make the body easy to see.
 
 Write the prompt for a video model. It must ask for:
-- Exactly one person, with the whole body in frame from the top of the head to the feet the entire time, filling about two thirds of the frame's height, with a little room above the head and below the feet. Nobody is cut off by the frame and nobody leaves it. A small, distant figure is hard to track.
-- A camera locked off on a tripod at about waist height: no pan, tilt, zoom, cut, shake, or slow motion.
+- Exactly one person, with the whole body in frame from the top of the head to the feet the entire time, filling about two thirds of the frame's height, with a little room above the head and below the feet. Nobody is cut off by the frame and nobody leaves it. A small, distant figure is hard to track. If the move leaves the ground or reaches up, like a jump or arms overhead, frame it for the highest point: the head and raised hands stay in frame at the top of the jump, with clear room above them.
+- A static, locked-off shot from about waist height: no pan, tilt, zoom, cut, shake, or slow motion. The view never follows the person, even when they jump. Don't mention a tripod or a camera as things in the scene: the video model can draw them in.
 - A plain, empty, evenly lit studio with a light, plain floor and wall, and nothing else in the scene unless the move needs it, like a chair to sit on.
 - Fitted clothes in solid colors that contrast with the background and with each other (for example a dark top and light trousers), sleeves and trousers that don't hide the elbows and knees, bare feet or plain shoes.
 - The view that shows the move best: front for moves that are mostly side to side, side for moves that go forward and back or flip, three-quarter for everything else. Name the view in the prompt.
@@ -62,11 +62,11 @@ Also return:
 - loop: true if the move is meant to repeat in a game, like a walk, run, idle, or dance; false for a one-off like a jump or sitting down.
 - key_poses: two to six moments, in order, each with its time in seconds and the pose in a few words.`;
 
-const JUDGE_PROMPT = `You check motion capture. The image shows moments from a video of a person, each next to the same moment of a 3D mannequin animated from that video and seen from the same camera. In each pair the video is on the left and the mannequin is on the right.
+export const JUDGE_PROMPT = `You check motion capture. The image shows moments from a video of a person, each next to the same moment of a 3D mannequin animated from that video and seen from the same camera. In each pair the video is on the left and the mannequin is on the right.
 
-The mannequin's left arm and leg are blue and its right arm and leg are orange. The dark band on its head is its face.
+The mannequin's left arm and leg are blue and its right arm and leg are orange. The dark band on its head is its face. Each mannequin is rendered from the video's own camera and neither picture is mirrored, so in a correct capture every limb is on the same side of its picture as the person's matching limb: if the person lifts the arm on the left of the picture, the mannequin lifts the arm on the left of its picture. Compare limbs by where they are in the picture rather than by naming the person's left and right, which is easy to get backwards when someone faces the camera.
 
-Over each mannequin the label says which of its sides is nearer the camera, measured in the 3D scene ("right side nearer", "left side nearer", "facing the camera", or "back to the camera"). Use it to tell the person's left from right too, because in a side view you can't tell them apart by color: the limbs on the near side are drawn in front of the body, and the far-side limbs are partly hidden behind it. Compare near with near and far with far. Call limbs swapped only when the mannequin's near-side limb does what the person's far-side limb does.
+Over each mannequin the label says which of its sides is nearer the camera, measured in the 3D scene ("right side nearer", "left side nearer", "facing the camera", or "back to the camera"). Use it to tell the person's left from right too, because in a side view you can't tell them apart by color: the limbs on the near side are drawn in front of the body, and the far-side limbs are partly hidden behind it. Compare near with near and far with far. Call limbs swapped only when the mannequin moves the limb on the other side of the picture from the person's (or, in a side view, the near limb where the person moves the far one).
 
 You're judging the capture, not the performance: score how faithfully the mannequin copies what the person in the video does. Don't mark anything down because of how the person performed the move, for example which hand threw a punch or whether the move was done right; the mannequin should copy the video either way. If the video doesn't show the move asked for, say so in the summary, but it doesn't lower the score.
 
@@ -262,11 +262,19 @@ export function shouldRefilm(verdict: Verdict): boolean {
 
 // The plan for a retry: the judge's prompt when it wrote one, otherwise the old prompt with the framing
 // rules repeated. (The judge's problem notes describe the mannequin, so they don't go to the video model.)
-export function retryPlan(plan: ShotPlan, verdict: Verdict): ShotPlan {
+// With no verdict, the take couldn't be captured because the body left the frame (see isFramingError).
+export function retryPlan(plan: ShotPlan, verdict: Verdict | null): ShotPlan {
   const prompt =
-    verdict.retry_prompt.trim() ||
-    `${plan.prompt}\nKeep the whole body in frame from head to feet the entire time, with clear space around it, and keep every arm and leg in view of the camera.`;
+    verdict?.retry_prompt.trim() ||
+    `${plan.prompt}\nKeep the whole body in frame from head to feet the entire time, even at the highest point of the move, with clear space around it, and keep every arm and leg in view of the camera. The camera stays locked off and never follows the person.`;
   return { ...plan, prompt: prompt.slice(0, 2000) };
+}
+
+// The capture refuses a clip when the whole body isn't in frame in enough frames (public/motion/solve.js).
+// On a filmed take that's the video's fault, as when Grok Imagine frames a jump so the head leaves the top
+// of the picture, so it gets the one retake a failed check would get, before any check is paid for.
+export function isFramingError(error: unknown): boolean {
+  return /^No full body found in \d+% of frames/.test(error instanceof Error ? error.message : String(error));
 }
 
 // videos.wait() polls until the video is done but doesn't say how far along it is, so this polls

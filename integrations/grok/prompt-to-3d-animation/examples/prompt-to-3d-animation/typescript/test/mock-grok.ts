@@ -6,8 +6,8 @@
 // The plan and verdict bodies are written by hand in the shape the schemas ask for, because there was no
 // key to record real ones. Costs follow the published prices (docs.grok.com/developers/models, read
 // 2026-12-18): grok-4.7 $2 per million input tokens and $6 per million output tokens, images $0.04. Video
-// at 720p is $0.14 a second, as the live API billed it on 2026-12-19 ($0.84 for 6 s); -lite is kept at a
-// quarter of that. Token counts are estimates: a token per four characters of request
+// at 720p is $0.14 a second, as the live API billed it on 2026-12-19 ($0.84 for 6 s), and -lite $0.03 a
+// second ($0.15 for 5 s, billed the same day). Token counts are estimates: a token per four characters of request
 // text, and 1,800 tokens per high-detail image.
 //
 //   node --experimental-strip-types test/mock-grok.ts [--port 4010] [--scenario pass]
@@ -19,12 +19,13 @@ import { fileURLToPath } from "node:url";
 // pass: everything works. retry: the first check fails and the second passes. retry-refused: the first
 // check fails and the second video is refused. check-broken: the check errors. swapped: the check scores
 // 75 but finds swapped limbs, which a new video can't fix. refuse, moderation, failed, slow, bad-plan:
-// the video is refused, blocked, fails, never finishes, or the plan is malformed.
-export type Scenario = "pass" | "retry" | "second-opinion" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan";
+// the video is refused, blocked, fails, never finishes, or the plan is malformed. framing: the first video
+// has nobody in it, as when Imagine frames a jump so the body leaves the picture; framing-twice: both do.
+export type Scenario = "pass" | "retry" | "second-opinion" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan" | "framing" | "framing-twice";
 export type MockRequest = { method: string; path: string; body: any };
 
 const FIXTURES = new URL("./fixtures/", import.meta.url);
-const PRICE = { input: 2 / 1e6, output: 6 / 1e6, video: { "grok-imagine-video-1.5": 0.14, "grok-imagine-video-1.5-lite": 0.035 } as Record<string, number>, image: 0.04 };
+const PRICE = { input: 2 / 1e6, output: 6 / 1e6, video: { "grok-imagine-video-1.5": 0.14, "grok-imagine-video-1.5-lite": 0.03 } as Record<string, number>, image: 0.04 };
 const TICKS = 1e10;
 
 export const PLAN = {
@@ -61,9 +62,10 @@ const FAILING = verdict(
 // "full" is a 6 s, 24 fps, 720p clip like Imagine's output. "short" is 2.5 s at 12 fps, so tests that
 // capture several takes finish in reasonable time on a slow machine.
 export async function startMock(options: { port?: number; scenario?: Scenario; video?: "full" | "short" } = {}) {
-  const state = { scenario: options.scenario ?? ("pass" as Scenario), requests: [] as MockRequest[], verdicts: 0, films: 0, videos: new Map<string, { polls: number; model: string; seconds: number }>() };
+  const state = { scenario: options.scenario ?? ("pass" as Scenario), requests: [] as MockRequest[], verdicts: 0, films: 0, videos: new Map<string, { polls: number; model: string; seconds: number; film: number }>() };
   const video = await readFile(new URL(options.video === "short" ? "jumping-jacks-short.mp4" : "jumping-jacks.mp4", FIXTURES));
   const image = await readFile(new URL("reference.jpg", FIXTURES));
+  const empty = await readFile(new URL("no-person.mp4", FIXTURES));
   let base = "";
 
   const server: Server = createServer(async (req, res) => {
@@ -83,7 +85,11 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
       if (url.pathname === "/v1/images/generations" && req.method === "POST") {
         return json(res, 200, { data: [{ b64_json: image.toString("base64"), mime_type: "image/jpeg" }], usage: { cost_in_usd_ticks: Math.round(PRICE.image * TICKS) } });
       }
-      if (url.pathname.startsWith("/media/")) return void res.writeHead(200, { "content-type": "video/mp4", "content-length": video.length }).end(video);
+      if (url.pathname.startsWith("/media/")) {
+        const film = state.videos.get(url.pathname.slice(7).replace(/\.mp4$/, ""))?.film ?? 0;
+        const clip = state.scenario === "framing-twice" || (state.scenario === "framing" && film === 1) ? empty : video;
+        return void res.writeHead(200, { "content-type": "video/mp4", "content-length": clip.length }).end(clip);
+      }
       json(res, 404, { error: "Not found" });
     } catch (error) {
       json(res, 500, { error: error instanceof Error ? error.message : String(error) });
@@ -135,7 +141,7 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
     if (typeof body?.prompt !== "string" || !(body.duration >= 1 && body.duration <= 15)) return json(res, 422, { code: "invalid_argument", error: "Bad video request" });
     state.films++;
     const id = `vid_mock_${state.videos.size + 1}`;
-    state.videos.set(id, { polls: 0, model: body.model, seconds: body.duration });
+    state.videos.set(id, { polls: 0, model: body.model, seconds: body.duration, film: state.films });
     json(res, 200, { request_id: id });
   }
 

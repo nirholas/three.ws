@@ -122,6 +122,38 @@ test("a planted foot is detected, and foot locking stops it sliding", () => {
   for (const b of rig.all) if (b !== rig.bones.hips) assert.ok(b.position.distanceTo(rig.restPosition.get(b)) < 1e-9);
 });
 
+// A jump straight up: a second standing, 0.6 s in the air peaking 0.3 m up, a second standing.
+function jumpingMotion() {
+  const body = createMannequin();
+  pose(body, {}, new Vector3(0, 0.93, 0));
+  const standing = landmarks(body);
+  const fps = 24;
+  const flight = 0.6 * fps;
+  const rise = (i: number) => (i < fps || i >= fps + flight ? 0 : 0.3 * Math.sin((Math.PI * (i - fps)) / flight));
+  const frames = Array.from({ length: 2 * fps + flight }, (_, i) => standing.map((p) => p.clone().add(new Vector3(0, rise(i), 0))));
+  const model = createMannequin();
+  const rig = describeRig(model);
+  return { motion: retarget(trackFrom(frames, fps), rig, LEVEL), rig, model, rise };
+}
+
+test("foot locking keeps a jump in the air: the hips' height between plants isn't pulled toward the floor", () => {
+  const { motion, rig, model, rise } = jumpingMotion();
+  const hipsY = (i: number) => motion.hips[i * 3 + 1];
+  const before = Array.from({ length: motion.n }, (_, i) => hipsY(i));
+  lockFeet(motion, rig, model);
+  const after = Array.from({ length: motion.n }, (_, i) => hipsY(i));
+  // Measured against standing, before and after, so the floor's level doesn't matter.
+  const peak = (ys: number[]) => Math.max(...ys) - ys[5];
+  assert.ok(Math.abs(peak(before) - 0.3) < 0.02, `the input jumps ${peak(before)} m`);
+  // The correction between plants used to be a cubic eased from the plants' last per-frame slopes; over a
+  // flight that overshot and pulled the hips down (live: a 0.22 m jump came out at 0.03 m).
+  assert.ok(peak(after) > 0.25, `the jump keeps ${peak(after).toFixed(3)} m of its 0.3 m`);
+  for (let i = 0; i < motion.n; i++) {
+    const lift = after[i] - after[5];
+    assert.ok(lift > rise(i) - 0.06, `frame ${i}: hips ${lift.toFixed(3)} m up while the body is ${rise(i).toFixed(3)} m up`);
+  }
+});
+
 test("the feet's sole points come from the rest pose, whatever pose retargeting left the bones in", () => {
   const model = createMannequin();
   const rig = describeRig(model);

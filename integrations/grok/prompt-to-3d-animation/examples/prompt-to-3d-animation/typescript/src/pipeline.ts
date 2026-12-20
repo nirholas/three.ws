@@ -9,6 +9,7 @@ import {
   type Verdict,
   type VideoModel,
   filmMove,
+  isFramingError,
   passes,
   planShot,
   retryPlan,
@@ -62,7 +63,8 @@ export type Take = {
   seconds: { film: number; capture: number; check: number };
 };
 
-export type RunResult = { dir: string; name: string; plan: ShotPlan | null; takes: Take[]; best: number; retryError: string | null; costs: Cost[]; totalUsd: number; files: string[]; seconds: number };
+// refilmed: why take 1 was filmed again without being captured (its body left the frame), or null.
+export type RunResult = { dir: string; name: string; plan: ShotPlan | null; takes: Take[]; best: number; retryError: string | null; refilmed: string | null; costs: Cost[]; totalUsd: number; files: string[]; seconds: number };
 
 export async function runMove(move: string, options: RunOptions = {}, on: RunEvents = {}, signal?: AbortSignal): Promise<RunResult> {
   const started = Date.now();
@@ -97,8 +99,10 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
   const takes: (Take & { result: BrowserResult; videoPath: string })[] = [];
 
   // A failure after a take has been captured never costs the user that take: a failed check still saves
-  // the animation, and a failed retry falls back to the take before it.
+  // the animation, and a failed retry falls back to the take before it. A first take the capture refuses
+  // because the body left the frame is filmed again, using the same single retry.
   let retryError: string | null = null;
+  let refilmed: string | null = null;
   for (let take = 1; take <= 1 + (plan ? retries : 0); take++) {
     try {
       const done = await runTake(take);
@@ -107,8 +111,17 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
       plan = retryPlan(plan, done.verdict);
       on.plan?.(plan);
     } catch (error) {
-      if (take === 1 || signal?.aborted) throw error;
-      retryError = error instanceof Error ? error.message : String(error);
+      if (signal?.aborted) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (take === 1 && plan && take <= retries && isFramingError(error)) {
+        refilmed = message;
+        on.step?.("refilm", message);
+        plan = retryPlan(plan, null);
+        on.plan?.(plan);
+        continue;
+      }
+      if (!takes.length) throw refilmed ? new Error(`${message} (The first take was refilmed for the same reason: ${refilmed})`) : error;
+      retryError = message;
       on.step?.("retry failed", retryError);
       break;
     }
@@ -202,12 +215,13 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
     takes: takes.map(({ result, videoPath, ...take }) => take),
     best: best.take,
     retryError,
+    refilmed,
     costs,
     totalUsd: total(costs),
     seconds,
   };
   await writeFile(join(dir, "report.json"), JSON.stringify(report, null, 2));
-  return { dir, name, plan, takes: report.takes, best: best.take, retryError, costs, totalUsd: report.totalUsd, files, seconds };
+  return { dir, name, plan, takes: report.takes, best: best.take, retryError, refilmed, costs, totalUsd: report.totalUsd, files, seconds };
 }
 
 function total(costs: Cost[]): number {

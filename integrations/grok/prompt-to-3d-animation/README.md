@@ -11,7 +11,8 @@ doing the move, MediaPipe pose estimation finds the skeleton in every frame in t
 retargeted onto a humanoid rig. Then Grok vision compares the video with the animation and scores the match.
 
 It's text-to-motion and markerless motion capture in one TypeScript app, with no mocap suit, no camera and no
-animator. A clip costs about as much as a few seconds of AI video: **$0.86 to $1.20 a run** in our live tests.
+animator. A clip costs about as much as a few seconds of AI video: **$0.71 to $1.20 a run** on the default video
+model and **about $0.18 with `--lite`** in our live tests.
 
 ![The app after a run: the source video and the animated 3D mannequin play side by side, with the check's score and the GLB, BVH, video and report downloads](media/screenshot-3-result.png)
 
@@ -123,18 +124,22 @@ Each run saves to `output/<move>/`:
 
 ## Cost and speed
 
-Measured on five live runs on 2026-12-19:
+Measured on 16 live runs on 2026-12-19 (8 on the default video model, 8 on `-lite`):
 
-- **Cost:** $0.86 to $1.20 a run, median $0.86. Almost all of it is the 720p video at $0.14 a second. The plan
-  and the check add about $0.02. `grok-imagine-video-1.5-lite` lists $0.02 a second.
-- **Time:** 4 to 7.5 minutes a run, median 5, on a 4-core CPU with no GPU. Filming takes about 40 seconds and
-  the rest is pose estimation, which is much faster on a GPU.
+- **Cost:** almost all of it is the 720p video. `grok-imagine-video-1.5` billed $0.14 a second, so $0.71 for a
+  one-take run of a 5 s clip and $0.86 to $1.20 for 6 to 8 s. `grok-imagine-video-1.5-lite` (`--lite`) billed
+  $0.03 a second, so $0.17 to $0.19 a run. The plan and the check add about $0.01 to $0.06. A run that films a
+  second take costs about twice as much.
+- **Time:** 1.6 to 2.8 minutes for a one-take run of a 5 s clip on an 8-core CPU with no GPU, and 4 to 7.5
+  minutes for 6 to 8 s clips on a shared 4-core CPU. Filming takes 18 to 25 seconds on lite and about 35 on the
+  default model; the rest is pose estimation, which is much faster on a GPU.
 
 ## What works and what doesn't
 
 - **Works well:** steps, stances, arm swings, dances, walks, punches and sitting down. Planted feet move less
   than a quarter of a centimeter a frame.
-- **Weaker:** a hunched back comes out flatter, and fast arms can stay shaky.
+- **Weaker:** a hunched back comes out flatter, and fast arms can stay shaky. Jumps capture, but Grok's check
+  scores them lower and less consistently than other moves.
 - **Doesn't work:** flips and anything upside down, because the pose model loses the body.
 
 Your own videos work best when they follow the same rules as the shot plan: one person, a still camera, and the
@@ -177,7 +182,8 @@ motion. Any engine or tool that imports glTF animations can load it, and the BVH
 estimation.
 
 **How much does it cost?**
-About $0.86 to $1.20 a run with `grok-imagine-video-1.5` at 720p. The app shows the real cost of every run.
+About $0.71 to $1.20 a run with `grok-imagine-video-1.5` at 720p, and about $0.18 with `--lite`
+(`grok-imagine-video-1.5-lite`). The app shows the real cost of every run.
 
 **Does it run offline?**
 Pose estimation, retargeting and export run locally. Planning, filming and judging call the xAI API. If you

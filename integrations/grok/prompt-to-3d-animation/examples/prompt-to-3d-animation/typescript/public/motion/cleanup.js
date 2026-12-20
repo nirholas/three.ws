@@ -190,8 +190,10 @@ export function lockFeet(motion, rig, model) {
     dx[i] = cx;
     dz[i] = cz;
   }
-  // Between plants the height correction eases from one plant's to the next.
-  const filledY = fillGaps(dy, hasY, n).values;
+  // Between plants the height correction goes in a straight line from one plant's to the next, and the
+  // filter below eases it. (A cubic eased from the per-frame slopes at each end overshoots over a long
+  // gap like a jump's flight, and pulled the hips down: a 0.22 m jump came out 0.03 m high.)
+  const filledY = fillGaps(dy, hasY, n, { straight: true }).values;
   const smoothX = oneEuro(dx, motion.fps, { minCutoff: 3, beta: 0.5 });
   const smoothZ = oneEuro(dz, motion.fps, { minCutoff: 3, beta: 0.5 });
   const smoothY = oneEuro(filledY, motion.fps, { minCutoff: 2, beta: 0.5 });

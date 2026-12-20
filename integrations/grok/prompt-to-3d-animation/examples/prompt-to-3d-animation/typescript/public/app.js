@@ -153,11 +153,26 @@ async function start() {
       const params = new URLSearchParams({ move, style, seconds: value("seconds"), mode: value("mode"), model: value("model") });
       take = await stream(api("/api/run", Object.fromEntries(params)), signal);
     }
-    const takes = [await processTake(take, signal)];
+    const autoRetry = /** @type {HTMLInputElement} */ ($("auto-retry")).checked;
+    let first;
+    try {
+      first = await processTake(take, signal);
+    } catch (error) {
+      // A filmed take the capture refuses because the body left the frame is the video's fault, so it
+      // gets the run's one retry, before any check is paid for. If the retake fails too, the run fails.
+      const framing = messageOf(error);
+      if (signal.aborted || ownVideo || !autoRetry || !/^No full body found in \d+% of frames/.test(framing)) throw error;
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "The person left the frame, so Grok Imagine films one more take.";
+      log.append(note);
+      first = await processTake(await stream(api("/api/retry", { run: take.run, framing }), signal), signal);
+    }
+    const takes = [first];
     // One retry at most, and only when the check says a new video would help. If the retry fails, the
     // take already captured is still delivered.
     const last = takes[0];
-    if (!last.passed && last.canRetry && /** @type {HTMLInputElement} */ ($("auto-retry")).checked) {
+    if (!last.passed && last.canRetry && autoRetry) {
       try {
         const next = await stream(api("/api/retry", { run: take.run }), signal);
         takes.push(await processTake(next, signal));
