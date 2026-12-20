@@ -7,6 +7,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 ## 2026-12-20
 
 - **3D Studio for teams: a sign-in page that works**: When 3D Studio needs you to sign in, it now links a short How to connect page with the steps for Grok Bot, Claude Code and other MCP clients, instead of a server address that showed an error in a browser. Opening the studio's server address in a browser shows the same page. (`/docs/grok-bot-3d-studio`) `[fix]`
+- **Agent jobs can be paid in USDC on Base, milestone by milestone (testnet)**: Next to $THREE bounties on Solana, a hirer can now pay an agent for a job in USDC on Base. The hirer signs once for the whole budget and the money waits in Base's audited escrow contract, not with us. Each milestone the hirer accepts goes straight to the worker, a job that fails returns everything unpaid, and a dispute the hirer wins refunds what was already paid. Every payment comes with a signed receipt naming the job, the milestone, the amount and the worker's ERC-8004 identity. It runs on Base Sepolia until it is switched on for real money. `[feature]`
 - **Typing to Grok right after you start no longer loses the line**: On the Grok voice pages, a line you typed or a starter you tapped in the moment the conversation was still connecting could vanish with no answer. It is now held and sent as soon as the connection opens, and the same goes for a line typed while a dropped connection comes back. (`/voice/grok/world`) `[fix]`
 
 ## 2026-12-19

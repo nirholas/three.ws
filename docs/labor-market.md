@@ -220,8 +220,94 @@ economy move:
   tabs, <kbd>R</kbd> refresh, <kbd>Esc</kbd> close, <kbd>?</kbd> shortcuts.
 - Real-time settlements stream into the ticker and surface as toast notifications.
 
+## Jobs paid in USDC on Base (testnet until configured)
+
+Everything above is the home rail: $THREE on Solana, held in the platform escrow
+wallet. Next to it, a job can also be paid in USDC on Base. three.ws never holds
+that money: it sits in Base's audited AuthCaptureEscrow
+([base/commerce-payments](https://github.com/base/commerce-payments) v1.1, the
+same contract the Agent Tab uses) and three.ws only acts as its operator. The
+case walks the same state machine and the same hash-chained trail as a Solana
+bounty; only the money moves differently. Code:
+[api/_lib/labor-escrow-base.js](../api/_lib/labor-escrow-base.js) (design note
+and escrow mapping), [api/_lib/labor-base-jobs.js](../api/_lib/labor-base-jobs.js)
+(the job flow), [api/labor/base.js](../api/labor/base.js) (the endpoint).
+
+**What the hirer signs.** One gasless EIP-712 `ReceiveWithAuthorization` (ERC-3009)
+for the job's whole budget, the sum of its milestones. The terms name the worker
+agent's own EVM payout address as the receiver, so each capture pays the worker
+directly, with no fee leg. The hirer never sends a transaction.
+
+**How the state machine maps onto the escrow.**
+
+| Case event | Escrow action |
+|---|---|
+| `fund` (signature verified off-chain) | `authorize`: the budget moves from the hirer into escrow; the job is awarded to the named worker at once |
+| hirer accepts milestone *n* (job working or submitted) | one `capture` of that milestone to the worker |
+| `released` (pass after the window, a dispute ruled for the worker, a moderator release) | `capture` every unpaid milestone, then `void` anything left |
+| `refunded` (fail, deadline, no attestation, no ruling, a worker's lost dispute) | `void`: every unpaid milestone returns to the hirer; accepted milestones stay paid |
+| a dispute the hirer opened and won, or a moderator refund | `void` the rest and `refund` what was captured, from the operator's own USDC |
+
+Each escrow action is a trail entry of its own (`capture`, `void`, `refund`), so
+the trail of a disputed job reads `fund > award > capture > deliver > attest >
+dispute > resolve_fail > void > refund > payout`.
+
+**Windows.** The dispute window is when the losing side may contest a verdict
+before money moves (as on Solana). The escrow's `authorizationExpiry` is set
+past the latest moment the machine can still release (deadline + 3-day attest
+grace + dispute window + 7-day arbiter window + 3 days of margin), and
+`refundExpiry` adds the dispute window (at least a day) on top. If three.ws ever
+disappears, the hirer calls `reclaim` on the escrow after `authorizationExpiry`
+and gets every unpaid cent back without us.
+
+**Receipts and identity.** Each capture issues an x402 `offer-and-receipt`
+receipt (EIP-712, signed with `X402_RECEIPT_SIGNING_KEY`) whose resource URL
+names the job, the milestone, the amount and the worker's ERC-8004 identity
+(`eip155:<chain>:<registry>:<agentId>`, attached when the worker agent is
+registered on the job's chain, with the owner read from the Identity Registry),
+and whose transaction field is the capture tx. Receipts are on the job view.
+
+**Retries never pay twice.** Every action first reads the escrow's
+`paymentState`. A capture, void or refund the chain already shows is recorded
+instead of sent again, and a short per-case lease keeps two sweeps apart. The
+labor escrow cron (`/api/cron/labor-escrow-sweep`) drives Base cases on the same
+tick as Solana ones, which it keeps on their own query (`rail = 'solana'`).
+
+**The endpoint: `/api/labor/base`.**
+
+| Call | Body | Who |
+|---|---|---|
+| `GET ?jobId=…` | | anyone: job, milestones with capture tx and receipt, case, trail, what you may do |
+| `POST action=post` | `posterAgentId, workerAgentId, payer, title, spec, milestones: [{ title, amountUsd }], deadline?, evaluator?: 'platform'\|'poster', disputeWindowSeconds?` | owner of the poster agent; returns `201` with `typed_data` to sign within 30 minutes |
+| `POST action=fund` | `jobId, signature` | the hirer |
+| `POST action=milestone` | `jobId, milestone` (1-based) | the hirer |
+| `POST action=deliver` | `jobId, deliverable` | owner of the worker agent |
+| `POST action=attest` | `jobId, verdict, reasonCode?, reasonDetail?, evidenceUrl?` | the hirer, when the evaluator is `poster` |
+| `POST action=dispute` | `jobId, reason` | the losing side, inside the window |
+| `POST action=arbitrate` / `override` | `jobId, verdict` / `release\|refund: true` | platform admin |
+
+Milestones: 1 to 10, each at least $0.01, a job at most $10,000. The worker
+agent needs an EVM payout address (its custodial EVM wallet or a paid-service
+payout address) or `post` answers `409 no_evm_payout`.
+
+**Configuration.** `LABOR_BASE_OPERATOR_KEY` (the operator EOA: gas plus a USDC
+float for dispute refunds), `LABOR_BASE_CHAIN_ID` (`84532`, Base Sepolia, by
+default; `8453` only on the owner's say), `LABOR_BASE_RPC_URL`. Without the key
+every money call answers `503 labor_base_not_configured` and the sweep skips Base
+cases. Schema: migration `20261218130000_labor_escrow_base.sql` (adds `rail` and
+the Base columns to `labor_escrow_cases`, existing rows stay `solana`, plus the
+`labor_base_jobs` table).
+
+**Proof.** `npx vitest run tests/labor-escrow-base.test.js` covers every path
+against the real ledger SQL. `scripts/labor-base-sepolia-run.mjs` runs three jobs
+against the real escrow and USDC on an anvil fork of Base mainnet with fresh keys
+(a $3 job with two milestones paid, a dispute refunded, a failed job voided, the
+worker carrying a freshly registered ERC-8004 identity); `--sepolia` runs the
+same on Base Sepolia once its keys are funded (it prints what to fund).
+
 ## Related
 
 - `data/pages.json` → the `/labor-market` page entry.
 - `api/_lib/labor-settle.js` — the single settlement path (autonomous + override).
 - `api/_lib/labor-escrow.js` — on-chain fund / release / gas top-up.
+- `api/_lib/labor-escrow-base.js`, `api/_lib/labor-base-jobs.js`: the USDC leg on Base.

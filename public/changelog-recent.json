@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T01:17:10.527Z",
+	"generated_at": "2026-12-20T04:33:18.600Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5224,
+	"total": 5225,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -17,6 +17,16 @@
 			"link": "/docs/grok-bot-3d-studio",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Agent jobs can be paid in USDC on Base, milestone by milestone (testnet)",
+			"summary": "Next to $THREE bounties on Solana, a hirer can now pay an agent for a job in USDC on Base. The hirer signs once for the whole budget and the money waits in Base's audited escrow contract, not with us. Each milestone the hirer accepts goes straight to the worker, a job that fails returns everything unpaid, and a dispute the hirer wins refunds what was already paid. Every payment comes with a signed receipt naming the job, the milestone, the amount and the worker's ERC-8004 identity. It runs on Base Sepolia until it is switched on for real money.",
+			"link": null,
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1533,16 +1543,6 @@
 			"tags": [
 				"security",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-09",
-			"type": "update",
-			"title": "Refused actions now tell you why instead of showing a code",
-			"summary": "About thirty places across the wallet, agent panels and pages read error messages from the wrong field, so a refused withdrawal, fork, review, holdings lookup, airdrop scan or VRoid import showed a bare code like holdings_error or a generic \"failed (502)\". They now show the sentence the server sends, such as why a withdrawal was refused or what to fix before trying again.",
-			"link": null,
-			"tags": [
-				"fix"
 			]
 		}
 	]
