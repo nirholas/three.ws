@@ -49,6 +49,14 @@ export const SHADOWED = Object.freeze([
 			'The paid 3D studio and the free studio each ship the persona tools over the same persona store. ' +
 			'The free copy reads anonymously, saves a persona for a signed-in account at no charge, and needs no payment.',
 	},
+	{
+		source: 'mcp-studio',
+		by: 'mcp',
+		tools: ['search_docs'],
+		reason:
+			'Both copies search the same docs index (api/_lib/docs-search.js). The studio copy, also served on /api/mcp-grok, ' +
+			'leaves out sections about coins, tokens, prices, trading or wallets; the unified server mounts the core copy, which searches every public doc.',
+	},
 ]);
 
 /** Tools the unified server serves itself instead of mounting a source's copy. */

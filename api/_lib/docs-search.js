@@ -83,25 +83,62 @@ function excerpt(text, max) {
 	return `${cut.slice(0, at > max * 0.6 ? at : max).trim()}...`;
 }
 
+// Internal reports answer no reader's "how do I": dated runs, sweeps, evals and
+// audits, written for the team that ran them. Newcomer tests (2026-12-20) got an
+// AEO run report as the second answer to "account limits on the free tier".
+// They stay on the website and out of every search_docs answer.
+const INTERNAL_REPORT_DIRS = /^(?:aeo|audit|evals|compliance|ibm-meetup-3|mobile-launch|nvidia\/evals|nvidia\/builds)\//;
+const INTERNAL_REPORT_PATH = /(?:^|\/)reports?\/|(?:^|[-/])\d{4}-\d{2}(?:-\d{2})?(?:[-/]|$)/;
+
+/** Is this doc slug an internal report rather than documentation? */
+export function isInternalReport(slug) {
+	const s = String(slug || '');
+	return INTERNAL_REPORT_DIRS.test(s) || INTERNAL_REPORT_PATH.test(s);
+}
+
+// The studio and Grok servers answer 3D questions for people who came for 3D,
+// and material xAI users see carries no coins, tokens, prices, trading or
+// wallets, so on those surfaces a section that talks about them is left out.
+// The check is per section (title, heading and text), because most pages
+// mention a wallet somewhere while the section that answers is about 3D.
+const CRYPTO_TERMS =
+	/\$three\b|\b(?:solana|wallets?|tokens? (?:holders?|gated|gate|launch|price|mint|due diligence)|tokenomics|coins?|memecoins?|crypto\w*|blockchains?|on-?chain|x402|stablecoins?|micropayments?|pay-per-call|defi|dex|swaps?|liquidity|bonding curve|airdrops?|staking|lamports|mint address(?:es)?|trading|trades?|traders?|copy-trading|perps?|nfts?|evm|mainnet|devnet|spl|escrow|payouts?|earn(?:-to-|ings)\w*)\b/i;
+const CRYPTO_SLUG = /(?:^|[-/])(?:coin\w*|token\w*|wallet\w*|trad\w*|x402\w*|solana\w*|defi\w*|swap\w*|sniper\w*|oracle\w*|crypto\w*|launch\w*|economy|payments?|money\w*|earn\w*|vault\w*|exit\w*|backtest\w*|airdrop\w*|staking|lending|perps)(?:[-/]|$)/i;
+
+/** Does this section talk about coins, tokens, prices, trading or wallets? */
+export function isCryptoSection({ slug = '', title = '', heading = '', text = '' } = {}) {
+	return CRYPTO_SLUG.test(slug) || CRYPTO_TERMS.test(`${title}\n${heading}\n${text}`);
+}
+
+// How many raw hits a filtered search reads to fill its result list.
+const FILTER_POOL = 60;
+
 /**
  * Search the documentation.
  *
  * @param {string} q raw question or keywords
- * @param {{ limit?: number, origin?: string }} [opts]
+ * @param {{ limit?: number, origin?: string, cryptoFree?: boolean }} [opts]
+ *   `cryptoFree` leaves out sections about coins, tokens, prices, trading or
+ *   wallets (the studio and Grok servers). Internal reports are always left out.
  * @returns {Promise<Array<{title,heading,url,snippet,doc}>>}
  */
-export async function searchDocs(q, { limit = 5, origin = 'https://three.ws' } = {}) {
+export async function searchDocs(q, { limit = 5, origin = 'https://three.ws', cryptoFree = false } = {}) {
 	const engine = await getEngine();
-	const hits = engine.query(String(q), Math.min(Math.max(Number(limit) || 5, 1), MAX_RESULTS));
+	const want = Math.min(Math.max(Number(limit) || 5, 1), MAX_RESULTS);
+	const hits = engine.query(String(q), FILTER_POOL);
 	const base = origin.replace(/\/$/, '');
 	const out = [];
 	for (const hit of hits) {
+		if (out.length >= want) break;
+		if (isInternalReport(hit.slug)) continue;
 		const sections = await sectionsOf(hit.slug);
 		const section = sections?.find((s) => s.anchor === hit.anchor);
+		const text = section?.text || hit.snippet || '';
+		if (cryptoFree && isCryptoSection({ slug: hit.slug, title: hit.docTitle, heading: hit.heading, text })) continue;
 		out.push({
 			title: hit.heading ? `${hit.docTitle}: ${hit.heading}` : hit.docTitle,
 			url: `${base}${hit.url}`,
-			snippet: excerpt(section?.text || hit.snippet || '', SNIPPET_CHARS),
+			snippet: excerpt(text, SNIPPET_CHARS),
 			doc: hit.slug,
 		});
 	}

@@ -17,6 +17,28 @@ function origin(req) {
 	}
 }
 
+/**
+ * The search_docs handler. `cryptoFree` leaves out sections about coins,
+ * tokens, prices, trading or wallets; the studio and Grok servers ask for it
+ * (api/_mcp-studio/catalog-tools.js). Internal reports are always left out.
+ */
+export function searchDocsHandler({ cryptoFree = false } = {}) {
+	return async function handler(args = {}, _auth, req) {
+		const results = await searchDocs(args.query, { limit: args.limit || 5, origin: origin(req), cryptoFree });
+		if (!results.length) {
+			return {
+				content: [{ type: 'text', text: `No documentation section matched "${args.query}". Try fewer or different keywords, or call getting_started for an overview of what this server offers.` }],
+				structuredContent: { query: args.query, count: 0, results: [] },
+			};
+		}
+		const text = results.map((r, i) => `${i + 1}. ${r.title}\n   ${r.url}\n   ${r.snippet}`).join('\n');
+		return {
+			content: [{ type: 'text', text }],
+			structuredContent: { query: args.query, count: results.length, results },
+		};
+	};
+}
+
 export const toolDefs = [
 	{
 		name: 'search_docs',
@@ -33,19 +55,6 @@ export const toolDefs = [
 				limit: { type: 'integer', minimum: 1, maximum: 10, default: 5, description: 'How many sections to return.' },
 			},
 		},
-		async handler(args = {}, _auth, req) {
-			const results = await searchDocs(args.query, { limit: args.limit || 5, origin: origin(req) });
-			if (!results.length) {
-				return {
-					content: [{ type: 'text', text: `No documentation section matched "${args.query}". Try fewer or different keywords, or call getting_started for an overview of what this server offers.` }],
-					structuredContent: { query: args.query, count: 0, results: [] },
-				};
-			}
-			const text = results.map((r, i) => `${i + 1}. ${r.title}\n   ${r.url}\n   ${r.snippet}`).join('\n');
-			return {
-				content: [{ type: 'text', text }],
-				structuredContent: { query: args.query, count: results.length, results },
-			};
-		},
+		handler: searchDocsHandler(),
 	},
 ];
