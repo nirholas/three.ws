@@ -53,7 +53,7 @@ body:
     id: env
     attributes:
       label: Environment
-      placeholder: toolkit 0.1.0, Node 22, macOS 15, Playwright headless shell or system Chrome
+      placeholder: toolkit 0.1.1, Node 22, macOS 15, Playwright headless shell or system Chrome
   - type: textarea
     id: logs
     attributes:

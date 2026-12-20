@@ -2,7 +2,7 @@
 
 Form: https://cursor.com/marketplace/publish (sign in first). It is a curated publisher application; approval is not guaranteed. Questions: marketplace-publishing@cursor.com. Submitting means agreeing to the Publisher Terms (https://cursor.com/marketplace-publisher-terms); read them before submitting.
 
-Prerequisites (both met): the repo is public; `@three-ws/3d-toolkit@0.1.0` is on npm.
+Prerequisites (both met): the repo is public; `@three-ws/3d-toolkit@0.1.1` is on npm.
 
 Form rules, read from the publish page's own script on 2026-12-19. Required: organization name, organization handle (kebab-case, periods allowed: `^[a-z0-9]+([.-][a-z0-9]+)*$`), contact email, Logotype URL (http or https; hint: "1:1 SVG or PNG with background plate") and GitHub repository (`https://github.com/<org>/<repo>`). Description and website URL are optional. The page sets no length limit on any field. The description below is 577 characters.
 

@@ -65,8 +65,8 @@ That is a real Grok Build session, not a mock-up: [demo video](listings/assets/d
 From your project folder:
 
 ```bash
-npx -y @three-ws/3d-toolkit@0.1.0 install-browser            # once per machine: headless Chromium for rendering
-claude mcp add threews -- npx -y @three-ws/3d-toolkit@0.1.0   # then start claude in this folder
+npx -y @three-ws/3d-toolkit@0.1.1 install-browser            # once per machine: headless Chromium for rendering
+claude mcp add threews -- npx -y @three-ws/3d-toolkit@0.1.1   # then start claude in this folder
 ```
 
 Then ask in plain words, e.g. "render public/models/robot.glb and tell me what's wrong with it" or "my three.js scene at http://localhost:5173 is just black". The local server reads and writes files in your project, opens your dev server, and can audit a whole folder.
@@ -79,7 +79,7 @@ To get the four skills and five slash commands too, install the plugin instead (
 |---|---|
 | **Grok Build** | `grok plugin marketplace add nirholas/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit`. Use `grok-4.3` or newer (`grok -m grok-4.3`, or `/model`): see [Which Grok model](#which-grok-model) |
 | **Cursor** | Cursor Marketplace (once listed), or add the MCP server below to `.cursor/mcp.json` and copy `skills/` |
-| **Any MCP client (stdio)** | `{"mcpServers": {"threews": {"command": "npx", "args": ["-y", "@three-ws/3d-toolkit@0.1.0"]}}}` |
+| **Any MCP client (stdio)** | `{"mcpServers": {"threews": {"command": "npx", "args": ["-y", "@three-ws/3d-toolkit@0.1.1"]}}}` |
 | **Hosted (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp`, e.g. `claude mcp add --transport http threews-hosted https://3d-toolkit.three.ws/mcp` |
 
 Run `install-browser` once on each machine first. It also fills npx's cache, so the first start is quick (5 s). Without it, the first start downloads about 170 MB of dependencies (17 s to 43 s on a test VM, depending on load), and Grok Build gives an MCP server 30 s to start. If `grok mcp doctor` says the server timed out, run `install-browser` once, or start Grok with `GROK_MCP_STARTUP_TIMEOUT_SECS=120`. A plugin's `.mcp.json` cannot raise that limit itself (tested on Grok 1.0.116). Instead of downloading Chromium you can point `THREE_WS_3D_CHROMIUM` at an installed Chrome/Chromium. `inspect_model`, `validate_model`, `check_budget`, `convert_model`, `audit_models` and `generate_embed` work without a browser.

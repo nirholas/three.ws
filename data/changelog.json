@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "3D Toolkit 0.1.1: no leftover processes, clearer blank-canvas fixes",
+			"summary": "Version 0.1.1 of the 3D Toolkit is on npm. The server now exits, and closes its headless browser, when your coding agent's session ends; 0.1.0 could leave both running after every session that rendered a model. When a three.js page shows nothing, the toolkit now names a missing meshopt, Draco or KTX2 decoder and gives the exact line to add, gives complete code for lighting a model with an environment map, and tells the agent when nothing on the page has changed since its last check, so it learns that its fix never reached the page. Models with glass or amber now render with what is inside them. Grok Build users get the most reliable fixes with grok-4.3. Run npx -y @three-ws/3d-toolkit@0.1.1 install-browser once, or update the plugin.",
+			"tags": ["sdk", "fix"],
+			"link": "/docs/mcp"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "A demo page for Agent Tab on Base Sepolia",
 			"summary": "/agent-tab walks through a whole tab with test USDC: connect a wallet, sign once for up to $2 without paying gas, chat with an agent, and watch each payout land onchain split between three.ws and the agent's owner, with a Basescan link for every step. Close the tab and everything unused goes straight back. It stays off until the operator switches Agent Tab on for Base Sepolia.",
 			"tags": ["feature"],

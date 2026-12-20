@@ -14,8 +14,8 @@ authors:
 repository-code: "https://github.com/nirholas/three-ws-3d-toolkit"
 url: "https://github.com/nirholas/three-ws-3d-toolkit"
 license: Apache-2.0
-version: 0.1.0
-date-released: "2026-12-19"
+version: 0.1.1
+date-released: "2026-12-20"
 keywords:
   - Model Context Protocol
   - MCP server

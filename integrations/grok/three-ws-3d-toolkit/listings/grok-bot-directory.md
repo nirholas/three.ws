@@ -6,7 +6,7 @@ grok-bot.directory shares its database with grok-build.directory, one listing pe
 
 After the repo is submitted on grok-build.directory (see `grok-build-directory.md`), it shows up on grok-bot.directory as an app on its own, because it is "addable":
 - it has skills with bodies and an MCP server;
-- the one MCP server is portable (`npx -y @three-ws/3d-toolkit@0.1.0`: no paths, no `$` variables, no placeholders);
+- the one MCP server is portable (`npx -y @three-ws/3d-toolkit@0.1.1`: no paths, no `$` variables, no placeholders);
 - the add-to-bot prompt (one sentence for the server plus one per skill) stays under 1,000 characters.
 
 Grok Bot runs the local `npx` server in its own sandbox; rendering there needs Chromium, which the bot's environment may not have. The hosted server below avoids that.

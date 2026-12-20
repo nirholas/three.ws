@@ -1,6 +1,6 @@
 # grok-build.directory
 
-Prerequisites (both met): the repo is public; `@three-ws/3d-toolkit@0.1.0` is on npm (the MCP config runs it with `npx`).
+Prerequisites (both met): the repo is public; `@three-ws/3d-toolkit@0.1.1` is on npm (the MCP config runs it with `npx`).
 
 The form was checked against the site's source (`cursor/community-plugins`, `apps/cursor`). The submit page itself sits behind a Vercel browser check and a sign-in. Its only limits are Name at least 2 characters and Description at least 10. There is no maximum, no long-description field, and an uploaded logo can be up to 1 MB.
 
@@ -23,7 +23,7 @@ The directory reads `.cursor-plugin/plugin.json` (its first match among `.plugin
 | Keywords | three.ws, three.ws 3d toolkit, gltf, glb, three.js, react-three-fiber, model-viewer, webgl, gltf validator, glb optimizer, three.js blank canvas, 3d |
 | Logo | Auto uses `assets/logo.svg` from the manifest; to upload one instead, use `listings/assets/logo.png` (512×512, 24 KB) |
 
-Components it should detect: 1 MCP server (`threews`: `npx -y @three-ws/3d-toolkit@0.1.0`), 4 skills (`web-3d-debugging`, `gltf-asset-pipeline`, `threejs-r3f-best-practices`, `3d-performance-budgets`), 5 commands (`3d-see`, `3d-inspect`, `3d-optimize`, `3d-why-blank`, `3d-embed`).
+Components it should detect: 1 MCP server (`threews`: `npx -y @three-ws/3d-toolkit@0.1.1`), 4 skills (`web-3d-debugging`, `gltf-asset-pipeline`, `threejs-r3f-best-practices`, `3d-performance-budgets`), 5 commands (`3d-see`, `3d-inspect`, `3d-optimize`, `3d-why-blank`, `3d-embed`).
 
 Longer description. The form has no field for it; keep it for the listing's page text if the directory adds one, or for other venues:
 

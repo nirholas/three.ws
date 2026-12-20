@@ -28,7 +28,7 @@ Adds one new remote-source plugin, **three-ws-3d-toolkit** (three.ws 3D Toolkit)
 
 - [x] No `curl | bash`, remote-code download/exec, or `postinstall` RCE. The npm package has no install scripts. Rendering uses a headless Chromium that is downloaded **only** when the user runs the explicit command `npx -y @three-ws/3d-toolkit install-browser` (documented in the README), or a system Chrome/Chromium via `THREE_WS_3D_CHROMIUM`. Nothing is downloaded implicitly.
 - [x] No reading/exfiltration of secrets, tokens, `.env`, or env vars. File access is confined to the workspace root (symlinks leaving it are refused). No telemetry.
-- [x] Hooks and MCP scope are least-privilege. No hooks. One stdio MCP server, `npx -y @three-ws/3d-toolkit@0.1.0`, no env vars, no shell execution tool, no arbitrary-JS evaluation tool.
+- [x] Hooks and MCP scope are least-privilege. No hooks. One stdio MCP server, `npx -y @three-ws/3d-toolkit@0.1.1`, no env vars, no shell execution tool, no arbitrary-JS evaluation tool.
 - Network endpoints this plugin calls (and why): none of its own. It fetches only the model URLs and dev-server pages the user asks it to open: https only for models, through an SSRF guard (DNS pinned, private/metadata addresses refused); `screenshot_scene` opens localhost dev servers only unless the user starts the server with `--allow-host`. Generated embed code references pinned versions on cdn.jsdelivr.net (three.js, model-viewer, meshoptimizer decoder) and model-viewer's own decoders on gstatic.com.
 - Credentials/permissions it requires (and why): none.
 

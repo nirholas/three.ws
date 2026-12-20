@@ -1,7 +1,7 @@
 {
   "name": "@three-ws/3d-toolkit",
   "mcpName": "io.github.nirholas/three-ws-3d-toolkit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Give coding agents eyes and hands for web 3D. An MCP server and plugin that renders, inspects, validates, optimizes and embeds glTF/GLB/OBJ/STL/PLY models, and explains why a three.js canvas is blank.",
   "license": "Apache-2.0",
   "author": "three.ws (https://three.ws)",

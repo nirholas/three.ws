@@ -1,4 +1,5 @@
 {
+ "version": "0.1.1",
  "components": {
   "commands": [
    {
@@ -46,6 +47,5 @@
     "description": "Decision tree for broken web 3D in three.js or React Three Fiber - blank or black canvas, invisible, tiny, sideways or\u2026"
    }
   ]
- },
- "version": "0.1.0"
+ }
 }

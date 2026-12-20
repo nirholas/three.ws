@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.1.1)
+## 0.1.1 (2026-12-20)
 
 From a live Grok Build run against the 0.1.0 release:
 

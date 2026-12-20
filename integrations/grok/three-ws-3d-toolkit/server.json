@@ -17,12 +17,12 @@
     "url": "https://github.com/nirholas/three-ws-3d-toolkit",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@three-ws/3d-toolkit",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

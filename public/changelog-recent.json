@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T06:18:44.884Z",
+	"generated_at": "2026-12-20T07:24:07.377Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5240,
+	"total": 5241,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -57,6 +57,17 @@
 			"link": "/docs/mcp-3d-studio",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "3D Toolkit 0.1.1: no leftover processes, clearer blank-canvas fixes",
+			"summary": "Version 0.1.1 of the 3D Toolkit is on npm. The server now exits, and closes its headless browser, when your coding agent's session ends; 0.1.0 could leave both running after every session that rendered a model. When a three.js page shows nothing, the toolkit now names a missing meshopt, Draco or KTX2 decoder and gives the exact line to add, gives complete code for lighting a model with an environment map, and tells the agent when nothing on the page has changed since its last check, so it learns that its fix never reached the page. Models with glass or amber now render with what is inside them. Grok Build users get the most reliable fixes with grok-4.3. Run npx -y @three-ws/3d-toolkit@0.1.1 install-browser once, or update the plugin.",
+			"link": "/docs/mcp",
+			"tags": [
+				"sdk",
+				"fix"
 			]
 		},
 		{
@@ -1529,16 +1540,6 @@
 			"tags": [
 				"fix",
 				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "three.ws can be bought through Google Cloud Marketplace",
-			"summary": "The integration for a three.ws SaaS product in Google Cloud Marketplace is built. A buyer who signs up from the Cloud console lands on a new activation page, links their Google Cloud account to a three.ws account once, and the Pro, Team or Enterprise plan they bought switches on. Plan changes and cancellations made in the Cloud console follow automatically, and a Google plan never lowers a plan bought another way. Sign-up tokens and Pub/Sub events are verified against Google's published keys before anything is applied, and each event is applied once. Usage-based pricing can report hourly usage to Google. Purchases stay off until the listing is created in Producer Portal and connected.",
-			"link": null,
-			"tags": [
-				"feature"
 			]
 		}
 	]
