@@ -167,6 +167,21 @@ export const WORLD_TOOL_SCHEMAS = Object.freeze([
 	},
 	{
 		type: 'function',
+		name: 'walk_to',
+		description:
+			'Walk your 3D body over to an object already in the scene, around anything in the way, and turn to face it. ' +
+			'Use it when the person asks you to go to, walk to or stand by something. Takes a few seconds and returns arrived once you are there, ' +
+			'or blocked or no_path when you could not get there. target "start" walks back to where you started.',
+		parameters: {
+			type: 'object',
+			properties: {
+				target: { type: 'string', description: 'The prop_id (like "p2") or the name of the object to walk to, or "start".' },
+			},
+			required: ['target'],
+		},
+	},
+	{
+		type: 'function',
 		name: 'set_lighting',
 		description: 'Change the light of the whole scene.',
 		parameters: {
@@ -193,6 +208,8 @@ export const WORLD_INSTRUCTIONS = [
 		'say so plainly in one sentence and offer another way.',
 	'Refer to objects by name, not by prop_id.',
 	'You can use your body with perform: wave when you say hello, celebrate when a made object arrives, dance when asked. If perform says reduced motion, stop using it.',
+	'You can walk: when the person asks you to go over to an object, call walk_to and only say you are there once it returns arrived. ' +
+		'The person can also press Walk and walk you through the scene themselves. Wherever you stand, new objects still go around the spot where you started.',
 	'When the person asks about something current or real (news, a launch, a trending post, a place, a product), ' +
 		'look it up with x_search or web_search first, say in one sentence what you found, then build a scene for it from objects.',
 ].join('\n');
@@ -322,7 +339,7 @@ export class StudioMcpClient {
  * Create the world-tool runner for one session.
  *
  * @param {object} o
- * @param {object} o.stage      the <agent-3d> element (addProp, moveProp, removeProp, clearProps, getProps, setLighting)
+ * @param {object} o.stage      the <agent-3d> element (addProp, moveProp, removeProp, clearProps, getProps, setLighting, performClip, walkTo)
  * @param {StudioMcpClient} o.mcp
  * @param {(a: object) => void} [o.onActivity]   feed updates: { id, tool, title, status, detail, credit, ms }
  * @param {(e: object) => void} [o.onMakeDone]   a background make finished: { ok, makeId, propId, title, where, message }
@@ -358,6 +375,8 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 					return await setLighting(args, id, t0);
 				case 'perform':
 					return await perform(args, id, t0);
+				case 'walk_to':
+					return await walkTo(args, id, t0);
 				default:
 					return { error: `There is no tool called ${name}.` };
 			}
@@ -374,6 +393,7 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		if (name === 'set_lighting') return `${clean(args.mood) || 'new'} lighting`;
 		if (name === 'clear_world') return 'everything';
 		if (name === 'perform') return clean(args.move) || 'a move';
+		if (name === 'walk_to') return clean(args.target) || 'an object';
 		return clean(args.object) || 'an object';
 	}
 
@@ -603,6 +623,34 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		}
 		activity({ id, tool: 'perform', title: move, status: 'done', ms: now() - t0 });
 		return { status: 'doing', move };
+	}
+
+	async function walkTo(args, id, t0) {
+		const ref = clean(args.target);
+		if (!ref) return { error: 'Say which object to walk to.' };
+		if (typeof stage.walkTo !== 'function') throw new WorldToolError('This avatar cannot walk on this page.', 'unsupported');
+		const home = /^(start|home|where you started|the start)$/i.test(ref);
+		const target = home ? null : stageFind(ref);
+		if (!home && !target) throw new WorldToolError(`There is nothing called "${ref}" in the scene to walk to.`, 'not_found');
+		const title = home ? 'where it started' : target.title;
+		activity({ id, tool: 'walk_to', title, status: 'walking' });
+		const r = (await stage.walkTo(home ? 'start' : target.id)) || {};
+		const name = home ? 'start' : target.title;
+		if (r.status === 'arrived') {
+			activity({ id, tool: 'walk_to', title, status: 'arrived', ms: now() - t0 });
+			return { status: 'arrived', name, ...(home ? {} : { prop_id: target.id }), distance_m: r.distance_m ?? null };
+		}
+		if (r.status === 'cancelled') {
+			const why = r.reason === 'took_over' ? 'The person took over and walked the avatar themselves.' : r.reason === 'replaced' ? 'A newer walk replaced this one.' : 'The walk was stopped.';
+			activity({ id, tool: 'walk_to', title, status: 'stopped', detail: why, ms: now() - t0 });
+			return { status: 'stopped', name, message: `${why} Do not say you arrived.` };
+		}
+		if (r.status === 'blocked' || r.status === 'no_path') {
+			const message = r.status === 'blocked' ? `Something is in the way of the ${name}.` : `There is no clear way to the ${name} from here.`;
+			activity({ id, tool: 'walk_to', title, status: 'blocked', detail: message, ms: now() - t0 });
+			return { status: r.status, name, message: `${message} Say so in one short sentence.` };
+		}
+		throw new WorldToolError(`The ${name} is no longer in the scene.`, 'not_found');
 	}
 
 	return {

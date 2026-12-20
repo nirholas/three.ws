@@ -28,6 +28,7 @@ import { EmbedActionBridge } from './embed-action-bridge.js';
 import { protocol, ACTION_TYPES } from './agent-protocol.js';
 import { AgentAvatar } from './agent-avatar.js';
 import { PropStage, loadPropGltf, disposeProp } from './world/prop-stage.js';
+import { StageWalker } from './world/stage-walker.js';
 import { applyLightingMood, lightingMood } from './world/lighting.js';
 // END:EMBED_BRIDGES_IMPORT
 import { AgentNotifier } from './agent-notifier.js';
@@ -3864,6 +3865,8 @@ class Agent3DElement extends HTMLElement {
 		this._disposeEditor();
 		clearTimeout(this._glanceTimer);
 		clearTimeout(this._performTimer);
+		this._walker?.dispose();
+		this._walker = null;
 		this._props?.dispose();
 		this._props = null;
 		// Invalidate any in-flight _wirePostLoadMedia() run from this boot.
@@ -4559,9 +4562,98 @@ class Agent3DElement extends HTMLElement {
 				dispose: disposeProp,
 				emit: (type, detail) => this._emit(type, detail, { bubbles: true, composed: true }),
 				glance: (point) => this._glanceAt(point),
+				// Once the avatar walks, props stay laid out around where it started.
+				getLayout: () => this._walker?.layout() || null,
+				canFrame: () => !this._walker?.ownsCamera,
 			});
 		}
 		return this._props;
+	}
+
+	// ── walking: the avatar among its props (src/world/stage-walker.js) ──
+
+	/**
+	 * Walk mode: the visitor drives the avatar in third person with
+	 * walkInput(), a follow camera turns with a drag on the stage and zooms
+	 * with the wheel or a pinch, and the avatar walks around every prop and
+	 * stays on the stage. Resolves true once walk mode is on. Fires
+	 * agent:walk-mode with { active }.
+	 * @returns {Promise<boolean>}
+	 */
+	async enterWalk() {
+		await this._waitForReady();
+		return this._stageWalker().enter();
+	}
+
+	/** Leave walk mode: the camera eases back to the orbit view and refits the scene. */
+	exitWalk() {
+		this._walker?.exit();
+	}
+
+	/** True while walk mode is on. */
+	get walkMode() {
+		return Boolean(this._walker?.walking);
+	}
+
+	/**
+	 * Movement for walk mode, relative to the camera: `x` right (+) or left (-),
+	 * `z` back towards the camera (+) or away from it (-), each in [-1, 1].
+	 * Send 0, 0 to stop. Any input takes over from a walkTo() under way.
+	 * @param {number} x
+	 * @param {number} z
+	 * @param {{ run?: boolean }} [opts]
+	 */
+	walkInput(x, z, opts) {
+		this._walker?.setInput(x, z, opts);
+	}
+
+	/**
+	 * Walk the avatar to a prop (its id or name) or back to where it started
+	 * ('start'), around whatever is in the way, and turn it to face the prop.
+	 * Works in walk mode and in the orbit view. Resolves when the walk ends:
+	 * { status: 'arrived' | 'blocked' | 'no_path' | 'cancelled' | 'not_found',
+	 *   reason?, distance_m?, ms? }. Fires agent:walk with { status, target }.
+	 * @param {string} target
+	 * @returns {Promise<object>}
+	 */
+	async walkTo(target) {
+		await this._waitForReady();
+		const ref = String(target ?? '').trim();
+		if (!ref) return { status: 'not_found' };
+		if (ref.toLowerCase() === 'start') return this._stageWalker().walkTo('start');
+		const rec = this._props?.find({ id: ref, name: ref });
+		if (!rec) return { status: 'not_found' };
+		return this._stageWalker().walkTo(rec.id);
+	}
+
+	/** Stop a walkTo() where the avatar stands. True when one was under way. */
+	stopWalk() {
+		return Boolean(this._walker?.stop());
+	}
+
+	/** Where the walking avatar is and what it walks around, in world units (null before it loads). */
+	walkState() {
+		return this._walker ? this._walker.state() : null;
+	}
+
+	_stageWalker() {
+		if (!this._walker) {
+			const am = () => this._viewer?.animationManager || null;
+			this._walker = new StageWalker({
+				getViewer: () => this._viewer,
+				props: this._propStage(),
+				anim: {
+					walk: () => this._identityClip('walk'),
+					idle: () => this._identityClip('idle'),
+					run: () => ((am()?.getAnimationDefs?.() || []).some((d) => d?.name === 'jog') ? 'jog' : null),
+					current: () => am()?.currentName || null,
+					play: (name, fade) => am()?.crossfadeTo(name, fade),
+				},
+				emit: (type, detail) => this._emit(type, detail, { bubbles: true, composed: true }),
+				reducedMotion: () => this._prefersReducedMotion(),
+			});
+		}
+		return this._walker;
 	}
 
 	// Turn the gaze to a new prop for a moment, then let it go back to normal.

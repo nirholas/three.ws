@@ -25,6 +25,12 @@
  * so a world opens for anyone with the link, whether or not a Grok session is
  * available to them, and they can keep building on it.
  *
+ * Walk it: the Walk button (or Grok's walk_to) hands the avatar to
+ * src/world/stage-walker.js through <agent-3d>.enterWalk(): WASD or the arrow
+ * keys (Shift runs) or the touch pad drive it in third person around every
+ * prop, a drag turns the follow camera, and Esc or Exit walk hands the camera
+ * back. It needs no Grok session, so a shared link is walkable by anyone.
+ *
  * Limits: 12 objects in the scene, 3 new models per session (the studio also
  * enforces 3 per session and 10 generations per account per day), 10 minutes
  * of talk, after which Grok says a fixed goodbye line and the session closes.
@@ -44,6 +50,18 @@ const SESSION_MS = WORLD_LIMITS.sessionMinutes * 60_000;
 const GOODBYE_LEAD_MS = 12_000;
 const GOODBYE_LINE = 'That is our ten minutes for this session. Start a new one any time and we can keep building.';
 const RECORD_MS = 30_000;
+const STICK_RADIUS = 44;
+// Movement keys, as [x, z] relative to the follow camera (z -1 is away from it).
+const WALK_KEYS = {
+	KeyW: [0, -1],
+	ArrowUp: [0, -1],
+	KeyS: [0, 1],
+	ArrowDown: [0, 1],
+	KeyA: [-1, 0],
+	ArrowLeft: [-1, 0],
+	KeyD: [1, 0],
+	ArrowRight: [1, 0],
+};
 const SKIES = {
 	day: ['#8ec5ff', '#cfe6ff', '#eef4f8'],
 	sunset: ['#2b2d5c', '#c0587a', '#ff9a5a', '#ffd08a'],
@@ -67,6 +85,11 @@ const el = {
 	avatar: $('gw-avatar'),
 	record: $('gw-record'),
 	share: $('gw-share'),
+	walk: $('gw-walk'),
+	walkHud: $('gw-walkhud'),
+	walkExit: $('gw-walk-exit'),
+	stick: $('gw-stick'),
+	knob: $('gw-knob'),
 	talk: $('gw-talk'),
 	talkLabel: $('gw-talk-label'),
 	talkSub: $('gw-talk-sub'),
@@ -114,6 +137,9 @@ const page = {
 	recorder: null,
 	mood: 'studio',
 	textOnly: false,
+	walking: false,
+	keys: new Set(),
+	stick: null,
 };
 
 const userEls = new Map();
@@ -217,13 +243,14 @@ async function replayWorld(world, { fromLink = false } = {}) {
 	if (!fromLink) return;
 	const parts = [`${placed} object${placed === 1 ? '' : 's'} under ${world.mood} light.`];
 	if (failed.length) parts.push(`Not placed: ${failed.join('; ')}.`);
-	if (page.engine === 'grok') parts.push('Start talking to keep building on it.');
-	else if (page.engine === 'signin') parts.push('Sign in to keep building on it with Grok.');
-	else parts.push('Turn it with your mouse or finger, and share it again with Share world.');
+	if (page.engine === 'grok') parts.push('Walk through it, or start talking to keep building on it.');
+	else if (page.engine === 'signin') parts.push('Walk through it, or sign in to keep building on it with Grok.');
+	else parts.push('Walk through it, turn it with your mouse or finger, and share it again with Share world.');
+	const walkAction = { label: 'Walk it', onClick: () => startWalk() };
 	const actions =
-		page.engine === 'grok' ? [{ label: 'Keep building', onClick: onConnect, primary: true }]
-		: page.engine === 'signin' ? [{ label: 'Sign in', href: signInHref(), primary: true }]
-		: [];
+		page.engine === 'grok' ? [{ label: 'Keep building', onClick: onConnect, primary: true }, walkAction]
+		: page.engine === 'signin' ? [{ label: 'Sign in', href: signInHref(), primary: true }, walkAction]
+		: [{ ...walkAction, primary: true }];
 	showBanner({ tone: failed.length ? 'warn' : 'info', title: 'A world someone built by talking to Grok', text: parts.join(' '), actions });
 	announce(`Shared world loaded: ${placed} objects.`);
 }
@@ -510,6 +537,7 @@ async function mountAvatar(avatar, { carry = null } = {}) {
 	url.searchParams.set('avatar', avatar.id);
 	history.replaceState(null, '', url);
 	page.agentEl?.remove();
+	setWalking(false);
 	el.stageMsg.hidden = false;
 	el.stageMsg.innerHTML = '<div class="gw-skeleton" aria-hidden="true"></div>';
 	syncControls();
@@ -545,6 +573,9 @@ async function mountAvatar(avatar, { carry = null } = {}) {
 		renderLimits();
 		syncControls();
 	});
+	agent.addEventListener('agent:walk-mode', (e) => {
+		if (token === page.mountToken) setWalking(Boolean(e.detail?.active));
+	});
 	agent.addEventListener('agent:lighting', (e) => {
 		page.mood = e.detail.mood;
 		el.stage.dataset.mood = e.detail.mood;
@@ -570,6 +601,9 @@ function wireControls() {
 	});
 	el.record.addEventListener('click', toggleRecording);
 	el.share.addEventListener('click', shareWorld);
+	el.walk.addEventListener('click', () => (page.walking ? stopWalk() : startWalk()));
+	el.walkExit.addEventListener('click', stopWalk);
+	wireWalkInput();
 	el.typeForm.addEventListener('submit', (e) => {
 		e.preventDefault();
 		const text = el.typeInput.value.trim();
@@ -633,6 +667,9 @@ function syncControls() {
 	el.record.disabled = !page.ready || !pickRecordingMime();
 	el.record.title = pickRecordingMime() ? 'Record the stage and both voices for 30 seconds' : 'This browser cannot record video';
 	el.share.disabled = !page.ready || page.replaying || !(page.agentEl?.getProps?.().length > 0);
+	el.walk.disabled = !page.ready;
+	el.walk.textContent = page.walking ? 'Exit walk' : 'Walk';
+	el.walk.dataset.active = String(page.walking);
 	const ptt = page.mode === 'ptt' && !page.textOnly;
 	el.talk.hidden = !ptt;
 	el.talkHint.hidden = !ptt;
@@ -917,6 +954,7 @@ const TOOL_VERB = {
 	clear_world: 'clear',
 	perform: 'move',
 	set_lighting: 'light',
+	walk_to: 'walk',
 };
 
 function stopTickers() {
@@ -1046,6 +1084,140 @@ function bubble(role) {
 	node.dataset.role = role;
 	el.transcript.append(node);
 	return node;
+}
+
+// ── walk it ────────────────────────────────────────────────────────────
+
+async function startWalk() {
+	const agent = page.agentEl;
+	if (!agent || !page.ready || page.walking) return;
+	let ok = false;
+	try {
+		ok = await agent.enterWalk();
+	} catch (err) {
+		showBanner({ tone: 'error', title: 'Walking could not start', text: `${err?.message || err}. Reload the page and press Walk again.` });
+		return;
+	}
+	if (!ok) toast('The avatar is still loading. Press Walk again in a moment.');
+}
+
+function stopWalk() {
+	page.agentEl?.exitWalk();
+}
+
+function setWalking(active) {
+	if (page.walking === active) return;
+	page.walking = active;
+	el.stage.dataset.walking = String(active);
+	el.walkHud.hidden = !active;
+	if (!active) {
+		page.keys.clear();
+		releaseStick();
+	}
+	syncControls();
+	if (active) {
+		// Off the Walk button, so Space (push to talk) never presses it again.
+		el.stage.focus({ preventScroll: true });
+		announce('Walk mode. W, A, S and D or the arrow keys walk, Shift runs, drag the stage to look around, Escape leaves.');
+	} else {
+		announce('Back to the orbit view.');
+	}
+}
+
+function isTextField(t) {
+	return Boolean(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)));
+}
+
+function pushWalkInput() {
+	let x = 0;
+	let z = 0;
+	for (const code of page.keys) {
+		const d = WALK_KEYS[code];
+		if (d) {
+			x += d[0];
+			z += d[1];
+		}
+	}
+	if (page.stick) {
+		x += page.stick.x;
+		z += page.stick.z;
+	}
+	page.agentEl?.walkInput(x, z, { run: page.keys.has('ShiftLeft') || page.keys.has('ShiftRight') });
+}
+
+function wireWalkInput() {
+	// Capture phase: the viewer's canvas turns the orbit camera on arrow keys,
+	// and in walk mode those keys walk instead.
+	addEventListener(
+		'keydown',
+		(e) => {
+			if (!page.walking) return;
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				stopWalk();
+				return;
+			}
+			if (isTextField(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+			if (WALK_KEYS[e.code]) {
+				e.preventDefault();
+				e.stopPropagation();
+			} else if (e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') return;
+			page.keys.add(e.code);
+			pushWalkInput();
+		},
+		true,
+	);
+	addEventListener(
+		'keyup',
+		(e) => {
+			if (!page.keys.delete(e.code)) return;
+			pushWalkInput();
+		},
+		true,
+	);
+	addEventListener('blur', () => {
+		if (!page.keys.size && !page.stick) return;
+		page.keys.clear();
+		releaseStick();
+	});
+	const move = (e) => {
+		const r = el.stick.getBoundingClientRect();
+		let dx = e.clientX - (r.left + r.width / 2);
+		let dy = e.clientY - (r.top + r.height / 2);
+		const len = Math.hypot(dx, dy);
+		if (len > STICK_RADIUS) {
+			dx = (dx / len) * STICK_RADIUS;
+			dy = (dy / len) * STICK_RADIUS;
+		}
+		el.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+		page.stick = { id: e.pointerId, x: dx / STICK_RADIUS, z: dy / STICK_RADIUS };
+		pushWalkInput();
+	};
+	el.stick.addEventListener('pointerdown', (e) => {
+		if (!page.walking) return;
+		e.preventDefault();
+		el.stick.setPointerCapture?.(e.pointerId);
+		el.stick.dataset.active = 'true';
+		move(e);
+	});
+	el.stick.addEventListener('pointermove', (e) => {
+		if (page.stick?.id === e.pointerId) move(e);
+	});
+	const up = (e) => {
+		if (page.stick && e.pointerId !== page.stick.id) return;
+		releaseStick();
+	};
+	el.stick.addEventListener('pointerup', up);
+	el.stick.addEventListener('pointercancel', up);
+	el.stick.addEventListener('lostpointercapture', up);
+}
+
+function releaseStick() {
+	el.stick.dataset.active = 'false';
+	el.knob.style.transform = '';
+	const had = Boolean(page.stick);
+	page.stick = null;
+	if (had || !page.keys.size) pushWalkInput();
 }
 
 // ── recording ──────────────────────────────────────────────────────────

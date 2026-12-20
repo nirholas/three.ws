@@ -96,6 +96,13 @@ function memoryStage({ failUrls = [] } = {}) {
 			this.moves.push([clip, opts]);
 			return true;
 		}),
+		// The element's walkTo(): the next answer queued by a test, else arrived.
+		walks: [],
+		walkAnswers: [],
+		walkTo: vi.fn(async function (target) {
+			this.walks.push(target);
+			return this.walkAnswers.shift() || { status: 'arrived', distance_m: 2.4, ms: 1900 };
+		}),
 	};
 }
 
@@ -131,14 +138,20 @@ const waitFor = async (cond, tries = 200) => {
 };
 
 describe('schemas', () => {
-	it('declares the seven world tools as documented realtime function tools', () => {
-		expect(WORLD_TOOL_NAMES).toEqual(['find_object', 'make_object', 'place_object', 'remove_object', 'clear_world', 'perform', 'set_lighting']);
+	it('declares the eight world tools as documented realtime function tools', () => {
+		expect(WORLD_TOOL_NAMES).toEqual(['find_object', 'make_object', 'place_object', 'remove_object', 'clear_world', 'perform', 'walk_to', 'set_lighting']);
 		for (const t of WORLD_TOOL_SCHEMAS) {
 			expect(Object.keys(t).sort()).toEqual(['description', 'name', 'parameters', 'type']);
 			expect(t.type).toBe('function');
 			expect(t.parameters.type).toBe('object');
 		}
 		expect(WORLD_TOOL_SCHEMAS.find((t) => t.name === 'set_lighting').parameters.properties.mood.enum).toEqual(['day', 'sunset', 'night', 'studio']);
+		expect(WORLD_TOOL_SCHEMAS.find((t) => t.name === 'walk_to').parameters).toMatchObject({ required: ['target'], properties: { target: { type: 'string' } } });
+	});
+
+	it('tells the voice to say it arrived only once walk_to says so', () => {
+		expect(WORLD_INSTRUCTIONS).toMatch(/call walk_to and only say you are there once it returns arrived/);
+		expect(WORLD_INSTRUCTIONS).toMatch(/new objects still go around the spot where you started/);
 	});
 
 	it('tells the voice to search before making, to keep talking while it makes, and never to claim a model early', () => {
@@ -484,5 +497,38 @@ describe('scene tools', () => {
 	it('answers an unknown tool with an error', async () => {
 		const { tools } = setup();
 		expect(await tools.run('launch_rocket', {})).toEqual({ error: 'There is no tool called launch_rocket.' });
+	});
+
+	it('walks to an object by name or id, and back to the start', async () => {
+		const { tools, stage, activity } = await withTable();
+		expect(await tools.run('walk_to', { target: 'table' })).toEqual({ status: 'arrived', name: 'Painted Wooden Table', prop_id: 'p1', distance_m: 2.4 });
+		expect(await tools.run('walk_to', { target: 'p1' })).toMatchObject({ status: 'arrived', prop_id: 'p1' });
+		expect(await tools.run('walk_to', { target: 'start' })).toEqual({ status: 'arrived', name: 'start', distance_m: 2.4 });
+		expect(stage.walks).toEqual(['p1', 'p1', 'start']);
+		const walks = activity.filter((a) => a.tool === 'walk_to');
+		expect(walks.map((a) => a.status)).toEqual(['walking', 'arrived', 'walking', 'arrived', 'walking', 'arrived']);
+		expect(walks[1].title).toBe('Painted Wooden Table');
+	});
+
+	it('never says it arrived when the walk was blocked, had no way through, or the visitor took over', async () => {
+		const { tools, stage, activity } = await withTable();
+		stage.walkAnswers.push({ status: 'blocked', distance_m: 0.6 }, { status: 'no_path' }, { status: 'cancelled', reason: 'took_over', distance_m: 0.3 });
+		const blocked = await tools.run('walk_to', { target: 'table' });
+		expect(blocked).toMatchObject({ status: 'blocked', name: 'Painted Wooden Table' });
+		expect(blocked.message).toMatch(/in the way/);
+		const none = await tools.run('walk_to', { target: 'table' });
+		expect(none).toMatchObject({ status: 'no_path' });
+		expect(none.message).toMatch(/no clear way/);
+		const taken = await tools.run('walk_to', { target: 'table' });
+		expect(taken).toMatchObject({ status: 'stopped' });
+		expect(taken.message).toMatch(/took over.*Do not say you arrived/);
+		expect(activity.filter((a) => a.tool === 'walk_to' && a.status !== 'walking').map((a) => a.status)).toEqual(['blocked', 'blocked', 'stopped']);
+	});
+
+	it('refuses to walk to something that is not in the scene', async () => {
+		const { tools, stage } = setup();
+		expect(await tools.run('walk_to', { target: 'lamp' })).toEqual({ error: 'There is nothing called "lamp" in the scene to walk to.' });
+		expect(await tools.run('walk_to', {})).toEqual({ error: 'Say which object to walk to.' });
+		expect(stage.walkTo).not.toHaveBeenCalled();
 	});
 });

@@ -88,8 +88,15 @@ export class PropStage {
 	 * @param {number} [o.maxProps]
 	 * @param {(cb: Function) => number} [o.raf]
 	 * @param {() => number} [o.now]
+	 * @param {() => ({ avatar?: object, camera?: {x:number,y:number,z:number} }|null)} [o.getLayout]
+	 *   once the avatar has walked away from where it stood (src/world/stage-walker.js),
+	 *   where it stood and where the orbit camera was: props keep being laid out
+	 *   around that spot, so a slot means the same place wherever the avatar is
+	 * @param {() => boolean} [o.canFrame]  false while something else drives the camera
 	 */
-	constructor({ getViewer, loadGltf, dispose, emit = () => {}, glance = () => {}, maxProps = MAX_PROPS, raf = globalThis.requestAnimationFrame, now = () => performance.now() }) {
+	constructor({ getViewer, loadGltf, dispose, emit = () => {}, glance = () => {}, maxProps = MAX_PROPS, raf = globalThis.requestAnimationFrame, now = () => performance.now(), getLayout = () => null, canFrame = () => true }) {
+		this._getLayout = getLayout;
+		this._canFrame = canFrame;
 		this._getViewer = getViewer;
 		this._load = loadGltf;
 		this._dispose = dispose;
@@ -113,6 +120,25 @@ export class PropStage {
 
 	get size() {
 		return this._props.size;
+	}
+
+	/**
+	 * Every prop's footprint on the floor, as an axis-aligned box in world
+	 * units at its final size (props are never rotated): { id, title, onTopOf,
+	 * minX, maxX, minZ, maxZ, floor, top }. What the walker walks around.
+	 */
+	footprints() {
+		return [...this._props.values()].map((e) => {
+			const hx = (e.native.x * e.scale) / 2;
+			const hz = (e.native.z * e.scale) / 2;
+			const p = e.root.position;
+			return { id: e.record.id, title: e.record.title, onTopOf: e.record.onTopOf, minX: p.x - hx, maxX: p.x + hx, minZ: p.z - hz, maxZ: p.z + hz, floor: p.y, top: p.y + e.native.y * e.scale };
+		});
+	}
+
+	/** Ease the camera to fit the avatar and every prop again (after the walker hands the camera back). */
+	reframe() {
+		this._frame();
 	}
 
 	/** The prop whose id is `id`, or the newest whose title contains `name` (case-insensitive). */
@@ -270,6 +296,8 @@ export class PropStage {
 
 	/** Avatar metrics in world units: floor height, height, footprint radius. */
 	_avatar() {
+		const pinned = this._getLayout()?.avatar;
+		if (pinned) return pinned;
 		const v = this._getViewer();
 		const box = v?.content ? new Box3().setFromObject(v.content) : null;
 		if (!box || box.isEmpty()) return { floor: 0, height: PERSON_M, radius: 0.3, cx: 0, cz: 0 };
@@ -331,7 +359,7 @@ export class PropStage {
 		for (let i = 0; i < 200 && !clear(dist); i++) dist += 0.05 * a.height;
 		let x = a.cx + dir.x * dist;
 		let z = a.cz + dir.z * dist;
-		const cam = this._getViewer()?.activeCamera?.position;
+		const cam = this._getLayout()?.camera || this._getViewer()?.activeCamera?.position;
 		if (cam) {
 			const maxZ = cam.z - footprint - CAMERA_CLEARANCE * a.height;
 			if (z > maxZ) z = maxZ;
@@ -389,6 +417,7 @@ export class PropStage {
 	// Ease the camera out until the avatar and every prop fit, or back to the
 	// distance it had before the first prop when there are none left.
 	_frame() {
+		if (!this._canFrame()) return;
 		const v = this._getViewer();
 		const cam = v?.activeCamera;
 		const target = v?.controls?.target;
