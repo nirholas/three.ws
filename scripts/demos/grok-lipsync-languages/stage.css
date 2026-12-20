@@ -1,0 +1,89 @@
+@font-face {
+	font-family: 'Inter';
+	src: url('/satellites/vision-assistant/src/kit/fonts/Inter-Variable.woff2') format('woff2');
+	font-weight: 100 900;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+html { background: #07080c; }
+body {
+	background:
+		radial-gradient(ellipse 60% 42% at 50% 36%, rgba(110, 140, 210, 0.30), transparent 70%),
+		radial-gradient(ellipse 90% 70% at 50% 110%, rgba(40, 28, 70, 0.55), transparent 70%),
+		linear-gradient(180deg, #0d1019 0%, #07080c 100%);
+}
+body {
+	font-family: 'Inter', 'Noto Sans CJK JP', 'Noto Sans CJK KR', 'Noto Sans', sans-serif;
+	color: #f4f5f8;
+	-webkit-font-smoothing: antialiased;
+}
+#frame { position: relative; width: 100vw; height: 100vh; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* A soft floor of shade so captions read over any outfit. */
+#frame::after {
+	content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 42%;
+	background: linear-gradient(180deg, rgba(7, 8, 12, 0) 0%, rgba(7, 8, 12, 0.72) 55%, rgba(7, 8, 12, 0.9) 100%);
+	pointer-events: none;
+}
+.top, .lang-card, .captions, .proof, .outro { z-index: 1; }
+
+.top {
+	position: absolute; top: 0; left: 0; right: 0;
+	display: flex; align-items: center; justify-content: space-between;
+	padding: 44px 56px 0;
+}
+.brand { display: flex; align-items: baseline; gap: 12px; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+.brand-x { color: rgba(244, 245, 248, 0.45); font-weight: 400; }
+.brand-grok { color: rgba(244, 245, 248, 0.92); font-weight: 600; }
+.langs { list-style: none; display: flex; gap: 10px; }
+.langs li {
+	width: 12px; height: 12px; border-radius: 50%;
+	background: rgba(244, 245, 248, 0.18);
+	transition: none;
+}
+.langs li.done { background: rgba(244, 245, 248, 0.55); }
+.langs li.now { background: #ffffff; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.16); }
+
+.lang-card {
+	position: absolute; left: 56px; top: 118px;
+	display: flex; align-items: center; gap: 16px;
+	opacity: 0;
+}
+.lang-name { font-size: 64px; font-weight: 800; letter-spacing: -0.02em; }
+.lang-code {
+	font-size: 22px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+	color: rgba(244, 245, 248, 0.6);
+	padding: 4px 10px; border: 1.5px solid rgba(244, 245, 248, 0.3); border-radius: 8px;
+}
+
+.captions {
+	position: absolute; left: 56px; right: 56px; bottom: 132px;
+	text-align: center;
+}
+.native { font-size: 50px; font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; }
+.native .ch { color: rgba(244, 245, 248, 0.28); }
+.native .ch.said { color: #ffffff; }
+.native .ch.now { color: #ffffff; text-shadow: 0 0 22px rgba(255, 255, 255, 0.55); }
+.native .tag { font-style: italic; font-weight: 600; color: rgba(244, 245, 248, 0.28); }
+.native .tag.said { color: rgba(244, 245, 248, 0.85); }
+.gloss { margin-top: 14px; font-size: 28px; font-weight: 500; color: rgba(244, 245, 248, 0.62); }
+
+.proof {
+	position: absolute; left: 0; right: 0; bottom: 52px;
+	text-align: center; font-size: 22px; font-weight: 500; letter-spacing: 0.01em;
+	color: rgba(244, 245, 248, 0.5);
+}
+
+.outro {
+	position: absolute; inset: 0;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	text-align: center; padding: 0 80px;
+	background: radial-gradient(ellipse at 50% 45%, rgba(7, 8, 12, 0.78), rgba(7, 8, 12, 0.94) 70%);
+	opacity: 0;
+}
+.outro-kicker { font-size: 26px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(244, 245, 248, 0.6); }
+.outro-title { margin-top: 22px; font-size: 72px; font-weight: 800; line-height: 1.05; letter-spacing: -0.025em; }
+.outro-how { margin-top: 30px; font-size: 30px; line-height: 1.45; color: rgba(244, 245, 248, 0.78); }
+.outro-url { margin-top: 46px; font-size: 40px; font-weight: 700; letter-spacing: -0.01em; }
+.outro-note { margin-top: 10px; font-size: 24px; font-weight: 500; color: rgba(244, 245, 248, 0.55); }

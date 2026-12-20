@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok lip sync, many languages: film stage</title>
+<script type="importmap">
+{ "imports": {
+	"three": "/node_modules/three/build/three.module.js",
+	"three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="./stage.css">
+</head>
+<body>
+<main id="frame">
+	<canvas id="gl"></canvas>
+	<header class="top">
+		<div class="brand"><span class="brand-mark">three.ws</span><span class="brand-x">×</span><span class="brand-grok">Grok voice</span></div>
+		<ol class="langs" id="langs"></ol>
+	</header>
+	<section class="lang-card" id="lang-card">
+		<span class="lang-name" id="lang-name"></span>
+		<span class="lang-code" id="lang-code"></span>
+	</section>
+	<section class="captions" id="captions">
+		<p class="native" id="native"></p>
+		<p class="gloss" id="gloss"></p>
+	</section>
+	<footer class="proof" id="proof">Every mouth shape is timed by Grok's character timestamps</footer>
+	<section class="outro" id="outro">
+		<p class="outro-kicker">One 3D character · one Grok voice</p>
+		<h1 class="outro-title"><span id="outro-count"></span> languages.<br>Every syllable in sync.</h1>
+		<p class="outro-how">Grok text to speech returns when every character is spoken.<br>three.ws turns those times into mouth shapes.</p>
+		<p class="outro-url">three.ws/lipsync</p>
+		<p class="outro-note">Bring your own xAI key</p>
+	</section>
+</main>
+<script type="module" src="./stage.js"></script>
+</body>
+</html>

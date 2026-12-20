@@ -1,0 +1,15 @@
+{
+	"voice": "eve",
+	"avatar": "public/avatars/default.glb",
+	"lines": [
+		{ "id": "en", "language": "en", "label": "English", "text": "Hi! I'm a 3D character, and Grok is my voice.", "subtitle": "Hi! I'm a 3D character, and Grok is my voice." },
+		{ "id": "es", "language": "es-MX", "label": "Español", "text": "Hablo español con la misma boca.", "subtitle": "I speak Spanish with the same mouth." },
+		{ "id": "fr", "language": "fr", "label": "Français", "text": "Chaque syllabe tombe au bon moment.", "subtitle": "Every syllable lands at the right moment." },
+		{ "id": "ja", "language": "ja", "label": "日本語", "text": "日本語も話せます。", "subtitle": "I can speak Japanese too." },
+		{ "id": "ko", "language": "ko", "label": "한국어", "text": "한국어도 할 수 있어요.", "subtitle": "I can speak Korean too." },
+		{ "id": "de", "language": "de", "label": "Deutsch", "text": "Und jede Silbe sitzt genau.", "subtitle": "And every syllable sits exactly right." },
+		{ "id": "pt", "language": "pt-BR", "label": "Português", "text": "Até em português, sem perder o ritmo.", "subtitle": "Even in Portuguese, without losing the rhythm." },
+		{ "id": "ru", "language": "ru", "label": "Русский", "text": "И по-русски тоже.", "subtitle": "And in Russian too." },
+		{ "id": "outro", "language": "en", "label": "English", "text": "Every mouth shape comes from Grok's own timestamps. [laugh] <whisper>Pretty neat, right?</whisper>", "subtitle": "Every mouth shape comes from Grok's own timestamps. (laughs) Pretty neat, right?" }
+	]
+}
