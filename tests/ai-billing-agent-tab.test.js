@@ -287,6 +287,27 @@ describe("a visitor's tab", () => {
 	});
 });
 
+describe('what an embed reads before it offers a tab', () => {
+	it('shows the chain, the ceiling limits and the markup a tab would carry', async () => {
+		const agent = await agentOf({ tab: { markup_bps: 2500, payout_address: fresh().address } });
+		expect(await svc.agentTabTerms(agent.id)).toEqual({
+			chain_id: CHAIN,
+			chain_name: 'Base Sepolia',
+			usdc: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
+			explorer: 'https://sepolia.basescan.org',
+			min_usd: 0.5,
+			max_usd: 50,
+			markup_bps: 2500,
+			hours: 24,
+		});
+		const noPayout = await agentOf({ tab: { markup_bps: 2500 } });
+		expect((await svc.agentTabTerms(noPayout.id)).markup_bps).toBe(0);
+		await expect(svc.agentTabTerms(randomUUID())).rejects.toMatchObject({ status: 404 });
+		delete process.env.AGENT_TAB_TREASURY;
+		await expect(svc.agentTabTerms(agent.id)).rejects.toMatchObject({ status: 503, code: 'agent_tab_not_configured' });
+	});
+});
+
 describe('the x-agent-tab header', () => {
 	it('reads <tab id>.<token> and refuses anything else', () => {
 		const id = randomUUID();

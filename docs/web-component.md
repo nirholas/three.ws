@@ -78,6 +78,7 @@ Camera orbit and the lighting rig are managed by the built-in viewer; they are n
 | `api-key` | string | — | API key injected directly. **Development use only.** Prefer `key-proxy` for any page that will be public. |
 | `key-proxy` | URL | — | URL of your backend that injects API keys into outbound LLM requests. |
 | `pay` | `reply` | unset | Visitors pay each reply from their own Solana wallet in USDC, when the agent's owner has turned on pay per reply. The element shows the price above the composer, opens one deposit on the first reply, signs later replies off-chain, and offers resume and refund. Agents that do not sell replies ignore it. See [Pay per reply](x402-batch-settlement.md#pay-per-reply-embedded-agents). |
+| `tab` | `on` | unset | Shows an "Open a tab" control above the composer: the visitor picks a ceiling ($1, $2, $5 or another amount within the server's limits), connects a browser wallet (EIP-6963, several wallets side by side), signs one gasless USDC authorization on Base, and then pays for their own replies on the agent's paid model, with the balance left shown after each reply and a Close button that returns the rest. Draws nothing while the server has Agent Tab off, explains what is needed when no wallet is installed, and is ignored when `pay="reply"` is set. The embed's brain must be the agent's paid model (`agent-id` with no `brain`, or `brain` naming the model the embed policy sets). See [Agent Tab](agent-tab.md#in-an-agent-3d-embed). |
 
 ### Voice
 

@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "Embedded agents can let visitors pay with an Agent Tab",
+			"summary": "Add tab=\"on\" to an agent-3d embed and visitors see an Open a tab bar above the message box. They pick $1, $2, $5 or another amount, connect a browser wallet, and sign once with no gas for USDC on Base. Their replies are then paid from that tab, the balance left updates after each reply, and Close returns the rest to their wallet with a link to the refund. Without a wallet the bar says what is needed, and it stays hidden until the operator switches Agent Tab on.",
+			"tags": ["feature"]
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page",
 			"summary": "When 3D Studio needs you to sign in, the link your assistant gives you now opens a short Connect three.ws to your AI app page with the steps for Claude Code, Claude Desktop, Cursor and Grok and where to get a connector key, instead of an error in the browser. Your assistant is also told to stop and hand you that link, offer the free ready-made catalog meanwhile and start on the fast draft tier, and setup messages now name the command that works: npx @three-ws/cli setup.",
 			"tags": ["fix"],

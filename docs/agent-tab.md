@@ -8,6 +8,27 @@ A visitor signs once, without paying gas, for a ceiling such as $2 in USDC on Ba
 
 ## For visitors
 
+### In an `<agent-3d>` embed
+
+When the site that embeds an agent adds `tab="on"`, the chat shows a small "Pay for your replies with a tab" bar above the message box:
+
+```html
+<agent-3d agent-id="<agent uuid>" tab="on"></agent-3d>
+<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js"></script>
+```
+
+1. Pick a ceiling: $1, $2, $5, or Other (any amount between the server's minimum and maximum, $0.50 to $50 by default). The bar says the chain, that unused money comes back on close or after 24 hours, and the owner's markup if the agent has one.
+2. Open a tab. Your wallet is asked for your address, to switch to Base Sepolia or Base (added for you if it is missing), and for one signature. It is a signature, not a transaction: you pay no gas.
+3. three.ws moves the ceiling into the escrow, and the bar shows "Tab: $1.00 left of $1.00" with a meter and a link to the hold transaction.
+4. Chat. Each request carries your tab, and the balance left is read back after each reply. A reply on a free model costs the tab nothing.
+5. Close tab returns everything you did not use to your wallet and shows the refund transaction. If the tab runs too low for another reply, the bar says "Tab used up" and offers Close and Open again; replies meanwhile follow the agent's usual rules.
+
+The tab id and its token stay in this browser tab's session storage, so a reload keeps your tab and closing the browser tab forgets the token (you can still reclaim the money, below). With no browser wallet the bar says what you need and the agent keeps chatting as usual. When the operator has Agent Tab switched off, no bar is drawn at all.
+
+The control is [src/agent-tab/tab-control.js](../src/agent-tab/tab-control.js), loaded only when `tab="on"`; it hands the element a fetch that adds `x-agent-tab` to every chat request. `GET /api/tab/open?agent_id=<id>` is what it reads first: `{ chain_id, chain_name, usdc, explorer, min_usd, max_usd, markup_bps, hours }`, or `503 agent_tab_not_configured`.
+
+Try it by hand: `public/agent-3d-tab-harness.html?agent=<agent id>&brain=<the agent's paid embed model>` on a dev server that proxies to an API with Agent Tab configured. The end to end test, [tests/e2e/agent-3d-agent-tab.spec.js](../tests/e2e/agent-3d-agent-tab.spec.js), drives that page with a test wallet (a fresh key answering over an injected EIP-1193 provider) against a server on a Base Sepolia fork; its header says how to run it.
+
 ### What you sign
 
 `POST /api/tab/open` returns EIP-712 typed data for a USDC `ReceiveWithAuthorization`. Your wallet shows it as a signature request, not a transaction, so it costs no gas. It says:

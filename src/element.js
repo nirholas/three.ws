@@ -2457,6 +2457,22 @@ class Agent3DElement extends HTMLElement {
 				}
 			}
 
+			// Agent Tab (opt-in, tab="on"): the visitor pays for their own replies
+			// from USDC on Base they sign for once (src/agent-tab/tab-control.js).
+			// Loaded only when asked for, and silent when the server has it off.
+			if (this.getAttribute('tab') === 'on' && _backendId && this.getAttribute('pay') !== 'reply') {
+				const composer = this.shadowRoot.querySelector('.composer');
+				if (composer) {
+					try {
+						const { mountAgentTab } = await import('./agent-tab/tab-control.js');
+						const tab = await mountAgentTab({ composer, shadowRoot: this.shadowRoot, apiOrigin: this._apiBase(), agentId: _backendId });
+						if (tab) providerConfig.fetchImpl = tab.fetch;
+					} catch (e) {
+						log.warn('[agent-3d] agent tab unavailable', e);
+					}
+				}
+			}
+
 			// Fetch skill prices + purchased state so the runtime can gate paid skills.
 			// Failures here fall back to "all-allowed" — monetization is opt-in.
 			let _skillAccess;

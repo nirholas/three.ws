@@ -1,5 +1,10 @@
+// GET  /api/tab/open?agent_id=<id>
+//   -> 200 { chain_id, chain_name, usdc, explorer, min_usd, max_usd, markup_bps, hours }
 // POST /api/tab/open  { agent_id, payer, max_usd }
 //   -> 201 { tab, typed_data, payment_info, token }
+//
+// GET is what an embed reads before it offers a tab: the chain, the allowed
+// ceiling and the owner's markup (503 agent_tab_not_configured while off).
 //
 // Opens an Agent Tab (docs/agent-tab.md): stores the escrow terms and returns
 // the EIP-712 typed data the visitor signs with eth_signTypedData_v4. Nothing
@@ -9,13 +14,23 @@
 
 import { json, method, wrap, readJson, rateLimited, error } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
-import { agentTabConfig, openTab } from '../_lib/agent-tab/service.js';
+import { agentTabConfig, agentTabTerms, openTab } from '../_lib/agent-tab/service.js';
 import { sessionUserId, tabCors, tabError } from '../_lib/agent-tab/route-helpers.js';
 
 export default wrap(async (req, res) => {
-	if (tabCors(req, res, 'POST,OPTIONS')) return;
-	if (!method(req, res, ['POST'])) return;
+	if (tabCors(req, res, 'GET,POST,OPTIONS')) return;
+	if (!method(req, res, ['GET', 'POST'])) return;
 	if (!agentTabConfig()) return error(res, 503, 'agent_tab_not_configured', 'Paying with a tab is not available right now.');
+	if (req.method === 'GET') {
+		const rl = await limits.authedReadIp(clientIp(req));
+		if (!rl.success) return rateLimited(res, rl);
+		const agentId = String(req.query?.agent_id || new URL(req.url, 'http://x').searchParams.get('agent_id') || '');
+		try {
+			return json(res, 200, await agentTabTerms(agentId), { 'cache-control': 'public, max-age=60' });
+		} catch (err) {
+			return tabError(res, err);
+		}
+	}
 
 	const ipLimit = await limits.agentTab(`ip:${clientIp(req)}`);
 	if (!ipLimit.success) return rateLimited(res, ipLimit);

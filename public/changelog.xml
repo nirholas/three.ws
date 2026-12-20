@@ -95,6 +95,14 @@
 			<description>An agent's owner can now sell each reply their embedded agent gives, from a tenth of a cent up. Visitors pay from their own Solana wallet in USDC: one small deposit covers many replies, each reply after that is a free wallet signature, and closing returns whatever is left. A visitor can pick up the same session on another device by signing in with the same wallet. Add pay=&quot;reply&quot; to the agent-3d tag to show the price and the wallet panel above the chat.</description>
 		</item>
 		<item>
+			<title>Embedded agents can let visitors pay with an Agent Tab</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-20:Embedded agents can let visitors pay with an Agent Tab</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Add tab=&quot;on&quot; to an agent-3d embed and visitors see an Open a tab bar above the message box. They pick $1, $2, $5 or another amount, connect a browser wallet, and sign once with no gas for USDC on Base. Their replies are then paid from that tab, the balance left updates after each reply, and Close returns the rest to their wallet with a link to the refund. Without a wallet the bar says what is needed, and it stays hidden until the operator switches Agent Tab on.</description>
+		</item>
+		<item>
 			<title>Fund an agent monthly from your Base account with one QR code (testnet)</title>
 			<link>https://three.ws/docs/agent-allowance</link>
 			<guid isPermaLink="false">2026-12-20:Fund an agent monthly from your Base account with one QR code (testnet)</guid>

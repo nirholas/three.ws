@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T06:00:37.717Z",
+	"generated_at": "2026-12-20T06:13:12.941Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5237,
+	"total": 5238,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -114,6 +114,16 @@
 			"type": "update",
 			"title": "Embedded agents can charge per reply",
 			"summary": "An agent's owner can now sell each reply their embedded agent gives, from a tenth of a cent up. Visitors pay from their own Solana wallet in USDC: one small deposit covers many replies, each reply after that is a free wallet signature, and closing returns whatever is left. A visitor can pick up the same session on another device by signing in with the same wallet. Add pay=\"reply\" to the agent-3d tag to show the price and the wallet panel above the chat.",
+			"link": null,
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Embedded agents can let visitors pay with an Agent Tab",
+			"summary": "Add tab=\"on\" to an agent-3d embed and visitors see an Open a tab bar above the message box. They pick $1, $2, $5 or another amount, connect a browser wallet, and sign once with no gas for USDC on Base. Their replies are then paid from that tab, the balance left updates after each reply, and Close returns the rest to their wallet with a link to the refund. Without a wallet the bar says what is needed, and it stays hidden until the operator switches Agent Tab on.",
 			"link": null,
 			"tags": [
 				"feature"
@@ -1527,17 +1537,6 @@
 			"title": "Unity, Godot and Unreal bridges: paste your API key and generating works again",
 			"summary": "The engine bridges had no way to send an account key, so pressing Generate in the Unity, Godot or Unreal editor was turned away with a sign-in error. Each editor window now has an API key box (kept in the editor's own per-machine settings, never in your project) with a link to create a free key, and each client has a key field for your own scripts. The Godot example and smoke test read the key from THREE_WS_API_KEY, and the READMEs explain which calls need a key and which do not.",
 			"link": "/docs/engine-bridges",
-			"tags": [
-				"fix",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "x402 payments book Solana account rent at the rate the chain charges today",
-			"summary": "Solana lowered the rent a new token account locks up (SIMD-0437 took it from 2,039,280 to 754,475 lamports), but the self-hosted x402 rail still counted the old figure. A settle now reports what it actually cost the fee payer, the ring-pool and fresh-wallet funders read the live rent instead of reserving the old amount (which made them drop jobs they could pay for), and the fee audit books what each closed account really returned.",
-			"link": null,
 			"tags": [
 				"fix",
 				"sdk"

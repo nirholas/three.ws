@@ -221,6 +221,29 @@ async function ownerMarkup(agentId, meta) {
 }
 
 /**
+ * What a visitor would sign for on this agent before they open a tab: the
+ * chain, the allowed ceiling, and the owner's markup. Throws 503 when Agent
+ * Tab is off and 404 for an unknown agent.
+ */
+export async function agentTabTerms(agentId) {
+	const config = requireConfig();
+	if (!UUID_RE.test(String(agentId || ''))) throw fail(400, 'bad_request', 'agent_id must be an agent id.');
+	const [agent] = await sql`select id, meta from agent_identities where id = ${agentId} and deleted_at is null limit 1`;
+	if (!agent) throw fail(404, 'not_found', 'That agent does not exist.');
+	const { markupBps } = await ownerMarkup(agentId, agent.meta);
+	return {
+		chain_id: config.chainId,
+		chain_name: CHAINS[config.chainId].name,
+		usdc: CHAINS[config.chainId].usdc,
+		explorer: CHAINS[config.chainId].explorer,
+		min_usd: Number(config.minUnits) / UNITS_PER_USD,
+		max_usd: Number(config.maxUnits) / UNITS_PER_USD,
+		markup_bps: markupBps,
+		hours: 24,
+	};
+}
+
+/**
  * The capture-fee share that pays an owner markup: of price * (1 + m), the
  * owner's m part is m / (1 + m) of the charge.
  */
