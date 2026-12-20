@@ -2428,6 +2428,35 @@ class Agent3DElement extends HTMLElement {
 				apiOrigin: this._apiBase(),
 			};
 
+			// Pay per reply (opt-in, pay="reply"): the visitor pays each reply from
+			// their own Solana wallet over x402 (src/embed-pay-reply.js). When the
+			// agent's owner has not turned it on, the embed talks as usual.
+			if (this.getAttribute('pay') === 'reply' && _backendId) {
+				const composer = this.shadowRoot.querySelector('.composer');
+				if (composer) {
+					try {
+						const { mountPayPerReply } = await import('./embed-pay-reply.js');
+						const pay = await mountPayPerReply({
+							composer,
+							shadowRoot: this.shadowRoot,
+							apiOrigin: this._apiBase(),
+							agentId: _backendId,
+							setComposerEnabled: (enabled, placeholder) => {
+								if (!this._inputEl) return;
+								this._inputEl.disabled = !enabled;
+								this._inputEl.placeholder = enabled ? this._composerPlaceholder() : placeholder;
+							},
+						});
+						if (pay) {
+							providerConfig.proxyURL = pay.replyUrl;
+							providerConfig.fetchImpl = pay.fetch;
+						}
+					} catch (e) {
+						log.warn('[agent-3d] pay per reply unavailable', e);
+					}
+				}
+			}
+
 			// Fetch skill prices + purchased state so the runtime can gate paid skills.
 			// Failures here fall back to "all-allowed" — monetization is opt-in.
 			let _skillAccess;

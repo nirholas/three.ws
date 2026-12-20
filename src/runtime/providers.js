@@ -17,8 +17,12 @@ export class AnthropicProvider {
 		temperature = 0.7,
 		maxTokens = 4096,
 		thinking = 'auto',
+		// A fetch that pays for each call (pay per reply, src/embed-pay-reply.js).
+		// Its endpoint answers each call whole as JSON instead of streaming.
+		fetchImpl = null,
 	} = {}) {
 		this.model = model;
+		this.fetchImpl = typeof fetchImpl === 'function' ? fetchImpl : null;
 		this.apiKey = apiKey;
 		this.temperature = temperature;
 		this.maxTokens = maxTokens;
@@ -64,7 +68,7 @@ export class AnthropicProvider {
 			headers['anthropic-dangerous-direct-browser-access'] = 'true';
 		}
 
-		const res = await fetch(url, {
+		const res = await (this.fetchImpl || fetch)(url, {
 			method: 'POST',
 			headers,
 			body: JSON.stringify(body),
@@ -73,6 +77,11 @@ export class AnthropicProvider {
 		if (!res.ok) {
 			const text = await res.text();
 			throw new Error(`Anthropic ${res.status}: ${text}`);
+		}
+		if ((res.headers.get('content-type') || '').includes('application/json')) {
+			const whole = this._normalize(await res.json());
+			if (whole.text) onChunk?.(whole.text);
+			return whole;
 		}
 
 		const out = { text: '', toolCalls: [], thinking: '', stopReason: 'end_turn' };
