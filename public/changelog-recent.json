@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-20T06:13:12.941Z",
+	"generated_at": "2026-12-20T06:18:44.884Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5238,
+	"total": 5240,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-20",
+			"type": "launch",
+			"title": "Agent Tab demo",
+			"summary": "Sign once for a few test dollars on Base Sepolia, chat with a 3D agent, watch each payout land onchain with the owner's share split out, then close and get the rest back.",
+			"link": "/agent-tab",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-20",
 			"type": "launch",
@@ -47,6 +57,16 @@
 			"link": "/docs/mcp-3d-studio",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "A demo page for Agent Tab on Base Sepolia",
+			"summary": "/agent-tab walks through a whole tab with test USDC: connect a wallet, sign once for up to $2 without paying gas, chat with an agent, and watch each payout land onchain split between three.ws and the agent's owner, with a Basescan link for every step. Close the tab and everything unused goes straight back. It stays off until the operator switches Agent Tab on for Base Sepolia.",
+			"link": "/agent-tab",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1519,27 +1539,6 @@
 			"link": null,
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "three.ws for Zapier: 3D models and agents in your Zaps",
-			"summary": "three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.",
-			"link": "/docs/zapier",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Unity, Godot and Unreal bridges: paste your API key and generating works again",
-			"summary": "The engine bridges had no way to send an account key, so pressing Generate in the Unity, Godot or Unreal editor was turned away with a sign-in error. Each editor window now has an API key box (kept in the editor's own per-machine settings, never in your project) with a link to create a free key, and each client has a key field for your own scripts. The Godot example and smoke test read the key from THREE_WS_API_KEY, and the READMEs explain which calls need a key and which do not.",
-			"link": "/docs/engine-bridges",
-			"tags": [
-				"fix",
-				"sdk"
 			]
 		}
 	]

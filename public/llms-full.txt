@@ -2769,6 +2769,12 @@ URL: https://three.ws/credits
 
 Top up with SOL or $THREE and spend credits on 3D generation, agents, and compute. Hold $THREE for up to 30% off every spend.
 
+### Agent Tab demo
+
+URL: https://three.ws/agent-tab
+
+Sign once for a few test dollars on Base Sepolia, chat with a 3D agent, watch each payout land onchain with the owner's share split out, then close and get the rest back.
+
 ### MCP Plans
 
 URL: https://three.ws/mcp-plans

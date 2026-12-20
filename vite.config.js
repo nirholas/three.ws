@@ -1365,6 +1365,7 @@ const appConfig = {
 				'launch-intent': resolve(__dirname, 'pages/launch-intent.html'),
 				'creator-payouts': resolve(__dirname, 'pages/creator-payouts.html'),
 				credits: resolve(__dirname, 'pages/credits.html'),
+				'agent-tab': resolve(__dirname, 'pages/agent-tab.html'),
 				'mcp-plans': resolve(__dirname, 'pages/mcp-plans.html'),
 				domains: resolve(__dirname, 'pages/domains.html'),
 				payments: resolve(__dirname, 'pages/payments.html'),

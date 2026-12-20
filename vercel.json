@@ -3163,6 +3163,10 @@
 			"dest": "/credits.html"
 		},
 		{
+			"src": "/agent-tab/?",
+			"dest": "/agent-tab.html"
+		},
+		{
 			"src": "/mcp-plans/?",
 			"dest": "/mcp-plans.html"
 		},

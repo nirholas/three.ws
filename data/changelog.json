@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-20",
+			"title": "A demo page for Agent Tab on Base Sepolia",
+			"summary": "/agent-tab walks through a whole tab with test USDC: connect a wallet, sign once for up to $2 without paying gas, chat with an agent, and watch each payout land onchain split between three.ws and the agent's owner, with a Basescan link for every step. Close the tab and everything unused goes straight back. It stays off until the operator switches Agent Tab on for Base Sepolia.",
+			"tags": ["feature"],
+			"link": "/agent-tab"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Embedded agents can let visitors pay with an Agent Tab",
 			"summary": "Add tab=\"on\" to an agent-3d embed and visitors see an Open a tab bar above the message box. They pick $1, $2, $5 or another amount, connect a browser wallet, and sign once with no gas for USDC on Base. Their replies are then paid from that tab, the balance left updates after each reply, and Close returns the rest to their wallet with a link to the refund. Without a wallet the bar says what is needed, and it stays hidden until the operator switches Agent Tab on.",
 			"tags": ["feature"]

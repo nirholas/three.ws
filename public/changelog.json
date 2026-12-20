@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-20T06:13:12.908Z",
+	"generated_at": "2026-12-20T06:18:44.835Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-20",
+			"type": "launch",
+			"title": "Agent Tab demo",
+			"summary": "Sign once for a few test dollars on Base Sepolia, chat with a 3D agent, watch each payout land onchain with the owner's share split out, then close and get the rest back.",
+			"link": "/agent-tab",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-20",
 			"type": "launch",
@@ -44,6 +54,16 @@
 			"link": "/docs/mcp-3d-studio",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "A demo page for Agent Tab on Base Sepolia",
+			"summary": "/agent-tab walks through a whole tab with test USDC: connect a wallet, sign once for up to $2 without paying gas, chat with an agent, and watch each payout land onchain split between three.ws and the agent's owner, with a Basescan link for every step. Close the tab and everything unused goes straight back. It stays off until the operator switches Agent Tab on for Base Sepolia.",
+			"link": "/agent-tab",
+			"tags": [
+				"feature"
 			]
 		},
 		{

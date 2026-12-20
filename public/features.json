@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-20T04:57:57.196Z",
+	"generated_at": "2026-12-20T06:18:44.791Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -5484,6 +5484,18 @@
 					"showcase": false,
 					"priority": 0.6,
 					"job": "earn"
+				},
+				{
+					"path": "/agent-tab",
+					"title": "Agent Tab demo",
+					"description": "Sign once for a few test dollars on Base Sepolia, chat with a 3D agent, watch each payout land onchain with the owner's share split out, then close and get the rest back.",
+					"added": "2026-12-20",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": "account"
 				},
 				{
 					"path": "/mcp-plans",

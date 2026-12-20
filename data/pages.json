@@ -3810,6 +3810,14 @@
 					"added": "2026-06-21"
 				},
 				{
+					"path": "/agent-tab",
+					"title": "Agent Tab demo",
+					"description": "Sign once for a few test dollars on Base Sepolia, chat with a 3D agent, watch each payout land onchain with the owner's share split out, then close and get the rest back.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-20"
+				},
+				{
 					"path": "/mcp-plans",
 					"title": "MCP Plans",
 					"description": "Prepay for paid MCP tools with credit bundles or time passes, use free trial calls on every tool, and see each credit spent.",

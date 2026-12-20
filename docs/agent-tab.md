@@ -99,6 +99,21 @@ Worked example at a 25% markup: a reply we price at $0.000308 costs the visitor 
 
 A charge can name a creator (the avatar's maker, a skill author, a voice creator) and a share in basis points. The share is capped at the `maxFeeBps` the visitor signed. At payout, charges are grouped by creator: each creator gets one escrow capture whose fee is the sum of their per-charge shares, floored per charge; charges with no creator form one capture with no fee. Everything that is not a fee goes to the treasury.
 
+## The demo page
+
+[/agent-tab](https://three.ws/agent-tab) ([pages/agent-tab.html](../pages/agent-tab.html), [src/agent-tab-page.js](../src/agent-tab-page.js), helpers in [src/agent-tab-page-core.js](../src/agent-tab-page-core.js)) shows the whole tab on Base Sepolia in four steps: connect a wallet, sign once for $0.50, $1 or $2 of test USDC, chat with the "Tab" agent and its avatar, then close and get the rest back. Beside the chat, "Your tab" shows what is held, spent and left and each reply with its price, and "Payouts" shows the hold, every payout split into its two legs (the treasury and the owner's markup) and the return, each with its Basescan link. "Pay out now" settles the pending replies without closing. The page reads `GET /api/tab/config`, so it says when Agent Tab is off and needs nothing in the bundle. A visitor needs a browser wallet (Coinbase Wallet is preferred when several are installed) and test USDC from the [CDP faucet](https://portal.cdp.coinbase.com/products/faucet) or the [Circle faucet](https://faucet.circle.com); the page links both when the balance is short.
+
+To switch it on for a server already running Agent Tab on Base Sepolia (`AGENT_TAB_CHAIN_ID=84532`, an operator with a little Sepolia ETH, a model key such as `OPENROUTER_API_KEY`, since each reply is a real model call):
+
+```bash
+node scripts/agent-tab-demo-agent.mjs --owner <owner email or user id> --payout <owner address>
+# then set the printed AGENT_TAB_DEMO_AGENT_ID on the server
+```
+
+The script creates (or updates) a published agent named "Tab" on `anthropic/claude-haiku-4.5` with a 20% markup to `--payout`; without `--payout` it makes a fresh payout key in `~/.config/three-ws/agent-tab/demo-payout.json` (mode 600). On a testnet each tab is capped at $2 and 20 replies (`AGENT_TAB_MAX_USD`, `AGENT_TAB_MAX_CHARGES`), because visitors pay test money for real model calls.
+
+`npm run test:agent-tab:e2e` ([scripts/agent-tab-demo-e2e.mjs](../scripts/agent-tab-demo-e2e.mjs)) drives the page in Chromium ([tests/e2e/agent-tab-demo.spec.js](../tests/e2e/agent-tab-demo.spec.js)) against a local anvil fork of Base Sepolia, the real escrow and USDC contracts, `server/index.mjs` and Vite, with fresh keys. It needs a local `DATABASE_URL` and `LOCAL_NEON_PROXY` set up as in [scripts/use-local-neon.mjs](../scripts/use-local-neon.mjs), and Foundry's anvil. The wallet is a test provider that signs with viem; the OpenRouter call is answered by [tests/e2e/agent-tab-model-stand-in.mjs](../tests/e2e/agent-tab-model-stand-in.mjs) with fixed usage (1,200 tokens in, 80 out), loaded only into that test server. On 2026-12-20 it passed: a $2.00 tab, five replies at $0.002304 each ($0.00192 cost with the platform markup, plus the owner's 20%), "Pay out now" after two replies (treasury $0.003842, owner $0.000766), a second payout of three on close (treasury $0.005763, owner $0.001149), $1.98848 back to the payer, the payer's ETH balance unchanged, every amount matching the chain, no console errors and no sideways overflow at 390 px. [tests/agent-tab-page.test.js](../tests/agent-tab-page.test.js) pins the page's helpers offline.
+
 ## API
 
 All routes are open to any origin (the tab token is the credential, never a cookie). Rate limit: 30 writes an hour per IP, and 30 opens an hour per payer wallet.

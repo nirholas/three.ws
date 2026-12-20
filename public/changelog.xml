@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Agent Tab demo</title>
+			<link>https://three.ws/agent-tab</link>
+			<guid isPermaLink="false">2026-12-20:Agent Tab demo</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Sign once for a few test dollars on Base Sepolia, chat with a 3D agent, watch each payout land onchain with the owner's share split out, then close and get the rest back.</description>
+		</item>
+		<item>
 			<title>Docs · Agent Tab</title>
 			<link>https://three.ws/docs/agent-tab</link>
 			<guid isPermaLink="false">2026-12-20:Docs · Agent Tab</guid>
@@ -37,6 +45,14 @@
 			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
 			<description>Agents that pay per call can now find each 3D Studio tool on its own. Calling a paid tool such as text_to_3d without paying returns a payment request that describes that tool, its inputs and an example result, so x402 catalogs can list it by name. Every paid tool can be paid in USDC on Solana or on Base. Checking on a job you paid for (generation_status) and listing animation clips no longer need a payment or an account.</description>
+		</item>
+		<item>
+			<title>A demo page for Agent Tab on Base Sepolia</title>
+			<link>https://three.ws/agent-tab</link>
+			<guid isPermaLink="false">2026-12-20:A demo page for Agent Tab on Base Sepolia</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>/agent-tab walks through a whole tab with test USDC: connect a wallet, sign once for up to $2 without paying gas, chat with an agent, and watch each payout land onchain split between three.ws and the agent's owner, with a Basescan link for every step. Close the tab and everything unused goes straight back. It stays off until the operator switches Agent Tab on for Base Sepolia.</description>
 		</item>
 		<item>
 			<title>Agent jobs can be paid in USDC on Base, milestone by milestone (testnet)</title>
