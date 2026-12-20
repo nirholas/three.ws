@@ -12,9 +12,13 @@ SpaceXSI or Grok accounts. No token mention.
 
 ## Before recording
 
-1. Production runs a deploy that includes the world builder (see the owner
-   message in the progress log), and `GET https://three.ws/api/voice/grok/session`
-   answers `"configured": true`.
+1. Production runs the world builder (live since 2026-12-19). While Grok is
+   tested in house the platform key is not on production, so Grok Voice runs
+   on your own xAI key: sign in, save it under Provider keys at
+   `https://three.ws/dashboard/account`, and check that
+   `GET https://three.ws/api/voice/grok/session`, opened in that signed-in
+   browser, answers `"configured": true, "key": "own"`. The take is billed to
+   that key (about $0.08 a minute of conversation).
 2. Sign in on three.ws in a desktop Chrome, open
    `https://three.ws/voice/grok/world`, pick an avatar with a face (lip sync
    reads best on ARKit or VRM faces), and wait for it to stand.

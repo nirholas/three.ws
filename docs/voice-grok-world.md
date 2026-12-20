@@ -208,6 +208,26 @@ Live, on a server with Grok Voice enabled and a signed-in browser profile:
 node scripts/verify-voice-grok-world.mjs --base https://three.ws --live --profile <chromium user-data-dir signed in to three.ws>
 ```
 
+Live on your own machine, for the team's internal runs (the key never leaves
+the process, and both servers listen on 127.0.0.1 only):
+
+```bash
+( set -a; . ~/.config/xai/env; set +a; OUT=/tmp/grok-world node scripts/grok-world-local-server.mjs ) &
+VITE_NO_HMR=1 DEV_API_PROXY=http://127.0.0.1:3391 npx vite --host 127.0.0.1 --port 3392 --strictPort &
+VOICE_SESSION_COOKIE=<"admin" or "byok" from /tmp/grok-world/sessions.json> \
+  node scripts/verify-voice-grok-world.mjs --base http://localhost:3392 --live
+```
+
+`grok-world-local-server.mjs` runs the real server on a throwaway database
+with an internal account, an account with its own saved xAI key and one with
+none, a bundled avatar, and the CC0 catalog read from production's public
+manifests. Load the page once before the run: Vite bundles its dependencies
+on the first visit and, with hot reload off, does not reload the page for it.
+Measured on 2026-12-20: all eight lines and the share link pass on the
+platform key and on an account's own key, with a median of about half a
+second from Grok's tool call to the model on stage
+([internal test log](ops/grok-internal-testing.md), row 18).
+
 Tests: [tests/grok-world-tools.test.js](../tests/grok-world-tools.test.js),
 [tests/grok-world-props.test.js](../tests/grok-world-props.test.js),
 [tests/grok-world-share.test.js](../tests/grok-world-share.test.js),

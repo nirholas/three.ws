@@ -7,6 +7,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 ## 2026-12-20
 
 - **3D Studio for teams: a sign-in page that works**: When 3D Studio needs you to sign in, it now links a short How to connect page with the steps for Grok Bot, Claude Code and other MCP clients, instead of a server address that showed an error in a browser. Opening the studio's server address in a browser shows the same page. (`/docs/grok-bot-3d-studio`) `[fix]`
+- **Typing to Grok right after you start no longer loses the line**: On the Grok voice pages, a line you typed or a starter you tapped in the moment the conversation was still connecting could vanish with no answer. It is now held and sent as soon as the connection opens, and the same goes for a line typed while a dropped connection comes back. (`/voice/grok/world`) `[fix]`
 
 ## 2026-12-19
 

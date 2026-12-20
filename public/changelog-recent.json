@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-20T00:52:30.043Z",
+	"generated_at": "2026-12-20T01:17:10.527Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5223,
+	"total": 5224,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -15,6 +15,16 @@
 			"title": "3D Studio for teams: a sign-in page that works",
 			"summary": "When 3D Studio needs you to sign in, it now links a short How to connect page with the steps for Grok Bot, Claude Code and other MCP clients, instead of a server address that showed an error in a browser. Opening the studio's server address in a browser shows the same page.",
 			"link": "/docs/grok-bot-3d-studio",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Typing to Grok right after you start no longer loses the line",
+			"summary": "On the Grok voice pages, a line you typed or a starter you tapped in the moment the conversation was still connecting could vanish with no answer. It is now held and sent as soon as the connection opens, and the same goes for a line typed while a dropped connection comes back.",
+			"link": "/voice/grok/world",
 			"tags": [
 				"fix"
 			]
@@ -1532,17 +1542,6 @@
 			"summary": "About thirty places across the wallet, agent panels and pages read error messages from the wrong field, so a refused withdrawal, fork, review, holdings lookup, airdrop scan or VRoid import showed a bare code like holdings_error or a generic \"failed (502)\". They now show the sentence the server sends, such as why a withdrawal was refused or what to fix before trying again.",
 			"link": null,
 			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-09",
-			"type": "update",
-			"title": "Removing or replacing an agent wallet can no longer throw away its funds",
-			"summary": "Replacing an agent's Solana wallet on /vanity-wallet used to remove the old wallet first and then add the new one, and removing a wallet dropped the only key that could move whatever it still held. If the second step failed, or the old wallet still had SOL or tokens, those funds were stranded. Replacing now moves every SOL and token balance to the new address first, swaps the key only once that transfer confirms, and tells you what moved. Removing a wallet from the agent page is refused while it still holds funds, the wallet is kept when its balance cannot be checked, and a removed address stays in the agent's wallet history.",
-			"link": "/vanity-wallet",
-			"tags": [
-				"security",
 				"fix"
 			]
 		}
