@@ -12,7 +12,7 @@
 // Usage (key loaded from its file, never on the command line; localhost only):
 //   set -a; . ~/.config/xai/env; set +a
 //   TOOLKIT_CLI=<path to @three-ws/3d-toolkit dist/cli.js> \
-//   node scripts/grok-raptor-run.mjs [--model grok-4.7] [--budget 6] [--max-steps 90] [--rounds 6]
+//   node scripts/grok-raptor-run.mjs [--model grok-4.7] [--effort medium] [--budget 6] [--max-steps 90] [--rounds 6]
 //   node scripts/grok-raptor-run.mjs --dry     # stage + toolkit check, one screenshot, no xAI calls
 //
 // Writes marketing/grok-raptor/run/transcript.json and run/rounds/NN.png + NN-scene.js.
@@ -36,6 +36,8 @@ const MAX_STEPS = Number(arg('--max-steps', '90'));
 const ROUNDS = Number(arg('--rounds', '6'));
 // --dry: start the stage and the toolkit, take one screenshot, spend nothing.
 const DRY = process.argv.includes('--dry');
+// Reasoning effort for grok-4.x (low | medium | high); unset leaves the model default.
+const EFFORT = arg('--effort', '');
 const STAGE_PORT = Number(arg('--stage-port', '5199'));
 const MCP_PORT = Number(arg('--mcp-port', '8799'));
 const stage = path.join(repo, 'marketing/grok-raptor/stage');
@@ -98,7 +100,7 @@ function systemPrompt() {
 // ---------- project file tools (confined to the stage, index.html read-only) ----------
 function inStage(p) {
 	const abs = path.resolve(stage, p || '.');
-	if (abs !== stage && !abs.startsWith(stage + path.sep)) throw new Error('path outside the project');
+	if (abs !== stage && !abs.startsWith(stage + path.sep)) throw new Error(`"${p}" is outside the project; the project root is "." (index.html, scene.js)`);
 	return abs;
 }
 const FILE_TOOLS = [
@@ -153,27 +155,59 @@ const spend = { usd: 0, calls: [] };
 // A whole engine file is one long generation: Node's default 5 minute header
 // timeout would drop the connection while Grok is still writing it.
 const xaiDispatcher = new Agent({ headersTimeout: 20 * 60_000, bodyTimeout: 20 * 60_000 });
+// Streamed, so a long generation (a whole engine file, or long reasoning) can
+// never hit a response timeout, and the log shows it is still moving.
 async function respond(body) {
 	if (spend.usd >= BUDGET) throw new Error(`budget reached ($${spend.usd.toFixed(3)})`);
 	for (let attempt = 0; ; attempt++) {
 		const r = await undiciFetch('https://api.x.ai/v1/responses', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', authorization: `Bearer ${XAI_KEY}` },
-			body: JSON.stringify({ model: MODEL, ...body }),
+			body: JSON.stringify({ model: MODEL, stream: true, ...(EFFORT ? { reasoning: { effort: EFFORT } } : {}), ...body }),
 			dispatcher: xaiDispatcher,
 		});
 		if ((r.status === 429 || r.status >= 500) && attempt < 4) {
 			await sleep(2000 * 2 ** attempt);
 			continue;
 		}
-		const j = await r.json();
-		if (!r.ok) throw new Error(`xAI HTTP ${r.status}: ${JSON.stringify(j).slice(0, 400)}`);
+		if (!r.ok) throw new Error(`xAI HTTP ${r.status}: ${(await r.text()).slice(0, 400)}`);
+		let j = null;
+		let buf = '';
+		let chars = 0;
+		let nextMark = 4000;
+		const decoder = new TextDecoder();
+		for await (const chunk of r.body) {
+			buf += decoder.decode(chunk, { stream: true });
+			let i;
+			while ((i = buf.indexOf('\n\n')) >= 0) {
+				const block = buf.slice(0, i);
+				buf = buf.slice(i + 2);
+				const data = block.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('');
+				if (!data || data === '[DONE]') continue;
+				let ev;
+				try {
+					ev = JSON.parse(data);
+				} catch {
+					continue;
+				}
+				if (typeof ev.delta === 'string') {
+					chars += ev.delta.length;
+					if (chars >= nextMark) {
+						process.stderr.write(`    ... ${chars} chars streamed\n`);
+						nextMark += 4000;
+					}
+				}
+				if (ev.type === 'response.completed' || ev.type === 'response.incomplete') j = ev.response;
+				if (ev.type === 'response.failed' || ev.type === 'error') throw new Error(`xAI stream error: ${JSON.stringify(ev).slice(0, 400)}`);
+			}
+		}
+		if (!j) throw new Error('xAI stream ended without a completed response');
 		const u = j.usage ?? {};
 		const p = PRICES[MODEL] ?? PRICES['grok-4.7'];
 		const cached = u.input_tokens_details?.cached_tokens ?? 0;
 		const usd = u.cost_in_usd_ticks != null ? u.cost_in_usd_ticks / 1e10 : ((u.input_tokens - cached) * p[0] + cached * p[1] + (u.output_tokens ?? 0) * p[2]) / 1e6;
 		spend.usd += usd;
-		spend.calls.push({ at: new Date().toISOString(), usd: Number(usd.toFixed(6)), estimated: u.cost_in_usd_ticks == null, input: u.input_tokens, cached, output: u.output_tokens });
+		spend.calls.push({ at: new Date().toISOString(), usd: Number(usd.toFixed(6)), estimated: u.cost_in_usd_ticks == null, input: u.input_tokens, cached, output: u.output_tokens, reasoning: u.output_tokens_details?.reasoning_tokens });
 		return j;
 	}
 }
