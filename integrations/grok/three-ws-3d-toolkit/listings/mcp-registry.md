@@ -1,6 +1,6 @@
 # Official MCP Registry (registry.modelcontextprotocol.io)
 
-Lists the server as `io.github.nirholas/three-ws-3d-toolkit`, in the `io.github.nirholas` namespace that the maintainer's other registry entries use. Not listed yet: the search below returned no servers on 2026-12-19. The entry is `server.json` at the repo root: the npm package (stdio, `npx`) plus the hosted endpoint `https://3d-toolkit.three.ws/mcp` as a remote.
+Lists the server as `io.github.nirholas/three-ws-3d-toolkit`, in the `io.github.nirholas` namespace that the maintainer's other registry entries use. Listed: published 2026-12-20 at 0.1.1 with `mcp-publisher publish` (status active, latest); the search below returns it with the npm package and the hosted remote. The entry is `server.json` at the repo root: the npm package (stdio, `npx`) plus the hosted endpoint `https://3d-toolkit.three.ws/mcp` as a remote.
 
 Prerequisite (met): `@three-ws/3d-toolkit` is on npm at the version in `server.json` (0.1.1). The registry checks that the published `package.json` has `"mcpName": "io.github.nirholas/three-ws-3d-toolkit"`, and `npm view @three-ws/3d-toolkit@0.1.1 mcpName` returns it (checked 2026-12-20).
 
