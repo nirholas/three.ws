@@ -270,6 +270,8 @@ node --env-file=$HOME/.config/xai/env scripts/grok-workflow-local-e2e.mjs       
 node scripts/grok-workflow-local-e2e.mjs --dry-run                                    # print the request, send nothing
 ```
 
+Each live run writes an evidence file to `reports/grok-workflow-local-e2e/` (gitignored, or `--evidence <path>`): every xAI response with its id, model, timestamp and usage as xAI returned them, every tool call with the server's answer, and the verdict. The response ids are what xAI can confirm on its side.
+
 Recorded 2026-12-19 on grok-4.7: Grok called `list_workflows`, then `run_workflow` once; the run finished in that call, and the answer was "Your **Fox to GLB** workflow finished successfully. Download: https://three.ws/avatars/fox.glb". Three turns, 6,996 input and 333 output tokens, $0.0083.
 
 ## Keyboard

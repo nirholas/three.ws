@@ -25,7 +25,16 @@
 //   node --env-file=$HOME/.config/xai/env scripts/grok-workflow-local-e2e.mjs
 //   node scripts/grok-workflow-local-e2e.mjs --dry-run      # print the first request, send nothing
 //   ... --model grok-4.7 --max-turns 6 --prompt "..."
+//   ... --evidence reports/my-run.json
+//
+// Every live run writes an evidence file (default
+// reports/grok-workflow-local-e2e/<time>.json, gitignored): each xAI
+// response's id, model, created_at and usage exactly as xAI returned them,
+// every tool call with the server's answer, and the verdict. The response ids
+// are what xAI can confirm on its side.
 
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { GROK_DEFAULT_MODEL } from '../api/_lib/chat-models.js';
 
 const RESPONSES_URL = 'https://api.x.ai/v1/responses';
@@ -46,12 +55,13 @@ export const DEFAULT_GRAPH = {
 const DEFAULT_PROMPT = 'Run my saved three.ws workflow called "Fox to GLB" and give me the download link when it is done.';
 
 export function parseArgs(argv) {
-	const args = { dryRun: false, model: GROK_DEFAULT_MODEL, maxTurns: 6, prompt: DEFAULT_PROMPT };
+	const args = { dryRun: false, model: GROK_DEFAULT_MODEL, maxTurns: 6, prompt: DEFAULT_PROMPT, evidence: null };
 	for (let i = 0; i < argv.length; i += 1) {
 		const a = argv[i];
 		if (a === '--dry-run') args.dryRun = true;
 		else if (a === '--model') args.model = argv[++i];
 		else if (a === '--prompt') args.prompt = argv[++i];
+		else if (a === '--evidence') args.evidence = argv[++i];
 		else if (a === '--max-turns') {
 			const n = Number(argv[++i]);
 			if (!Number.isInteger(n) || n < 1 || n > 12) throw new Error('--max-turns takes a whole number from 1 to 12');
@@ -92,11 +102,13 @@ export async function converse({ send, execute, model, prompt, tools, maxTurns }
 	let input = [{ role: 'user', content: prompt }];
 	const calls = [];
 	const usages = [];
+	const responses = [];
 	for (let turn = 1; turn <= maxTurns; turn++) {
 		const response = await send({ model, input, tools });
 		usages.push(response.usage || null);
+		responses.push({ id: response.id ?? null, model: response.model ?? null, created_at: response.created_at ?? null, status: response.status ?? null, usage: response.usage ?? null, output: response.output ?? [] });
 		const asked = functionCalls(response.output);
-		if (!asked.length) return { text: finalText(response.output), calls, usages, turns: turn, finished: true };
+		if (!asked.length) return { text: finalText(response.output), calls, usages, responses, turns: turn, finished: true };
 		const results = [];
 		for (const call of asked) {
 			let args;
@@ -111,7 +123,7 @@ export async function converse({ send, execute, model, prompt, tools, maxTurns }
 		}
 		input = [...input, ...response.output, ...results];
 	}
-	return { text: '', calls, usages, turns: maxTurns, finished: false };
+	return { text: '', calls, usages, responses, turns: maxTurns, finished: false };
 }
 
 /** What the run reached, from the server's own answers (never Grok's prose). */
@@ -223,6 +235,30 @@ async function main() {
 	if (!report.runCalls) problems.push('Grok never called run_workflow');
 	if (report.status !== 'done') problems.push(`the run did not reach done (last status ${report.status || 'unknown'})`);
 	if (!report.links.some((l) => result.text.includes(l))) problems.push('Grok\'s answer repeats none of the output links the server returned');
+	const evidencePath = args.evidence || `reports/grok-workflow-local-e2e/${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+	mkdirSync(dirname(evidencePath), { recursive: true });
+	writeFileSync(
+		evidencePath,
+		JSON.stringify(
+			{
+				ran_at: new Date().toISOString(),
+				endpoint: RESPONSES_URL,
+				model: args.model,
+				prompt: args.prompt,
+				workflow_id: local.workflowId,
+				xai_responses: result.responses,
+				tool_calls: result.calls,
+				run: report,
+				final_text: result.text,
+				spend: { input_tokens: tokensIn, output_tokens: tokensOut, usd: costMicro / 1_000_000 },
+				passed: problems.length === 0,
+				problems,
+			},
+			null,
+			'\t',
+		),
+	);
+	console.log(`evidence: ${evidencePath} (xAI response ids ${result.responses.map((r) => r.id).join(', ')})`);
 	if (problems.length) {
 		console.error('FAILED:');
 		for (const p of problems) console.error(`  - ${p}`);

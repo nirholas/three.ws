@@ -34,7 +34,7 @@ describe('converse', () => {
 	it('runs each call, sends results back with the previous output, and stops on a plain answer', async () => {
 		const bodies = [];
 		const replies = [
-			{ output: [call('list_workflows', {}, 'a')], usage: { input_tokens: 10, output_tokens: 2 } },
+			{ id: 'resp_1', model: 'grok-4.7', created_at: 1766181444, output: [call('list_workflows', {}, 'a')], usage: { input_tokens: 10, output_tokens: 2 } },
 			{ output: [call('run_workflow', { workflow_id: 'w1' }, 'b')], usage: { input_tokens: 20, output_tokens: 3 } },
 			{ output: [message('Your fox is at https://three.ws/fox.glb')], usage: { input_tokens: 30, output_tokens: 4 } },
 		];
@@ -54,6 +54,8 @@ describe('converse', () => {
 		expect(bodies[1].input.at(-1)).toEqual({ type: 'function_call_output', call_id: 'a', output: '1 workflow: Fox to GLB (w1)' });
 		expect(bodies[2].input.filter((i) => i.type === 'function_call').map((i) => i.call_id)).toEqual(['a', 'b']);
 		expect(r.usages).toHaveLength(3);
+		expect(r.responses).toHaveLength(3);
+		expect(r.responses[2].output[0].content[0].text).toBe('Your fox is at https://three.ws/fox.glb');
 		expect(runReport(r.calls)).toEqual({ runCalls: 1, statusCalls: 0, listCalls: 1, runId: 'r1', status: 'done', links: ['https://three.ws/fox.glb'] });
 	});
 
@@ -93,4 +95,10 @@ describe('pickKey', () => {
 		expect(pickKey({ GROK_API_KEY: 'xai-grok' })).toBe('xai-grok');
 		expect(pickKey({})).toBe('');
 	});
+});
+
+it('keeps each xAI response id for the evidence file', async () => {
+	const send = async () => ({ id: 'resp_abc', model: 'grok-4.7', created_at: 1766181444, status: 'completed', usage: { input_tokens: 5 }, output: [message('hi')] });
+	const r = await converse({ send, execute: async () => ({ text: '', structured: null }), model: 'grok-4.7', prompt: 'p', tools: [], maxTurns: 1 });
+	expect(r.responses).toEqual([{ id: 'resp_abc', model: 'grok-4.7', created_at: 1766181444, status: 'completed', usage: { input_tokens: 5 }, output: [message('hi')] }]);
 });
