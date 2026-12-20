@@ -1,6 +1,6 @@
 # three.ws plugin for Cursor
 
-> A Cursor plugin that lets the Cursor agent generate textured 3D models (GLB), create rigged avatars, auto-rig an existing GLB and search a CC0 3D asset catalog through the hosted three.ws studio MCP server. Free; making or rigging a model needs a free three.ws account.
+> A Cursor plugin that lets the Cursor agent generate textured 3D models (GLB), create rigged avatars, auto-rig an existing GLB and search a free catalog of ready-made 3D assets through the hosted three.ws studio MCP server. Free; making or rigging a model needs a free three.ws account.
 
 The plugin has no local code: it is configuration plus Markdown in the Cursor plugin format (`.cursor-plugin/plugin.json`, `mcp.json`, `rules/`, `skills/`, `commands/`). It points Cursor at the hosted server and bundles two rules, three slash commands (`/make-3d`, `/rig`, `/embed`) and four skills that teach the agent when to use which tool. The tool list is served by three.ws at run time. Apache-2.0.
 

@@ -76,7 +76,7 @@ The single quotes matter: Grok Build expands `${THREE_WS_API_KEY}` when it loads
 | [`generate-3d-model`](skills/generate-3d-model/) | Text to a textured GLB |
 | [`create-3d-avatar`](skills/create-3d-avatar/) | Text or a photo to a rigged avatar |
 | [`rig-a-model`](skills/rig-a-model/) | Rig an existing GLB |
-| [`find-3d-assets`](skills/find-3d-assets/) | Search the CC0 catalog before generating |
+| [`find-3d-assets`](skills/find-3d-assets/) | Search the free catalog before generating |
 | [`anatomy`](skills/anatomy/) | Explain how a machine works as an interactive 3D cutaway |
 | [`embed-three-ws-avatar`](skills/embed-three-ws-avatar/) | Put an avatar or model on a site with the `<agent-3d>` web component |
 

@@ -2,8 +2,8 @@
 
 **The three.ws plugin for Cursor is a free text-to-3D plugin that lets the
 [Cursor](https://cursor.com) agent generate textured 3D models (GLB), create
-rigged avatars, auto-rig a GLB you already have, and search a CC0 3D asset
-catalog, through the hosted three.ws MCP server.**
+rigged avatars, auto-rig a GLB you already have, and search a free catalog of
+ready-made 3D assets, through the hosted three.ws MCP server.**
 
 Ask the agent for "a 3D model of a brass telescope" or "a rigged astronaut I can
 animate" and it returns a real, downloadable GLB plus a browser viewer link.
@@ -84,7 +84,7 @@ as one instead of being presented as finished.
 
 | Rule | What it does |
 | --- | --- |
-| `search-catalog-before-generating` | Checks the free CC0 catalog before generating, and reuses a match. Attached when you work with `.glb` or `.gltf` files. |
+| `search-catalog-before-generating` | Checks the free catalog before generating, and reuses a match. Attached when you work with `.glb` or `.gltf` files. |
 | `look-at-the-model` | After a generation, renders the model with `look_at_model` and checks it before calling it done. |
 
 Both rules are agent-requested (`alwaysApply: false`): Cursor pulls them in when
@@ -105,7 +105,7 @@ their description matches the task, so they add nothing to unrelated chats.
 | `generate-3d-model` | A static object, prop or creature from text |
 | `create-3d-avatar` | A posable, rigged humanoid character |
 | `rig-a-model` | Rigging a GLB the user already has |
-| `find-3d-assets` | Checking the free CC0 catalog before generating anything |
+| `find-3d-assets` | Checking the free catalog before generating anything |
 
 The skills are byte-identical copies of the three.ws skill pack in
 [`.agents/skills/`](https://github.com/nirholas/three.ws/tree/main/.agents/skills).
@@ -150,7 +150,7 @@ removal requests: privacy@three.ws.
 ### How do I generate a 3D model in Cursor?
 
 Install the plugin, then ask the agent for the model in plain words ("a 3D model
-of a brass telescope"), or run `/make-3d <description>`. It checks the CC0
+of a brass telescope"), or run `/make-3d <description>`. It checks the free
 catalog first, generates with `forge_free`, renders the result to check it, and
 returns the GLB URL, a browser viewer link, the run receipt and embed code.
 
