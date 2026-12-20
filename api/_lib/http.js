@@ -613,7 +613,7 @@ export function cors(
 	// cross-origin readers only see CORS-safelisted response headers.
 	res.setHeader(
 		'access-control-expose-headers',
-		payments ? 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, Payment-Receipt, WWW-Authenticate, x-a2a-extensions, x-payment-response, x-payment-network, x-payment-tx, link' : 'link',
+		payments ? 'PAYMENT-REQUIRED, PAYMENT-RESPONSE, Payment-Receipt, WWW-Authenticate, x-a2a-extensions, x-payment-response, x-payment-network, x-payment-tx, x-agent-tab-status, x-agent-tab-remaining, link' : 'link',
 	);
 	res.setHeader('access-control-max-age', '86400');
 	if (req.method === 'OPTIONS') {

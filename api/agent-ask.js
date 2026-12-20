@@ -26,6 +26,7 @@ import { sql } from './_lib/db.js';
 import { getRedis } from './_lib/redis.js';
 import { resolveBrain, streamBrain, validateMessages, meterFreeTurn, planLane, settleBrainTurn, ANON_BRAIN_PROVIDERS } from './brain/chat.js';
 import { NO_CHARGE, openAgentCharge } from './_lib/ai-billing.js';
+import { activeTabFor, readTabHeader, tabOutcomeHeader } from './_lib/agent-tab/header.js';
 import { estimateTokens } from './_lib/inference-billing.js';
 import { agentDefaultModel } from './_lib/agent-model.js';
 import { agentSkillsForPrompt } from './_lib/agent-custom-skills.js';
@@ -273,19 +274,24 @@ export default wrap(async function handleAgentAsk(req, res) {
 	if (!agent) return error(res, 404, 'not_found', 'agent not found');
 
 	const isOwner = !!userId && agent.user_id === userId;
+	// A visitor who brings an active Agent Tab for this agent pays for its
+	// configured model themselves (docs/agent-tab.md), like the owner does.
+	const tab = readTabHeader(req);
+	const tabPays = !isOwner && Boolean(await activeTabFor(agent.id, tab));
 	// A per-message `model` override wins over the agent's default; either is
-	// clamped to the free models for anyone but the owner (pickProvider).
+	// clamped to the free models for anyone but the owner or a tab (pickProvider).
 	const requested = typeof body.model === 'string' && body.model.trim() ? body.model.trim().slice(0, 80) : null;
 	const configuredProvider = requested ?? agent.meta?.brain?.provider ?? agentDefaultModel(agent.meta);
-	let providerKey = pickProvider(configuredProvider, { authed: isOwner });
+	let providerKey = pickProvider(configuredProvider, { authed: isOwner || tabPays });
 
 	let plan = resolveBrain(providerKey);
 	let charge = NO_CHARGE;
 	if (plan.ok) {
-		const paid = await openAgentCharge({ ...planLane(plan, providerKey), agent, callerId: userId, inputTokens: estimateTokens(question), maxOutputTokens: MAX_OUTPUT });
+		const paid = await openAgentCharge({ ...planLane(plan, providerKey), agent, callerId: userId, tab, inputTokens: estimateTokens(question), maxOutputTokens: MAX_OUTPUT });
 		if (paid) charge = paid;
 		else plan = { ok: false };
 	}
+	tabOutcomeHeader(res, tab);
 	res.on?.('close', charge.close);
 	if (!plan.ok) {
 		// The configured model has no key, or the owner cannot pay for it: fall back to the free default so the

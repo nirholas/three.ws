@@ -34,6 +34,9 @@ import {
 } from '../_lib/inference-billing.js';
 import { tokenBudgetStatus, alertsFor, nextTokenReset } from '../_lib/token-budgets.js';
 import { isUuid } from '../_lib/validate.js';
+import { agentDefaultModel } from '../_lib/agent-model.js';
+import { normalizeLegacyPolicy } from '../_lib/embed-policy.js';
+import { tabSettingsCard } from '../_lib/agent-tab/owner-settings.js';
 
 const MIN_DAYS = 1;
 const MAX_DAYS = 90;
@@ -120,7 +123,7 @@ export default wrap(async (req, res) => {
 /** The whole read model, exported so the test can call it without HTTP. */
 export async function spendReadModel({ userId, agentId = null, days = DEFAULT_DAYS, now = new Date() }) {
 	const agents = await sql`
-		SELECT id, name, status, meta, created_at
+		SELECT id, name, status, meta, embed_policy, created_at
 		FROM agent_identities
 		WHERE user_id = ${userId} AND deleted_at IS NULL
 		  AND (${agentId}::uuid IS NULL OR id = ${agentId})
@@ -293,9 +296,17 @@ async function agentSpendCard(agent, now) {
 			},
 			tokens,
 			pause,
+			tab: await tabSettingsCard({ agentId: agent.id, meta: agent.meta, models: visitorModels(agent) }).catch(() => null),
 		},
 		alerts,
 	};
+}
+
+/** The models a visitor's message may run on: the embed brain, then the agent's default. */
+function visitorModels(agent) {
+	const brain = agent.embed_policy ? normalizeLegacyPolicy(agent.embed_policy)?.brain : null;
+	const embed = brain?.mode === 'we-pay' && typeof brain.model === 'string' ? brain.model : null;
+	return [embed, agentDefaultModel(agent.meta)].filter(Boolean);
 }
 
 function usdWindow({ agent, window, key, limit, used, resetsAt }) {

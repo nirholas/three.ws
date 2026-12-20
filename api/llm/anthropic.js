@@ -21,6 +21,7 @@ import { getRequestUser } from '../_lib/auth.js';
 import { recordEvent, logger } from '../_lib/usage.js';
 import { costMicroUsd } from '../_lib/llm-pricing.js';
 import { NO_CHARGE, openAgentCharge } from '../_lib/ai-billing.js';
+import { readTabHeader, tabOutcomeHeader } from '../_lib/agent-tab/header.js';
 import { estimateTokens } from '../_lib/inference-billing.js';
 import {
 	readEmbedPolicy,
@@ -668,9 +669,11 @@ export default wrap(async (req, res) => {
 	const body = parse(bodySchema, rawBody);
 	let requestedModel = resolveRequestedModel(body.model, policy.brain?.model);
 
-	// A model on a paid key was the owner's pick, so the owner pays for it. When
-	// they cannot, or have set no budget for visitors, a free model answers.
+	// A model on a paid key was the owner's pick, so the owner pays for it, or a
+	// visitor's Agent Tab does (x-agent-tab). When neither can, or the owner has
+	// set no budget for visitors, a free model answers.
 	let charge = NO_CHARGE;
+	const tab = readTabHeader(req);
 	if (PAID_HOST_KEY_MODELS.has(requestedModel)) {
 		const [owned] = await sql`
 			select id, user_id, name, meta from agent_identities
@@ -680,6 +683,7 @@ export default wrap(async (req, res) => {
 		const paid = await openAgentCharge({
 			agent: owned || null,
 			callerId: caller?.id ?? null,
+			tab,
 			provider: MODELS[requestedModel].provider || 'anthropic',
 			model: requestedModel,
 			inputTokens: estimateTokens([body.system, body.messages, body.tools]),
@@ -689,6 +693,7 @@ export default wrap(async (req, res) => {
 		else requestedModel = FREE_DEFAULT_MODEL;
 		res.on?.('close', charge.close);
 	}
+	tabOutcomeHeader(res, tab);
 
 	// Ordered fallback chain for 429 / 5xx from OpenRouter free tier:
 	//   1. Requested model (e.g. google/gemma-4-31b-it:free)

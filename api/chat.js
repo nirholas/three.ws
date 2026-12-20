@@ -34,6 +34,7 @@ import { trackAgentOwnerVisit } from './_lib/retention.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from './_lib/openrouter-attribution.js';
 import { costMicroUsd } from './_lib/llm-pricing.js';
 import { NO_CHARGE, openAgentCharge, openAiCharge } from './_lib/ai-billing.js';
+import { activeTabFor, readTabHeader, tabOutcomeHeader } from './_lib/agent-tab/header.js';
 import { estimateTokens } from './_lib/inference-billing.js';
 import { llmRouteOverride } from './_lib/llm.js';
 import { captureException } from './_lib/sentry.js';
@@ -515,6 +516,22 @@ export default wrap(async (req, res) => {
 
 	const auth = await resolveAuth(req);
 	const body = parse(chatBody, await readJson(req));
+	// A visitor's Agent Tab (x-agent-tab, docs/agent-tab.md): it pays for the
+	// agent's own model, so a signed-out visitor holding one gets that model
+	// instead of the free tier.
+	const tab = readTabHeader(req);
+	const hasGroq = !!process.env.GROQ_API_KEY;
+	const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
+	// Honor an explicitly-requested free-tier provider (groq/openrouter/nvidia).
+	// Otherwise default to Groq (the fast, first-attempt-reliable free tier),
+	// then OpenRouter's free Llama (DEFAULT_FREE_MODEL), then NVIDIA NIM.
+	const pinAnonDefault = () => {
+		if (body.provider) return;
+		body.provider = hasGroq ? 'groq' : hasOpenRouter ? 'openrouter' : 'nvidia';
+		if (!body.model && body.provider === 'openrouter') body.model = DEFAULT_FREE_MODEL;
+	};
+	// Only a turn that names no model of its own can be the agent's brain.
+	const tabMayPay = Boolean(!auth && tab && body.agentId && !body.provider && !body.model);
 
 	// Anonymous callers are restricted to Groq's free tier (no other provider
 	// keys are exposed without auth). Force-pin the provider and rate-limit by
@@ -526,10 +543,8 @@ export default wrap(async (req, res) => {
 		if (!rl.success) {
 			return rateLimited(res, rl, 'too many anonymous chat requests, try again shortly');
 		}
-		const hasOpenRouter = !!process.env.OPENROUTER_API_KEY;
-		const hasGroq = !!process.env.GROQ_API_KEY;
 		const hasNvidia = !!process.env.NVIDIA_API_KEY;
-		if (!hasOpenRouter && !hasGroq && !hasNvidia) {
+		if (!hasOpenRouter && !hasGroq && !hasNvidia && !tabMayPay) {
 			return error(res, 401, 'unauthorized', 'sign in to chat with the agent');
 		}
 		if (body.provider && !ANON_PROVIDERS.has(body.provider)) {
@@ -542,13 +557,8 @@ export default wrap(async (req, res) => {
 		if (body.model && !anonModelAllowed(body.model)) {
 			return error(res, 401, 'unauthorized', 'sign in to use this model');
 		}
-		// Honor an explicitly-requested free-tier provider (groq/openrouter/nvidia).
-		// Otherwise default to Groq — the fast, first-attempt-reliable free tier —
-		// then OpenRouter's free Llama (DEFAULT_FREE_MODEL), then NVIDIA NIM.
-		if (!body.provider) {
-			body.provider = hasGroq ? 'groq' : hasOpenRouter ? 'openrouter' : 'nvidia';
-			if (!body.model && body.provider === 'openrouter') body.model = DEFAULT_FREE_MODEL;
-		}
+		// A tab visitor's provider is settled once the agent row is read below.
+		if (!tabMayPay) pinAnonDefault();
 		anonymous = true;
 	} else {
 		// Authenticated callers are metered too — platform LLM keys are a real
@@ -602,12 +612,17 @@ export default wrap(async (req, res) => {
 	// Echoed on `done` as `agent_brain` so the client can tell a straight answer
 	// from a failover: the badge compares what the agent's brain was supposed
 	// to be against `provider`/`model`, which is what actually answered.
+	// A signed-out visitor whose tab can pay gets the agent's brain like a
+	// signed-in one; any other signed-out turn stays on the free tier.
+	const tabPays = tabMayPay && agentRow ? Boolean(await activeTabFor(body.agentId, tab)) : false;
+	if (tabMayPay && !tabPays) pinAnonDefault();
 	let agentBrainDefault = agentBrainDefaultFor({
-		anonymous,
+		anonymous: anonymous && !tabPays,
 		requestedProvider: body.provider,
 		requestedModel: body.model,
 		agentMeta: agentRow?.meta,
 	});
+	if (tabPays && !agentBrainDefault) pinAnonDefault();
 	if (agentBrainDefault) {
 		body.provider = agentBrainDefault.provider;
 		body.model = agentBrainDefault.model;
@@ -640,7 +655,7 @@ export default wrap(async (req, res) => {
 		return error(res, 503, 'chat_unavailable', 'no chat provider is configured');
 	}
 	route = withRouteEffort(route, chatRoute);
-	if (anonymous && !ANON_PROVIDERS.has(route.name)) {
+	if (anonymous && !agentBrainDefault && !ANON_PROVIDERS.has(route.name)) {
 		// Reaching here means an anon-eligible provider IS configured (the missing-key
 		// case already 401'd above) but pickProvider still landed outside the anon set.
 		// The pin above requests a free lane, and a requested provider only loses that
@@ -664,7 +679,7 @@ export default wrap(async (req, res) => {
 	// Who pays for this turn (api/_lib/pricing/ai-charges.js): the caller for a
 	// model they picked, the agent's owner for the agent's default.
 	let charge = NO_CHARGE;
-	if (auth && (callerPicked || agentBrainDefault)) {
+	if ((auth || agentBrainDefault) && (callerPicked || agentBrainDefault)) {
 		const agent = agentRow && { id: body.agentId, user_id: agentRow.user_id, name: agentRow.name, meta: agentRow.meta };
 		const call = {
 			provider: route.name,
@@ -676,7 +691,7 @@ export default wrap(async (req, res) => {
 		try {
 			opened = callerPicked
 				? await openAiCharge({ ...call, userId: auth.userId, agent: agent?.user_id === auth.userId ? agent : null })
-				: await openAgentCharge({ ...call, agent, callerId: auth.userId });
+				: await openAgentCharge({ ...call, agent, callerId: auth?.userId ?? null, tab });
 		} catch (err) {
 			if (!err.expose) throw err;
 			// Someone in crisis is always answered (api/_lib/agent-safety.js).
@@ -684,17 +699,24 @@ export default wrap(async (req, res) => {
 				return error(res, err.status, err.code, err.message, err.detail || {});
 			}
 		}
+		// A signed-out visitor keeps the agent's brain only while their tab pays.
+		if (opened && anonymous && opened.payer !== 'tab') {
+			await opened.close();
+			opened = null;
+		}
 		if (opened) {
 			charge = opened;
 		} else {
 			agentBrainDefault = null;
 			body.provider = undefined;
 			body.model = undefined;
-			route = pickProvider(undefined, undefined, userProviderKeys, cooldown);
+			if (anonymous) pinAnonDefault();
+			route = pickProvider(body.provider, body.model, userProviderKeys, cooldown);
 			if (!route) return error(res, 503, 'chat_unavailable', 'no chat provider is configured');
 		}
 		res.on?.('close', charge.close);
 	}
+	tabOutcomeHeader(res, tab);
 
 	// When inference is billed to the host's key (the caller supplied none for the
 	// chosen provider), charge it against a global ceiling so distributed abuse —
@@ -855,14 +877,14 @@ export default wrap(async (req, res) => {
 		route,
 		userProviderKeys,
 		cooldown,
-		anonymous ? ANON_PROVIDERS : null,
+		anonymous && !agentBrainDefault ? ANON_PROVIDERS : null,
 	);
 	// Anonymous traffic must never fail over onto paid providers (OpenAI/
 	// Anthropic). buildFallbackChain already excludes them from the capped chain
 	// for anon callers (via the allow-set above) so they can't evict the free-tier
 	// vertex-gemini anchor; this post-build clamp stays as a defensive no-op in case
 	// the primary route itself is ever non-anon.
-	if (anonymous) fallbackRoutes = fallbackRoutes.filter((r) => ANON_PROVIDERS.has(r.name));
+	if (anonymous && !agentBrainDefault) fallbackRoutes = fallbackRoutes.filter((r) => ANON_PROVIDERS.has(r.name));
 
 	let upstream;
 	let routeIdx = 0;
@@ -1441,6 +1463,8 @@ export default wrap(async (req, res) => {
 		...(guard ? { guard: { on: guard.on, blocked: guard.blocked } } : {}),
 		// Present only when this message was paid from credits.
 		...(bill.chargedUsd > 0 ? { billing: { charged_usd: bill.chargedUsd, balance_usd: bill.balanceUsd } } : {}),
+		// Present only when the request brought an Agent Tab: what it paid and what is left.
+		...(tab ? { tab: tab.outcome || { status: 'unused' } } : {}),
 		// What the home tools did this turn, for a client that only reads `done`.
 		// Empty on every turn that did not touch a house.
 		home: homeResults.map((entry) => ({

@@ -39,6 +39,7 @@ import {
 } from './escrow.js';
 import { TabExhaustedError, headroom, normalizeCharge, planCaptures, shouldSettle, usd } from './meter.js';
 import { agentPayoutWallets } from '../agent-payout-wallets.js';
+import { parseAgentTabHeader } from './header.js';
 
 const VIEM_CHAINS = { 8453: base, 84532: baseSepolia };
 const DEFAULT_RPC = { 8453: 'https://mainnet.base.org', 84532: 'https://sepolia.base.org' };
@@ -598,14 +599,7 @@ export async function canUseTab(tabId, { token = null, userId = null } = {}) {
 	return Boolean(userId && row.visitor_user_id && String(row.visitor_user_id) === String(userId));
 }
 
-/** Split an `x-agent-tab: <tab_id>.<token>` header. Returns { tabId, token } or null. */
-export function parseAgentTabHeader(value) {
-	const raw = Array.isArray(value) ? value[0] : value;
-	if (typeof raw !== 'string') return null;
-	const [tabId, token, extra] = raw.trim().split('.');
-	if (extra !== undefined || !UUID_RE.test(tabId || '') || !TOKEN_RE.test(token || '')) return null;
-	return { tabId, token };
-}
+export { parseAgentTabHeader };
 
 /**
  * The tab a visitor brings for this agent, if it can take charges now: token

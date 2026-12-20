@@ -108,12 +108,17 @@ export async function resolveAgentBrain({ agent, requested = null, purpose = 'ch
  * A model named for this message is refused when it cannot be paid for; an
  * agent's own default gives way to the platform's free-first chain instead.
  *
- * @param {{ choice: Awaited<ReturnType<typeof resolveAgentBrain>>, agent: object, callerId: string|null, inputTokens?: number }} o
+ * A visitor's Agent Tab (`tab`, from readTabHeader in api/_lib/agent-tab/header.js
+ * on the route that has the request) pays for the agent's default instead of
+ * the owner (openAgentCharge).
+ *
+ * @param {{ choice: Awaited<ReturnType<typeof resolveAgentBrain>>, agent: object, callerId: string|null,
+ *   tab?: { id: string, token: string }|null, inputTokens?: number }} o
  * @returns {Promise<{ choice: object, charge: object, settleRound: (served: object) => void }>} pass
  *   `settleRound` each rung that answers, and call `charge.close()` at the end
  * @throws {import('./inference-billing.js').InferenceBillingError}
  */
-export async function payForBrain({ choice, agent, callerId, inputTokens = 0 }) {
+export async function payForBrain({ choice, agent, callerId, tab = null, inputTokens = 0 }) {
 	let charge = NO_CHARGE;
 	if (choice.model) {
 		const call = { provider: MODEL_CATALOG[choice.model]?.provider, model: choice.model, inputTokens };
@@ -131,7 +136,7 @@ export async function payForBrain({ choice, agent, callerId, inputTokens = 0 }) 
 		} else {
 			charge = choice.source === 'message'
 				? await openAiCharge({ ...call, userId: callerId, agent: agent.user_id === callerId ? agent : null })
-				: await openAgentCharge({ ...call, agent, callerId });
+				: await openAgentCharge({ ...call, agent, callerId, tab });
 			if (!charge) {
 				charge = NO_CHARGE;
 				choice = { ...choice, model: null, source: 'platform', ...brainChain(null) };

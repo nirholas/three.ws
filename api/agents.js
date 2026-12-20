@@ -39,6 +39,7 @@ import { trackConnectorCall } from './_lib/microsoft-surface-events.js';
 import { announceIndexNow } from './_lib/indexnow-queue.js';
 import { isIndexableAgent } from './_lib/indexable-entity.js';
 import { raiseAgentEvent } from './_lib/agent-webhook-events.js';
+import { normalizeTabSettings } from './_lib/agent-tab/owner-settings.js';
 
 const animationEntrySchema = z.object({
 	name: z.string().trim().min(1).max(60),
@@ -536,6 +537,30 @@ export async function handleUpdate(req, res, id, auth) {
 		// the validated `inferenceBudget` field below, never by a raw meta merge.
 		delete mergedMeta.inference_budget;
 		if (existingMeta.inference_budget) mergedMeta.inference_budget = existingMeta.inference_budget;
+		// Same for the Agent Tab markup and payout (the `tabMarkup` field below).
+		delete mergedMeta.tab;
+		if (existingMeta.tab) mergedMeta.tab = existingMeta.tab;
+	}
+
+	// PATCH { tabMarkup: { markup_bps, payout_address? } | null }: what a
+	// visitor paying with an Agent Tab adds for the owner, and where it is paid
+	// (api/_lib/agent-tab/owner-settings.js, docs/agent-tab.md). It says where
+	// money goes, so a bearer needs the spend scope to change it.
+	const tabInput = body.tabMarkup !== undefined ? body.tabMarkup : body.tab_markup;
+	if (tabInput !== undefined) {
+		let tabSettings;
+		try {
+			tabSettings = normalizeTabSettings(tabInput);
+		} catch (err) {
+			return error(res, err.status || 400, err.code || 'validation_error', err.message);
+		}
+		const base = mergedMeta || { ...(existing.meta || {}) };
+		if (auth.source === 'bearer' && stableJson(tabSettings) !== stableJson(base.tab ?? null)) {
+			assertBearerMaySpend({ scope: auth.scope }, req);
+		}
+		if (tabSettings) base.tab = tabSettings;
+		else delete base.tab;
+		mergedMeta = base;
 	}
 
 	// PATCH { inferenceBudget: { daily, monthly } | null }: cap the credits this
