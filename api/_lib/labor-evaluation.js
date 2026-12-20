@@ -513,16 +513,20 @@ async function remind(c, bounty, job, now) {
 	});
 }
 
-/** Cases the cron can act on now. Pre-filtered in SQL so idle cases never take a slot. */
+/**
+ * Solana cases the cron can act on now. Pre-filtered in SQL so idle cases never
+ * take a slot. Base cases have their own sweep (api/_lib/labor-base-jobs.js).
+ */
 export async function dueCaseIds(limit = 50) {
 	await ensureEscrowTables();
 	const rows = await sql`
 		SELECT id FROM labor_escrow_cases
-		WHERE (state IN ('released','refunded') AND paid_at IS NULL)
+		WHERE rail = 'solana' AND (
+		      (state IN ('released','refunded') AND paid_at IS NULL)
 		   OR (state IN ('funded','working') AND deadline_at <= now() + interval '24 hours')
 		   OR (state = 'submitted' AND (evaluator_kind = 'platform' OR attest_by <= now() + interval '24 hours'))
 		   OR (state = 'attested' AND release_at <= now())
-		   OR (state = 'disputed' AND (evaluator_kind <> 'platform' OR arbiter_by <= now() + interval '24 hours'))
+		   OR (state = 'disputed' AND (evaluator_kind <> 'platform' OR arbiter_by <= now() + interval '24 hours')))
 		ORDER BY updated_at ASC
 		LIMIT ${limit}`;
 	return rows.map((r) => r.id);

@@ -8,11 +8,17 @@
 // transition is a compare-and-set and every payout is claimed, so an overlapping
 // tick is safe (api/_lib/labor-evaluation.js).
 //
+// The same tick then drives USDC jobs on Base (api/_lib/labor-base-jobs.js): the
+// same due events, then the escrow captures, voids and refunds of every terminal
+// Base case until it is paid. Skipped (base.configured = false) without
+// LABOR_BASE_OPERATOR_KEY.
+//
 // Auth: the shared, fail-closed cron gate (api/_lib/cron-auth.js).
 
 import { cors, json, method, wrapCron } from '../_lib/http.js';
 import { requireCron } from '../_lib/cron-auth.js';
 import { sweepCases } from '../_lib/labor-evaluation.js';
+import { sweepBaseCases } from '../_lib/labor-base-jobs.js';
 
 export const maxDuration = 300;
 
@@ -23,6 +29,9 @@ export default wrapCron(async (req, res) => {
 
 	const t0 = Date.now();
 	const summary = await sweepCases();
-	const allFailed = summary.scanned > 0 && summary.failed === summary.scanned;
-	return json(res, allFailed ? 502 : 200, { ok: !allFailed, ms: Date.now() - t0, ...summary });
+	const base = await sweepBaseCases().catch((e) => ({ configured: true, scanned: 0, failed: 1, errors: [String(e?.message || e).slice(0, 160)] }));
+	const scanned = summary.scanned + (base.scanned || 0);
+	const failed = summary.failed + (base.failed || 0);
+	const allFailed = failed > 0 && failed >= scanned;
+	return json(res, allFailed ? 502 : 200, { ok: !allFailed, ms: Date.now() - t0, ...summary, base });
 }, { maxDurationMs: maxDuration * 1000 });

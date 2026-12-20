@@ -51,6 +51,21 @@ export function ensureEscrowTables() {
 				created_at timestamptz not null default now(),
 				constraint labor_escrow_events_seq unique (case_id, seq)
 			)`;
+		// The Base USDC leg (api/_lib/labor-escrow-base.js). Existing rows keep
+		// rail = 'solana'; migration 20261218130000_labor_escrow_base.sql mirrors this.
+		await sql`alter table labor_escrow_cases add column if not exists rail text not null default 'solana'`;
+		await sql`alter table labor_escrow_cases add column if not exists chain_id integer`;
+		await sql`alter table labor_escrow_cases add column if not exists payment_info jsonb`;
+		await sql`alter table labor_escrow_cases add column if not exists payment_hash text`;
+		await sql`alter table labor_escrow_cases add column if not exists authorize_tx text`;
+		await sql`alter table labor_escrow_cases add column if not exists capture_txs jsonb not null default '[]'`;
+		await sql`alter table labor_escrow_cases add column if not exists void_tx text`;
+		await sql`alter table labor_escrow_cases add column if not exists refund_txs jsonb not null default '[]'`;
+		await sql`alter table labor_escrow_cases add column if not exists captured_units numeric(40,0) not null default 0`;
+		await sql`alter table labor_escrow_cases add column if not exists refunded_units numeric(40,0) not null default 0`;
+		await sql`alter table labor_escrow_cases add column if not exists base_lock_until timestamptz`;
+		await sql`create unique index if not exists labor_escrow_cases_payment_hash on labor_escrow_cases (payment_hash) where payment_hash is not null`;
+		await sql`create index if not exists labor_escrow_cases_base_open on labor_escrow_cases (state, updated_at) where rail = 'base' and paid_at is null`;
 		return true;
 	})().catch((err) => {
 		console.error('[labor-escrow-ledger] ensureEscrowTables failed:', err?.message);
@@ -182,4 +197,77 @@ export async function markNotified(caseId, key) {
 export async function trailFor(caseId) {
 	const events = await listEvents(caseId);
 	return { events, chain: verifyChain(events) };
+}
+
+// ── Base USDC leg ────────────────────────────────────────────────────────────
+// A Base job's case walks the same machine and the same trail. Escrow actions
+// that do not change state (a milestone capture, a void, a refund) are appended
+// as same-state trail entries, so the hash chain records every on-chain move.
+
+/**
+ * Open the case for a Base job whose hirer authorization just landed on chain.
+ * Idempotent on the job id (bounty_id) and on the escrow payment hash.
+ */
+export async function openBaseCase({ job, authorizeTx, actor = 'poster' }) {
+	await ensureEscrowTables();
+	const existing = await getCaseByBounty(job.id);
+	if (existing) return existing;
+	const [row] = await sql`
+		INSERT INTO labor_escrow_cases
+			(bounty_id, job_id, state, evaluator_kind, dispute_window_seconds, deadline_at, version,
+			 rail, chain_id, payment_info, payment_hash, authorize_tx)
+		VALUES (${job.id}, ${job.id}, 'funded', ${job.evaluator_kind}, ${job.dispute_window_seconds},
+			${new Date(job.deadline_at).toISOString()}, 1,
+			'base', ${job.chain_id}, ${JSON.stringify(job.payment_info)}::jsonb, ${job.payment_hash}, ${authorizeTx})
+		ON CONFLICT (bounty_id) DO NOTHING
+		RETURNING *`;
+	if (!row) return getCaseByBounty(job.id);
+	await appendEvent(row, {
+		from: null, to: 'funded', event: 'fund', actor,
+		data: {
+			rail: 'base', chain_id: job.chain_id, payment_hash: job.payment_hash, authorize_tx: authorizeTx,
+			budget_units: String(job.budget_units), payer: job.payer, receiver: job.receiver,
+			evaluator: { kind: job.evaluator_kind, agentId: null },
+			dispute_window_seconds: job.dispute_window_seconds, deadline_at: new Date(job.deadline_at).toISOString(),
+		},
+	});
+	return row;
+}
+
+/**
+ * Record one escrow action on a Base case without changing its state: a capture
+ * (`capture`), a void (`void`) or a refund (`refund`). Compare-and-set on the
+ * case version, so two writers can never both record over the same snapshot.
+ * Returns the updated row, or null when the case moved first (reread and retry).
+ */
+export async function recordBaseAction(caseRow, event, { actor = 'platform', data = {}, capture = null, voidTx = null, refund = null } = {}) {
+	const captureEntry = capture ? JSON.stringify([capture]) : '[]';
+	const refundEntry = refund ? JSON.stringify([refund]) : '[]';
+	const [row] = await sql`
+		UPDATE labor_escrow_cases SET
+			capture_txs = capture_txs || ${captureEntry}::jsonb,
+			captured_units = captured_units + ${capture ? String(capture.amount_units) : '0'}::numeric,
+			refund_txs = refund_txs || ${refundEntry}::jsonb,
+			refunded_units = refunded_units + ${refund ? String(refund.amount_units) : '0'}::numeric,
+			void_tx = COALESCE(${voidTx}, void_tx),
+			version = version + 1,
+			updated_at = now()
+		WHERE id = ${caseRow.id} AND version = ${caseRow.version} AND rail = 'base'
+		RETURNING *`;
+	if (!row) return null;
+	await appendEvent(row, { from: caseRow.state, to: caseRow.state, event, actor, reason: null, data });
+	return row;
+}
+
+/** Take the Base case's short on-chain lease; true only for the caller that got it. */
+export async function claimBaseLease(caseId, seconds = 120) {
+	const [row] = await sql`
+		UPDATE labor_escrow_cases SET base_lock_until = now() + make_interval(secs => ${seconds})
+		WHERE id = ${caseId} AND rail = 'base' AND (base_lock_until IS NULL OR base_lock_until < now())
+		RETURNING id`;
+	return !!row;
+}
+
+export async function releaseBaseLease(caseId) {
+	await sql`UPDATE labor_escrow_cases SET base_lock_until = NULL WHERE id = ${caseId}`;
 }
