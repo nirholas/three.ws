@@ -25,7 +25,7 @@ def test_check_finds_bad_names_duplicates_and_ranges() -> None:
     dims = data["features"][0]["dimensions"]
     dims[0]["name"] = "Base Length"
     dims[1]["name"] = "plate_t"  # also used by dims[2]
-    dims[2]["value_mm"] = -1
+    dims[2]["value_mm"] = 5000
     dims[2]["confidence"] = 1.5
     problems = PartSpec.model_validate(data).check()
     assert any("not snake_case" in p for p in problems)
@@ -73,3 +73,13 @@ def test_review_high() -> None:
         json.loads((READ.parent / "review-1.json").read_text())["response"]
     )
     assert [m.parameter for m in review.high()] == ["upright_h"]
+
+
+def test_a_position_may_be_zero_or_negative() -> None:
+    # Live grok-4.7 on a gusset shelf bracket, 2026-12-20: brace_shelf_y = -20 mm and
+    # shelf_tip_hole_y = -113 mm are coordinates, and the run stopped after a paid read.
+    data = json.loads(READ.read_text())["response"]
+    dims = data["features"][0]["dimensions"]
+    dims[0]["value_mm"] = -20
+    dims[1]["value_mm"] = 0
+    assert PartSpec.model_validate(data).check() == []

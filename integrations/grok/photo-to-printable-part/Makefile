@@ -35,16 +35,18 @@ JOBS ?= 4
 eval-live:
 	$(PY) eval/run.py --live --max-usd $(MAX_USD) --jobs $(JOBS)
 
-# Demo video and screenshots from the bracket run (replayed answers unless REPLAY is empty).
-REPLAY ?= tests/fixtures/bracket
+# Demo video and screenshots from the knob run in examples/: its recorded Grok answers are
+# replayed (no key, no cost). REPLAY= runs it live instead, on your key.
+REPLAY ?= examples/knob/recording
 DEMO_OUT ?= output/demo
 demo:
 	rm -rf $(DEMO_OUT)
-	$(VENV)/bin/photo-to-part tests/fixtures/bracket/photo-1.jpg --known "hole diameter = 5 mm" \
-	  --purpose "small shelf bracket" --name shelf-bracket --out $(DEMO_OUT) \
-	  $(if $(REPLAY),--replay $(REPLAY),)
-	$(PY) scripts/make_demo.py $(DEMO_OUT)/shelf-bracket \
-	  --label "$(if $(REPLAY),Replay of hand-written answers (not Grok output),Live run with grok-4.7. Part model and code written with Grok)"
+	$(VENV)/bin/photo-to-part examples/knob/photo-1.jpg \
+	  --known "outer diameter of the dial skirt = 23 mm" --material PLA \
+	  --purpose "replacement control knob that pushes onto a potentiometer shaft and is held by a side set screw" \
+	  --name knob --out $(DEMO_OUT) $(if $(REPLAY),--replay $(REPLAY),)
+	$(PY) scripts/make_demo.py $(DEMO_OUT)/knob \
+	  --credit "Photo: Retired electrician, CC0, Wikimedia Commons"
 
 skill:
 	./scripts/sync-copyable-skill.sh

@@ -21,6 +21,7 @@ from .grok import (
     Model,
     RecordingModel,
     ReplayModel,
+    ResumingModel,
     XaiModel,
 )
 from .materials import DEFAULT_BED_MM, DEFAULT_MATERIAL, MATERIALS, get_material
@@ -98,6 +99,12 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--replay", type=Path, help="answer from fixtures in this folder instead of calling the API"
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="with --record: reuse the answers already saved there and call Grok only for the "
+        "steps that are missing, so a run that stopped part-way doesn't pay twice",
+    )
     return parser
 
 
@@ -149,6 +156,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"photo-to-part: {error}", file=sys.stderr)
         return 2
 
+    if args.resume and (args.replay or not args.record):
+        print("photo-to-part: --resume goes with --record DIR, not --replay", file=sys.stderr)
+        return 2
+
     model: Model
     live: XaiModel | None = None
     if args.replay:
@@ -163,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         live = XaiModel(args.model, budget=Budget(cap_usd=args.max_usd))
         model = RecordingModel(live, args.record) if args.record else live
+        if args.resume and isinstance(model, RecordingModel):
+            model = ResumingModel(model)
 
     request = Request(
         photos=args.photos,

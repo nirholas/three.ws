@@ -26,7 +26,10 @@ PARAMETER_NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
 class Dimension(BaseModel):
     name: str = Field(description="snake_case parameter name the CAD program will use, like hole_d")
-    value_mm: float = Field(description="the size in millimetres")
+    value_mm: float = Field(
+        description="the size in millimetres, or for a position the coordinate, which may be "
+        "zero or negative"
+    )
     source: Source = Field(
         description="measured: given by the person; derived: scaled from a measured size in the "
         "photo; assumed: a standard or typical value"
@@ -100,7 +103,10 @@ class PartSpec(BaseModel):
                     f"({seen[dim.name]:g} and {dim.value_mm:g} mm)"
                 )
             seen.setdefault(dim.name, dim.value_mm)
-            if not 0 < dim.value_mm < 2000:
+            # Positions are dimensions too (brace_shelf_y = -20 on a live gusset-bracket read,
+            # 2026-12-20), so zero and negative values are allowed. A size that comes out
+            # negative fails the build and goes to the fix step like any other build error.
+            if not -2000 < dim.value_mm < 2000:
                 problems.append(f"{dim.name} = {dim.value_mm} mm is out of range")
             if not 0 <= dim.confidence <= 1:
                 problems.append(f"{dim.name} confidence {dim.confidence} is not between 0 and 1")

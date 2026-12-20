@@ -62,7 +62,9 @@ Other options: `--material` (`PLA`, `PETG`, `ABS`, `ASA`, `TPU`, `NYLON`,
 printer's build volume; `--rounds` (default 3) caps the review rounds;
 `--max-usd` (default 1.00) stops before a call once the run has spent that much;
 `--model` or `XAI_MODEL` changes the model (default `grok-4.7`); `--record DIR`
-saves every answer as a fixture you can `--replay` later.
+saves every answer as a fixture you can `--replay` later, and `--record DIR --resume`
+reuses the answers already in `DIR`, so a run that stopped part-way only pays for the
+steps it is missing.
 
 A live run is slow: each step is one structured-output call, and at high
 reasoning effort `grok-4.7` thinks for 1 to 20 minutes per call. Expect 10 to
@@ -374,9 +376,9 @@ of it reasoning: `read` 622 s, `write` 638 s, `review-1` 191 s.
 - Scale comes only from `--known`. A model can still misjudge the other sizes
   against it: `grok-4.20-0309-reasoning` read the test bracket about 1.5 times
   too large while matching the given 5 mm hole.
-- A live run takes minutes per call and can't be resumed from the CLI; a run
-  that stops part-way keeps what it recorded with `--record`, but starts over.
-  (`eval/run.py --resume` can resume test-set runs.)
+- A live run takes minutes per call. A run that stops part-way can go on with
+  `--record DIR --resume` if it was recorded; without `--record` it starts over.
+  (`eval/run.py --resume` does the same for test-set runs.)
 - Network isolation needs unprivileged user namespaces on Linux. Ubuntu 23.10
   and later restrict them by default (`kernel.apparmor_restrict_unprivileged_userns=1`),
   so `unshare` fails there and the build runs without network isolation; the

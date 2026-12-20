@@ -77,7 +77,8 @@ addopts = "-m 'not live'"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = [".cursor"]
+# examples/*/part.py is Grok's output from live runs, kept exactly as written.
+extend-exclude = [".cursor", "examples"]
 
 [tool.ruff.lint]
 select = ["A", "B", "E", "F", "I", "N", "RUF", "SIM", "UP", "W"]

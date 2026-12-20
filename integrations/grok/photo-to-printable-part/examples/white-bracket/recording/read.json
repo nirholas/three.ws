@@ -1,0 +1,185 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "L-shaped shelf bracket",
+    "purpose": "Flat corner bracket screwed to the underside of a shelf at a corner, bearing the shelf load downward through both arms.",
+    "overall_mm": {
+      "x": 188.0,
+      "y": 101.0,
+      "z": 8.0
+    },
+    "features": [
+      {
+        "id": "bracket_plate",
+        "kind": "plate",
+        "description": "Flat L-shaped plate of uniform thickness. Two equal arms meet at 90 degrees; each arm centerline runs at 45 degrees to the Y axis. Arm length is measured along the centerline from the corner (intersection of the two arm centerlines) to the extreme tip. Outer edges meet at a small rounded apex at the back; inside corner and tips are radiused (see fillet features).",
+        "dimensions": [
+          {
+            "name": "arm_l",
+            "value_mm": 130.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "arm_w",
+            "value_mm": 15.0,
+            "source": "derived",
+            "confidence": 0.45,
+            "basis": "0.115 x the 130 mm arm; photo width-to-length ratio, foreshortening cancels since the arm and its width are both at 45 degrees"
+          },
+          {
+            "name": "plate_t",
+            "value_mm": 8.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "0.062 x the 130 mm arm; estimated from the edge-on end face, heavily foreshortened"
+          }
+        ],
+        "position": "Centred on X=0 and Y=0. Apex points to +Y (back); arms run forward to -Y spreading to +X and -X. Rests on Z=0, top face at Z=plate_t.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "arm_screw_holes",
+        "kind": "hole",
+        "description": "Countersunk clearance holes, three on each arm centerline, mirrored, six total. Axes vertical, opening on the top face. All assumed identical; the tip holes only look larger because they are nearer the camera. Screws pass through into the shelf.",
+        "dimensions": [
+          {
+            "name": "hole_d",
+            "value_mm": 5.5,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "ISO 273 medium clearance for an M5 screw"
+          },
+          {
+            "name": "countersink_d",
+            "value_mm": 10.4,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "ISO 10642 M5 countersunk head diameter, 90 degree"
+          },
+          {
+            "name": "countersink_h",
+            "value_mm": 2.45,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "(countersink_d - hole_d)/2 for a 90 degree countersink"
+          },
+          {
+            "name": "hole_1_pos_l",
+            "value_mm": 16.0,
+            "source": "derived",
+            "confidence": 0.25,
+            "basis": "0.12 x the 130 mm arm; outermost hole centre measured from the extreme tip"
+          },
+          {
+            "name": "hole_2_pos_l",
+            "value_mm": 62.0,
+            "source": "derived",
+            "confidence": 0.25,
+            "basis": "0.48 x the 130 mm arm from the tip"
+          },
+          {
+            "name": "hole_3_pos_l",
+            "value_mm": 100.0,
+            "source": "derived",
+            "confidence": 0.25,
+            "basis": "0.77 x the 130 mm arm from the tip, clear of the inner fillet"
+          }
+        ],
+        "position": "On each arm centerline. hole_1 nearest the tip, hole_3 nearest the corner. Positions are distances from the extreme tip along the centerline, mirrored to both arms.",
+        "fit": "hole",
+        "mates_with": "M5 countersunk screw into the shelf"
+      },
+      {
+        "id": "inner_corner_fillet",
+        "kind": "fillet",
+        "description": "Generous fillet where the inner edges of the two arms meet, on the open (front) side of the corner.",
+        "dimensions": [
+          {
+            "name": "inner_fillet_r",
+            "value_mm": 16.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "0.12 x the 130 mm arm; radius of the inside corner as seen in the photo"
+          }
+        ],
+        "position": "Inside corner, on the -Y side of the apex, centred on X=0.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "arm_tip_rounds",
+        "kind": "fillet",
+        "description": "Both arm ends are rounded to a full semicircle of radius half the arm width.",
+        "dimensions": [
+          {
+            "name": "tip_r",
+            "value_mm": 7.5,
+            "source": "derived",
+            "confidence": 0.45,
+            "basis": "half of arm_w; the tips read as full semicircles"
+          }
+        ],
+        "position": "At the free end of each arm, centre of the semicircle on the arm centerline.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "apex_round",
+        "kind": "fillet",
+        "description": "Small radius on the outer corner where the two outer edges meet at the back.",
+        "dimensions": [
+          {
+            "name": "apex_r",
+            "value_mm": 3.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "0.023 x the 130 mm arm; outer corner looks slightly rounded rather than sharp"
+          }
+        ],
+        "position": "Outer apex, on X=0 at the +Y (back) extremity.",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0"
+    ],
+    "load_axis": "z",
+    "load_note": "The bracket lies flat under a shelf corner and the shelf bears downward on the top face. Each arm works as a beam bending out of plane, so the plastic is stretched along the arm.",
+    "stress_axes": [
+      "x",
+      "y"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0.0,
+        "elevation_deg": 40.0
+      }
+    ],
+    "questions": [
+      "How many screw holes are on each arm, and is the pattern identical on both? I can make out three per arm, but the left arm may show a fourth.",
+      "What screw passes through the holes (M4, M5, or a wood screw), and are all holes countersunk or only the ones near the tips? I assumed M5 countersunk clearance holes to ISO 273 and ISO 10642.",
+      "Please confirm the hole positions; I estimated centres about 16, 62 and 100 mm from each tip along the arm.",
+      "What are the plate thickness and arm width? I estimated 8 mm thick and 15 mm wide, but the thickness is edge-on and foreshortened.",
+      "Is the angle between the arms exactly 90 degrees, and are the arm tips full semicircles?",
+      "Is there any radius or chamfer along the long edges, and any ribbing on the underside that is not visible?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3048,
+    "prompt_image_tokens": 692,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1458,
+    "reasoning_tokens": 25781,
+    "cost_usd": 0.169186,
+    "cost_source": "api",
+    "seconds": 488.7094907839928,
+    "note": ""
+  }
+}

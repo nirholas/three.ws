@@ -22,6 +22,22 @@ eval/objects/din-rail/photos/photo-1.jpg
   "DIN rail" by Dmitry G, released into the public domain.
   https://commons.wikimedia.org/wiki/File:DIN_rail.JPG
 
+Third-party photos in examples/ (960 px previews from Wikimedia Commons, re-encoded,
+metadata removed), all CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/):
+
+examples/knob/photo-1.jpg
+  "23mm knob with numbered dial 02(DXO)" by Retired electrician, CC0.
+  https://commons.wikimedia.org/wiki/File:23mm_knob_with_numbered_dial_02(DXO).jpg
+
+examples/white-bracket/photo-1.jpg
+  "Squared white metallic shelf bracket - 13 cm - A" by Fructibus, CC0.
+  https://commons.wikimedia.org/wiki/File:Squared_white_metallic_shelf_bracket_-_13_cm_-_A.jpg
+
+examples/gray-bracket/photo-1.jpg, photo-2.jpg
+  "Gray metallic shelf bracket - 20 x 12 cm - A" and "- E" by Fructibus, CC0.
+  https://commons.wikimedia.org/wiki/File:Gray_metallic_shelf_bracket_-_20_x_12_cm_-_A.jpg
+  https://commons.wikimedia.org/wiki/File:Gray_metallic_shelf_bracket_-_20_x_12_cm_-_E.jpg
+
 Synthetic images (rendered by this project from its own CAD, not photographs):
   eval/objects/{m8-hex-nut,m8-washer,2020-extrusion,nema17-plate,shelf-pin}/photos/*.jpg
   tests/fixtures/bracket/photo-1.jpg

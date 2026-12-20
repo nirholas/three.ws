@@ -143,3 +143,27 @@ def test_rebuild_updates_report(tmp_path: Path) -> None:
     ]
     assert report["printability"]["printable"] is True
     assert (folder / "report.html").exists()
+
+
+def test_resume_needs_record(capsys: pytest.CaptureFixture[str]) -> None:
+    args = [str(BRACKET / "photo-1.jpg"), "--known", "hole = 5 mm", "--resume"]
+    assert main(args) == 2
+    assert main([*args, "--replay", str(BRACKET)]) == 2
+    assert "--resume goes with --record" in capsys.readouterr().err
+
+
+def test_resume_reuses_recorded_steps_without_calling_grok(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every step is already in the record folder, so a resumed run makes no API call.
+    def no_call(*args: object, **kwargs: object) -> None:
+        raise AssertionError("a recorded step was sent to the API")
+
+    record = tmp_path / "rec"
+    shutil.copytree(BRACKET, record)
+    monkeypatch.setenv("XAI_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(XaiModel, "_call", no_call)
+    args = [str(BRACKET / "photo-1.jpg"), "--known", "hole diameter = 5 mm"]
+    args += ["--record", str(record), "--resume", "--out", str(tmp_path / "out"), "--name", "b"]
+    assert main(args) == 0
+    assert (tmp_path / "out" / "b" / "part.stl").exists()

@@ -1,0 +1,248 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Potentiometer control knob",
+    "purpose": "Pushes onto a potentiometer shaft and is locked by a side set screw; the skirt carries a numbered dial read against a panel pointer.",
+    "overall_mm": {
+      "x": 23.0,
+      "y": 23.0,
+      "z": 13.0
+    },
+    "features": [
+      {
+        "id": "dial_skirt",
+        "kind": "plate",
+        "description": "Wide circular disc forming the base and the dial face. Top face is a numbered annulus; the outer edge is lightly chamfered.",
+        "dimensions": [
+          {
+            "name": "skirt_od_d",
+            "value_mm": 23.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given: outer diameter of the dial skirt = 23 mm"
+          },
+          {
+            "name": "skirt_h",
+            "value_mm": 3.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "front lip thickness looks about 0.13 of the skirt diameter; 0.13 x 23 mm, foreshortened"
+          }
+        ],
+        "position": "centred on X=0, Y=0; underside at Z=0, top face at Z=3",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "grip",
+        "kind": "cylinder",
+        "description": "Knurled cylinder rising from the centre of the skirt, turned by the fingers. Top face carries a shallow turned finish.",
+        "dimensions": [
+          {
+            "name": "grip_od_d",
+            "value_mm": 14.0,
+            "source": "derived",
+            "confidence": 0.55,
+            "basis": "knurled grip width is about 0.61 of the skirt width in the photo; 0.61 x 23 mm"
+          },
+          {
+            "name": "grip_h",
+            "value_mm": 10.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "knurled section above the skirt looks about 0.7 of the grip diameter tall, roughly corrected for the elevated view"
+          }
+        ],
+        "position": "centred on X=0, Y=0, from the skirt top at Z=3 up to Z=13",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "shaft_bore",
+        "kind": "hole",
+        "description": "Blind bore from the underside that the potentiometer shaft slides into, closed by a solid cap under the top face so the set screw can bear on the shaft.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "value_mm": 6.0,
+            "source": "assumed",
+            "confidence": 0.35,
+            "basis": "typical 6 mm round metric potentiometer shaft; confirm, may be 6.35 mm (1/4 in)"
+          },
+          {
+            "name": "bore_depth_h",
+            "value_mm": 10.0,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "bore is hidden; made deep enough for the set screw at Z=8 to reach the shaft, leaving about 3 mm solid under the top"
+          }
+        ],
+        "position": "centred on X=0, Y=0, open at the underside Z=0, ending at Z=10",
+        "fit": "hole",
+        "mates_with": "potentiometer shaft"
+      },
+      {
+        "id": "set_screw",
+        "kind": "thread",
+        "description": "Radial M3 threaded hole through the grip wall for a grub screw whose tip clamps the shaft. State as an M3 thread; the CAD models it as a plain hole of nominal diameter.",
+        "dimensions": [
+          {
+            "name": "set_screw_d",
+            "value_mm": 3.0,
+            "source": "assumed",
+            "confidence": 0.5,
+            "basis": "ISO 4026 M3 grub screw, typical for a small knob; the brass screw visible is about a fifth of the grip width"
+          },
+          {
+            "name": "set_screw_axis_h",
+            "value_mm": 8.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "screw sits about halfway up the knurled grip in the photo, so Z = skirt_h + grip_h/2"
+          },
+          {
+            "name": "set_screw_l",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "(grip_od_d - bore_d)/2 = (14 - 6)/2 = 4 mm of wall the screw crosses"
+          }
+        ],
+        "position": "front face, axis along Y at X=0, Z=8, entering from the grip surface at Y=-7 inward to the bore",
+        "fit": "hole",
+        "mates_with": "M3 grub screw clamping the potentiometer shaft"
+      },
+      {
+        "id": "grip_knurl",
+        "kind": "rib",
+        "description": "Fine straight vertical ribs around the grip. Roughly 40 ribs, with a short smooth band left near the top. Far too fine to print as-is in PLA; coarsen if asked.",
+        "dimensions": [
+          {
+            "name": "knurl_pitch_w",
+            "value_mm": 1.1,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "about 40 ribs counted around the 14 mm grip; pi x 14 / 40 = 1.1 mm"
+          },
+          {
+            "name": "knurl_depth_h",
+            "value_mm": 0.4,
+            "source": "assumed",
+            "confidence": 0.25,
+            "basis": "shallow rib depth, not measurable from the photo"
+          }
+        ],
+        "position": "around the grip side, roughly Z=3.5 to Z=11.5",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "dial_scale",
+        "kind": "other",
+        "description": "Engraved tick marks and numerals on the skirt top annulus, apparently a 0 to 10 scale read against a fixed pointer. Only 0, 1, 2, 3, 8 and 9 are visible; the rest is hidden behind the grip.",
+        "dimensions": [
+          {
+            "name": "engraving_depth_h",
+            "value_mm": 0.3,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "shallow engraving, typical 0.3 mm; not measurable from the photo"
+          }
+        ],
+        "position": "top face of the skirt, annular band between the grip (radius 7 mm) and the skirt edge (radius 11.5 mm); the 0 mark is at the front (-Y), near the set screw",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "skirt_edge_chamfer",
+        "kind": "chamfer",
+        "description": "Light chamfer on the outer top and bottom edges of the skirt.",
+        "dimensions": [
+          {
+            "name": "skirt_edge_chamfer_w",
+            "value_mm": 0.5,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "outer skirt edge looks lightly bevelled, about 0.02 x the 23 mm diameter"
+          }
+        ],
+        "position": "outer circumference of the skirt, top and bottom edges",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "grip_root_fillet",
+        "kind": "fillet",
+        "description": "Small fillet where the grip meets the skirt top, assumed so the printed joint is not a sharp internal corner.",
+        "dimensions": [
+          {
+            "name": "grip_root_fillet_r",
+            "value_mm": 0.5,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "assumed; the joint looks fairly sharp in the photo"
+          }
+        ],
+        "position": "circle at the base of the grip, Z=3",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "top_dish",
+        "kind": "other",
+        "description": "Top face of the grip shows fine concentric turning rings converging to the centre, so it is flat or a very shallow cone. Treated as flat for the overall height.",
+        "dimensions": [
+          {
+            "name": "top_dish_h",
+            "value_mm": 0.4,
+            "source": "assumed",
+            "confidence": 0.25,
+            "basis": "turning marks suggest a dish or cone under 0.5 mm; not measurable"
+          }
+        ],
+        "position": "top face of the grip, at Z=13",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "nominally axisymmetric about the Z axis",
+      "broken by the single set screw on the front (-Y) and by the dial numerals"
+    ],
+    "load_axis": "z",
+    "load_note": "The user twists the grip, so the load is torque about the Z shaft axis, not an axial force. That torsion shears the grip wall circumferentially, in the XY plane, and the set screw clamps the shaft radially. Print upright with the bore vertical so the wall perimeters run continuously around the bore, and use extra perimeters at the bore and the set-screw hole, because the torsional shear crosses the horizontal layers.",
+    "stress_axes": [
+      "x",
+      "y"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0.0,
+        "elevation_deg": 35.0
+      }
+    ],
+    "questions": [
+      "What diameter and shape is the potentiometer shaft \u2014 6 mm round, 6.35 mm (1/4 in) round, or a D or splined shaft? The bore is hidden, so I assumed a 6 mm round slip fit.",
+      "Please confirm the grip diameter and overall height; from one elevated photo I estimate the grip at about 14 mm diameter and the total height at about 13 mm.",
+      "Is the set screw M3 (it could be M2.5), and does it sit on the same side as the 0 mark? I placed it on the front (-Y) at about Z = 8 mm.",
+      "Should the engraved dial and tick marks be reproduced, and is the scale definitely 0 to 10? Only 0, 1, 2, 3, 8 and 9 are visible.",
+      "How far does the shaft enter the knob? I assumed a blind bore about 10 mm deep so the set screw can reach it.",
+      "The side knurl is very fine; for PLA FDM do you want it matched, or a coarser rib pitch that will actually print?",
+      "Is the top face flat, slightly dished, or a shallow cone? It shows concentric turning rings."
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3058,
+    "prompt_image_tokens": 902,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 2131,
+    "reasoning_tokens": 26402,
+    "cost_usd": 0.17739000000000002,
+    "cost_source": "api",
+    "seconds": 735.9486185319984,
+    "note": ""
+  }
+}
