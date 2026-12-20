@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 
 import { featuredDesign, featuredList, isFeaturedId } from '../api/_lib/anatomy/featured/index.js';
+import { SPOTLIGHT, spotlightList } from '../api/_lib/anatomy/featured/spotlight.js';
 import { normalizeSpec } from '../src/anatomy/spec.js';
 import { anatomyMeta } from '../server/anatomy-head.mjs';
 import anatomyOg from '../api/anatomy-og.js';
@@ -171,5 +172,41 @@ describe('featured rocket cutaways', () => {
 				expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
 			});
 		}
+	});
+
+	describe('spotlight picks', () => {
+		const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+		it('lists saved designs by id, none of them a sourced cutaway', () => {
+			expect(SPOTLIGHT.length).toBeGreaterThan(0);
+			for (const { id, addedAt } of SPOTLIGHT) {
+				expect(id).toMatch(UUID);
+				expect(isFeaturedId(id), id).toBe(false);
+				expect(addedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+			}
+			expect(new Set(SPOTLIGHT.map((e) => e.id)).size).toBe(SPOTLIGHT.length);
+		});
+
+		it('builds unverified cards with a rendered OG thumbnail, and drops designs that fail to load', async () => {
+			const saved = { id: SPOTLIGHT[0].id, title: 'A catch', subtitle: 'Two stages', stats: { parts: 45, steps: 8 }, createdAt: '2026-12-20T11:52:36.698Z', views: 5, spec: { parts: [] } };
+			const missing = '00000000-0000-4000-8000-000000000000';
+			const load = async (id) => {
+				if (id === saved.id) return saved;
+				throw Object.assign(new Error('No machine with that id.'), { status: 404 });
+			};
+			const cards = await spotlightList({ load, entries: [{ id: saved.id }, { id: missing }] });
+			expect(cards).toEqual([
+				{ id: saved.id, title: 'A catch', subtitle: 'Two stages', stats: saved.stats, createdAt: saved.createdAt, views: 5, ogImage: `/api/anatomy-og?id=${saved.id}`, verified: false },
+			]);
+		});
+
+		it('never shows a sourced cutaway twice', async () => {
+			const cards = await spotlightList({ load: async (id) => featuredDesign(id), entries: [{ id: ENGINE_ID }] });
+			expect(cards).toEqual([]);
+		});
+
+		it('marks every sourced cutaway as verified', () => {
+			for (const d of featuredList()) expect(d.verified).toBe(true);
+		});
 	});
 });

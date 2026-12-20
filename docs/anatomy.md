@@ -74,6 +74,8 @@ Two hand-written designs sit at the top of the gallery under "Featured cutaways"
 
 They are served from the registry in [api/_lib/anatomy/featured/index.js](../api/_lib/anatomy/featured/index.js), not from the database, so they work with no storage configured and cannot be overwritten by a publish.
 
+**Spotlight picks.** The row can also lead with saved designs the owner picks, listed by id in [api/_lib/anatomy/featured/spotlight.js](../api/_lib/anatomy/featured/spotlight.js). They load from the database at their own permalink and keep their own text, so they are not checked against a sources document. Their card is labelled "Featured" instead of "Sourced cutaway", uses the rendered `/api/anatomy-og?id=` card as its thumbnail, and their tours are read from the authored text, never narrated by Grok as verified facts. A pick that fails to load drops out of the row. The first pick (2026-12-20) is the Flight 16 two-stage catch tour, [/anatomy/d5d73d46-341f-4586-b2ec-2ec254936a35](https://three.ws/anatomy/d5d73d46-341f-4586-b2ec-2ec254936a35).
+
 - **The engine** shows both preburners, both turbopump shafts (each spinning its turbine, inducer and impeller), the injector, the chamber and the regeneratively cooled nozzle. Six flows are coloured by species, and the plume carries shock diamonds. It opens with a section cut and has a 10 step tour that follows the propellants through the cycle.
 - **The launch stack** keeps the reference vehicle's outer proportions. Its 10 step tour runs from liftoff through hot staging and boostback to the tower catch, with moving catch arm carriages and flaps.
 

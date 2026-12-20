@@ -167,8 +167,9 @@ function galleryCard(d) {
 	);
 }
 
-// Featured cutaways ship in the repo with every figure sourced; they lead the
-// home page with their real OG render as the thumbnail.
+// The featured row: spotlight picks (saved designs, labelled "Featured") and
+// the sourced cutaways that ship in the repo with every figure sourced. Each
+// shows its OG card as the thumbnail.
 function featuredCard(d) {
 	const s = d.stats || {};
 	const facts = [plural(s.instances || s.parts || 0, 'part'), s.moving ? `${s.moving} moving` : null, s.flows ? plural(s.flows, 'flow') : null, s.steps ? `${s.steps}-step tour` : null].filter(Boolean);
@@ -179,7 +180,7 @@ function featuredCard(d) {
 		el(
 			'span',
 			{ class: 'anp-feature__body' },
-			el('span', { class: 'anp-feature__badge', text: 'Sourced cutaway' }),
+			el('span', { class: 'anp-feature__badge', text: d.verified ? 'Sourced cutaway' : 'Featured' }),
 			el('span', { class: 'anp-card__title', text: d.title }),
 			d.subtitle ? el('span', { class: 'anp-card__subtitle', text: d.subtitle }) : null,
 			el('span', { class: 'anp-card__facts' }, ...facts.map((f) => el('span', { text: f }))),

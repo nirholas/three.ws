@@ -20,7 +20,9 @@
  *       voice, audioUrl, audio, cached } }. Cached per design and step.
  *
  *   GET  /api/anatomy?id=<uuid>               → { design }
- *   GET  /api/anatomy?list=recent[&q=][&limit=] → { designs, featured }, newest first
+ *   GET  /api/anatomy?list=recent[&q=][&limit=] → { designs, featured }, newest first.
+ *       `featured` is the spotlight picks (saved designs, verified:false)
+ *       followed by the sourced cutaways (verified:true).
  *
  * No mocks: when no model answers, the caller gets a designed 503, never a
  * canned machine.
@@ -33,6 +35,7 @@ import { AnatomyWriterError } from './_lib/anatomy/writer.js';
 import { anatomyStoreEnabled, bumpViews, listDesigns } from './_lib/anatomy/store.js';
 import { AnatomyError, MAX_SPEC_BYTES, cleanPrompt, generateDesign, loadDesign, publishDesign } from './_lib/anatomy/service.js';
 import { featuredList, isFeaturedId } from './_lib/anatomy/featured/index.js';
+import { spotlightList } from './_lib/anatomy/featured/spotlight.js';
 import { narrateStep } from './_lib/anatomy/narrate.js';
 
 const KEEPALIVE_MS = 15_000;
@@ -74,7 +77,9 @@ async function handleGet(req, res) {
 		const q = url.searchParams.get('q') || undefined;
 		const designs = await listDesigns({ limit: Number(url.searchParams.get('limit')) || 24, q });
 		const needle = q ? q.toLowerCase() : null;
-		const featured = featuredList().filter((d) => !needle || `${d.title} ${d.subtitle}`.toLowerCase().includes(needle));
+		// Owner-picked saved designs lead the row; the sourced cutaways follow.
+		const spotlight = await spotlightList();
+		const featured = [...spotlight, ...featuredList()].filter((d) => !needle || `${d.title} ${d.subtitle}`.toLowerCase().includes(needle));
 		return json(
 			res,
 			200,

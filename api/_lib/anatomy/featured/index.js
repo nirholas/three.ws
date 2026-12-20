@@ -54,6 +54,7 @@ function build() {
 			creatorUsername: null,
 			createdAt: entry.createdAt,
 			featured: true,
+			verified: true,
 			ogImage: entry.ogImage,
 			ogImageUrl: `${SITE}${entry.ogImage}`,
 			shareText: entry.shareText,
