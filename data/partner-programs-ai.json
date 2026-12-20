@@ -345,7 +345,7 @@
 				"Org page on the Hub with a Space, a model repo and community articles",
 				"Spaces can be exposed as MCP tools through the HF MCP server (Gradio MCP apps)"
 			],
-			"eligibility": "Free HF account; ZeroGPU/PRO quotas are separate",
+			"eligibility": "The three-ws account is on HF PRO (since 2026-12-20) for ZeroGPU quota and Inference Providers credit; publishing itself is free",
 			"cost": "free",
 			"cadence": "rolling",
 			"fit": 5,

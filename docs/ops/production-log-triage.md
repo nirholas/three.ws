@@ -1765,8 +1765,8 @@ WARNING  [model-triposg] Container terminated on signal 11.
   `gemini-3.1-flash-image`, with `gemini-2.5-flash-image` tried only when Vertex
   says the primary is not served), then falls through to the text-to-image ladder
   ([api/_mcp3d/text-to-image.js](../../api/_mcp3d/text-to-image.js)): NIM FLUX,
-  HF fal-ai, HF nscale, keyless Pollinations, Replicate. A 502 means every rung
-  the request reached failed.
+  HF fal-ai, HF WaveSpeed (nscale until 2026-11-25), keyless Pollinations,
+  Replicate. A 502 means every rung the request reached failed.
 - **What it means:** root-caused on 2026-10-12. Vertex 403s on the GCP billing
   dunning hold (row 20); HF fal-ai and HF nscale both 402 "no remaining
   credits" (a separate credit pool from the LLM lanes' `HF_TOKEN` usage in
@@ -1786,6 +1786,13 @@ WARNING  [model-triposg] Container terminated on signal 11.
   check `npm run logs -- -s three-ws-api --app --since 1h --grep "falling
   back"` for which rung is actually down before assuming it is the same two
   causes above.
+- **2026-12-20, HF credit cleared:** the owner bought HF PRO for the
+  `three-ws` account and prod's `HF_TOKEN` was switched to that account's
+  token (it had been a token of a free account). The router answered 200 for
+  WaveSpeed on the same day, after 178 consecutive 402s on that rung. If the
+  HF rungs 402 again, the PRO monthly included credit is spent: check the
+  token's account first (`whoami-v2`: `name` `three-ws`, `isPro` true), then
+  the usage on huggingface.co/settings/billing.
 - **Monitor signature:** `forge-image-ladder-exhausted-502` in
   [scripts/gcp-triage.mjs](../../scripts/gcp-triage.mjs), classified `owner`.
 

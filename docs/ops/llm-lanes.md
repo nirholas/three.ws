@@ -29,7 +29,7 @@ production are routinely dead and a chain that depends on them fails:
 | 6 | Mistral `mistral-small-latest` (Experiment tier) | `MISTRAL_API_KEY` | free | added 2026-08-05; skipped when the key is unset |
 | 7 | Z.AI `glm-4.7-flash` | `ZAI_API_KEY` | free | added 2026-08-05; skipped when the key is unset |
 | 8 | Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_AI_API_TOKEN` | free | added 2026-08-05; skipped when either is unset |
-| 8b | Hugging Face Inference Providers `meta-llama/Llama-3.3-70B-Instruct` | `HF_TOKEN` (+ `HF_FALLBACK_TOKENS`) | free (monthly included credit) | configured in prod; 402s in ~100ms once a token's credit is spent |
+| 8b | Hugging Face Inference Providers `meta-llama/Llama-3.3-70B-Instruct` | `HF_TOKEN` (+ `HF_FALLBACK_TOKENS`) | HF PRO monthly included credit | configured in prod on the PRO account `three-ws` since 2026-12-20 (200 through the router that day); 402s in ~100ms once a token's credit is spent. The same credit also pays for the HF image rungs, so heavy image traffic can starve this rung |
 | 8c | Kilo Code `nvidia/nemotron-3-ultra-550b-a55b:free`, then `nvidia/nemotron-3-super-120b-a12b:free` | none (keyless) | free | **serving** (200, Ultra 2.0s and Super 0.6s through `llmComplete`, 2026-10-08). Added 2026-10-08. About 200 req/hr anonymously, on Kilo's own NVIDIA capacity. Sends `reasoning: {enabled: false}`. |
 | 9 | OVH AI Endpoints `Meta-Llama-3_3-70B-Instruct` | none (keyless) | free | **serving** (200, ~1.2s, 2026-08-02) |
 | 10 | Gemini Flash-Lite (AI Studio) | `GEMINI_API_KEY` | free | not configured in prod |

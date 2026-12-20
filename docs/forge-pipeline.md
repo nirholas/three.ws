@@ -101,7 +101,7 @@ Self-hosted TRELLIS additionally maps tiers to sampler and texture budgets via `
 | id | Engine | Hosting | Paths | Cost model | Env |
 | --- | --- | --- | --- | --- | --- |
 | `nvidia` | Microsoft TRELLIS | NVIDIA NIM (hosted) | image (text only, rejects user photos) | free | `NVIDIA_API_KEY` |
-| `huggingface` | Hunyuan3D 2.1 → Hunyuan3D 2 → TRELLIS → TripoSR (internal chain) | HF Spaces | image | free, blocking submit | `HF_TOKEN` |
+| `huggingface` | Hunyuan3D 2.1 → Hunyuan3D 2 → TRELLIS → TripoSR (internal chain) | HF Spaces (ZeroGPU) | image | HF PRO plan, blocking submit | `HF_TOKEN` |
 | `trellis2` | Microsoft TRELLIS.2 (MIT, PBR with alpha) | Our Cloud Run L4 worker (`workers/model-trellis2/`) | image (native single-hop image to 3D) | free (our GPU) | `MODEL_TRELLIS2_URL` + `GCP_RECONSTRUCTION_KEY` |
 | `trellis_selfhost` | Microsoft TRELLIS | Our Cloud Run L4 worker (`workers/model-trellis/`) | image (native single-hop image to 3D) | free (our GPU) | `MODEL_TRELLIS_URL` + `GCP_RECONSTRUCTION_KEY` |
 | `hunyuan3d` | Tencent Hunyuan3D-2.1 | Our Cloud Run L4 worker (`workers/model-hunyuan3d/`) | image | free (our GPU) | `GCP_HUNYUAN3D_URL` + key |
@@ -378,7 +378,7 @@ The env vars that shape a deployment (production values live on the Cloud Run se
 | Var | Effect |
 | --- | --- |
 | `NVIDIA_API_KEY` | Enables the NVIDIA NIM TRELLIS text lane (first choice of the pinned free draft lane; own GPU worker is the fallback). |
-| `HF_TOKEN` | Enables the HF Spaces lane. |
+| `HF_TOKEN` | Enables the HF Spaces lane. ZeroGPU Spaces charge GPU time to the account that owns the calling token, so this must be a token of the HF user `three-ws`, which has been on the PRO plan since 2026-12-20 (PRO ZeroGPU quota and queue priority). A token from a free account runs out of ZeroGPU quota within a few generations a day, which is how the lane went dark on 2026-12-20. The same token pays for the HF image rungs and the HF LLM rung (see `docs/ops/llm-lanes.md`). Check with `curl -s -H "Authorization: Bearer $HF_TOKEN" https://huggingface.co/api/whoami-v2`: `name` must be `three-ws` and `isPro` true. |
 | `MODEL_TRELLIS2_URL`, `MODEL_TRELLIS_URL`, `MODEL_MODLY_URL`, `MODEL_PIXAL3D_URL`, `MODEL_ANIGEN_URL`, `MODEL_PARTCRAFTER_URL`, `MODEL_TRIPOSPLAT_URL`, `MODEL_SAM3D_URL`, `GCP_HUNYUAN3D_URL`, `GCP_TRIPOSG_URL`, `GCP_UNIRIG_URL`, `GCP_RECONSTRUCTION_URL` | Self-host worker URLs (TRELLIS, Modly, Pixal3D, AniGen, PartCrafter, TripoSplat, SAM 3D Objects, Hunyuan3D, sketch, rig, avatar controller). |
 | `TRIPO_API_KEY`, `TRIPO_WEBHOOK_SECRET` | Optional. The key makes Tripo the High-tier default geometry engine (house lane); the secret enables the signed Tripo webhook receiver. |
 | `FORGE_PAY_TO_KEEP` | Default off; gates releasing the original file behind a $THREE hold or payment (`api/forge-keep.js`). |
