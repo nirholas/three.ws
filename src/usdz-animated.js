@@ -35,12 +35,36 @@ import { log } from './shared/log.js';
 // reads as "alive" the instant the avatar lands in AR.
 export const DEFAULT_AR_ANIMATION = '/animations/Idle_Breath.glb';
 
+/**
+ * Options for a captured move (a /video-to-motion result) rather than an idle
+ * loop. Quick Look plays one baked clip, and a move is detailed, so it gets a
+ * size budget instead of the idle's fixed 24 frames: about 9 frames a second
+ * for a 6 s move on an 8k-vertex avatar, which Quick Look interpolates.
+ */
+export const MOTION_AR_OPTIONS = Object.freeze({ targetFps: 15, maxBytes: 14 * 1024 * 1024 });
+
 const DEFAULTS = {
 	targetFps: 12, // sampling density; Quick Look interpolates between samples, so an idle reads smooth here
 	maxFrames: 24, // hard cap so a long clip can't balloon the .usdz over cellular (~Nverts × 24 ASCII frames)
 	minFrames: 2,
 	precision: 5, // ASCII float digits — 5 keeps idle silhouettes crisp at roughly a third the bytes of 7
 };
+
+/**
+ * Bytes one frame of baked points costs per vertex: `(x, y, z), ` with each
+ * number written by toPrecision (sign, leading digit, point, `precision` digits).
+ */
+const bytesPerVertexFrame = (precision) => 3 * (precision + 4) + 6;
+
+/**
+ * Most frames whose baked points fit in `maxBytes` for `vertexCount` skinned
+ * vertices. Lets a long, detailed clip (a captured move) sample as densely as
+ * the file size allows instead of a fixed frame cap tuned for idle loops.
+ */
+export function framesForByteBudget(vertexCount, maxBytes, precision = DEFAULTS.precision) {
+	const perFrame = Math.max(1, vertexCount) * bytesPerVertexFrame(precision);
+	return Math.max(DEFAULTS.minFrames, Math.floor(maxBytes / perFrame));
+}
 
 /* ────────────────────────────────────────────────────────────────────────── *
  * Pure serialization helpers (unit-tested directly)
@@ -245,6 +269,8 @@ function buildFrame0Scene(scene, framesByMesh) {
  * @param {import('three').AnimationClip} [opts.clip] — pre-loaded clip (alternative to a blob)
  * @param {number} [opts.targetFps]
  * @param {number} [opts.maxFrames]
+ * @param {number} [opts.maxBytes] size budget for the baked points; when set,
+ *   it replaces the fixed `maxFrames` default (an explicit `maxFrames` still caps)
  * @param {number} [opts.precision]
  * @returns {Promise<Blob>} an animated .usdz blob
  */
@@ -263,10 +289,13 @@ export async function glbBlobToAnimatedUsdzBlob(glbBlob, opts = {}) {
 		throw new Error('animated-usdz: no usable animation clip for this avatar');
 	}
 
-	const frameCount = Math.min(
-		cfg.maxFrames,
-		Math.max(cfg.minFrames, Math.round(clip.duration * cfg.targetFps)),
-	);
+	let cap = cfg.maxFrames;
+	if (cfg.maxBytes > 0) {
+		const verts = meshes.reduce((n, m) => n + m.geometry.getAttribute('position').count, 0);
+		const fit = framesForByteBudget(verts, cfg.maxBytes, cfg.precision);
+		cap = opts.maxFrames > 0 ? Math.min(opts.maxFrames, fit) : fit;
+	}
+	const frameCount = Math.min(cap, Math.max(cfg.minFrames, Math.round(clip.duration * cfg.targetFps)));
 
 	const mixer = new AnimationMixer(scene);
 	const action = mixer.clipAction(clip);

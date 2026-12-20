@@ -7,6 +7,8 @@
 //     src/usdz-pipeline.js), grounded so the model stands on the floor, and
 //     hands it to Quick Look as `ios-src`. <model-viewer> is given our USDZ
 //     rather than left to improvise one, so placement and scale are ours.
+//     A rigged GLB that carries its own animation (a captured move from
+//     /video-to-motion) is baked with that motion, so it moves in the room.
 //   - Android: launches from a tap (Chrome blocks an intent:// reached by a
 //     redirect), WebXR first, then Scene Viewer through the Google app.
 //   - Desktop: shows a QR code of this page so the phone opens it cold.
@@ -17,6 +19,7 @@
 // logic into an unbundled static file or a server-rendered HTML string.
 
 import { glbBlobToUsdzBlob } from './usdz-pipeline.js';
+import { glbBlobToAnimatedUsdzBlob, MOTION_AR_OPTIONS } from './usdz-animated.js';
 import { renderQRToSVG } from './erc8004/qr.js';
 import {
 	detectArDevice,
@@ -232,13 +235,30 @@ function applyPlacement(viewer) {
 	sizeEl.hidden = false;
 }
 
+/**
+ * An animated USDZ when the GLB is a rigged model with its own clip, else null
+ * so the caller bakes the grounded static file. Only at natural size: the
+ * animated bake has no rescale, and a captured person never needs one.
+ */
+async function bakeMotion(glb) {
+	if (state.scale !== 1) return null;
+	try {
+		return await glbBlobToAnimatedUsdzBlob(glb, MOTION_AR_OPTIONS);
+	} catch (err) {
+		// No rig or no clip is the normal case for a static model.
+		log.info('No animated USDZ, baking a still one:', err?.message);
+		return null;
+	}
+}
+
 async function bakeUsdz(url) {
 	setLaunch({ label: 'Getting it ready for your iPhone…', disabled: true, busy: true });
 	setStatus('Preparing the AR file on this device…');
 	try {
 		const res = await fetch(url);
 		if (!res.ok) throw new Error(`the model download answered ${res.status}`);
-		const usdz = await glbBlobToUsdzBlob(await res.blob(), { ground: true, scale: state.scale });
+		const glb = await res.blob();
+		const usdz = (await bakeMotion(glb)) || (await glbBlobToUsdzBlob(glb, { ground: true, scale: state.scale }));
 		if (state.usdzUrl) URL.revokeObjectURL(state.usdzUrl);
 		state.usdzUrl = URL.createObjectURL(usdz);
 		$('ar-viewer').setAttribute('ios-src', state.usdzUrl);

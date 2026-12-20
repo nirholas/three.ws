@@ -32,6 +32,7 @@ import {
 	_packUsdz,
 	_sampleSkinnedFrames,
 	glbBlobToAnimatedUsdzBlob,
+	framesForByteBudget,
 } from '../src/usdz-animated.js';
 
 // GLTFExporter's binary writer reaches for the browser FileReader; shim it over
@@ -249,5 +250,37 @@ describe('glbBlobToAnimatedUsdzBlob (end-to-end)', () => {
 		expect(geom).not.toMatch(/point3f\[\] points = \[/);
 		// All 8 frames present as time codes 0..7.
 		for (let f = 0; f <= 7; f++) expect(geom).toContain(`${f}: [(`);
+	});
+
+	it('samples a long clip past the idle frame cap when given a byte budget', async () => {
+		const glbBlob = await buildAnimatedSkinnedGlb();
+		// 1 s at 60 fps asks for 60 frames; the idle default would cap it at 24.
+		const capped = unzipSync(new Uint8Array(await (await glbBlobToAnimatedUsdzBlob(glbBlob, { targetFps: 60 })).arrayBuffer()));
+		expect(strFromU8(capped['model.usda'])).toMatch(/endTimeCode = 23/);
+
+		const budgeted = unzipSync(
+			new Uint8Array(await (await glbBlobToAnimatedUsdzBlob(glbBlob, { targetFps: 60, maxBytes: 1e6 })).arrayBuffer()),
+		);
+		expect(strFromU8(budgeted['model.usda'])).toMatch(/endTimeCode = 59/);
+
+		// An explicit maxFrames still wins over a roomy budget.
+		const both = unzipSync(
+			new Uint8Array(
+				await (await glbBlobToAnimatedUsdzBlob(glbBlob, { targetFps: 60, maxBytes: 1e6, maxFrames: 30 })).arrayBuffer(),
+			),
+		);
+		expect(strFromU8(both['model.usda'])).toMatch(/endTimeCode = 29/);
+	});
+});
+
+describe('framesForByteBudget', () => {
+	it('fits frames to the size budget for the vertex count', () => {
+		// 33 bytes per vertex per frame at precision 5.
+		expect(framesForByteBudget(8000, 8000 * 33 * 50)).toBe(50);
+		expect(framesForByteBudget(8000, 8000 * 33 * 50 - 1)).toBe(49);
+	});
+
+	it('never returns fewer than two frames', () => {
+		expect(framesForByteBudget(1e6, 10)).toBe(2);
 	});
 });
