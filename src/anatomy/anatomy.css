@@ -214,6 +214,77 @@
 	font-size: 13px;
 }
 
+/* ── tour video export ─────────────────────────────────────────────────── */
+
+.anx:not(.has-tour) .anx-video-btn {
+	display: none;
+}
+
+.anx-rec-canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 7;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	background: var(--anx-bg);
+}
+
+.anx.is-recording .anx-tour,
+.anx.is-recording .anx-hint,
+.anx.is-recording .anx-tooltip {
+	display: none;
+}
+
+.anx.is-recording .anx-toolbar,
+.anx.is-recording .anx-side {
+	opacity: 0.45;
+}
+
+.anx-recbar {
+	position: absolute;
+	top: 14px;
+	left: 50%;
+	z-index: 8;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	max-width: calc(100% - 28px);
+	padding: 7px 10px 7px 14px;
+	border: 1px solid var(--anx-line-2);
+	border-radius: 999px;
+	background: var(--anx-panel-solid);
+	box-shadow: var(--anx-shadow);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	transform: translateX(-50%);
+	white-space: nowrap;
+}
+
+.anx-rectext {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.anx-recdot {
+	flex: none;
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: #ff4d4f;
+	animation: anx-recpulse 1.2s ease-in-out infinite;
+}
+
+@keyframes anx-recpulse {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+.anx.is-recording .anx-flash {
+	z-index: 9;
+}
+
 /* ── tour card ─────────────────────────────────────────────────────────── */
 
 .anx-tour {

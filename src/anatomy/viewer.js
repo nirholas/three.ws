@@ -1041,7 +1041,7 @@ export class AnatomyViewer {
 	}
 
 	resize() {
-		const r = this.container.getBoundingClientRect();
+		const r = this.capture || this.container.getBoundingClientRect();
 		this.width = Math.max(1, Math.round(r.width));
 		this.height = Math.max(1, Math.round(r.height));
 		this.renderer.setSize(this.width, this.height, false);
@@ -1058,7 +1058,7 @@ export class AnatomyViewer {
 		this.timer.update();
 		const raw = this.timer.getDelta();
 		const dt = Math.min(raw, 0.1);
-		if (!this.visible || document.hidden) {
+		if (!this.capture && (!this.visible || document.hidden)) {
 			this.frameSamples = 0;
 			return;
 		}
@@ -1090,7 +1090,7 @@ export class AnatomyViewer {
 			this.applyMotion(this.time);
 		}
 		if (this.posed.size && (animating || [...this.posed].some((e) => e.blend))) this.applyPaths();
-		if (!animating && !this.dirty) return;
+		if (!animating && !this.dirty && !this.capture) return;
 
 		const frame = {
 			dark: this.themeName === 'dark',
@@ -1102,8 +1102,50 @@ export class AnatomyViewer {
 		this.renderer.render(this.scene, this.camera);
 		if (this.state.labels) this.updateLabels();
 		this.dirty = false;
-		if (animating) this.adaptResolution(raw);
+		if (animating && !this.capture) this.adaptResolution(raw);
+		this.capture?.onFrame();
 		this.opts.onFrame?.();
+	}
+
+	/**
+	 * Render every frame at a fixed size and pixel ratio 1, for recording a
+	 * video. onFrame runs right after each render, while the drawing buffer
+	 * still holds the frame, so it can be copied onto another canvas. The
+	 * on-screen canvas is stretched meanwhile; the recorder covers it.
+	 */
+	beginCapture({ width, height, onFrame }) {
+		this.capture = { width, height, onFrame };
+		this.renderer.setPixelRatio(1);
+		this.resize();
+	}
+
+	endCapture() {
+		if (!this.capture) return;
+		this.capture = null;
+		this.renderer.setPixelRatio(this.pixelRatio);
+		this.frameSamples = 0;
+		this.resize();
+	}
+
+	/**
+	 * Screen positions of the parts the label layer would name, in render
+	 * pixels, most important first, so a recorder can draw them itself.
+	 */
+	labelAnchors() {
+		const v = new THREE.Vector3();
+		const out = [];
+		for (const label of this.labelParts) {
+			const entry = this.parts.get(label.id);
+			const inst = entry?.instances[0];
+			if (!inst || this.hidden.has(label.id) || (this.focusSet && !this.focusSet.has(label.id))) continue;
+			v.copy(inst.center);
+			inst.fill.localToWorld(v);
+			v.project(this.camera);
+			if (v.z > 1) continue;
+			const active = label.id === this.selectedId || label.id === this.hoverId || Boolean(this.focusSet?.has(label.id));
+			out.push({ id: label.id, name: entry.spec.name, x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height, active });
+		}
+		return out.sort((a, b) => Number(b.active) - Number(a.active));
 	}
 
 	/**

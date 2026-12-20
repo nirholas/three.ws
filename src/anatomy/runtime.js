@@ -9,6 +9,7 @@
 
 import { AnatomyViewer, openingSection } from './viewer.js';
 import { normalizeSpec } from './spec.js';
+import { canRecordVideo, recordTour } from './recorder.js';
 
 const ICONS = {
 	play: '<path d="M7 5v14l11-7z" fill="currentColor"/>',
@@ -30,6 +31,7 @@ const ICONS = {
 	mic: '<rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
 	sound: '<path d="M4 9h4l5-4v14l-5-4H4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
 	soundOff: '<path d="M4 9h4l5-4v14l-5-4H4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M17 9.5l5 5M22 9.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+	film: '<rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>',
 	panel: '<rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M15 4v16" stroke="currentColor" stroke-width="1.6"/>',
 };
 
@@ -104,6 +106,10 @@ function paragraphs(text) {
  *              gets a third button that calls start().
  *   onStep     optional (stepIndex) => void after every tour step change
  *              (-1 when the tour closes), whoever made it.
+ *   link       optional () => string, the machine's shareable URL, shown on the
+ *              closing card of an exported tour video
+ *   video      false hides the tour video export; { width, height } sets
+ *              its size (default 1920x1080, 1280x720 on touch screens)
  */
 export function mountAnatomy(el, specIn, opts = {}) {
 	const root = h('div', { class: 'anx', tabindex: '0', role: 'application', 'aria-label': 'Machine explorer' });
@@ -171,6 +177,8 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		viewer.resetView();
 	});
 	const shotBtn = btn('camera', 'Save image', () => saveImage());
+	const videoOk = opts.video !== false && canRecordVideo();
+	const videoBtn = videoOk ? btn('film', 'Export the tour as a video', () => exportVideo(), { class: 'anx-btn anx-video-btn' }) : null;
 	const fullBtn = btn('full', 'Fullscreen (F)', () => toggleFullscreen());
 	const panelBtn = btn('panel', 'Toggle parts panel', () => {
 		root.classList.toggle('is-collapsed');
@@ -182,7 +190,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		h('div', { class: 'anx-tgroup' }, [explodeBtn, explodeInput]),
 		h('div', { class: 'anx-tgroup' }, [h('span', { class: 'anx-ticon', html: icon('section') }), sectionSel, sectionInput]),
 		h('div', { class: 'anx-tgroup' }, [xrayBtn, labelsBtn, viewSel, resetBtn]),
-		h('div', { class: 'anx-tgroup anx-tgroup-end' }, [shotBtn, fullBtn, panelBtn]),
+		h('div', { class: 'anx-tgroup anx-tgroup-end' }, [shotBtn, videoBtn, fullBtn, panelBtn].filter(Boolean)),
 	);
 
 	function toggle(button, fn) {
@@ -247,11 +255,11 @@ export function mountAnatomy(el, specIn, opts = {}) {
 	const flashEl = h('div', { class: 'anx-flash', role: 'alert', hidden: true });
 	stage.append(flashEl);
 	let flashTimer = 0;
-	function flash(msg) {
+	function flash(msg, ms = 3200) {
 		flashEl.textContent = msg;
 		flashEl.hidden = false;
 		clearTimeout(flashTimer);
-		flashTimer = setTimeout(() => (flashEl.hidden = true), 3200);
+		flashTimer = setTimeout(() => (flashEl.hidden = true), ms);
 	}
 
 	// ------------------------------------------------------------- tooltip
@@ -410,13 +418,16 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			guide = h('button', { type: 'button', class: 'anx-cta anx-cta-quiet anx-cta-guide', html: icon('mic'), onclick: () => opts.guide.start() });
 			guide.append(h('span', { text: opts.guide.label || 'Tour with a voice guide' }));
 		}
+		const record = videoOk
+			? h('button', { type: 'button', class: 'anx-cta anx-cta-quiet', html: `${icon('film')}<span>${narration ? 'Save as a video with narration' : 'Save as a video'}</span>`, onclick: () => exportVideo() })
+			: null;
 		const ol = h('ol', { class: 'anx-steps' });
 		spec.steps.forEach((s, i) => {
 			const b = h('button', { type: 'button', class: 'anx-step', onclick: () => setStep(i) }, [h('span', { class: 'anx-stepn', text: String(i + 1) }), h('span', { text: s.title })]);
 			if (i === step) b.classList.add('is-active');
 			ol.append(h('li', {}, [b]));
 		});
-		tourPane.replaceChildren(h('div', { class: 'anx-pad' }, [spec.summary ? h('div', { class: 'anx-summary' }, [paragraphs(spec.summary)]) : null, h('div', { class: 'anx-ctas' }, [start, listen, guide])]), ol);
+		tourPane.replaceChildren(h('div', { class: 'anx-pad' }, [spec.summary ? h('div', { class: 'anx-summary' }, [paragraphs(spec.summary)]) : null, h('div', { class: 'anx-ctas' }, [start, listen, guide, record])]), ol);
 	}
 
 	function setStep(i) {
@@ -585,6 +596,98 @@ export function mountAnatomy(el, specIn, opts = {}) {
 
 	const narration = typeof opts.narrate === 'function' ? createNarration(opts.narrate) : null;
 
+	// --------------------------------------------------------- video export
+	//
+	// Plays the whole tour once, in real time, and records it (see
+	// recorder.js). The rest of the explorer is inert meanwhile; Cancel or
+	// Escape stops it and nothing is saved.
+
+	let recording = null;
+	let disposed = false;
+	const recBar = h('div', { class: 'anx-recbar', role: 'status', hidden: true });
+
+	function setRecBar(text, { cancel = true } = {}) {
+		recBar.replaceChildren(
+			h('span', { class: 'anx-recdot', 'aria-hidden': 'true' }),
+			h('span', { class: 'anx-rectext', text }),
+			cancel ? h('button', { type: 'button', class: 'anx-linkbtn', text: 'Cancel', onclick: () => recording?.abort() }) : null,
+		);
+		recBar.hidden = false;
+	}
+
+	const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+	const slug = () => (spec?.title || 'machine').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'machine';
+
+	async function exportVideo() {
+		if (recording) return recording.abort();
+		if (!spec?.steps.length) return flash('This machine has no guided tour to record.');
+		const Ctx = window.AudioContext || window.webkitAudioContext;
+		// Made inside the click, so the browser lets it play.
+		const audioContext = new Ctx();
+		const ac = new AbortController();
+		recording = ac;
+		narration?.enable(false);
+		narration?.stop();
+		const prevStep = step;
+		const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+		const size = opts.video?.width && opts.video?.height ? { width: opts.video.width, height: opts.video.height } : coarse ? { width: 1280, height: 720 } : { width: 1920, height: 1080 };
+		root.classList.add('is-recording');
+		toolbar.inert = true;
+		side.inert = true;
+		stage.append(recBar);
+		setRecBar(narration ? 'Preparing the narration' : 'Starting the recording');
+		let recCanvas = null;
+		try {
+			const out = await recordTour({
+				audioContext,
+				viewer,
+				spec,
+				theme: root,
+				setStep,
+				setPlaying,
+				resetView: () => {
+					viewSel.value = 'iso';
+					viewer.resetView();
+				},
+				narrate: narration ? opts.narrate : null,
+				link: typeof opts.link === 'function' ? opts.link() : opts.link,
+				size,
+				mount: (c) => {
+					recCanvas = c;
+					stage.append(c);
+				},
+				signal: ac.signal,
+				onStatus: (st) => {
+					if (st.phase === 'prepare') setRecBar(`Preparing the narration, ${st.done} of ${st.total}`);
+					else if (st.phase === 'start') setRecBar('Starting the recording');
+					else if (st.phase === 'record') setRecBar(`Recording ${clock(st.elapsed)} · ${st.step >= 0 ? `step ${st.step + 1} of ${st.total}` : st.elapsed < 4 ? 'intro' : 'ending'} · keep this tab open`);
+				},
+			});
+			setRecBar('Saving the video', { cancel: false });
+			const a = h('a', { href: URL.createObjectURL(out.blob), download: `${slug()}-tour.${out.ext}` });
+			document.body.append(a);
+			a.click();
+			a.remove();
+			setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+			const silentNote = out.silent.length && narration ? ` Narration failed for step${out.silent.length > 1 ? 's' : ''} ${out.silent.map((i) => i + 1).join(', ')}, so ${out.silent.length > 1 ? 'they are' : 'it is'} silent.` : '';
+			flash(`Saved a ${clock(out.duration)} ${out.ext.toUpperCase()} of the tour.${silentNote}`, silentNote ? 8000 : 4500);
+		} catch (err) {
+			if (!disposed) flash(ac.signal.aborted ? 'Recording cancelled. Nothing was saved.' : err?.message || 'The video could not be recorded.', 6000);
+		} finally {
+			recording = null;
+			recCanvas?.remove();
+			recBar.remove();
+			root.classList.remove('is-recording');
+			toolbar.inert = false;
+			side.inert = false;
+			audioContext.close().catch(() => {});
+			if (!disposed) {
+				setStep(prevStep);
+				root.focus({ preventScroll: true });
+			}
+		}
+	}
+
 	// ---------------------------------------------------------------- header
 
 	function renderHeader() {
@@ -597,6 +700,13 @@ export function mountAnatomy(el, specIn, opts = {}) {
 	function onKey(e) {
 		if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
 		const k = e.key;
+		if (recording) {
+			if (k === 'Escape') {
+				recording.abort();
+				e.preventDefault();
+			}
+			return;
+		}
 		if (k === ' ') setPlaying(!viewer.state.playing);
 		else if (k === 'ArrowRight' && spec?.steps.length) setStep(step < 0 ? 0 : Math.min(step + 1, spec.steps.length - 1));
 		else if (k === 'ArrowLeft' && step > 0) setStep(step - 1);
@@ -657,6 +767,8 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			return spec;
 		},
 		dispose() {
+			disposed = true;
+			recording?.abort();
 			cancelAnimationFrame(explodeRaf);
 			clearTimeout(flashTimer);
 			narration?.dispose();

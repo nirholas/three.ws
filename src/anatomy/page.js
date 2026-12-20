@@ -440,6 +440,7 @@ function ensureExplorer() {
 			narrate: narrateStep,
 			guide: { label: 'Talk to Grok', start: () => guide.start() },
 			onStep: (i) => guide.onStep(i),
+			link: () => state.design?.url,
 		}),
 	);
 	return state.app;
