@@ -328,7 +328,7 @@ function setEngine(engine, reason = null) {
 	el.kicker.dataset.engine = engine === 'grok' ? 'grok' : engine === 'off' ? 'off' : 'signin';
 	el.kicker.textContent =
 		engine === 'grok' ? `Grok Voice realtime · ${page.status?.model || ''} · world builder`.trim()
-		: engine === 'off' ? 'World builder needs Grok Voice'
+		: engine === 'off' ? (page.status?.byok ? 'Grok Voice realtime · runs on your own xAI key' : 'World builder needs Grok Voice')
 		: 'Grok Voice realtime · sign in to start';
 	renderEngineBanner(reason);
 	syncControls();
