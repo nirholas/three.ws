@@ -1566,6 +1566,20 @@ export const limits = {
 	// tour is at most 14 steps, so 40 per 10 minutes covers a few tours.
 	anatomyNarrateIp: (ip) =>
 		getLimiter('anatomy:narrate:ip', { limit: 40, window: '10 m', critical: true }).limit(ip),
+	// Grok Voice tour guide on the anatomy key (api/_lib/anatomy/voice.js): a
+	// visitor without their own xAI key. Each mint is one realtime session of
+	// up to 10 minutes at about $0.08 a minute, so a visitor gets 4 an hour and
+	// the whole site a daily ceiling (ANATOMY_VOICE_DAILY_SESSIONS, default
+	// 250, about $200 at worst). A reconnect after the 5 minute secret expires
+	// mints again and counts. Critical: a Redis outage refuses, never opens.
+	anatomyVoiceIp: (ip) =>
+		getLimiter('anatomy:voice:ip', { limit: 4, window: '1 h', critical: true }).limit(ip),
+	anatomyVoiceDaily: () =>
+		getLimiter('anatomy:voice:daily', {
+			limit: Math.max(1, Number(process.env.ANATOMY_VOICE_DAILY_SESSIONS) || 250),
+			window: '1 d',
+			critical: true,
+		}).limit('global'),
 	// Portal (api/portal): fetches a caller-supplied website once and builds a
 	// walkable world from it. The spend is other people's bandwidth rather than
 	// ours, which is exactly why it is capped: a build is one origin request plus

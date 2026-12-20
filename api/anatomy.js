@@ -19,6 +19,15 @@
  *       step text. → { narration: { text, source:'grok'|'authored', model,
  *       voice, audioUrl, audio, cached } }. Cached per design and step.
  *
+ *   POST /api/anatomy { action:'voice', id }
+ *       Starts a Grok Voice tour guide for a saved machine on three.ws's own
+ *       anatomy key (ANATOMY_XAI_KEY), for a visitor who did not bring an xAI
+ *       key (with one, the browser starts the session at api.x.ai itself).
+ *       Rate limited per IP and per day. → { client_secret, expires_at,
+ *       ws_url, model, voice, max_minutes, session }. 503 voice_not_configured
+ *       when the key is not installed.
+ *
+ *   GET  /api/anatomy?voice=status            → { platform: boolean }
  *   GET  /api/anatomy?id=<uuid>               → { design }
  *   GET  /api/anatomy?list=recent[&q=][&limit=] → { designs, featured }, newest first.
  *       `featured` is the spotlight picks (saved designs, verified:false)
@@ -37,6 +46,7 @@ import { AnatomyError, MAX_SPEC_BYTES, cleanPrompt, generateDesign, loadDesign, 
 import { featuredList, isFeaturedId } from './_lib/anatomy/featured/index.js';
 import { spotlightList } from './_lib/anatomy/featured/spotlight.js';
 import { narrateStep } from './_lib/anatomy/narrate.js';
+import { guideOnPlatform, mintGuideSession } from './_lib/anatomy/voice.js';
 
 const KEEPALIVE_MS = 15_000;
 // Model text arrives a few tokens at a time; coalescing it keeps the event
@@ -55,13 +65,15 @@ export default wrap(async (req, res) => {
 	if (body.action === 'generate') return handleGenerate(req, res, body);
 	if (body.action === 'publish') return handlePublish(req, res, body);
 	if (body.action === 'narrate') return handleNarrate(req, res, body);
-	return json(res, 400, { error: 'unknown_action', message: 'action must be "generate", "publish" or "narrate".' });
+	if (body.action === 'voice') return handleVoice(req, res, body);
+	return json(res, 400, { error: 'unknown_action', message: 'action must be "generate", "publish", "narrate" or "voice".' });
 });
 
 async function handleGet(req, res) {
 	const url = new URL(req.url, 'http://x');
 	const id = url.searchParams.get('id');
 	const list = url.searchParams.get('list');
+	if (url.searchParams.get('voice') === 'status') return json(res, 200, { platform: guideOnPlatform() }, { 'cache-control': 'no-store' });
 
 	if (id) {
 		try {
@@ -190,6 +202,21 @@ async function handlePublish(req, res, body) {
 	try {
 		const payload = await publishDesign({ spec: body.spec, prompt: body.prompt, writer: body.writer, user });
 		return json(res, 201, payload);
+	} catch (err) {
+		return sendError(res, err, null);
+	}
+}
+
+async function handleVoice(req, res, body) {
+	try {
+		const design = await loadDesign(body.id);
+		if (!guideOnPlatform()) return sendError(res, new AnatomyError('voice_not_configured', 'The Grok voice guide needs your own xAI key here. Paste one to start.', 503), null);
+		const ip = await limits.anatomyVoiceIp(clientIp(req));
+		if (!ip.success) return rateLimited(res, ip, 'You have used the free Grok voice guide a few times this hour. Paste your own xAI key to keep talking, or try again later.');
+		const day = await limits.anatomyVoiceDaily();
+		if (!day.success) return rateLimited(res, day, 'The free Grok voice guide is used up for today. Paste your own xAI key to keep talking.');
+		const session = await mintGuideSession({ design });
+		return json(res, 200, session, { 'cache-control': 'no-store' });
 	} catch (err) {
 		return sendError(res, err, null);
 	}

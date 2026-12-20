@@ -273,6 +273,13 @@
 			"continue": true
 		},
 		{
+			"src": "/anatomy(/[0-9a-fA-F-]{36})?/?$",
+			"headers": {
+				"permissions-policy": "accelerometer=(), autoplay=(self), camera=(), display-capture=(), encrypted-media=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(self), serial=(), usb=(), xr-spatial-tracking=(self)"
+			},
+			"continue": true
+		},
+		{
 			"src": "/(sign-language(\\.html)?|app|app-next)/?$",
 			"headers": {
 				"permissions-policy": "accelerometer=(), autoplay=(self), camera=(self), display-capture=(), encrypted-media=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(self), serial=(), usb=(), xr-spatial-tracking=(self)"

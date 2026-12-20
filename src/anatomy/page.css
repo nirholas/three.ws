@@ -1346,3 +1346,263 @@
 .anp-outline strong {
 	color: var(--ink);
 }
+
+/* ── Grok Voice tour guide (src/anatomy/voice-guide.js) ─────────────────── */
+
+.anp-voice {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 6;
+	width: min(360px, calc(100% - 24px));
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px 12px 12px;
+	border: 1px solid var(--anx-line-2, var(--stroke-strong));
+	border-radius: 12px;
+	background: var(--anx-panel, var(--surface-1));
+	color: var(--anx-ink, var(--ink));
+	box-shadow: var(--anx-shadow, 0 12px 40px rgba(0, 0, 0, 0.45));
+	backdrop-filter: blur(10px);
+	animation: anp-ask-in var(--duration-base, 0.2s) var(--ease-standard, ease-out);
+}
+
+.anp-voice__head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 30px;
+}
+
+.anp-voice__title {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font: 600 13px var(--font-body);
+	white-space: nowrap;
+}
+
+.anp-voice__status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: 4px;
+	white-space: nowrap;
+	font: 12px var(--font-body);
+	color: var(--anx-dim, var(--ink-dim));
+}
+
+.anp-voice__dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--anx-dim, var(--ink-dim));
+}
+
+.anp-voice[data-state='listening'] .anp-voice__dot {
+	background: #3ddc84;
+	animation: anp-voice-pulse 1.6s ease-in-out infinite;
+}
+
+.anp-voice[data-state='speaking'] .anp-voice__dot {
+	background: var(--anx-accent, var(--anp-cyan));
+	animation: anp-voice-pulse 0.8s ease-in-out infinite;
+}
+
+.anp-voice[data-state='thinking'] .anp-voice__dot,
+.anp-voice[data-state='connecting'] .anp-voice__dot,
+.anp-voice[data-state='reconnecting'] .anp-voice__dot {
+	background: var(--anp-accent);
+	animation: anp-voice-pulse 1.1s ease-in-out infinite;
+}
+
+.anp-voice.is-muted .anp-voice__dot {
+	background: var(--anx-dim, var(--ink-dim));
+	animation: none;
+}
+
+@keyframes anp-voice-pulse {
+	50% {
+		opacity: 0.35;
+		transform: scale(0.8);
+	}
+}
+
+.anp-voice__meter {
+	margin: -2px 0 0;
+	font: 11px var(--font-body);
+	color: var(--anx-dim, var(--ink-dim));
+}
+
+.anp-voice__meter:empty {
+	display: none;
+}
+
+.anp-voice__head > .anp-voice__icon:last-child {
+	margin-left: auto;
+}
+
+.anp-voice__icon {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 30px;
+	height: 30px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--anx-dim, var(--ink-dim));
+	cursor: pointer;
+	transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.anp-voice__icon:hover {
+	color: var(--anx-ink, var(--ink));
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.anp-voice__icon:active {
+	transform: scale(0.94);
+}
+
+.anp-voice__mute {
+	width: 36px;
+	height: 36px;
+	border: 1px solid var(--anx-line-2, var(--stroke-strong));
+	color: var(--anx-ink, var(--ink));
+}
+
+.anp-voice__mute[aria-pressed='true'] {
+	color: var(--anp-accent);
+	border-color: color-mix(in srgb, var(--anp-accent) 60%, transparent);
+}
+
+.anp-voice__lead,
+.anp-voice__caption {
+	margin: 0;
+	font: 14px/1.5 var(--font-body);
+}
+
+.anp-voice__caption {
+	min-height: 1.5em;
+	max-height: 9em;
+	overflow-y: auto;
+}
+
+.anp-voice__caption:empty::before {
+	content: 'Grok is getting ready to talk.';
+	color: var(--anx-dim, var(--ink-dim));
+}
+
+.anp-voice.is-live .anp-voice__caption:empty::before {
+	content: 'Say something, or wait for Grok.';
+}
+
+.anp-voice__you {
+	margin: 0;
+	font: 12px/1.4 var(--font-body);
+	color: var(--anx-dim, var(--ink-dim));
+}
+
+.anp-voice__you:empty {
+	display: none;
+}
+
+.anp-voice__controls,
+.anp-voice__keyrow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.anp-voice__type,
+.anp-voice__key {
+	flex: 1;
+	min-width: 0;
+	height: 36px;
+	padding: 0 10px;
+	border: 1px solid var(--anx-line-2, var(--stroke-strong));
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--anx-ink, var(--ink)) 5%, transparent);
+	color: var(--anx-ink, var(--ink));
+	font: 13px var(--font-body);
+}
+
+.anp-voice__keyrow .anp-btn,
+.anp-voice__controls .anp-btn,
+.anp-voice__alt .anp-btn {
+	min-height: 36px;
+	padding: 0 12px;
+	font-size: 13px;
+}
+
+.anp-voice__remember {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font: 12px var(--font-body);
+	color: var(--anx-dim, var(--ink-dim));
+	cursor: pointer;
+}
+
+.anp-voice__fine {
+	margin: 0;
+	font: 12px/1.45 var(--font-body);
+	color: var(--anx-dim, var(--ink-dim));
+}
+
+.anp-voice__fine a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.anp-voice__fine a:hover {
+	color: var(--anx-ink, var(--ink));
+}
+
+.anp-voice__error {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: color-mix(in srgb, #ff5d5d 14%, transparent);
+	font: 13px/1.45 var(--font-body);
+}
+
+.anp-voice__alt {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+}
+
+.anp-voice__icon:focus-visible,
+.anp-voice__type:focus-visible,
+.anp-voice__key:focus-visible,
+.anp-voice__remember input:focus-visible,
+.anp-voice__fine a:focus-visible,
+.anp-voice .anp-btn:focus-visible {
+	outline: 2px solid var(--anx-accent, var(--anp-cyan));
+	outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+	.anp-voice {
+		top: auto;
+		right: 8px;
+		bottom: 8px;
+		width: calc(100% - 16px);
+	}
+
+	.anx.is-touring .anp-voice {
+		bottom: auto;
+		top: 8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.anp-voice,
+	.anp-voice__dot {
+		animation: none !important;
+	}
+}

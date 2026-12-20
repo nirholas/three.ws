@@ -7,18 +7,25 @@
 // Grok, which turns them into a short spoken paragraph. The system prompt
 // forbids adding facts, and a numeral guard backs it up: an answer that holds
 // a number the input does not is discarded and the authored text is read
-// instead. Any other saved design, and every design when GROK_API_KEY is not
-// set, reads its authored step text. `source` says which happened ('grok' or
+// instead. Any other saved design, and every design when no xAI key is
+// available, reads its authored step text. `source` says which happened ('grok' or
 // 'authored'), so the page never credits Grok with text it did not write.
 //
-// Audio comes from the platform voice lanes in api/_lib/voice-providers.js,
-// tried in order (NARRATION_LANES). Each narration (text and audio) is cached
-// in object storage per design, step and content hash, so a step is written
-// and synthesized once, then served from the CDN. Without object storage the
-// clip rides back inline as base64. When no lane answers, the narration comes
-// back as text only (audio and audioUrl null, audioError set) and the page
-// reads it with the browser's own speech synthesis; that answer is not stored,
-// so the clip is made once a lane recovers.
+// The key is the anatomy tour's own, ANATOMY_XAI_KEY (api/_lib/xai-key-gate.js,
+// owner decision 2026-12-20: any visitor may spend it on this tour), else the
+// internal key where the gate opens it.
+//
+// Audio is Grok's own text to speech (api/_lib/xai-tts.js) in GUIDE_VOICE, the
+// same voice as the live Grok Voice guide, when the anatomy key is set. Without
+// it, or when xAI TTS fails, the platform voice lanes in
+// api/_lib/voice-providers.js are tried in order (NARRATION_LANES); a fallback
+// clip is answered but never cached under the Grok voice. Each narration (text
+// and audio) is cached in object storage per design, step and content hash, so
+// a step is written and synthesized once, then served from the CDN. Without
+// object storage the clip rides back inline as base64. When no lane answers,
+// the narration comes back as text only (audio and audioUrl null, audioError
+// set) and the page reads it with the browser's own speech synthesis; that
+// answer is not stored, so the clip is made once a lane recovers.
 //
 // Spend: Grok calls record usage with client_id 'xai-anatomy' through
 // llmComplete's track, and in the xai_usage ledger through recordLlmSpend.
@@ -28,11 +35,25 @@ import { sha256 } from '../crypto.js';
 import { llmComplete, providerChain } from '../llm.js';
 import { GROK_BUDGET_MODEL } from '../chat-models.js';
 import { synthesizeVoice } from '../voice-providers.js';
+import { synthesizeXaiSpeech } from '../xai-tts.js';
+import { anatomyXaiKey } from '../xai-key-gate.js';
+import { GUIDE_VOICE } from '../../../src/anatomy/voice-guide-session.js';
 import { headObject, getObjectBuffer, objectStorageConfigured, putObject, publicUrl } from '../r2.js';
 import { AnatomyError } from './service.js';
 
 export const NARRATION_CLIENT_ID = 'xai-anatomy';
 export const NARRATION_VOICE = 'Charon';
+// The voice name every platform lane's clip is recorded and cached under.
+const PLATFORM_VOICE = `gemini:${NARRATION_VOICE}`;
+/** The voice a clip is planned in: Grok's (xai:<id>) with the anatomy key, else Gemini's. */
+export function narrationVoice(hasAnatomyKey = Boolean(anatomyXaiKey())) {
+	return hasAnatomyKey ? `xai:${GUIDE_VOICE}` : PLATFORM_VOICE;
+}
+
+/** The key Grok writes narration with: the anatomy key, else the gated internal key. */
+function narrationKey() {
+	return anatomyXaiKey() || env.GROK_API_KEY;
+}
 // Bump when the prompt or guard changes so cached narrations are rewritten.
 const PROMPT_VERSION = 'v1';
 const MAX_WORDS = 110;
@@ -41,8 +62,9 @@ const GROK_TIMEOUT_MS = 25_000;
 // without even a HEAD request.
 const memo = new Map();
 const MEMO_MAX = 400;
-// Server voice lanes, best first. Grok voice is left out: the platform xAI key
-// is internal only. A lane that is not configured fails fast and the next runs.
+// Platform voice lanes, best first. Grok's voice is not in this list: it runs
+// before them, on the anatomy key only (synthesize). A lane that is not
+// configured fails fast and the next runs.
 export const NARRATION_LANES = ['gemini', 'nvidia', 'openai'];
 // A text-only answer (every lane down) is remembered briefly so a Grok-worded
 // step is not re-billed on every click, then retried for audio.
@@ -115,11 +137,12 @@ export function authoredNarration(facts) {
 }
 
 function grokChain() {
-	if (!env.GROK_API_KEY) return null;
+	const key = narrationKey();
+	if (!key) return null;
 	// No model named: the budget lane (GROK_BUDGET_MODEL, reasoning off). Rewording
 	// verified facts needs no reasoning, and grok-4.7 with reasoning on did not
 	// answer inside GROK_TIMEOUT_MS when run live on 2026-12-19.
-	const grok = providerChain({ grokKey: env.GROK_API_KEY }).find((p) => p.name === 'grok');
+	const grok = providerChain({ grokKey: key }).find((p) => p.name === 'grok');
 	return grok ? [grok] : null;
 }
 
@@ -171,8 +194,10 @@ function recall(key) {
 	return entry.value;
 }
 
-async function cacheKeys({ designId, step, facts, source }) {
-	const hash = (await sha256([PROMPT_VERSION, source, source === 'grok' ? GROK_BUDGET_MODEL : '', NARRATION_VOICE, JSON.stringify(facts)].join('\x00'))).slice(0, 24);
+async function cacheKeys({ designId, step, facts, source, voice }) {
+	// The platform voice keeps its old hash input, so clips already cached stay valid.
+	const voicePart = voice === PLATFORM_VOICE ? NARRATION_VOICE : voice;
+	const hash = (await sha256([PROMPT_VERSION, source, source === 'grok' ? GROK_BUDGET_MODEL : '', voicePart, JSON.stringify(facts)].join('\x00'))).slice(0, 24);
 	const base = `anatomy/narration/${designId}/${step}-${source}-${hash}`;
 	return { json: `${base}.json`, audio: `${base}.mp3` };
 }
@@ -192,15 +217,27 @@ async function readCached(keys) {
 }
 
 /**
- * Speak the text on the first lane that answers. Returns the clip, or null
- * with the reasons logged when every lane failed (the caller answers text only).
+ * Speak the text in the planned voice: Grok's lane first when it is planned,
+ * then the platform lanes in order. Returns the clip with the `voice` it was
+ * made in, or null with the reasons logged when every lane failed (the caller
+ * answers text only).
  */
-export async function synthesize(text, lanes = NARRATION_LANES) {
+export async function synthesize(text, voice = PLATFORM_VOICE, lanes = NARRATION_LANES) {
 	const failures = [];
+	if (voice.startsWith('xai:')) {
+		try {
+			const out = await synthesizeXaiSpeech({ text, voiceId: GUIDE_VOICE, withTimestamps: false, apiKey: anatomyXaiKey(), timeoutMs: 20_000 });
+			if (out?.bytes?.length) return { audio: out.bytes, contentType: out.mime, voice };
+			failures.push('xai: empty clip');
+		} catch (err) {
+			failures.push(`xai: ${err?.kind || ''} ${String(err?.message || '').slice(0, 160)}`.trim());
+		}
+		console.warn(`[anatomy/narrate] grok tts failed (${failures[0]}), reading with the platform voice lanes`);
+	}
 	for (const provider of lanes) {
 		try {
 			const clip = await synthesizeVoice({ provider, voiceId: NARRATION_VOICE, text, format: 'mp3' });
-			if (clip?.audio?.length) return clip;
+			if (clip?.audio?.length) return { ...clip, voice: PLATFORM_VOICE };
 			failures.push(`${provider}: empty clip`);
 		} catch (err) {
 			failures.push(`${provider}: ${err?.code || ''} ${String(err?.message || '').slice(0, 160)}`.trim());
@@ -216,9 +253,10 @@ function textOnly(keys, record) {
 	return out;
 }
 
-async function store(keys, record, clip) {
+async function store(keys, record, clip, planned) {
 	if (!clip) return textOnly(keys, record);
-	if (!objectStorageConfigured()) return { ...record, audioUrl: null, audio: { base64: clip.audio.toString('base64'), contentType: clip.contentType } };
+	// A fallback clip is not the voice this cache key promises: answer it inline.
+	if (clip.voice !== planned || !objectStorageConfigured()) return { ...record, audioUrl: null, audio: { base64: clip.audio.toString('base64'), contentType: clip.contentType } };
 	try {
 		await putObject({ key: keys.audio, body: clip.audio, contentType: clip.contentType, metadata: { 'created-at': new Date().toISOString() } });
 		await putObject({ key: keys.json, body: Buffer.from(JSON.stringify(record)), contentType: 'application/json' });
@@ -239,26 +277,28 @@ export async function narrateStep({ design, step, verified, onMiss = async () =>
 	const facts = Number.isInteger(index) ? stepFacts(design.spec, index) : null;
 	if (!facts) throw new AnatomyError('invalid_step', 'That tour step does not exist.', 400);
 
-	const wantGrok = verified && Boolean(env.GROK_API_KEY);
+	const wantGrok = verified && Boolean(narrationKey());
+	const voice = narrationVoice();
+	const recordVoice = (clip) => (clip ? clip.voice.slice(clip.voice.indexOf(':') + 1) : null);
 	if (wantGrok) {
-		const keys = await cacheKeys({ designId: design.id, step: index, facts, source: 'grok' });
+		const keys = await cacheKeys({ designId: design.id, step: index, facts, source: 'grok', voice });
 		const hit = await readCached(keys);
 		if (hit) return { ...hit, cached: true };
 		await onMiss();
 		const grok = await grokNarration({ facts, designTitle: design.title, step: index, designId: design.id });
 		if (grok) {
-			const clip = await synthesize(grok.text);
-			const record = { step: index, text: grok.text, source: 'grok', model: grok.model, voice: NARRATION_VOICE };
-			return { ...(await store(keys, record, clip)), cached: false };
+			const clip = await synthesize(grok.text, voice);
+			const record = { step: index, text: grok.text, source: 'grok', model: grok.model, voice: recordVoice(clip) };
+			return { ...(await store(keys, record, clip, voice)), cached: false };
 		}
 	}
 
-	const keys = await cacheKeys({ designId: design.id, step: index, facts, source: 'authored' });
+	const keys = await cacheKeys({ designId: design.id, step: index, facts, source: 'authored', voice });
 	const hit = await readCached(keys);
 	if (hit) return { ...hit, cached: true };
 	if (!wantGrok) await onMiss();
 	const text = authoredNarration(facts);
-	const clip = await synthesize(text);
-	const record = { step: index, text, source: 'authored', model: null, voice: NARRATION_VOICE };
-	return { ...(await store(keys, record, clip)), cached: false };
+	const clip = await synthesize(text, voice);
+	const record = { step: index, text, source: 'authored', model: null, voice: recordVoice(clip) };
+	return { ...(await store(keys, record, clip, voice)), cached: false };
 }

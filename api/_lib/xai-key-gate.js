@@ -37,9 +37,11 @@ import { requestContext } from './request-context.js';
 const INTERNAL_VAR = 'XAI_INTERNAL_KEY';
 const PUBLIC_VARS = ['GROK_API_KEY', 'XAI_API_KEY'];
 const KEY_VARS = [INTERNAL_VAR, ...PUBLIC_VARS];
+const ANATOMY_VAR = 'ANATOMY_XAI_KEY';
 
 let held = null;
 let serverHeld = false;
+let anatomyHeld = null;
 
 /**
  * API server boot: move the internal key out of process.env into this
@@ -50,6 +52,8 @@ export function holdPlatformXaiKey(source = process.env) {
 	const key = source[INTERNAL_VAR] || '';
 	const ignored = PUBLIC_VARS.filter((name) => source[name]);
 	for (const name of KEY_VARS) delete source[name];
+	anatomyHeld = source[ANATOMY_VAR] || null;
+	delete source[ANATOMY_VAR];
 	held = key || null;
 	serverHeld = true;
 	if (ignored.length) {
@@ -61,8 +65,18 @@ export function holdPlatformXaiKey(source = process.env) {
 /** Put a held key back into process.env and leave server mode (tests). */
 export function releasePlatformXaiKey(target = process.env) {
 	if (held) target[INTERNAL_VAR] = held;
+	if (anatomyHeld) target[ANATOMY_VAR] = anatomyHeld;
 	held = null;
+	anatomyHeld = null;
 	serverHeld = false;
+}
+
+/**
+ * The /anatomy tour's own xAI key (see the header), for any visitor, or
+ * undefined when it is not set. Only api/_lib/anatomy/ may call this.
+ */
+export function anatomyXaiKey() {
+	return (serverHeld ? anatomyHeld : process.env[ANATOMY_VAR]) || undefined;
 }
 
 function rawKey() {

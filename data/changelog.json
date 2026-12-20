@@ -10,6 +10,15 @@
 		},
 		{
 			"date": "2026-12-20",
+			"title": "Anatomy: tour a machine with Grok Voice",
+			"summary": "Every Anatomy tour has a Talk to Grok button. Grok talks you through the machine step by step, moves the tour when you say next, highlights the parts it mentions and answers your questions out loud. You can interrupt it, mute the mic or type instead. Use your own xAI key, or try the free guide for up to 10 minutes on a saved machine. Listen to the tour is now read in Grok's own voice too.",
+			"tags": [
+				"feature"
+			],
+			"link": "/anatomy"
+		},
+		{
+			"date": "2026-12-20",
 			"title": "Anatomy: Grok builds the machine live, then answers questions about it",
 			"summary": "Anatomy has a Grok option. Paste your own xAI key and Grok writes the cutaway in your browser: the first parts land on the stage in about 4 seconds and a full machine is done in under a minute, usually for a few cents. The saved machine is credited Built by Grok. Every machine, including the featured rocket cutaways, now has an Ask Grok button: ask why a part moves or what fails first, and the model turns to frame the parts Grok is talking about and fades the rest. Your key goes straight from your browser to xAI and three.ws never receives it.",
 			"tags": [

@@ -97,6 +97,9 @@ export class GrokRealtime extends EventTarget {
 	 *        caller drives its own lipsync from `analyser`
 	 * @param {AudioContext} [o.ctx]        playback context; created (and owned) when omitted
 	 * @param {RequestCredentials} [o.credentials]
+	 * @param {() => Promise<object>} [o.mint]  mints the session itself instead of calling
+	 *        sessionUrl; resolves the broker's shape { client_secret, expires_at, ws_url,
+	 *        session } or throws GrokVoiceClientError (a page on the visitor's own key)
 	 */
 	constructor({
 		sessionUrl = '/api/voice/grok/session',
@@ -115,6 +118,7 @@ export class GrokRealtime extends EventTarget {
 		onToolCall = null,
 		microphone = true,
 		responseStartTimeoutMs = RESPONSE_START_TIMEOUT_MS,
+		mint = null,
 	} = {}) {
 		super();
 		this.sessionUrl = sessionUrl;
@@ -124,6 +128,7 @@ export class GrokRealtime extends EventTarget {
 		this.mouth = mouth;
 		this.credentials = credentials;
 		this._fetch = fetchImpl || ((...a) => fetch(...a));
+		this._mintImpl = typeof mint === 'function' ? mint : null;
 		this._WS = WebSocketImpl || globalThis.WebSocket;
 		this._Mic = MicImpl;
 		this._clock = now;
@@ -362,6 +367,11 @@ export class GrokRealtime extends EventTarget {
 	// ── session ───────────────────────────────────────────────────────────
 
 	async _mint() {
+		if (this._mintImpl) {
+			const data = await this._mintImpl();
+			if (!data?.client_secret || !data?.ws_url) throw new GrokVoiceClientError('bad_session', 'The voice session came back without a secret.');
+			return data;
+		}
 		const body = {};
 		if (this.agentId) body.agent_id = this.agentId;
 		if (this.voice) body.voice = this.voice;

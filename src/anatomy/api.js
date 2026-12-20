@@ -99,7 +99,7 @@ export async function requestNarration(id, step) {
 	);
 	const src = narration?.audioUrl || (narration?.audio?.base64 ? `data:${narration.audio.contentType || 'audio/mpeg'};base64,${narration.audio.base64}` : null);
 	if (!src && !narration?.text) throw new AnatomyApiError(502, { error: 'no_audio', message: 'Narration came back without audio. The step text is above.' });
-	return { text: narration.text, source: narration.source, src };
+	return { text: narration.text, source: narration.source, voice: narration.voice || null, src };
 }
 
 /**

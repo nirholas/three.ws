@@ -8,6 +8,8 @@
 import { AnatomyApiError, fetchDesign, fetchGallery, generateDesign, publishSpec, requestNarration } from './api.js';
 import { GrokError, askAboutMachine, costOf, forgetKey, formatUsd, loadKey, normalizeKey, saveKey, writeMachine } from './grok.js';
 import { mountAnatomy } from './runtime.js';
+import { createVoiceGuide } from './voice-guide.js';
+import { GUIDE_VOICE } from './voice-guide-session.js';
 import { mountExplorerOrStill } from './still.js';
 import { parseSpecText, scanPartialSpec } from './stream.js';
 import { showSharePanel } from '../shared/share.js';
@@ -122,6 +124,7 @@ function route() {
 }
 
 function teardownExplorer() {
+	guide.stop();
 	state.abort?.abort();
 	state.abort = null;
 	closeAsk({ reset: true });
@@ -431,9 +434,20 @@ function setStatus(text) {
 function ensureExplorer() {
 	if (state.app) return state.app;
 	const stage = $('#anpStage');
-	state.app = mountExplorerOrStill(stage, () => mountAnatomy(stage, null, { theme: 'auto', narrate: narrateStep }));
+	state.app = mountExplorerOrStill(stage, () =>
+		mountAnatomy(stage, null, {
+			theme: 'auto',
+			narrate: narrateStep,
+			guide: { label: 'Talk to Grok', start: () => guide.start() },
+			onStep: (i) => guide.onStep(i),
+		}),
+	);
 	return state.app;
 }
+
+// The Grok Voice tour guide (src/anatomy/voice-guide.js): on the visitor's own
+// xAI key first, three.ws's anatomy key as the backup.
+const guide = createVoiceGuide({ getApp: () => state.app, getDesign: () => state.design });
 
 // The explorer's Listen button. Featured designs are narrated by Grok from
 // their verified facts when the server has a key; every saved design can at
@@ -441,10 +455,11 @@ function ensureExplorer() {
 function narrateStep(step) {
 	const id = state.design?.id;
 	if (!id) return Promise.reject(new Error('Narration needs a saved machine. The step text is above.'));
-	return requestNarration(id, step);
+	return requestNarration(id, step).then((out) => ({ ...out, grokVoice: out.voice === GUIDE_VOICE }));
 }
 
 function showDesignError(err, { retry } = {}) {
+	guide.stop();
 	setStatus('');
 	state.app?.dispose();
 	state.app = null;

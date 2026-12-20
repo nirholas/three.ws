@@ -27,6 +27,7 @@ const ICONS = {
 	next: '<path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 	close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 	spin: '<path d="M20 12a8 8 0 1 1-3-6.2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M18 3v4h-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+	mic: '<rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
 	sound: '<path d="M4 9h4l5-4v14l-5-4H4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
 	soundOff: '<path d="M4 9h4l5-4v14l-5-4H4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M17 9.5l5 5M22 9.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
 	panel: '<rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M15 4v16" stroke="currentColor" stroke-width="1.6"/>',
@@ -97,7 +98,12 @@ function paragraphs(text) {
  *              each step's clip plays, the tour advances when it ends, and
  *              the next step is prepared while the current one plays.
  *              source is 'grok' (shown as narrated by Grok) or 'authored'
- *              (the step text read aloud).
+ *              (the step text read aloud); grokVoice true when that text is
+ *              read in Grok's own voice.
+ *   guide      optional { label, start() }: a live voice guide. The tour pane
+ *              gets a third button that calls start().
+ *   onStep     optional (stepIndex) => void after every tour step change
+ *              (-1 when the tour closes), whoever made it.
  */
 export function mountAnatomy(el, specIn, opts = {}) {
 	const root = h('div', { class: 'anx', tabindex: '0', role: 'application', 'aria-label': 'Machine explorer' });
@@ -399,13 +405,18 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		const listen = narration
 			? h('button', { type: 'button', class: 'anx-cta anx-cta-quiet', html: `${icon('sound')}<span>Listen to the tour</span>`, onclick: () => { narration.enable(true); setStep(0); } })
 			: null;
+		let guide = null;
+		if (opts.guide?.start) {
+			guide = h('button', { type: 'button', class: 'anx-cta anx-cta-quiet anx-cta-guide', html: icon('mic'), onclick: () => opts.guide.start() });
+			guide.append(h('span', { text: opts.guide.label || 'Tour with a voice guide' }));
+		}
 		const ol = h('ol', { class: 'anx-steps' });
 		spec.steps.forEach((s, i) => {
 			const b = h('button', { type: 'button', class: 'anx-step', onclick: () => setStep(i) }, [h('span', { class: 'anx-stepn', text: String(i + 1) }), h('span', { text: s.title })]);
 			if (i === step) b.classList.add('is-active');
 			ol.append(h('li', {}, [b]));
 		});
-		tourPane.replaceChildren(h('div', { class: 'anx-pad' }, [spec.summary ? h('div', { class: 'anx-summary' }, [paragraphs(spec.summary)]) : null, h('div', { class: 'anx-ctas' }, [start, listen])]), ol);
+		tourPane.replaceChildren(h('div', { class: 'anx-pad' }, [spec.summary ? h('div', { class: 'anx-summary' }, [paragraphs(spec.summary)]) : null, h('div', { class: 'anx-ctas' }, [start, listen, guide])]), ol);
 	}
 
 	function setStep(i) {
@@ -418,6 +429,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			viewer.setFocus(null);
 			root.classList.remove('is-touring');
 			renderTourPane();
+			opts.onStep?.(-1);
 			return;
 		}
 		step = i;
@@ -444,6 +456,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		tourCard.hidden = false;
 		renderTourPane();
 		narration?.onStep(i);
+		opts.onStep?.(i);
 	}
 
 	// ----------------------------------------------------------- narration
@@ -510,7 +523,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 				const out = await clip(i);
 				if (mine !== token || !on) return;
 				if (!out.src && !speech) throw new Error('Narration audio is unavailable right now. The step text is above.');
-				setCaption('playing', out.source === 'grok' ? 'Narrated by Grok from this step\'s verified facts' : 'Reading this step aloud');
+				setCaption('playing', out.source === 'grok' ? 'Narrated by Grok from this step\'s verified facts' : out.grokVoice ? 'Reading this step aloud in Grok\'s voice' : 'Reading this step aloud');
 				if (out.source === 'grok' && out.text) caption.append(h('p', { class: 'anx-narration-transcript', text: out.text }));
 				if (out.src) {
 					audio.src = out.src;
@@ -633,6 +646,13 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		update,
 		select,
 		setStep,
+		/** Silence the Listen tour (a live voice guide is about to speak). */
+		stopNarration() {
+			narration?.enable(false);
+		},
+		get step() {
+			return step;
+		},
 		get spec() {
 			return spec;
 		},
