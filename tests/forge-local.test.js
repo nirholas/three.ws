@@ -17,7 +17,7 @@ import {
 	frameCutout,
 	marchGrid,
 } from '../src/forge-local/core.js';
-import { MODEL_BASE, MODEL_BYTES, MODEL_FILES, PART_BYTES, loadModelFile, partsOf, savedModelBytes } from '../src/forge-local/model.js';
+import { MODEL_BYTES, MODEL_FILES, PART_BYTES, loadModelFile, partsOf, savedModelBytes } from '../src/forge-local/model.js';
 import { supportProblem } from '../src/forge-local/client.js';
 import { SUPPORT_COPY, downloadNotice, errorCopy, progressView } from '../src/forge-local/copy.js';
 import { inspectGlb } from '../api/_lib/glb-inspect.js';
@@ -115,11 +115,15 @@ describe('model download', () => {
 	let store;
 	let ranges;
 	let failFrom;
+	let asked;
+	let ownDown;
 
 	beforeEach(() => {
 		store = new Map();
 		ranges = [];
 		failFrom = Infinity;
+		asked = [];
+		ownDown = null;
 		vi.stubGlobal('caches', {
 			open: async () => ({
 				match: async (k) => store.get(k)?.clone(),
@@ -128,12 +132,18 @@ describe('model download', () => {
 				keys: async () => [...store.keys()].map((url) => ({ url })),
 			}),
 		});
-		vi.stubGlobal('fetch', async (url, { headers }) => {
-			expect(url).toBe(MODEL_BASE + file.name);
-			const [a, b] = headers.range.slice(6).split('-').map(Number);
-			ranges.push(a);
+		vi.stubGlobal('fetch', async (url, { headers } = {}) => {
+			// Our CDN ignores Range and sends the whole object, so there each part is
+			// an object of its own.
+			const own = url.match(/^\/cdn\/forge-local\/triposr\/\w+\/f\.bin\.(\d+)-(\d+)$/);
+			if (own) expect(headers?.range).toBeUndefined();
+			const source = own ? 0 : 1;
+			asked.push(source);
+			const [a, b] = own ? [Number(own[1]), Number(own[2]) - 1] : headers.range.slice(6).split('-').map(Number);
+			if (source === 0 && ownDown) return ownDown(a, b);
+			if (ranges.at(-1) !== a) ranges.push(a);
 			if (a >= failFrom) throw new TypeError('network');
-			return new Response(data.slice(a, b + 1), { status: 206 });
+			return new Response(data.slice(a, b + 1), { status: own ? 200 : 206 });
 		});
 	});
 	afterEach(() => vi.unstubAllGlobals());
@@ -149,6 +159,25 @@ describe('model download', () => {
 		expect(ranges).toEqual([PART_BYTES]);
 		expect([saved, network]).toEqual([PART_BYTES, 1000]);
 		expect(Buffer.compare(Buffer.from(got), Buffer.from(data))).toBe(0);
+	});
+
+	it('asks our own storage first, and nobody else when it answers', async () => {
+		await loadModelFile(file);
+		expect(asked).toEqual([0, 0]);
+	});
+
+	it('takes a part from the original host when ours fails, without counting bytes twice', async () => {
+		const broken = [() => new Response('no', { status: 503 }), (a) => new Response(data.slice(a, a + 500), { status: 200 })];
+		for (const answer of broken) {
+			store.clear();
+			asked = [];
+			ownDown = answer;
+			let counted = 0;
+			const got = await loadModelFile(file, (n) => (counted += n));
+			expect(asked).toEqual([0, 1, 0, 1]);
+			expect(counted).toBe(data.length);
+			expect(Buffer.compare(Buffer.from(got), Buffer.from(data))).toBe(0);
+		}
 	});
 
 	it('throws away a file that does not match its checksum', async () => {

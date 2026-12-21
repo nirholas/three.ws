@@ -2,10 +2,12 @@
 //
 // ONNX export: https://huggingface.co/cgb/triposr-onnx-webgpu (MIT), made from
 // https://huggingface.co/stabilityai/TripoSR (MIT). The visitor's browser fetches
-// them from Hugging Face directly, once, and keeps them in the Cache API.
+// them once, from the copy in our own storage, and keeps them in the Cache API.
+// Hugging Face, where the copy came from, serves any part ours cannot.
 
 const REVISION = '6f63d20348a169e9a2f04bdd8c520816dd3200e0';
-export const MODEL_BASE = `https://huggingface.co/cgb/triposr-onnx-webgpu/resolve/${REVISION}/`;
+const UPSTREAM = `https://huggingface.co/cgb/triposr-onnx-webgpu/resolve/${REVISION}/`;
+const OWN = `/cdn/forge-local/triposr/${REVISION}/`;
 
 export const MODEL_FILES = Object.freeze({
 	graph: Object.freeze({
@@ -35,7 +37,7 @@ export function partsOf(file) {
 	const parts = [];
 	for (let start = 0; start < file.bytes; start += PART_BYTES) {
 		const end = Math.min(file.bytes, start + PART_BYTES);
-		parts.push({ start, end, key: `${MODEL_BASE}${file.name}?part=${start}-${end}` });
+		parts.push({ start, end, key: `${UPSTREAM}${file.name}?part=${start}-${end}` });
 	}
 	return parts;
 }
@@ -72,14 +74,21 @@ export class ModelDownloadError extends Error {
 	}
 }
 
-async function fetchPart(file, part, onBytes) {
+// Where a part can come from, in order. Our CDN ignores Range and sends the whole
+// object, so in our storage each part of a large file is an object of its own.
+const SOURCES = [
+	(file, part) => fetch(OWN + file.name + (part.end - part.start === file.bytes ? '' : `.${part.start}-${part.end}`)),
+	(file, part) => fetch(UPSTREAM + file.name, { headers: { range: `bytes=${part.start}-${part.end - 1}` } }),
+];
+
+async function fetchPartFrom(source, file, part, onBytes) {
 	let res;
 	try {
-		res = await fetch(MODEL_BASE + file.name, { headers: { range: `bytes=${part.start}-${part.end - 1}` } });
+		res = await source(file, part);
 	} catch {
 		throw new ModelDownloadError('The model download was interrupted.');
 	}
-	if (res.status !== 206 && !(res.status === 200 && part.end - part.start === file.bytes)) {
+	if (!res.ok) {
 		await res.body?.cancel();
 		throw new ModelDownloadError(`The model host answered HTTP ${res.status}.`);
 	}
@@ -100,6 +109,23 @@ async function fetchPart(file, part, onBytes) {
 	}
 	if (at !== out.length) throw new ModelDownloadError('The model download was cut short.');
 	return out;
+}
+
+async function fetchPart(file, part, onBytes) {
+	let failure;
+	for (const source of SOURCES) {
+		let counted = 0;
+		try {
+			return await fetchPartFrom(source, file, part, (n) => {
+				counted += n;
+				onBytes(n);
+			});
+		} catch (err) {
+			failure = err;
+			onBytes(-counted); // the next host sends this part from its start
+		}
+	}
+	throw failure;
 }
 
 async function sha256(bytes) {

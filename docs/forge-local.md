@@ -24,7 +24,7 @@ The page checks before it offers anything, and says what is missing: WebGPU, a r
 
 ## What leaves your computer
 
-The photo and the model do not. The browser downloads the 3D engine from Hugging Face, which sees your IP address as any download host does.
+The photo and the model do not. The browser downloads the 3D engine from three.ws. If that fails it uses Hugging Face, which then sees your IP address as any download host does.
 
 ## For developers
 

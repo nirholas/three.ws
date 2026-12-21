@@ -17,4 +17,4 @@ Tests: `npx vitest run tests/forge-local.test.js`
 
 ## Model
 
-TripoSR by Tripo AI and Stability AI (MIT), 8-bit ONNX export [`cgb/triposr-onnx-webgpu`](https://huggingface.co/cgb/triposr-onnx-webgpu) (MIT). 484,845,236 bytes, fetched by the visitor's browser straight from Hugging Face. To serve it from our own storage, copy the three files there and change `MODEL_BASE`; the host must allow cross-origin range requests.
+TripoSR by Tripo AI and Stability AI (MIT), 8-bit ONNX export [`cgb/triposr-onnx-webgpu`](https://huggingface.co/cgb/triposr-onnx-webgpu) (MIT). 484,845,236 bytes, fetched by the visitor's browser from our own storage (`/cdn/forge-local/triposr/<revision>/`, a byte-for-byte copy), with Hugging Face as the backup for any part ours cannot serve. Our CDN ignores range requests, so the large file is stored there as one object per 32 MB part, named `<file>.<start>-<end>` (end exclusive). `SOURCES` in `model.js` holds the order. For a new revision, store its files the same way under the new revision name first.
