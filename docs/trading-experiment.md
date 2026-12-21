@@ -207,6 +207,24 @@ strategy with a real lifetime profit (+0.17 SOL on 8 selective trades, wide TP,
 1-hour hold), was deliberately left untouched: the rebuilt fleet copies its
 shape rather than diluting it.
 
+## The Grok-only bracket (defined 2026-12-20)
+
+`llm-grok` (`grok-4.3`) was the only model arm in profit over the first run: 12
+wins in 34 closes, +0.0024 SOL. `node scripts/seed-sniper-experiments.mjs
+--grok-only` sets up a rerun that pits Grok against Grok, and disables every
+other mainnet arm (their history stays on the board). It prints the plan and
+writes nothing until `--apply` is added.
+
+- Three launch arms on the same launches, sizes and exits: `grok-4.7`, the
+  `grok-4.3` baseline and `grok-4.20-multi-agent`.
+- One arm, `github-claim-grok`, that buys a coin only the first time a GitHub
+  developer withdraws that coin's creator rewards, only when the claim scanner
+  proves the coin pays that account, and only when `grok-4.7` says buy. A claim
+  held as suspected impersonation is never bought. It needs migration
+  `20261220120000_sniper_github_claim.sql`.
+
+All four are strict (`llm_strict_model`): a fallback model's answer never trades.
+
 ## Why an arm shows zero trades (the silent-death class)
 
 A sniper arm can be enabled, funded, and evaluating every launch that crosses the
