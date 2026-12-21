@@ -50,3 +50,23 @@ jobs:
           name: render-test-output
           path: test/.tmp/
           if-no-files-found: ignore
+
+  platforms:
+    name: build, unit tests, rendering (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright-core install chromium-headless-shell
+      - run: npm run build
+      - run: npm run test:unit
+      - run: npm run test:render

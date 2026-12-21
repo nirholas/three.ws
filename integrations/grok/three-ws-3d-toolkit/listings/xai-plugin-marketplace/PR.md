@@ -6,7 +6,7 @@ Adds one new remote-source plugin, **three-ws-3d-toolkit** (three.ws 3D Toolkit)
 
 - Plugin name: `three-ws-3d-toolkit`
 - Type: remote source
-- Source URL + pinned SHA (remote): `https://github.com/nirholas/three-ws-3d-toolkit.git` @ `<sha from make-patch.sh>`
+- Source URL + pinned SHA (remote): `https://github.com/nirholas/three-ws-3d-toolkit.git` @ `eeb13c23b43ec0c3e611a7424493fe93cdc5b872` (release 0.1.1, the version on npm)
 - Homepage: https://github.com/nirholas/three-ws-3d-toolkit
 
 ## Ownership
@@ -37,4 +37,6 @@ Adds one new remote-source plugin, **three-ws-3d-toolkit** (three.ws 3D Toolkit)
 - Source is a personal account: `nirholas` is the owner and maintainer of three.ws (https://three.ws, https://github.com/nirholas/three.ws, which publishes the `@three-ws/*` npm packages). The plugin carries the three.ws name as its maintainer. Happy to move the repo to a `three-ws` org if you prefer.
 - Keywords and domains are brand/product-scoped (`three.ws`, `three.ws 3d toolkit`, `glb optimizer`, `gltf validator`, `three.js blank canvas`, `render glb`; domains `three.ws`, `3d-toolkit.three.ws`).
 - Checks run on the plugin repo: `grok plugin validate .` (Grok 1.0.116) passes; `grok plugin install` + `grok inspect` list the 4 skills, 5 commands and the MCP server; `grok mcp list-tools` lists 10 tools; `grok mcp doctor` handshake OK in 0.2 s. Also valid for Claude Code (`claude plugin validate . --strict`) and Cursor (`cursor/plugins` validator).
+- Tested on 2026-12-21 at the pinned commit, on Linux: typecheck and lint clean, 226 of 226 tests pass, `npm audit --omit=dev` reports 0 vulnerabilities, and the published npm package runs from an empty cache.
+- In Grok Build, `/3d-why-blank` was run on fresh projects and each page was checked again independently afterwards: 10 of 10 fixed with `grok-4.3`, 34 of 37 with the default API-key model (`grok-4.20-0309-non-reasoning`). In two of the three misses the model reported an edit it had not made. The README says so and recommends `grok-4.3`.
 - Security summary: the README's Security section and `SECURITY.md` in the repo; the tests are in `test/unit/` (`ssrf`, `paths`, `bombs`, `hardening` and `http`).

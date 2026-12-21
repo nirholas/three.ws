@@ -220,6 +220,15 @@ About $0.52 for all four, from xAI's listed per-token prices. Two gaps found, bo
 | `grok-4.3` (`grok -m grok-4.3`) | 9 of 9 | one screenshot, one edit, one clean re-check; about 28 s and $0.05 |
 | `grok-4.20-0309-non-reasoning` (Grok Build's default with an API key) | 6 of 10 | in all 4 failures the model diagnosed correctly, then ended its turn saying it had fixed `index.html` without writing the file |
 
+Repeated on 2026-12-21 with the published 0.1.1, with a stricter pass rule: the page is checked again independently after the agent finishes, and must have no errors or warnings.
+
+| Model | Same prompt | Three other faults and a shorter prompt |
+|---|---|---|
+| `grok-4.3` | 10 of 10 | not run |
+| `grok-4.20-0309-non-reasoning` | 22 of 25 | 12 of 12 (wrong model path, camera pointing away, render loop never started, no lights; 3 runs each) |
+
+Two of those three failures were again a fix that was reported but never written; the third added lights only, which left the metal dark. If Grok says the page is fixed, check that `git diff` shows an edit.
+
 The toolkit found the cause (`no_lights`) in every run. A plugin cannot choose the model for its commands in `grok -p` (a `model:` line in the command was ignored), so pick `grok-4.3` yourself.
 
 ### Without Grok Build
