@@ -13,15 +13,17 @@
 // page's own pose capture turns it into motion, and grok-4.7 vision compares
 // the video with the animation.
 
+import { GROK_DEFAULT_MODEL, XAI_VIDEO_MODELS } from '../api/_lib/chat-models.js';
+
 export const XAI_BASE = 'https://api.x.ai/v1';
-export const TEXT_MODEL = 'grok-4.7';
+export const TEXT_MODEL = GROK_DEFAULT_MODEL;
 
 // Prices measured on live runs (2026-12-19): the full model at 720p charged
 // $0.84 for 6 s and lite at 480p $0.12 for 6 s. The API reports the real charge
 // of every call, and that is what the page shows once a call returns.
 export const VIDEO_MODELS = Object.freeze({
-	full: Object.freeze({ id: 'grok-imagine-video-1.5', resolution: '720p', usdPerSecond: 0.14 }),
-	lite: Object.freeze({ id: 'grok-imagine-video-1.5-lite', resolution: '480p', usdPerSecond: 0.02 }),
+	full: Object.freeze({ id: XAI_VIDEO_MODELS.full.id, resolution: '720p', usdPerSecond: 0.14 }),
+	lite: Object.freeze({ id: XAI_VIDEO_MODELS.lite.id, resolution: '480p', usdPerSecond: 0.02 }),
 });
 
 export const LIMITS = Object.freeze({
