@@ -59,6 +59,7 @@ import { cronProfileGate } from '../api/_lib/cron-profile.js';
 import { bodyParseErrorHandler } from './body-parse-errors.mjs';
 import { frameOptionsMiddleware } from './security-headers.mjs';
 import { mfaGateMiddleware } from './mfa-gate.mjs';
+import { guardUpgrades, regionGateMiddleware } from './region-gate.mjs';
 import { setBounded, touchBounded } from './bounded-cache.mjs';
 import { runWithRequestContext } from '../api/_lib/request-context.js';
 import { holdPlatformXaiKey, platformXaiKeyConfigured } from '../api/_lib/xai-key-gate.js';
@@ -520,6 +521,10 @@ app.disable('x-powered-by');
 // response, embeds included: server/security-headers.mjs.
 app.use(frameOptionsMiddleware());
 
+// Nothing is served to the sanctioned places the terms exclude, pages, API and
+// paid endpoints alike: server/region-gate.mjs.
+app.use(regionGateMiddleware());
+
 // A page load carrying a half-finished sign-in (two-step verification still
 // owed) goes to /login/verify first: server/mfa-gate.mjs.
 app.use(mfaGateMiddleware());
@@ -975,6 +980,8 @@ server.on('error', (err) => {
 // Scene Studio co-editing websocket (api/_lib/scene-collab-server.js).
 attachSceneCollab(server);
 attachTwinRelay(server, relayTokenHashOf);
+// The same region block for websockets, which never reach Express.
+guardUpgrades(server);
 server.requestTimeout = 0;
 server.headersTimeout = 65_000;
 server.keepAliveTimeout = 620_000;

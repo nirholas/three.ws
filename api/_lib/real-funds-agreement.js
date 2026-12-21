@@ -26,7 +26,7 @@ import { logAuditNow } from './audit.js';
 import { clientIp } from './rate-limit.js';
 import { error } from './http.js';
 import { env } from './env.js';
-import { clientCountry } from './client-geo.js';
+import { isSanctionedUkraineRegion, requestLocation } from './sanctioned-region.js';
 import {
 	AGREEMENT_ATTESTATIONS,
 	AGREEMENT_DOCUMENTS,
@@ -46,24 +46,15 @@ import { SANCTIONED_COUNTRIES, blockedCountrySet } from './sanctioned-countries.
  */
 export { SANCTIONED_COUNTRIES };
 
-// Sanctioned regions of Ukraine (Crimea incl. Sevastopol, Donetsk, Luhansk). The
-// edge geo header carries "UA,<region>,<city>", so these match on the region name.
-const SANCTIONED_UA_REGIONS = /\b(crimea|sevastopol|donetsk|luhansk|lugansk)\b/i;
-
 function blockedCountries() {
 	return blockedCountrySet(process.env.REAL_FUNDS_BLOCKED_COUNTRIES);
 }
 
 /** True when the edge geo header places the request in a sanctioned jurisdiction. Pure. */
 export function isSanctionedRequest(req) {
-	const country = clientCountry(req);
-	if (!country) return false;
-	if (blockedCountries().has(country)) return true;
-	if (country === 'UA') {
-		const raw = req?.headers?.['x-client-geo-location'];
-		return typeof raw === 'string' && SANCTIONED_UA_REGIONS.test(raw.split(',').slice(1).join(','));
-	}
-	return false;
+	const location = requestLocation(req);
+	if (!location.country) return false;
+	return blockedCountries().has(location.country) || isSanctionedUkraineRegion(location);
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
