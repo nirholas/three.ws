@@ -222,14 +222,7 @@
 			"signIn": "https://three.ws/api/mcp-grok?auth=oauth",
 			"description": "One connector URL for Grok Bot and the xAI API: the free 3D studio with agent-ready links and no widgets (sign in with a free account to make models), plus your agents, their memory and skills once signed in. Never lists a wallet or payment tool.",
 			"documentation": "https://three.ws/docs/grok",
-			"prompts": [
-				"agent-get-started",
-				"daily-3d-brief",
-				"asset-pack",
-				"avatar-from-photo",
-				"agent-report",
-				"market-brief"
-			]
+			"prompts": ["agent-get-started", "daily-3d-brief", "asset-pack", "avatar-from-photo"]
 		},
 		{
 			"name": "3D Studio for teams",

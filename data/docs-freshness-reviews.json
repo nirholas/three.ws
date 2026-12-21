@@ -350,6 +350,12 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
+		"docs/agent-passport.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "Card wording, statuses, API rows and pinned hash claims match the module after the card commit"
+		},
 		"docs/agent-reputation.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -553,6 +559,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/anatomy/rocket-engines-review.md": {
+			"commit": "c29e83da8",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "Audit dated 20 November 2026 of two cutaways, not edited. Its narration guard still exists; the later live voice guide is outside it"
 		},
 		"docs/animation-seeding.md": {
 			"commit": "02616ba92",
@@ -776,6 +788,12 @@
 			"by": "agent",
 			"note": "Dated console sweep measurement of 2026-09-09 taken under load, a record of that moment."
 		},
+		"docs/audit/mobile-perf-2026-11-03.md": {
+			"commit": "c29e83da8",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "Dated measurement record (2026-11-03 to 2026-12-08); figures and next steps describe those runs, not current behaviour"
+		},
 		"docs/audit/python-deps-2026-09-07.md": {
 			"commit": "5c826cca9",
 			"kind": "snapshot",
@@ -959,6 +977,12 @@
 			"by": "agent",
 			"note": "Removed references to the deleted prompts/bnb-chain/00-CONTEXT.md and PROGRESS.md; onchain-presence.js change was a mechanical helper extraction."
 		},
+		"docs/bodycam.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "CSS timing tokens, comment-only change and nav companion opt-in touch no claim in the doc"
+		},
 		"docs/bounties-and-build.md": {
 			"commit": "cbf104bcd",
 			"kind": "verified",
@@ -1050,10 +1074,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/choreography.md": {
-			"commit": "4cf6b20f3",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift commits added animationIdentity to the manifest and unrelated element.js features; routine limits, animations endpoint response, playRoutine API and file map match current source."
+			"note": "Routine storage, manifest field and playRoutine, stopRoutine, getRoutines hold; schema URL and gesture-return fix touch no claim"
 		},
 		"docs/circulation-engine.md": {
 			"commit": "4cf6b20f3",
@@ -1561,10 +1585,10 @@
 			"by": "agent"
 		},
 		"docs/event-readiness/18-coin-wars-portal.md": {
-			"commit": "4cf6b20f3",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Results echo item said the jumbotron and ticker row were still open; noteWarResult and the portal onResult hook now ship them, so item 4 is marked shipped."
+			"note": "Portal cadence, queue miss limit, takeover time and file roles hold; drift is renderer, host and meta changes"
 		},
 		"docs/event-readiness/19-forge-props-live.md": {
 			"commit": "d7539f752",
@@ -1698,6 +1722,12 @@
 			"by": "agent",
 			"note": "Ran the canonicalize probe and its output matches the doc, linked files exist, Rigify spine is still open, and setup and both git hooks still exist."
 		},
+		"docs/floor-plan-to-3d.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "Read names 503 fallback, export, furniture source and API text against current code; lead sealing is not claimed here"
+		},
 		"docs/forge-background-generation.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -1721,6 +1751,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+		},
+		"docs/forge-region-edit.md": {
+			"commit": "5be0fccd3",
+			"kind": "verified",
+			"by": "agent",
+			"note": "xai-access refactor keeps the same rule: own key, then admins on the platform key, else text-to-image"
 		},
 		"docs/forge-workflows.md": {
 			"commit": "4cf6b20f3",
@@ -1879,16 +1915,16 @@
 			"note": "recovery-inbox response shape (data.items, actionable) and the recovery request verbs and inheritance arm route match api/agents/recovery-inbox.js and recovery.js; agents.js drift is unrelated."
 		},
 		"docs/guards.md": {
-			"commit": "4205ba18a",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "Every registered guard has a row; drift commits change none of its claims"
 		},
 		"docs/haunted-graveyard.md": {
-			"commit": "9c9d80bcc",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "createRenderer, exposure 1.05 to 1.1 and damping constant; the doc states none of these values"
 		},
 		"docs/herald.md": {
 			"commit": "4cf6b20f3",
@@ -2482,6 +2518,12 @@
 			"by": "agent",
 			"note": "dated record, kept as written"
 		},
+		"docs/nvidia/builds/871-self-hosted-audio2face.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "Checked lane, healer, hourly probe, player and env-gate claims against the five drifted files; none of the changes alter them"
+		},
 		"docs/nvidia/evals/guardrails-2026-11-16.md": {
 			"commit": "cbf104bcd",
 			"kind": "snapshot",
@@ -2519,10 +2561,10 @@
 			"note": "api/agents.js commits add a campaign conversion hook and a VRoid license gate on avatar_id; the mint and registry flow, env flag and back-fill scripts in the doc still match source."
 		},
 		"docs/open-source-credits.md": {
-			"commit": "4205ba18a",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "Override lists, Poly Haven and clip credits and third_party README checked against the generator"
 		},
 		"docs/open-source-ecosystem.md": {
 			"commit": "4cf6b20f3",
@@ -2607,6 +2649,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/ops/dead-code.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "ibm-galaxy.js still unmounted and every listed unmounted module still exists"
 		},
 		"docs/ops/economy-wallet-rotation.md": {
 			"commit": "4cf6b20f3",
@@ -2698,10 +2746,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/gcp-production.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "5be0fccd3",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Updated route count, build:gcp chain (docs:freshness), submit gates, npm pin dry-run in audit:deploy, prep:worktree vanished-file tolerance, x402 tick budget, and the dropped @vercel/og dependency."
+			"note": "marked historical at the top since the move to Oracle on 2026-12-12; kept as the record of the Google Cloud setup"
 		},
 		"docs/ops/google-marketplace-agent-card.md": {
 			"commit": "cbf104bcd",
@@ -2734,10 +2782,10 @@
 			"note": "vercel.json flags, forge-upload response shape and 503 code, read-service-env flags and check-secrets behavior match source; the 2026-09-15 incident record is a dated section."
 		},
 		"docs/ops/ibm-hosted-page-audit.md": {
-			"commit": "d7539f752",
+			"commit": "5be0fccd3",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "hello.html change is one sentence of copy; hosting and unauthenticated static-file claims unaffected"
 		},
 		"docs/ops/image-selfie-3d-review-2026-10-09.md": {
 			"commit": "4cf6b20f3",
@@ -2846,6 +2894,12 @@
 			"kind": "snapshot",
 			"by": "agent",
 			"note": "Dated 2026-09-15 production audit record with findings and resolutions at that moment."
+		},
+		"docs/ops/sniper-fleet-review-2026-10-01.md": {
+			"commit": "c29e83da8",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "Dated review measured 2026-10-01; its 0.012 SOL floor is a historical reading"
 		},
 		"docs/ops/solana-rpc-lanes.md": {
 			"commit": "9c9d80bcc",
@@ -3466,10 +3520,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/pump-claims-channel.md": {
-			"commit": "cbf104bcd",
+			"commit": "5be0fccd3",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "claims diff only adds two profile fields and a history lookup for the sniper; attribution rules and flow described here unchanged"
 		},
 		"docs/pump-fun-mcp-edge.md": {
 			"commit": "cbf104bcd",
@@ -3501,16 +3555,22 @@
 			"by": "agent"
 		},
 		"docs/pumpkin-carving.md": {
-			"commit": "9c9d80bcc",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "Drift is a createRenderer swap and OG image text; no doc claim depends on either"
 		},
 		"docs/radar.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
 			"by": "agent",
 			"note": "Checked the 2026-09-09 src/radar.js commit (corner-stack modal flag, Fork button busy state); 12s POLL_MS, Fork button, devnet no-Fork and drawer behavior still match the doc."
+		},
+		"docs/realism/eyes.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "Only drift is new hidden-line restyle tests; the texture-array limit test the doc cites is separate and unchanged"
 		},
 		"docs/reasoning-ledger.md": {
 			"commit": "4cf6b20f3",
@@ -3758,6 +3818,12 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
+		"docs/share-to-x.md": {
+			"commit": "c29e83da8",
+			"kind": "verified",
+			"by": "agent",
+			"note": "Buttons, intent builder, UTM, unfurl heads and player-card gate checked against current source and the model, avatar, anatomy diffs"
+		},
 		"docs/shared-utilities.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3867,10 +3933,10 @@
 			"note": "The ethers.js reputation example pointed the legacy ABI at the canonical registry, which now reverts; it now routes canonical reads through readAgentReputation and marks the direct calls as self-deploy only."
 		},
 		"docs/smart-home.md": {
-			"commit": "4cf6b20f3",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "The api/chat.js drift is the opt-in suggestReplies field, which does not touch the home tool gating the doc describes (still wired in api/chat.js)."
+			"note": "Renderer swap, relay denylist additions, page metadata, MCP reply writer; dated 30-test row is a dated record"
 		},
 		"docs/smart-money.md": {
 			"commit": "4cf6b20f3",
@@ -3915,10 +3981,10 @@
 			"note": "full sweep: read against the drifted commits and corrected where wrong"
 		},
 		"docs/solana.md": {
-			"commit": "cbf104bcd",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "RPC spend board, lane cooldown and call-shape refusal rules, registrations array and env table checked against the diffs"
 		},
 		"docs/sonar.md": {
 			"commit": "53f2a200f",
@@ -4047,10 +4113,10 @@
 			"note": "Already revised 2026-11-06 and states the rewards-wallet refusal and token:preflight; drift is only package.json and pages.json, and the dated figures are labeled with their measurement date."
 		},
 		"docs/timeline.md": {
-			"commit": "4cf6b20f3",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Spacing 6.4, 1400 stars, zoom 4 to 60, 42 char label, 2.6 s autoplay, categories and event fields, copy-timeline-data hook and check-dist entry match source; the lighting commit changes no documented behavior."
+			"note": "Spacing, limits, timings, zoom range, categories and copy hook match the page source"
 		},
 		"docs/tool-gateway.md": {
 			"commit": "4cf6b20f3",
@@ -4611,10 +4677,10 @@
 			"note": "Claimed 2,800 library clips, but the public library now serves only CC0 clips (219 live) after Mixamo removal; reworded in prose and command table."
 		},
 		"docs/walk-leaderboard.md": {
-			"commit": "4cf6b20f3",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "src/walk.js still flushes metrics every 60s with the same gates and three achievements, and walk-embed.js still does not flush; the drift commits only touched capture and the embed event bridge."
+			"note": "Accumulator gates, 60 s flush, achievements, 45 s refresh and page list hold; drift is unrelated"
 		},
 		"docs/web-component.md": {
 			"commit": "4cf6b20f3",
@@ -4653,10 +4719,10 @@
 			"note": "8 MB image cap still equals ANON_UPLOAD_LIMITS forge/uploads, node endpoints and params unchanged, region_restricted is handled by the client error path; new remesh mirror option and in-world cooldown are not Workbench surfaces."
 		},
 		"docs/world-lines.md": {
-			"commit": "1396077cf",
+			"commit": "c29e83da8",
 			"kind": "verified",
 			"by": "agent",
-			"note": "read against code drift; fixed where it differed"
+			"note": "Renderer swap and a 35 degree lens constant of the same value; ceremony and AR flow unchanged"
 		},
 		"docs/x-account-appeal.md": {
 			"commit": "4cf6b20f3",

@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-21",
+			"title": "Your Grok voices show up in the Voice Lab",
+			"summary": "If you saved your own xAI key, the Voice Lab now lists your Grok voices instead of an empty list, and says plainly that xAI bills your key. The page also describes the voices it really has today: Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok.",
+			"tags": [
+				"fix"
+			],
+			"link": "/voice"
+		},
+		{
+			"date": "2026-12-21",
 			"title": "Turn a photo into 3D on your own computer",
 			"summary": "A new page builds a coloured 3D model from one photo right inside your browser, using your own graphics card. It is free, there is no queue or sign-in, and your photo is never uploaded. The 3D engine downloads once (485 MB) and stays in your browser until you remove it. It needs a laptop or desktop with a graphics card and a current version of Chrome or Edge.",
 			"tags": [
