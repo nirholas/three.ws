@@ -17,6 +17,9 @@ const PHONE = { width: 390, height: 844 };
 
 test.use({ viewport: PHONE, isMobile: true, hasTouch: true });
 
+// The Getting started pill is hidden until asked for; keep it in the measurements.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('tws-guide:shown', '1')));
+
 /** Do two rects share more than a hairline of area? */
 function overlaps(a, b, tolerance = 2) {
 	const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);

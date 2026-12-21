@@ -7,10 +7,13 @@
 //   1. First run — for a brand-new / signed-out visitor landing on the homepage,
 //      a one-time welcome modal states the value in a line and routes them to
 //      "create your first avatar". Always skippable; shown at most once.
-//   2. Always — a low-key launcher pill (bottom-right) that opens a resumable
-//      checklist: the free core path (create → give it a brain → embed) plus
-//      clearly-optional add-ons (own it on-chain, monetize). Progress persists
-//      across pages in localStorage and fills in as the user reaches each stage.
+//   2. On request: a low-key launcher pill (bottom-right) that opens a resumable
+//      checklist. Hidden by default; the command palette's "Getting started
+//      checklist" action (or window.__twsGuide.open()) brings it up, and it then
+//      stays across pages until "Hide this". It lists the free core path
+//      (create → give it a brain → embed) plus clearly-optional add-ons (own it
+//      on-chain, monetize). Progress persists across pages in localStorage and
+//      fills in as the user reaches each stage, whether or not it is showing.
 //
 // The free core never asks for a wallet. Optional steps are tagged "Optional".
 //
@@ -33,6 +36,7 @@
 	var WELCOME_KEY = 'tws-guide:welcome-seen'; // '1' once the modal has been shown
 	var OPEN_KEY = 'tws-guide:open'; // panel collapsed/expanded across pages
 	var HIDDEN_KEY = 'tws-guide:hidden'; // '1' if the user opted out entirely
+	var SHOWN_KEY = 'tws-guide:shown'; // '1' once the user asked for the guide
 	var AUTH_HINT_KEY = '3dagent:auth-hint'; // written by the account layer
 
 	// ── Step definitions ────────────────────────────────────────────────────────
@@ -178,7 +182,9 @@
 	// ── State ─────────────────────────────────────────────────────────────────────
 	var root, pill, pillRing, pillCount, pillStatus, panel, list, barFill, panelSub;
 	var open = lsGet(OPEN_KEY) === '1';
-	var hidden = lsGet(HIDDEN_KEY) === '1';
+	var optedOut = lsGet(HIDDEN_KEY) === '1';
+	// Out of sight until asked for. Opting out also silences the tour offer.
+	var hidden = optedOut || lsGet(SHOWN_KEY) !== '1';
 
 	// ── Completion ────────────────────────────────────────────────────────────────
 	function complete(id, opts) {
@@ -373,8 +379,21 @@
 	}
 	function hideForever() {
 		hidden = true;
+		optedOut = true;
 		lsSet(HIDDEN_KEY, '1');
+		lsSet(SHOWN_KEY, '0');
 		if (root) root.hidden = true;
+	}
+	function reveal() {
+		if (hidden) {
+			hidden = false;
+			optedOut = false;
+			lsSet(HIDDEN_KEY, '0');
+			lsSet(SHOWN_KEY, '1');
+			if (root) root.hidden = false;
+		}
+		if (!root) mount();
+		expand();
 	}
 
 	// ── Welcome modal ──────────────────────────────────────────────────────────────
@@ -496,7 +515,7 @@
 	// Best-effort, silent on any failure (signed out → 401, offline, etc.) —
 	// this must never block or error the page it runs on.
 	function maybeOfferOnboardingTour() {
-		if (hidden || !isAuthed() || isTourAlreadyActive() || !isOnboardingEligibleRoute()) return;
+		if (optedOut || !isAuthed() || isTourAlreadyActive() || !isOnboardingEligibleRoute()) return;
 		if (new URLSearchParams(location.search).get('tour')) return; // a tour deep-link is already in flight
 		fetch('/api/me', { credentials: 'include' })
 			.then(function (res) { return res.ok ? res.json() : null; })
@@ -554,7 +573,7 @@
 	// ── Public surface ─────────────────────────────────────────────────────────────
 	window.__twsGuide = {
 		complete: complete,
-		open: function () { if (hidden) { hidden = false; lsSet(HIDDEN_KEY, '0'); if (root) root.hidden = false; } if (!root) mount(); expand(); },
+		open: reveal,
 		close: collapse,
 		progress: function () { return Object.assign({}, progress); },
 		isComplete: allCoreDone,
@@ -570,7 +589,7 @@
 	function boot() {
 		// Record progress regardless of where we are (cross-page resume).
 		detectMilestones();
-		// But only render the floating UI on non-immersive pages, when not opted out.
+		// But only render the floating UI on non-immersive pages, once asked for.
 		if (!hidden && !isExcludedRoute()) {
 			mount();
 		}

@@ -81,6 +81,8 @@ for (const theme of ['dark', 'light']) {
 }
 
 test('the Getting started pill is named by the text it shows', async ({ page }) => {
+	// Hidden until asked for: act as a visitor who opened the guide earlier.
+	await page.addInitScript(() => localStorage.setItem('tws-guide:shown', '1'));
 	await page.goto('/start', { waitUntil: 'domcontentloaded', timeout: 180_000 });
 	const pill = page.locator('.twg-pill');
 	await expect(pill).toBeVisible({ timeout: 30_000 });
