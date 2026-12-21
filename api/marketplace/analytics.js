@@ -4,11 +4,19 @@
  * Publicly readable and identical for every caller: the payload is aggregate
  * counts and revenue totals with no PII, and nothing here is gated on who is
  * asking, so no session is resolved.
+ *
+ * Closed unless MARKETPLACE_ANALYTICS_PUBLIC is on (owner decision 2026-12-21).
+ * While it is off the answer is `{ available: false, data: null }`. Purchases and
+ * trials are recorded either way, so turning it on serves the full history.
  */
 
 import { sql } from '../_lib/db.js';
 import { cors, json, method, wrap, rateLimited } from '../_lib/http.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
+
+function isPublic() {
+	return /^(1|true|yes|on)$/i.test(String(process.env.MARKETPLACE_ANALYTICS_PUBLIC || '').trim());
+}
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS', credentials: true })) return;
@@ -16,6 +24,8 @@ export default wrap(async (req, res) => {
 
 	const rl = await limits.publicIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
+
+	if (!isPublic()) return json(res, 200, { available: false, data: null });
 
 	// ── Top skills ────────────────────────────────────────────────────────────
 	// A `trial` row is a free grant: nothing was paid and `amount` is only the
@@ -139,6 +149,7 @@ export default wrap(async (req, res) => {
 	`;
 
 	return json(res, 200, {
+		available: true,
 		data: {
 			summary: {
 				uniqueBuyers:    Number(summary?.unique_buyers ?? 0),

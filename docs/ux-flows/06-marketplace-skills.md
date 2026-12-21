@@ -193,7 +193,7 @@ Routing facts confirmed in `vercel.json` (line numbers shift too often to pin; g
 ### Marketplace analytics — `/marketplace/analytics`
 - **Source:** `pages/marketplace-analytics.html`, `src/marketplace-analytics.js`. Backend `/api/marketplace/analytics`
 - **Entry point:** Direct nav to `/marketplace/analytics`; auto-runs `load()`.
-- **Prerequisites / gates:** None — public aggregate stats.
+- **Prerequisites / gates:** The server flag `MARKETPLACE_ANALYTICS_PUBLIC` (off by default). While it is off the API answers `{ available: false, data: null }`, the page shows "These stats are not public right now" with a link to `/conversions`, and the sales strip on `/marketplace` stays hidden. No sign-in is needed when it is on.
 - **Steps (N):**
   1. Page loads → `load()` fetches `/api/marketplace/analytics`.
   2. Stat cards render: Paid skill sales, Total volume, Free trials taken, Paying buyers, Creators listing skills. Sales/volume/buyers count `status = 'confirmed'` rows only; free trials are counted on their own card so they can never read as revenue.
