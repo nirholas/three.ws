@@ -97,7 +97,29 @@ function launchBrief(mint, knowledge = '') {
 			if (m.painted) lines.push('WARNING: this matches a painted-stairstep pattern (a rise with no real two-sided market), which historically wins far below the base rate.');
 		}
 	}
-	return `New pump.fun launch:\n${lines.join('\n')}${knowledge}`;
+	const header = mint.github_claim ? githubClaimHeader(mint.github_claim) : 'New pump.fun launch:';
+	return `${header}\n${lines.join('\n')}${knowledge}`;
+}
+
+// The event a github first-claim arm is asked about. Facts only, each from the
+// claim scanner (on-chain withdrawal + attribution label), never a guess.
+export function githubClaimHeader(gc) {
+	const sol = Number(gc.claimed_sol);
+	const lines = [
+		'Event: a GitHub developer just withdrew this pump.fun coin\'s creator rewards',
+		'(the coin directs its fees to that GitHub account) for the FIRST time. You are',
+		'deciding whether to buy the coin right after that claim. A first claim shows a',
+		'real dev is engaged, but devs also claim and walk away; judge the coin and the dev.',
+		`github_login: ${gc.login || 'unknown'}`,
+		`github_user_id: ${gc.user_id}`,
+		gc.account_age_days != null ? `github_account_age_days: ${gc.account_age_days}` : null,
+		gc.public_repos != null ? `github_public_repos: ${gc.public_repos}` : null,
+		gc.followers != null ? `github_followers: ${gc.followers}` : null,
+		Number.isFinite(sol) ? `first_claim_sol: ${sol.toFixed(4)}` : null,
+		`attribution: ${gc.attribution}${gc.attribution_headline ? ` (${gc.attribution_headline})` : ''}`,
+		'Coin:',
+	];
+	return lines.filter(Boolean).join('\n');
 }
 
 // Parse the model's reply into a verdict. Tolerates fences/prose around the
@@ -227,7 +249,7 @@ function recordVerdict({ mint, network, requestedModel, verdict }) {
  * null never buys). Verdicts are shared per (mint, model) and cached briefly so
  * a fleet of same-model strategies costs one call per launch.
  */
-export async function judgeLaunch(mint, strat) {
+export async function judgeLaunch(mint, strat, { priority = false } = {}) {
 	const model = strat.llm_model || 'openrouter/auto';
 	const network = strat.network || 'mainnet';
 
@@ -244,11 +266,15 @@ export async function judgeLaunch(mint, strat) {
 	// question, so it keys on its own strategy and pays for its own call.
 	const scoutOn = strat.llm_scout_context === true;
 	const scope = pack.block || scoutOn ? `${pack.depth}${scoutOn ? '+scout' : ''}:${strat.id}` : 'base';
-	const key = `${mint.mint}:${model}:${scope}`;
+	// A github-claim judgment is a different question from a launch judgment on
+	// the same coin, so it never reuses (or poisons) a launch verdict.
+	const key = `${mint.mint}:${model}:${scope}${mint.github_claim ? ':gh-claim' : ''}`;
 	const cached = _verdicts.get(key);
 	if (cached && Date.now() - cached.ts < VERDICT_TTL_MS) return cached.promise;
 
-	if (_active >= MAX_CONCURRENT) {
+	// Priority calls (rare on-chain events like a GitHub first claim) are never
+	// dropped for launch traffic; they still count toward the active total.
+	if (!priority && _active >= MAX_CONCURRENT) {
 		log.info('llm judge saturated, skipping launch', { mint: mint.mint, model, active: _active });
 		return null;
 	}

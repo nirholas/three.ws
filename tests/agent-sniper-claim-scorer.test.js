@@ -64,3 +64,55 @@ describe('scoreClaim — first-claim entry filter', () => {
 		expect(r.pass).toBe(true);
 	});
 });
+
+describe('scoreClaim: github first-claim arm (claim_source = github)', () => {
+	const gh = (overrides = {}) => claim({
+		source: 'github_fee_claim',
+		githubUserId: '1234',
+		attribution: { label: 'fee_history_attributed' },
+		held: false,
+		...overrides,
+	});
+	const strat = { claim_source: 'github', claim_exclude_github_ids: ['22895867'] };
+
+	it('passes a proven, unheld GitHub claim', () => {
+		const r = scoreClaim(gh(), strat);
+		expect(r.pass).toBe(true);
+		expect(r.reasons).toContain('attribution:fee_history_attributed');
+	});
+
+	it('rejects an ordinary wallet claim', () => {
+		const r = scoreClaim(claim(), strat);
+		expect(r).toEqual({ pass: false, reasons: ['not_github_claim'] });
+	});
+
+	it('rejects a claim held as suspected impersonation', () => {
+		expect(scoreClaim(gh({ held: true }), strat).reasons).toEqual(['github_claim_held']);
+	});
+
+	it.each(['identity_mismatch', 'unresolved_pooled', 'unverified', 'verified_creator_wallet', undefined])(
+		'rejects attribution %s (does not prove the coin pays that GitHub account)',
+		(label) => {
+			const r = scoreClaim(gh({ attribution: label ? { label } : undefined }), strat);
+			expect(r.pass).toBe(false);
+			expect(r.reasons[0]).toMatch(/^github_unproven:/);
+		},
+	);
+
+	it.each(['transaction_attributed', 'verified_repository'])('accepts attribution %s', (label) => {
+		expect(scoreClaim(gh({ attribution: { label } }), strat).pass).toBe(true);
+	});
+
+	it("never buys on an excluded GitHub account (the owner's own)", () => {
+		expect(scoreClaim(gh({ githubUserId: '22895867' }), strat).reasons).toEqual(['github_excluded']);
+	});
+
+	it('still applies the claim-size floor', () => {
+		const r = scoreClaim(gh({ lamports: ONE_SOL }), { ...strat, min_claim_lamports: '1500000000' });
+		expect(r.reasons).toEqual(['claim_below_min']);
+	});
+
+	it('leaves arms without claim_source unchanged (GitHub claims still count)', () => {
+		expect(scoreClaim(gh({ attribution: { label: 'unverified' } }), {}).pass).toBe(true);
+	});
+});

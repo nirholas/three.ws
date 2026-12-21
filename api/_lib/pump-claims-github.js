@@ -57,7 +57,7 @@ async function githubGet(path) {
  * walks the public user list starting just below the id (the same resolution
  * the owner's pumpfun-github-claims bot uses) and confirms the exact id match.
  * @param {string} userId
- * @returns {Promise<{login:string, createdAt:string}|null>}
+ * @returns {Promise<{login:string, createdAt:string, publicRepos:number|null, followers:number|null}|null>}
  */
 export async function resolveGithubUserById(userId) {
 	const cacheKey = String(userId);
@@ -72,7 +72,14 @@ export async function resolveGithubUserById(userId) {
 		const match = Array.isArray(list) ? list.find((u) => Number(u.id) === numId) : null;
 		if (match?.login) {
 			const profile = await githubGet(`/users/${encodeURIComponent(match.login)}`);
-			if (profile) result = { login: String(profile.login), createdAt: String(profile.created_at || '') };
+			if (profile) {
+				result = {
+					login: String(profile.login),
+					createdAt: String(profile.created_at || ''),
+					publicRepos: Number.isFinite(profile.public_repos) ? profile.public_repos : null,
+					followers: Number.isFinite(profile.followers) ? profile.followers : null,
+				};
+			}
 		}
 	}
 	setCached(userByIdCache, cacheKey, result, result ? CACHE_TTL_MS : 30_000);

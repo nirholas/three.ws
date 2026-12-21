@@ -12,8 +12,12 @@
 // already handled this run, and the executor's INSERT … ON CONFLICT
 // (agent, mint, network) is the durable guarantee that a coin is sniped once.
 
-import { scanFirstClaims } from '../../api/_lib/pump-claims.js';
+import { scanFirstClaims, isFirstGithubClaimForCoin } from '../../api/_lib/pump-claims.js';
+import { resolveGithubUserById } from '../../api/_lib/pump-claims-github.js';
 import { scoreClaim } from './claim-scorer.js';
+import { judgeLaunch, llmVerdictGate } from './llm-judge.js';
+import { fetchCoin } from './intel/learn.js';
+import { alertStrictModelOffline } from './alerts.js';
 import { executeBuy } from './executor.js';
 import { oracleGate } from './oracle-gate.js';
 import { cachedStrategies } from './strategy-store.js';
@@ -64,6 +68,60 @@ export function startFirstClaimWatch({ cfg, queue, throttle, isHalted }) {
 		timers.add(timer);
 	};
 
+	// GitHub arm: only the first time this GitHub dev withdraws THIS coin's
+	// rewards (checked against the listener's full history, fail-closed), then
+	// the arm's model judges the coin with the dev's public profile in front of
+	// it. Rules arms with claim_source=github skip the judge and buy.
+	const githubClaimEntry = async (strat, item) => {
+		const first = await isFirstGithubClaimForCoin(item);
+		if (first !== true) {
+			log.info('skip', { agent: strat.agent_id, mint: item.mint, reason: first === false ? 'github_repeat_claim' : 'github_history_unavailable' });
+			return;
+		}
+		const [coin, gh] = await Promise.all([
+			fetchCoin(item.mint).catch(() => null),
+			resolveGithubUserById(item.githubUserId).catch(() => null),
+		]);
+		const candidate = {
+			mint: item.mint,
+			symbol: coin?.symbol || null,
+			name: coin?.name || null,
+			market_cap_usd: coin?.usd_market_cap ?? null,
+			entry_trigger: 'first_claim',
+			trigger_ref: item.signature,
+		};
+		if ((strat.decision_mode || 'rules') !== 'llm') { scheduleBuy(strat, candidate); return; }
+
+		const created = gh?.createdAt ? Date.parse(gh.createdAt) : NaN;
+		const judgeMint = {
+			...candidate,
+			description: coin?.description || null,
+			twitter: coin?.twitter || null,
+			telegram: coin?.telegram || null,
+			website: coin?.website || null,
+			github_claim: {
+				login: gh?.login || item.githubLogin || null,
+				user_id: item.githubUserId,
+				account_age_days: Number.isFinite(created) ? Math.floor((Date.now() - created) / 86_400_000) : null,
+				public_repos: gh?.publicRepos ?? null,
+				followers: gh?.followers ?? null,
+				claimed_sol: Number(item.lamports) / 1e9,
+				attribution: item.attribution?.label || 'unknown',
+				attribution_headline: item.attribution?.headline || null,
+			},
+		};
+		const verdict = await judgeLaunch(judgeMint, strat, { priority: true });
+		if (!verdict) { log.info('skip', { agent: strat.agent_id, mint: item.mint, reason: 'llm_no_verdict' }); return; }
+		const gate = llmVerdictGate(verdict, strat);
+		if (!gate.pass) {
+			log.info('llm judge pass', { agent: strat.agent_id, mint: item.mint, model: verdict.model, buy: verdict.buy, confidence: verdict.confidence, gate: gate.reason, trigger: 'github_claim' });
+			if (gate.reason === 'fallback_model') alertStrictModelOffline({ model: strat.llm_model, answeredBy: verdict.answeredBy, agentId: strat.agent_id });
+			return;
+		}
+		log.info('llm judge buy', { agent: strat.agent_id, mint: item.mint, model: verdict.model, confidence: verdict.confidence, thesis: verdict.thesis, trigger: 'github_claim', github: judgeMint.github_claim.login });
+		scheduleBuy(strat, { ...candidate, score: verdict.confidence, llm: verdict });
+	};
+
 	const tick = async () => {
 		if (scanning || isHalted()) return;
 		const strategies = firstClaimStrategies();
@@ -91,6 +149,10 @@ export function startFirstClaimWatch({ cfg, queue, throttle, isHalted }) {
 					log.info('first-claim candidate', {
 						agent: strat.agent_id, mint: item.mint, creator: item.creator, sig: item.signature, reasons,
 					});
+					if (strat.claim_source === 'github') {
+						githubClaimEntry(strat, item).catch((err) => log.error('github claim entry failed', { agent: strat.agent_id, mint: item.mint, err: err?.message }));
+						continue;
+					}
 					scheduleBuy(strat, {
 						mint: item.mint,
 						symbol: null,

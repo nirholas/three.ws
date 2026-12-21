@@ -15,8 +15,21 @@ function bigOrNull(v) {
 	}
 }
 
+// Attribution labels (api/_lib/pump-claims-attribution.js) that prove which
+// coin paid the GitHub account: the claim tx itself carried the distribution,
+// the PDA's fee history covers it, or the coin's metadata links a repository
+// owned by the claiming account. Everything else (identity_mismatch,
+// unresolved_pooled, unverified, verified_creator_wallet) does not show the
+// coin's rewards are directed to that GitHub dev, so a github arm never buys it.
+export const GITHUB_PROVEN_LABELS = new Set([
+	'transaction_attributed',
+	'fee_history_attributed',
+	'verified_repository',
+]);
+
 /**
- * @param {{creator:string, mint:string, signature:string, lamports:number, ts:number}} claim
+ * @param {{creator:string, mint:string, signature:string, lamports:number, ts:number,
+ *   source?:string, githubUserId?:string, attribution?:{label:string}, held?:boolean}} claim
  * @param {object} strat  agent_sniper_strategies row (trigger = 'first_claim')
  * @returns {{ pass: boolean, reasons: string[] }}
  */
@@ -25,6 +38,23 @@ export function scoreClaim(claim, strat) {
 
 	// A claim with no resolvable coin mint isn't snipeable — nothing to buy.
 	if (!claim.mint) return { pass: false, reasons: ['no_mint'] };
+
+	if (strat?.claim_source === 'github') {
+		if (claim.source !== 'github_fee_claim' || !claim.githubUserId) {
+			return { pass: false, reasons: ['not_github_claim'] };
+		}
+		// Suspected impersonation (new account + copycat coin or fresh repo).
+		if (claim.held) return { pass: false, reasons: ['github_claim_held'] };
+		const label = claim.attribution?.label || null;
+		if (!GITHUB_PROVEN_LABELS.has(label)) {
+			return { pass: false, reasons: [`github_unproven:${label || 'none'}`] };
+		}
+		const excluded = (strat.claim_exclude_github_ids || []).map(String);
+		if (excluded.includes(String(claim.githubUserId))) {
+			return { pass: false, reasons: ['github_excluded'] };
+		}
+		reasons.push(`github:${claim.githubUserId}`, `attribution:${label}`);
+	}
 
 	const lamports = (() => {
 		const n = Number(claim.lamports);

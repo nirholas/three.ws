@@ -96,6 +96,31 @@ export async function scanFirstClaims({ sinceTs, limit }) {
 }
 
 /**
+ * Is this the first time this GitHub account withdrew this coin's rewards?
+ * Answered from the listener's whole `pump_fee_claims` history, not the scan's
+ * lookback window, so a dev who claimed weeks ago is not "first" again.
+ * Returns true / false, or null when the history cannot be read (no table, no
+ * database, query error). Callers that spend money treat null as "no".
+ * @param {{ githubUserId: string, mint: string, signature: string, ts: number }} claim
+ * @returns {Promise<boolean|null>}
+ */
+export async function isFirstGithubClaimForCoin({ githubUserId, mint, signature, ts }) {
+	if (!githubUserId || !mint) return null;
+	try {
+		const rows = await sql`
+			select 1 from pump_fee_claims
+			where github_user_id = ${String(githubUserId)} and mint = ${mint}
+			  and signature <> ${signature || ''}
+			  and created_at < to_timestamp(${Number(ts) || 0})
+			limit 1
+		`;
+		return rows.length === 0;
+	} catch {
+		return null;
+	}
+}
+
+/**
  * GitHub-attributed fee-PDA withdrawals since `lookbackTs`. Reads the
  * `pump_fee_claims` table (populated in real time by `services/pump-claims`)
  * first and falls back to the RPC scan whenever the table is empty for the

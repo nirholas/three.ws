@@ -3,10 +3,14 @@
 //
 //   node scripts/seed-sniper-experiments.mjs           # dry-run (prints the plan)
 //   node scripts/seed-sniper-experiments.mjs --apply   # write to the database
+//   node scripts/seed-sniper-experiments.mjs --grok-only [--apply]
+//        only the Grok bracket: provision/reshape the Grok arms and disable
+//        every other enabled mainnet arm
 //
 // DATABASE_URL is read from the environment; when unset, the script reads it
 // from the production Cloud Run service (same source of truth the worker uses).
-// Requires the 20260719120000_sniper_llm_experiments.sql migration.
+// Requires the 20260719120000_sniper_llm_experiments.sql migration, and for the
+// github-claim-grok arm 20261220120000_sniper_github_claim.sql.
 //
 // The arms (one strategy per agent, unique on (agent_id, network)):
 //   rules group: shield-based entries at different strictness levels
@@ -101,7 +105,7 @@ const ARMS = [
 	{
 		agent: 'bcb8c86f-92d2-496d-bb2c-b9442f97a4fa',
 		label: 'llm-grok',
-		group: 'llm',
+		group: 'grok',
 		note: 'no shields; Grok judges every launch',
 		set: {
 			decision_mode: 'llm', llm_model: 'x-ai/grok-4.3', llm_min_confidence: 0.65,
@@ -230,7 +234,99 @@ const KIMI_ARM = {
 	},
 };
 
-const PROVISIONED_ARMS = [BOOST_ARM, KIMI_ARM];
+// ── The Grok-only bracket (owner, 2026-12-20) ────────────────────────────────
+// llm-grok (grok-4.3) was the only model arm in profit over the first run
+// (12 wins in 34 closes, +0.0024 SOL) while it was starved by the shared judge
+// cap. The rerun pits Grok against Grok: the newest model, the old winner as
+// the baseline, and the multi-agent variant, all on the same launches, sizes and
+// exits; plus one arm that trades only GitHub developers' first fee claims.
+// `--grok-only` disables every other mainnet arm (history stays on the board).
+const GROK_LAUNCH_ARM = (label, model, agentName, note) => ({
+	label,
+	group: 'grok',
+	agentName,
+	agentDescription: `Autonomous sniper experiment arm: ${model} judges every observed launch; no rule shields, strict named-model integrity.`,
+	note,
+	ownerUser: 'a6a6aed1-9ecc-40cd-889b-340895ee4d8c',
+	strategy: {
+		enabled: true,
+		kill_switch: false,
+		trigger: 'intel_confirmed',
+		decision_mode: 'llm',
+		llm_model: model,
+		llm_min_confidence: 0.65,
+		llm_max_confidence: 0.9,
+		llm_strict_model: true,
+		require_socials: false,
+		require_sol_quote: true,
+		min_market_cap_usd: null,
+		max_market_cap_usd: null,
+		min_oracle_score: null,
+		per_trade_lamports: '10000000',
+		daily_budget_lamports: '50000000',
+		max_concurrent_positions: 1,
+		slippage_bps: 500,
+		max_price_impact_pct: 10,
+		stop_loss_pct: 30,
+		trailing_stop_pct: 20,
+		take_profit_pct: 60,
+		max_hold_seconds: 1800,
+		initials_out_multiple: 2, // owner directive: initials out at 2x, ride the rest
+		auto_fund_enabled: true,
+	},
+});
+
+const GROK_47_ARM = GROK_LAUNCH_ARM('llm-grok-4.7', 'x-ai/grok-4.7', 'Sniper Arm: Grok 4.7 Judge', 'no shields; grok-4.7 (newest) judges every launch');
+const GROK_MULTI_ARM = GROK_LAUNCH_ARM('llm-grok-multi', 'x-ai/grok-4.20-multi-agent', 'Sniper Arm: Grok Multi-Agent Judge', 'no shields; grok-4.20-multi-agent judges every launch');
+
+// Buys a coin only the first time a GitHub developer withdraws that coin's
+// creator rewards (pump.fun fee sharing to a GitHub account), only when the
+// claim scanner proves on-chain (or by a matching repository) that the coin
+// pays that account, never on a claim held as suspected impersonation, and
+// only when Grok says buy. Never buys on the owner's own GitHub account
+// (nirholas, id 22895867): the bot does not buy a coin because its owner claimed.
+const GITHUB_CLAIM_ARM = {
+	label: 'github-claim-grok',
+	group: 'grok',
+	agentName: 'Sniper Arm: GitHub First Claim (Grok)',
+	agentDescription: 'Autonomous sniper experiment arm: buys a coin when a GitHub developer first claims its creator rewards, if grok-4.7 judges it a buy.',
+	note: 'first GitHub dev claim of a coin\'s rewards, proven attribution, grok-4.7 judges',
+	ownerUser: 'a6a6aed1-9ecc-40cd-889b-340895ee4d8c',
+	strategy: {
+		enabled: true,
+		kill_switch: false,
+		trigger: 'first_claim',
+		claim_source: 'github',
+		claim_exclude_github_ids: ['22895867'],
+		buy_delay_ms: 0,
+		first_claim_max_age_seconds: 300,
+		decision_mode: 'llm',
+		llm_model: 'x-ai/grok-4.7',
+		llm_min_confidence: 0.65,
+		llm_max_confidence: 0.9,
+		llm_strict_model: true,
+		require_socials: false,
+		require_sol_quote: true,
+		min_market_cap_usd: null,
+		max_market_cap_usd: null,
+		min_oracle_score: null,
+		per_trade_lamports: '10000000',
+		daily_budget_lamports: '50000000',
+		max_concurrent_positions: 1,
+		slippage_bps: 500,
+		max_price_impact_pct: 10,
+		stop_loss_pct: 30,
+		trailing_stop_pct: 20,
+		take_profit_pct: 100,
+		max_hold_seconds: 3600,
+		initials_out_multiple: 2,
+		auto_fund_enabled: true,
+	},
+};
+
+const PROVISIONED_ARMS = [BOOST_ARM, KIMI_ARM, GROK_47_ARM, GROK_MULTI_ARM, GITHUB_CLAIM_ARM];
+const GROK_ONLY = process.argv.includes('--grok-only');
+const GROK_LABELS = new Set(['llm-grok', GROK_47_ARM.label, GROK_MULTI_ARM.label, GITHUB_CLAIM_ARM.label]);
 
 async function provisionArm(pool, arm) {
 	// 1. find-or-create the agent identity (idempotent on name + owner).
@@ -292,6 +388,7 @@ const byAgent = new Map(existing.map((r) => [r.agent_id, r]));
 let updated = 0;
 for (const arm of ARMS) {
 	if (ONLY && arm.label !== ONLY) continue;
+	if (GROK_ONLY && !GROK_LABELS.has(arm.label)) continue;
 	const cur = byAgent.get(arm.agent);
 	if (!cur) {
 		console.log(`SKIP  ${arm.label}: no ${NETWORK} strategy exists for agent ${arm.agent} (arms only reshape existing strategies)`);
@@ -335,7 +432,23 @@ for (const arm of ARMS) {
 }
 
 for (const arm of PROVISIONED_ARMS) {
+	if (GROK_ONLY && !GROK_LABELS.has(arm.label)) continue;
 	if (!ONLY || ONLY === arm.label) await provisionArm(pool, arm);
+}
+
+// --grok-only: every enabled mainnet arm outside the Grok bracket is switched
+// off. Nothing else about it changes; its record stays on the scoreboard and
+// re-enabling it is one update.
+if (GROK_ONLY) {
+	const { rows: others } = await pool.query(
+		`select id, label from agent_sniper_strategies
+		  where network = $1 and enabled = true and (label is null or not (label = any($2::text[])))`,
+		[NETWORK, [...GROK_LABELS]],
+	);
+	for (const o of others) console.log(`${APPLY ? 'APPLY' : 'PLAN '} disable ${String(o.label || o.id).padEnd(16)} (not a Grok arm)`);
+	if (APPLY && others.length) {
+		await pool.query('update agent_sniper_strategies set enabled = false, updated_at = now() where id = any($1::uuid[])', [others.map((o) => o.id)]);
+	}
 }
 
 if (APPLY) console.log(`\nDone: ${updated} strategies updated.`);
