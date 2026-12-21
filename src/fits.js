@@ -19,7 +19,6 @@ import {
 	fmtUsdc,
 	fmtCount,
 	shortWallet,
-	displayAccount,
 	rankFits,
 	summarizeBoard,
 	boardIsEmpty,
@@ -153,7 +152,7 @@ function renderCollectors(collectors) {
 			const fits = Number(c.fits) || 0;
 			return `<li class="ft-row">
 				<span class="ft-rank">${i + 1}</span>
-				<span class="ft-row-main" title="${esc(c.account)}">${esc(displayAccount(c.account))}</span>
+				<span class="ft-row-main">${esc(c.label)}</span>
 				<span class="ft-row-sub">${fmtCount(fits)} fit${fits === 1 ? '' : 's'}</span>
 				<span class="ft-row-val" title="Rarity-weighted flex score">${fmtCount(c.flexScore)}</span>
 			</li>`;
@@ -170,16 +169,11 @@ function renderCreators(creators) {
 	el.innerHTML = creators
 		.map((c, i) => {
 			const sales = Number(c.sales) || 0;
-			const scan = solscanAccountUrl(c.wallet);
-			const name = scan
-				? `<a class="ft-row-main" href="${esc(scan)}" target="_blank" rel="noopener noreferrer" title="${esc(c.wallet)}">${esc(shortWallet(c.wallet))}</a>`
-				: `<span class="ft-row-main">${esc(shortWallet(c.wallet))}</span>`;
-			return `<li class="ft-row" data-wallet="${esc(c.wallet)}">
+			return `<li class="ft-row">
 				<span class="ft-rank">${i + 1}</span>
-				${name}
+				<span class="ft-row-main">Creator</span>
 				<span class="ft-row-sub">${fmtCount(sales)} sale${sales === 1 ? '' : 's'}</span>
 				<span class="ft-row-val ft-earn">${esc(fmtUsdc(c.earnedUsdc))}</span>
-				<button type="button" class="ft-mini" data-lookup="${esc(c.wallet)}">breakdown</button>
 			</li>`;
 		})
 		.join('');
@@ -201,7 +195,7 @@ function renderRecent(recent) {
 			return `<li class="ft-row">
 				${main}
 				${rarityPill(s.rarity)}
-				<span class="ft-row-sub">${esc(displayAccount(s.buyer))}</span>
+				<span class="ft-row-sub">${esc(s.buyer)}</span>
 				<span class="ft-row-val ft-earn">${esc(fmtUsdc(s.priceUsdc))}</span>
 				<time class="ft-row-when" datetime="${esc(s.settledAt || '')}">${esc(s.settledAt ? timeAgo(s.settledAt) : '')}</time>
 			</li>`;
@@ -318,15 +312,6 @@ function wire() {
 			return;
 		}
 		lookupCreator(wallet);
-	});
-
-	// The creator rows carry their own wallet, so the board doubles as the
-	// lookup's index: no copy-paste round trip to see a breakdown.
-	$('ft-creators').addEventListener('click', (e) => {
-		const btn = e.target.closest('[data-lookup]');
-		if (!btn) return;
-		$('ft-lookup-input').value = btn.dataset.lookup;
-		lookupCreator(btn.dataset.lookup);
 	});
 
 	// Pause polling while the tab is hidden: a background tab must not keep

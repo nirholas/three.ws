@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { sql } from './db.js';
 import { cacheWrap } from './cache.js';
 import { sendReferralCommissionEmail } from './email.js';
+import { publicName } from './public-name.js';
 
 /**
  * Generates a random, human-readable referral code.
@@ -209,12 +210,12 @@ export async function setReferralCode(userId, desired) {
 // @param {string|number} userId
 // @returns {Promise<string>} the user's referral code
 export async function ensureReferralCode(userId) {
-  const [existing] = await sql`SELECT referral_code, display_name, username FROM users WHERE id = ${userId} AND deleted_at IS NULL`;
+  const [existing] = await sql`SELECT referral_code, display_name, username, email FROM users WHERE id = ${userId} AND deleted_at IS NULL`;
   if (existing?.referral_code) return existing.referral_code;
 
   // Default the code to the member's name (then name+suffix, then random) so the
   // first code they ever see reads like them: they can customize it later.
-  for (const code of referralCodeCandidates(existing?.display_name || existing?.username)) {
+  for (const code of referralCodeCandidates(publicName(existing, ''))) {
     try {
       const [row] = await sql`
         UPDATE users SET referral_code = ${code}

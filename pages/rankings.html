@@ -409,7 +409,7 @@
 						return;
 					}
 
-					const html = (data.rows || []).map((r) => rowHtml(r, metric, data.me && r.userId === data.me.userId)).join('');
+					const html = (data.rows || []).map((r) => rowHtml(r, metric, r.isMe)).join('');
 					if (reset) rowsEl.innerHTML = html; else rowsEl.insertAdjacentHTML('beforeend', html);
 
 					state.offset += (data.rows || []).length;

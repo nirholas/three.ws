@@ -1111,7 +1111,7 @@
 			// Wire contract, from api/walk/leaderboard.js:
 			//   { rows: [{ rank, handle, username, profileUrl, avatar, value }] }
 			// `value` is the metric in metres; `handle` is already display-ready
-			// (a @username, a display name, or a generated anon handle).
+			// (a @username, or a generated handle for anyone without one).
 			const board = document.getElementById('wl-board');
 			const TOP_N = 3;
 

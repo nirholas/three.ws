@@ -255,13 +255,10 @@ describe('GET /api/walk/leaderboard', () => {
 		expect(rows).toEqual([]);
 		expect(me).toEqual({
 			rank: null,
-			key: `u:${USER_ID}`,
-			userId: USER_ID,
-			anonId: null,
+			isMe: true,
 			username: 'walkerone',
 			handle: '@walkerone',
 			profileUrl: '/u/walkerone',
-			avatarId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
 			avatar: 'https://cdn.test/thumb/cccccccc.png',
 			value: 0,
 			deltaFromYesterday: 0,
@@ -282,5 +279,54 @@ describe('GET /api/walk/leaderboard', () => {
 		// One lateral pick, not two independent subqueries that can disagree.
 		expect(profileQuery.text).toMatch(/left join lateral/);
 		expect(profileQuery.text.match(/from avatars/g)).toHaveLength(1);
+	});
+
+	const OTHER_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+	const ANON_ID = 'anon_4f6c2b19-77d3-4a2e-9b58-0c1e7a3d55e2';
+	const board = (text) => {
+		if (/from users u/.test(text)) {
+			return [
+				{ id: USER_ID, username: null, display_name: 'jane.private', thumbnail_key: `u/${USER_ID}/thumb.webp` },
+				{ id: OTHER_ID, username: 'ada', display_name: 'Ada', thumbnail_key: null },
+			];
+		}
+		return [
+			{ user_id: OTHER_ID, anon_id: null, value: '30' },
+			{ user_id: USER_ID, anon_id: null, value: '20' },
+			{ user_id: null, anon_id: ANON_ID, value: '10' },
+		];
+	};
+
+	it('exposes no account id, anonymous visitor id, stored name or unowned picture', async () => {
+		getSessionUserMock.mockResolvedValue(null);
+		sqlHandlers.fn = board;
+		const { req, res } = makeReqRes('GET', '/api/walk/leaderboard');
+		await leaderboardHandler(req, res);
+		const body = parsed(res);
+		expect(body.rows.map((r) => r.handle)).toEqual(['@ada', 'three.ws walker', 'walker-55e2']);
+		expect(body.rows[1].avatar).toBeNull();
+		for (const secret of [USER_ID, OTHER_ID, ANON_ID, 'jane.private', 'userId', 'anonId', 'avatarId']) {
+			expect(JSON.stringify(body)).not.toContain(secret);
+		}
+		expect(sqlCalls.find((c) => /from avatars/.test(c.text)).text).toContain("visibility = 'public'");
+	});
+
+	it('marks the viewer with isMe and keeps their response out of shared caches', async () => {
+		getSessionUserMock.mockResolvedValue({ id: USER_ID });
+		sqlHandlers.fn = board;
+		const { req, res } = makeReqRes('GET', '/api/walk/leaderboard');
+		await leaderboardHandler(req, res);
+		expect(parsed(res).rows.map((r) => r.isMe)).toEqual([false, true, false]);
+		expect(res.getHeader('cache-control')).toMatch(/^private/);
+	});
+
+	it('pins an anonymous walker by the id they already hold, without echoing it', async () => {
+		getSessionUserMock.mockResolvedValue(null);
+		sqlHandlers.fn = board;
+		const { req, res } = makeReqRes('GET', `/api/walk/leaderboard?anonId=${ANON_ID}`);
+		await leaderboardHandler(req, res);
+		const body = parsed(res);
+		expect(body.me).toMatchObject({ rank: 3, isMe: true, onPage: true });
+		expect(JSON.stringify(body)).not.toContain(ANON_ID);
 	});
 });

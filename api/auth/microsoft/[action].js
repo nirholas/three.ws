@@ -330,7 +330,7 @@ async function completeLogin(req, res, flow, claims) {
  * address nobody proved is never written to users.email.
  */
 export async function createMicrosoftUser(claims, decision) {
-	const displayName = claims.display_name || (claims.email ? claims.email.split('@')[0] : 'Microsoft user');
+	const displayName = claims.display_name || null;
 	if (decision.emailVerified) {
 		const [row] = await sql`
 			insert into users (email, display_name, email_verified)

@@ -173,6 +173,45 @@ describe('GET /api/leaderboard/unified: ranking', () => {
 	});
 });
 
+describe('GET /api/leaderboard/unified: privacy', () => {
+	const ranked = [{ user_id: U1, value: '9' }, { user_id: U2, value: '5' }];
+	const profiles = [
+		{ id: U1, username: 'alice', display_name: 'Alice', thumbnail_key: 'k1' },
+		{ id: U2, username: null, display_name: 'bob.private', thumbnail_key: `u/${U2}/thumb.webp` },
+	];
+
+	it('shows a creator without a username as anonymous, not by their stored name or picture', async () => {
+		sqlQueue.push(ranked, profiles);
+		const { body } = await call();
+		expect(body.rows[1]).toMatchObject({ handle: 'three.ws creator', username: null, avatar: null });
+	});
+
+	it('never returns an internal account id', async () => {
+		sqlQueue.push(ranked, profiles);
+		const { res } = await call();
+		expect(res._body).not.toContain('userId');
+		expect(res._body).not.toContain(U1);
+		expect(res._body).not.toContain(U2);
+		expect(res._body).not.toContain('bob.private');
+	});
+
+	it('marks the viewer with isMe so the page needs no id to highlight them', async () => {
+		authState.session = { id: U2 };
+		sqlQueue.push(ranked, profiles);
+		const { res, body } = await call();
+		expect(body.rows.map((r) => r.isMe)).toEqual([false, true]);
+		expect(body.me).toMatchObject({ isMe: true, onPage: true });
+		expect(res._body).not.toContain(U2);
+	});
+
+	it('only ever picks a public avatar for the picture', async () => {
+		sqlQueue.push(ranked, profiles);
+		await call();
+		const q = sqlText.find((t) => t.includes('from avatars'));
+		expect(q).toContain("visibility = 'public'");
+	});
+});
+
 describe('GET /api/leaderboard/unified: the requester row', () => {
 	it('pins the signed-in viewer even when their rank is off-page', async () => {
 		authState.session = { id: U3 };

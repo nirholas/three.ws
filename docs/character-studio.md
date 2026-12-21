@@ -214,8 +214,8 @@ asset the buyer paid in), all of it recorded in the settled-sale ledger
 | Section | Source | What it shows |
 |---|---|---|
 | Rarest fits | `GET /api/cosmetics/leaderboard` | Premium cosmetics ranked by how few wallets own them, rarity breaking ties. Each card deep-links to `/play?coin=<mint>`. |
-| Top collectors | same call | Rarity-weighted flex score per account. Guest sessions are labelled as guests with a short tail so several stay distinguishable. |
-| Top creators | same call | Real settled USDC earned, with a one-click breakdown per creator. |
+| Top collectors | same call | Rarity-weighted flex score. Account ids and wallets are never returned: guests carry a short tail so several stay distinguishable, everyone else is `Collector`. |
+| Top creators | same call | Real settled USDC earned, by rank. Wallets are not listed; a creator pastes their own into the lookup below. |
 | Latest sales | same call | Every settled sale, newest first. |
 | Creator earnings lookup | `GET /api/cosmetics/earnings?creator=<wallet>` | Lifetime and 30-day totals, paid vs pending, and the split per cosmetic and per coin world for any wallet. No account required. |
 

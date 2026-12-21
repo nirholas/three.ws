@@ -213,7 +213,7 @@ async function findOrCreateUser({ issuer, nameID, email, name }) {
 	// the wallet-login convention (…@wallet.local) so downstream code that keys
 	// off email still works.
 	const userEmail = (!emailHeld && email) || `saml-${await subjectHash(issuer, nameID)}@sso.three.ws.local`;
-	const displayName = name || (email ? email.split('@')[0] : 'SSO User');
+	const displayName = name || null;
 	const userId = await insertSamlUser({
 		email: userEmail,
 		displayName,
