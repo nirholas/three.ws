@@ -333,6 +333,7 @@ export async function startForge(base, { prompt, imageUrls, aspect, backend, pat
 	if (res.status === 401) throw signInFailure(data, base);
 	if (res.status === 503) throw unavailableFailure(data, '3D generation is not configured on this deployment');
 	if (res.status === 429) throw busyFailure(data);
+	if (data?.error === 'no_engine_in_region') throw failure('no_engine_in_region', data.message, { serverMessage: data.message });
 	// The chosen engine does not run on this deployment (a sketch with no sketch
 	// worker): coded, so a caller with another route takes it.
 	if (res.status === 501) throw failure('not_configured', data?.message || 'that 3D engine is not running on this deployment');

@@ -334,6 +334,12 @@ function studioFailure(read, what, { fromJob = false } = {}) {
 				: 'Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.',
 		});
 	}
+	if (read.failureCode === 'no_engine_in_region') {
+		return failResult('no_engine_in_region', `The ${what} could not be made: ${read.text.split('\n')[0].replace(/ Tell the user this.*$/, '')}`, {
+			retryable: false,
+			next: 'Tell the user the reason. Do not repeat the request: it cannot succeed from their region until another engine is back.',
+		});
+	}
 	return failResult(read.reason || 'generation_failed', `The ${what} could not be made: ${shortMessage(read.text) || 'the generator returned no model'}`, {
 		retryable: true,
 		retryAfter: read.retryAfter || 30,

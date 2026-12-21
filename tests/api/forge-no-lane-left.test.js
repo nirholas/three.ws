@@ -100,7 +100,7 @@ beforeEach(async () => {
 	});
 });
 
-function post(url, handler, body) {
+function post(url, handler, body, country = 'US') {
 	const res = {
 		statusCode: 200,
 		headers: {},
@@ -112,7 +112,7 @@ function post(url, handler, body) {
 	const req = {
 		method: 'POST',
 		url,
-		headers: { 'content-type': 'application/json', 'x-forge-client': `c-${Math.random()}`, 'x-client-region': 'US' },
+		headers: { 'content-type': 'application/json', 'x-forge-client': `c-${Math.random()}`, 'x-client-region': country },
 		on(event, cb) {
 			if (event === 'data') cb(Buffer.from(JSON.stringify(body)));
 			if (event === 'end') cb();
@@ -157,6 +157,39 @@ describe.each([
 		expect(res.body.retry_backends || []).not.toContain('trellis');
 		expect(res.body.retry_after).toBeGreaterThan(3 * 3600);
 		expect(res.body.message).toMatch(/about 3 hours/i);
+	});
+});
+
+// 109 of the 208 requests that reached the paid engine's refusal in the day before
+// 2026-12-21 never got to ask the free one: its licence excludes their region. They
+// were told to try again shortly, which could not work.
+describe.each([
+	['/api/forge', forgeHandler],
+	['/api/gpt-forge', gptForgeHandler],
+])('POST %s from a region the only working engine is not licensed for', (url, handler) => {
+	const from = (country) => post(url, handler, { image_urls: [PHOTO], path: 'image', tier: 'standard' }, country);
+
+	it('says so, and does not promise that trying again will work', async () => {
+		spaces = 'up';
+		const res = await from('DE');
+		expect(res.statusCode).toBe(403);
+		expect(res.body).toMatchObject({ error: 'no_engine_in_region', retryable: false });
+		expect(res.body.message).toMatch(/region/i);
+		expect(res.body.message).not.toMatch(/shortly|hugging|replicate|hunyuan|tencent|credit/i);
+		expect(res.body.retry_after).toBeUndefined();
+		expect(res.headers['retry-after']).toBeUndefined();
+		expect(to('.hf.space')).toEqual([]);
+	});
+
+	it('does not name a region when the country is unknown', async () => {
+		const res = await from('XX');
+		expect(res.body.error).toBe('no_engine_in_region');
+		expect(res.body.message).toMatch(/could not tell which country/i);
+	});
+
+	it('still serves a region the licence covers', async () => {
+		spaces = 'up';
+		expect((await from('US')).statusCode).toBe(200);
 	});
 });
 

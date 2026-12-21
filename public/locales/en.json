@@ -9871,6 +9871,11 @@
 				"todo": "Try again in {{wait}}, or switch to another engine now.",
 				"what": "The engine you picked did not answer, so nothing was started."
 			},
+			"no_engine_in_region": {
+				"title": "Not available in your region right now",
+				"todo": "Trying again will not help until another engine is back. Your prompt is kept and nothing was charged.",
+				"what": "The only engine working today has a licence that does not cover your region."
+			},
 			"no_event": {
 				"title": "No event right now",
 				"todo": "Check back later, or keep making models in the meantime.",
@@ -10255,6 +10260,11 @@
 				"title": "The 3D engine could not start",
 				"todo": "Try again in {{wait}}.",
 				"what": "The model behind this tool could not load on its GPU just now. Your allowance was not used."
+			},
+			"xai_key_refused": {
+				"title": "xAI refused your key",
+				"todo": "Check or replace it under Provider keys on your account page, then run this again.",
+				"what": "xAI did not accept the xAI key saved on your account."
 			}
 		},
 		"every_model_downloads_in_7_formats_glb": "Every model downloads in 7 formats: GLB, OBJ, STL, PLY, USDZ, FBX and 3MF.",

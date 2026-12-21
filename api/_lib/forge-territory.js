@@ -230,6 +230,23 @@ export function regionRestrictedMessage(country) {
 }
 
 /**
+ * The answer when nothing is left but an engine this requester's region may not
+ * use. Nobody picked an engine here, so "use the default one" would be no help,
+ * and a wait would be a promise no clock can keep.
+ */
+export function noEngineInRegionBody(country) {
+	return {
+		error: 'no_engine_in_region',
+		message:
+			(country
+				? 'Free 3D generation cannot run in your region right now: the only engine working today has a licence that excludes it.'
+				: 'We could not tell which country you are in, and the only engine working today has a licence that excludes some regions.') +
+			' Trying again will not help until another engine is back. Nothing was charged.',
+		retryable: false,
+	};
+}
+
+/**
  * What this requester may not use, for GET /api/forge?territory. The answer is
  * per visitor, so it must never share the catalog's edge cache. The country
  * itself is not echoed back, only whether one resolved.

@@ -6,7 +6,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 ## 2026-12-21
 
-- **3D generation: sketches work again, and a refusal tells you the real wait**: A sketch is now built from your drawing even when the dedicated sketch engine is off, instead of failing in a second. When the free engine has used its GPU time for the day, Forge and the 3D Studio say so and tell you when it comes back, instead of asking you to try again in 10 seconds. Requests no longer lose up to 30 seconds waiting on an engine that cannot run, and there is a second free engine behind the first. (`/forge`) `[fix]`
+- **3D generation: sketches work again, and a refusal tells you the real wait**: A sketch is now built from your drawing even when the dedicated sketch engine is off, instead of failing in a second. When the free engine has used its GPU time for the day, Forge and the 3D Studio say so and tell you when it comes back, instead of asking you to try again in 10 seconds. Requests no longer lose up to 30 seconds waiting on an engine that cannot run, and there is a second free engine behind the first. If the free engine is not licensed for your region (the EU, the UK and South Korea), you are now told so plainly instead of being asked to try again. (`/forge`) `[fix]`
 
 ## 2026-12-20
 
