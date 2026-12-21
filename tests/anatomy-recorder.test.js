@@ -9,6 +9,7 @@ import {
 	cardAt,
 	readingTime,
 	planTour,
+	silentStepsNote,
 } from '../src/anatomy/recorder.js';
 
 const measure = (t) => t.length * 10; // 10 px per character
@@ -134,5 +135,18 @@ describe('planTour', () => {
 	});
 	it('still has an intro and outro without steps', () => {
 		expect(planTour([], { intro: 1, outro: 2 }).total).toBe(3);
+	});
+});
+
+describe('silentStepsNote', () => {
+	it('says nothing when every step was narrated', () => {
+		expect(silentStepsNote([], 5)).toBe('');
+	});
+	it('names the steps that are silent', () => {
+		expect(silentStepsNote([2], 5)).toBe(' Narration failed for step 3, so it is silent.');
+		expect(silentStepsNote([0, 3], 5)).toBe(' Narration failed for steps 1, 4, so they are silent.');
+	});
+	it('says the video has no voice when no step was narrated', () => {
+		expect(silentStepsNote([0, 1, 2], 3)).toMatch(/subtitles and no voice/);
 	});
 });

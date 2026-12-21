@@ -9,7 +9,7 @@
 
 import { AnatomyViewer, openingSection } from './viewer.js';
 import { normalizeSpec } from './spec.js';
-import { canRecordVideo, recordTour } from './recorder.js';
+import { canRecordVideo, recordTour, silentStepsNote } from './recorder.js';
 
 const ICONS = {
 	play: '<path d="M7 5v14l11-7z" fill="currentColor"/>',
@@ -669,7 +669,7 @@ export function mountAnatomy(el, specIn, opts = {}) {
 			a.click();
 			a.remove();
 			setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-			const silentNote = out.silent.length && narration ? ` Narration failed for step${out.silent.length > 1 ? 's' : ''} ${out.silent.map((i) => i + 1).join(', ')}, so ${out.silent.length > 1 ? 'they are' : 'it is'} silent.` : '';
+			const silentNote = narration ? silentStepsNote(out.silent, spec.steps.length) : '';
 			flash(`Saved a ${clock(out.duration)} ${out.ext.toUpperCase()} of the tour.${silentNote}`, silentNote ? 8000 : 4500);
 		} catch (err) {
 			if (!disposed) flash(ac.signal.aborted ? 'Recording cancelled. Nothing was saved.' : err?.message || 'The video could not be recorded.', 6000);

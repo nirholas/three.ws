@@ -145,6 +145,18 @@ export function planTour(steps, { intro = INTRO, lead = LEAD, tail = TAIL, outro
 	return { segments, total: t + outro };
 }
 
+/**
+ * What the closing message says about steps recorded without narration, with a
+ * leading space, or '' when every step was narrated. `silent` holds step
+ * indexes. PURE.
+ */
+export function silentStepsNote(silent, total) {
+	if (!silent?.length) return '';
+	if (silent.length >= total) return ' The narration is not available right now, so the video has subtitles and no voice.';
+	const many = silent.length > 1;
+	return ` Narration failed for step${many ? 's' : ''} ${silent.map((i) => i + 1).join(', ')}, so ${many ? 'they are' : 'it is'} silent.`;
+}
+
 function spokenBody(step, out) {
 	if (out?.text) {
 		const t = out.text.trim();
@@ -210,6 +222,9 @@ export async function recordTour(o) {
 			try {
 				const out = await o.narrate(i);
 				check();
+				// Text without audio: no server voice answered. The page can read it
+				// aloud with the browser's own speech, but that cannot be recorded.
+				if (!out?.src) throw new Error('No narration audio.');
 				const res = await fetch(out.src, { signal });
 				if (!res.ok) throw new Error(`Narration audio returned ${res.status}.`);
 				const buf = await ac.decodeAudioData(await res.arrayBuffer());
@@ -223,12 +238,8 @@ export async function recordTour(o) {
 		});
 		check();
 		loaded.forEach((c, i) => (clips[i] = c?.buffer ? c : null));
-		if (!clips.some(Boolean)) {
-			const first = loaded.find((c) => c?.error)?.error;
-			throw new Error(
-				`The narration could not be loaded, so nothing was recorded. ${first?.message || ''}`.trim(),
-			);
-		}
+		// With no voice at all the tour is still worth saving: every step holds
+		// for a reading pace with its text on screen, and `silent` lists them.
 	}
 	const silent = clips.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0);
 
@@ -435,6 +446,13 @@ export async function recordTour(o) {
 	const speakers = ac.createGain();
 	speakers.connect(ac.destination);
 	const sources = [];
+	// Chrome sends the recorder no audio while nothing plays into `dest`. The
+	// sound track then stops at the last clip, and a tour with no clips at all
+	// loses most of its picture too (3 s kept of 10). A silent source that runs
+	// for the whole recording keeps both tracks at full length.
+	const hush = ac.createConstantSource();
+	hush.offset.value = 0;
+	hush.connect(dest);
 	const plan = planTour(
 		steps.map((st, i) => ({
 			seconds: clips[i] ? clips[i].buffer.duration : readingTime(spokenBody(st, null)),
@@ -502,6 +520,8 @@ export async function recordTour(o) {
 		if (!ticking)
 			throw new Error('The browser’s audio did not start, so nothing was recorded.');
 		check();
+		hush.start();
+		sources.push(hush);
 		recorder.start(1000);
 		const t0 = ac.currentTime + 0.05;
 		for (const seg of plan.segments) {
