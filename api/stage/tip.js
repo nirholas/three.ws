@@ -40,6 +40,7 @@ import { validateTipPayload, splitTip, tipExplorerUrl } from '../_lib/stage-spli
 import { notifyStageRoom } from '../_lib/stage-bridge.js';
 import { verifySettlement } from '../_lib/settlement-verify.js';
 import { hostPayoutWallets } from '../_lib/stage-wallets.js';
+import { publicName } from '../_lib/public-name.js';
 
 const MAX_MESSAGE = 140;
 // A tip is "loud" when it clears 10k $THREE (6 decimals), worth a Telegram ping.
@@ -266,10 +267,7 @@ export async function promoteTip({ tipId, showId, amount }) {
 }
 
 function tipperLabel(session, tipperName) {
-	if (session?.display_name) return cleanLabel(session.display_name);
-	if (session?.email) return cleanLabel(session.email.split('@')[0]);
-	const n = cleanLabel(tipperName);
-	return n || 'someone';
+	return cleanLabel(publicName(session, '')) || cleanLabel(tipperName) || 'someone';
 }
 
 function cleanLabel(v) {

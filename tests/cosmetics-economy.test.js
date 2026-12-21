@@ -182,7 +182,7 @@ describe('cosmeticsLeaderboard — rarest fits ordering', () => {
 		expect(board.rarestFits[0].owners).toBe(1);
 		expect(board.rarestFits[1].cosmeticId).toBe('skin-crimson');
 		expect(board.rarestFits[1].owners).toBe(2);
-		const top = board.topCollectors.find((c) => c.account === BUYER);
+		const top = board.topCollectors[0];
 		expect(top.flexScore).toBe(44); // legendary(40) + rare(4)
 		expect(top.fits).toBe(2);
 	});

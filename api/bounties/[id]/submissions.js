@@ -12,6 +12,7 @@ import { requireCsrf } from '../../_lib/csrf.js';
 import { isUuid } from '../../_lib/validate.js';
 import { limits } from '../../_lib/rate-limit.js';
 import { enrichLikes } from '../../_lib/bounty-likes.js';
+import { publicName } from '../../_lib/public-name.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -89,7 +90,7 @@ export default wrap(async (req, res) => {
 		const validTypes = ['image', 'video', 'link'];
 		const mtype =
 			mediaType && validTypes.includes(mediaType) ? mediaType : mediaUrl ? 'link' : null;
-		const username = user.display_name || user.email?.split('@')[0] || 'anon';
+		const username = publicName(user, 'anon');
 
 		const [submission] = await sql`
 			INSERT INTO bounty_submissions (bounty_id, user_id, username, content, media_url, media_type)

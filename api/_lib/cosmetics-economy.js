@@ -441,12 +441,25 @@ export async function creatorEarnings(creatorWallet, { recentLimit = 25 } = {}) 
 
 // ── Leaderboard / rarest fits ──────────────────────────────────────────────
 
+// A public label for a buyer account. Guest sessions (`g_*` / `guest-*`) keep a
+// short tail so several guests stay distinguishable; any other account is a
+// wallet or a signed-in player and gets no identifying characters at all.
+function collectorLabel(account) {
+	const guest = /^(?:g_|guest-)(.*)$/.exec(String(account || ''));
+	if (!guest) return 'Collector';
+	const tail = guest[1].replace(/[^a-z0-9]/gi, '').slice(-4);
+	return tail ? `Guest ${tail}` : 'Guest';
+}
+
 // The platform-wide flex surface, all from settled records:
 //   • rarestFits   — premium cosmetics ranked by scarcity (fewest distinct owners),
 //     each with a deep link back to a world where it's been bought.
-//   • topCollectors — accounts ranked by a rarity-weighted flex score.
-//   • topCreators  — creator wallets ranked by real settled cosmetic earnings.
-//   • recent       — the latest settled sales (the live activity drip).
+//   • topCollectors: accounts ranked by a rarity-weighted flex score.
+//   • topCreators: creators ranked by real settled cosmetic earnings.
+//   • recent: the latest settled sales (the live activity drip).
+// The board is public, so nobody on it is identified: an account id opens that
+// account's inventory (/api/cosmetics/owned) and a wallet opens its earnings
+// (/api/cosmetics/earnings). People appear as a label, creators by rank alone.
 export async function cosmeticsLeaderboard({ limit = 12 } = {}) {
 	const ownerRows = await sql`
 		select cosmetic_id, account,
@@ -489,7 +502,7 @@ export async function cosmeticsLeaderboard({ limit = 12 } = {}) {
 		.slice(0, limit);
 
 	const topCollectors = [...scoreByAccount.entries()]
-		.map(([account, v]) => ({ account, flexScore: v.score, fits: v.count }))
+		.map(([account, v]) => ({ label: collectorLabel(account), flexScore: v.score, fits: v.count }))
 		.sort((a, b) => b.flexScore - a.flexScore || b.fits - a.fits)
 		.slice(0, limit);
 
@@ -498,7 +511,7 @@ export async function cosmeticsLeaderboard({ limit = 12 } = {}) {
 		from cosmetic_sales where creator_wallet is not null
 		group by creator_wallet order by sum(creator_cut_atomics) desc limit ${limit}
 	`;
-	const topCreators = creatorRows.map((r) => ({ wallet: r.creator_wallet, sales: r.sales, earnedUsdc: usdc(r.earned) }));
+	const topCreators = creatorRows.map((r) => ({ sales: r.sales, earnedUsdc: usdc(r.earned) }));
 
 	const recentRows = await sql`
 		select cosmetic_id, rarity, mint, account, price_usdc_atomics, settled_at
@@ -509,7 +522,7 @@ export async function cosmeticsLeaderboard({ limit = 12 } = {}) {
 		name: getCosmetic(r.cosmetic_id)?.name || r.cosmetic_id,
 		rarity: r.rarity,
 		mint: r.mint,
-		buyer: r.account,
+		buyer: collectorLabel(r.account),
 		priceUsdc: usdc(r.price_usdc_atomics),
 		settledAt: r.settled_at,
 	}));

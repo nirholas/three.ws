@@ -203,7 +203,7 @@ async function completeLogin(req, res, flow, claims) {
 // address, so the row is born email_verified: the welcome and recovery mail
 // goes to an inbox we know the person owns.
 async function createGoogleUser(claims) {
-	const displayName = claims.display_name || claims.email.split('@')[0];
+	const displayName = claims.display_name || null;
 	const [row] = await sql`
 		insert into users (email, display_name, email_verified)
 		values (${claims.email}, ${displayName}, true)
