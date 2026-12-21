@@ -11,7 +11,7 @@ of each post (before its first blank line) fits 280 characters on its own.
 ## Before posting
 
 1. **Ship the fix first.** Japanese, Korean and Russian only move the mouth
-   correctly from commit `e2d8222ed5` (branch `grok-lipsync-languages`). Posts
+   correctly from commit `02c1ca335c` on main. Posts
    3 and 5 send people to /lipsync, so that commit must be live on three.ws
    before the thread goes out. Check on production: open three.ws/lipsync,
    choose Grok (exact timing) with a saved xAI key, and speak a Japanese line;
