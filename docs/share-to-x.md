@@ -141,14 +141,35 @@ Each page's server-rendered head carries `twitter:card=summary_large_image` and 
 
 The heads cache each lookup, misses included, for five minutes. A design saved a moment ago can show the generic head until that entry expires.
 
-An X **player** card (the model playable inside the post) is built but switched off. `api/forge-share.js` emits it only when the environment has `X_PLAYER_CARD_APPROVED=1`, which is set once X approves the player card. Until then every page uses `summary_large_image`.
+### Playable cards
+
+An X **player** card plays the avatar, agent or model inside the post. It is built for every page below and switched off: with the switch off, each uses `summary_large_image`.
+
+| Shared link | What plays |
+|---|---|
+| `/avatars/:id` | the avatar: Wave, Dance, Make yours |
+| `/agents/:id`, `/agents/:id/share` | the agent's public body, same buttons |
+| `/m/:id` | the model: it turns, or plays its own animation |
+| `/viewer?src=<glb>` (what the Grok, Claude and ChatGPT tools return) | the same |
+| `/a/:chain/:id` | the on-chain agent's body, when it is a GLB on a host we trust |
+| `/forge/share/:id` | the older `/forge/embed` viewer |
+
+- **One link at a time:** add `?card=player` to a link and only that link asks for a player card. Use this to try a real post. X remembers a card per URL, so change the link (`?card=player&v=2`) after changing the tags.
+- **Everywhere:** set `X_PLAYER_CARD_APPROVED=1` in the server environment. Do this only after a real test post has played: X has documented player cards as needing approval, and a refused card may show nothing.
+
+All but the last play `/embed/card` (`api/x-card.js`, `src/x-card.js`). The tags come from `api/_lib/player-card.js`.
+
+- **No chat.** An agent's chat can run on our account, and a post has an audience nobody signed in for. The name in the corner opens the agent's own page, where chat works as usual.
+- **Private stays private.** Only public avatars, and public agents whose body is also public, get a player card.
+- **Owners decide.** An agent whose owner never set an embed policy is allowed. An allowlist without `x.com`, a denylist with it, or iframes switched off all keep the still picture (`xCardAllowed` in `api/_lib/embed-policy.js`). Only X's own domains may frame an agent's card.
+- **X's frame.** X may sandbox the frame without `allow-same-origin`. The frame then has the origin `null`, storage throws, and our own scripts need `access-control-allow-origin`. `/assets/*` sends it, and responses the CDN cached before that change need a purge after the first deploy.
 
 ## Checking
 
 Unit tests (intent building, the guard, the Ask @grok text, the cards):
 
 ```bash
-npx vitest run tests/x-intent.test.js tests/grok-ask.test.js tests/share-cards.test.js tests/model-page-share.test.js tests/anatomy-still.test.js
+npx vitest run tests/x-intent.test.js tests/grok-ask.test.js tests/share-cards.test.js tests/x-playable-card.test.js tests/model-page-share.test.js tests/anatomy-still.test.js
 ```
 
 Live head and card checks against a running server. These fetch real pages and images and assert `summary_large_image` with an entity image for all three page types:

@@ -5,7 +5,7 @@
 // registration tag.
 //
 // Why this matters:
-//   Embed surfaces (/widget, /embed, /agent-embed, /a-embed, /avatar-embed)
+//   Embed surfaces (/widget, /embed, /agent-embed, /a-embed, /avatar-embed, /forge/embed)
 //   are loaded in third-party iframes. Registering a service worker from
 //   inside one of those iframes installs an SW scoped to https://three.ws/,
 //   which then intercepts every other tab/page on the same origin. That's a
@@ -24,6 +24,7 @@ const EMBED_ENTRIES = new Set([
 	'widget.html',
 	'embed.html',
 	'avatar-embed.html',
+	'forge-embed.html',
 	'agent-embed.html',
 	'a-embed.html',
 	'agent-token-page.html',

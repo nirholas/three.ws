@@ -20,6 +20,8 @@ import { esc, isSearchCrawler, renderCrawlerPage, renderCrawlerNotFound } from '
 import { isIndexableAgent } from './_lib/indexable-entity.js';
 import { storedObjectUrl } from './_lib/r2.js';
 import { creationJsonLd } from './_lib/creation-jsonld.js';
+import { cardFrameUrl, playerCardsOn } from './_lib/player-card.js';
+import { xCardAllowed } from './_lib/embed-policy.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
@@ -44,7 +46,7 @@ export default wrap(async (req, res) => {
 	try {
 		[agent] = await sql`
 			SELECT i.id, i.name, i.description, i.skills, i.home_url,
-			       i.erc8004_agent_id, i.chain_id, i.created_at, i.updated_at,
+			       i.erc8004_agent_id, i.chain_id, i.created_at, i.updated_at, i.embed_policy,
 			       a.storage_key AS body_storage_key, a.size_bytes AS body_size_bytes,
 			       u.username AS owner_username, u.display_name AS owner_display_name
 			FROM agent_identities i
@@ -147,6 +149,9 @@ export default wrap(async (req, res) => {
 			origin,
 			ogType: 'profile',
 			frameButton: `Meet ${title}`,
+			player: agent.body_storage_key && playerCardsOn(url) && xCardAllowed(agent.embed_policy)
+				? cardFrameUrl(origin, { agent: agentId })
+				: null,
 			redirect,
 			// An untouched onboarding row is identical to every other one, so it
 			// unfurls and renders but never asks to be indexed.

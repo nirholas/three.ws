@@ -148,6 +148,27 @@ export function originAllowed(refererHeader, policy, appOriginHost) {
 	return mode === 'allowlist' ? matched : !matched;
 }
 
+const X_HOSTS = ['x.com', 'twitter.com'];
+
+/**
+ * Whether an agent may be played inside an X post (/embed/card).
+ *
+ * The default policy is an empty allowlist, which means "nobody chose yet", not
+ * "nobody may": the card carries no chat and spends nothing, so an agent that is
+ * public is allowed there until its owner says otherwise. A list the owner did
+ * fill in, or iframes switched off, is followed exactly.
+ *
+ * @param {object|null|undefined} raw the stored embed_policy column
+ */
+export function xCardAllowed(raw) {
+	const policy = normalizeLegacyPolicy(raw);
+	if (policy.surfaces?.iframe === false) return false;
+	const { mode, hosts } = policy.origins;
+	if (mode === 'allowlist' && !hosts?.length) return true;
+	const allowed = (host) => originAllowed(`https://${host}/`, policy, '');
+	return mode === 'allowlist' ? X_HOSTS.some(allowed) : X_HOSTS.every(allowed);
+}
+
 export function validateEmbedPolicy(input) {
 	return policySchema.parse(normalizeLegacyPolicy(input));
 }

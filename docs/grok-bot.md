@@ -172,7 +172,7 @@ as the first lines of the text content:
 
 | Field | What it is |
 |---|---|
-| `viewer_url` | The interactive 3D viewer, opens in any browser |
+| `viewer_url` | The interactive 3D viewer, opens in any browser. Posted on X it shows a picture of the model itself ([share-to-x.md](share-to-x.md)) |
 | `glb_url` | The model file, to download, re-host, or pass to `rig_mesh` or `look_at_model` |
 | `poster_png_url` | A rendered 1024 px PNG (`/api/render/glb`, CDN-cached a day) to attach to a reply or a card |
 | `embed_html` | A paste-ready `<agent-3d>` or `<model-viewer>` snippet, script pinned with an integrity hash |
