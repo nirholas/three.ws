@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot: no flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Photo to 3D on your own computer · three.ws</title>
+		<meta name="description" content="Turn a photo into a coloured 3D model inside your browser. Free, no sign-in, no queue, and your photo never leaves your computer." />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta property="og:title" content="Photo to 3D on your own computer · three.ws" />
+		<meta property="og:description" content="Free, no sign-in, no queue. Your photo never leaves your computer." />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:url" content="https://three.ws/forge-local" />
+		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Photo+to+3D+on+your+own+computer&amp;d=Free%2C+no+sign-in%2C+no+queue.+Your+photo+never+leaves+your+computer.&amp;p=%2Fforge-local" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Photo to 3D on your own computer - three.ws" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+		<meta name="twitter:title" content="Photo to 3D on your own computer · three.ws" />
+		<meta name="twitter:description" content="Free, no sign-in, no queue. Your photo never leaves your computer." />
+		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Photo+to+3D+on+your+own+computer&amp;d=Free%2C+no+sign-in%2C+no+queue.+Your+photo+never+leaves+your+computer.&amp;p=%2Fforge-local" />
+		<meta name="theme-color" content="#080814" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="canonical" href="https://three.ws/forge-local" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/src/forge-local/page.css" />
+		<script
+			type="module"
+			src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js"
+			integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p"
+			crossorigin="anonymous"
+		></script>
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Photo to 3D on your own computer","description":"Turn a photo into a coloured 3D model inside your browser. Free, no sign-in, no queue, and your photo never leaves your computer.","url":"https://three.ws/forge-local","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}]}</script>
+	</head>
+	<body class="forge-page">
+		<div id="nav-container"></div>
+
+		<main class="local-main" id="main" data-state="checking">
+			<header class="local-head">
+				<h1>Photo to 3D, on your own computer</h1>
+				<p>Your graphics card builds the model right here in the browser. It is free, there is no queue or sign-in, and your photo is never uploaded.</p>
+			</header>
+
+			<div class="failure" id="failure" role="alert" hidden>
+				<b id="failure-title"></b>
+				<span id="failure-text"></span>
+				<div class="row">
+					<button type="button" class="btn-line" id="retry" hidden>Try again</button>
+					<a class="btn-line" href="/forge">Open Forge instead</a>
+				</div>
+			</div>
+			<div class="local-work">
+				<section class="local-panel" aria-label="Your photo">
+					<label class="drop" id="drop" for="file">
+						<img id="preview" alt="" hidden />
+						<span class="drop-copy" id="drop-copy">
+							<b id="drop-title">Checking your computer</b>
+							<span id="drop-hint">This takes a moment.</span>
+						</span>
+					</label>
+					<input id="file" class="visually-hidden" type="file" accept="image/*,.heic,.heif" disabled />
+					<ul class="notes" id="notes" hidden></ul>
+
+					<div class="consent" id="consent" hidden>
+						<p id="consent-text"></p>
+					</div>
+
+					<div class="row">
+						<button type="button" class="btn-main" id="build" disabled>Build 3D model</button>
+						<button type="button" class="btn-line" id="stop" hidden>Stop</button>
+						<button type="button" class="btn-line" id="change" hidden>Use another photo</button>
+					</div>
+				</section>
+
+				<section class="local-panel local-stage" aria-label="Your 3D model">
+					<div class="stage" id="stage">
+						<div class="stage-empty" id="stage-empty">
+							<p>Your model appears here. Turn it around, then download it as a GLB file.</p>
+						</div>
+						<div class="progress" id="progress" hidden>
+							<p id="progress-text" role="status" aria-live="polite"></p>
+							<progress id="progress-bar" max="1" aria-label="Progress"></progress>
+							<p class="progress-sub" id="progress-sub"></p>
+						</div>
+					</div>
+					<div class="row" id="result-actions" hidden>
+						<a class="btn-main" id="download">Download GLB</a>
+						<span class="result-facts" id="result-facts"></span>
+					</div>
+				</section>
+			</div>
+
+			<section class="local-info" aria-label="Good to know">
+				<div>
+					<h2>What works best</h2>
+					<p>One object, whole in the frame, photographed slightly from the side. The back is guessed from the front, so simple shapes come out most accurate.</p>
+				</div>
+				<div>
+					<h2>What it needs</h2>
+					<p>A laptop or desktop with a graphics card, and a current version of Chrome or Edge.</p>
+				</div>
+				<div>
+					<h2>The model on your device</h2>
+					<p id="saved-text">Nothing is saved yet. The 3D engine is a one-time download of about 485 MB.</p>
+					<button type="button" class="btn-line" id="remove" hidden>Remove it</button>
+				</div>
+			</section>
+
+			<p class="local-foot">Built with <a href="https://github.com/VAST-AI-Research/TripoSR" rel="noopener">TripoSR</a>, an open model by Tripo AI and Stability AI. For sharper detail, or to start from text, use <a href="/forge">Forge</a>.</p>
+		</main>
+
+		<div id="footer-container"></div>
+
+		<script src="/nav.js" defer></script>
+		<script src="/footer.js" defer></script>
+		<script type="module" src="/src/forge-local/page.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

@@ -963,6 +963,12 @@ URL: https://three.ws/forge-spark
 
 Describe an object and watch it become a textured 3D mesh: Nemotron sharpens the prompt, FLUX paints a clean reference, and TRELLIS reconstructs the model: served on NVIDIA NIM, quiet and always on.
 
+### Photo to 3D on your own computer
+
+URL: https://three.ws/forge-local
+
+Turn a photo into a coloured 3D model inside your browser, on your own graphics card. Free, no sign-in, no queue, and the photo is never uploaded.
+
 ### Studio: Object + Avatar from text
 
 URL: https://three.ws/forge-studio
@@ -3318,6 +3324,12 @@ How the Forge turns a text prompt, photos, or a sketch into a downloadable textu
 URL: https://three.ws/docs/forge-pipeline
 
 The engineering guide to the Forge: every entry point, the declared engine grid, free-first health-aware routing, the job lifecycle with two-layer failover, persistence and storage, GPU workers, post-processing, payments, and how to extend the pipeline.
+
+### Docs · Photo to 3D on your own computer
+
+URL: https://three.ws/docs/forge-local
+
+How to build a 3D model from a photo inside your browser: which devices can run it, what downloads, what stays on your computer, and what to expect from the result.
 
 ### Docs · Forge on-device photo check
 

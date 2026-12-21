@@ -1049,6 +1049,7 @@ const appConfig = {
 				'lab-trellis2': resolve(__dirname, 'pages/lab-trellis2.html'),
 				'forge-nim': resolve(__dirname, 'pages/forge-nim.html'),
 				'forge-spark': resolve(__dirname, 'pages/forge-spark.html'),
+				'forge-local': resolve(__dirname, 'pages/forge-local.html'),
 				dad: resolve(__dirname, 'pages/dad.html'),
 				'forge-studio': resolve(__dirname, 'pages/forge-studio.html'),
 				'forge-embed': resolve(__dirname, 'pages/forge-embed.html'),

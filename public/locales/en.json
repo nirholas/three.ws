@@ -10556,6 +10556,8 @@
 			"modly_step_sending": "Sending your photo to Modly",
 			"modly_stopped_msg": "{{detail}} Make sure Modly is still open, then press Try again.",
 			"modly_stopped_title": "Modly stopped answering",
+			"error_local": "Have a photo? <a href=\"/forge-local\">Build it on your own computer</a>: free, no queue.",
+			"local_build": "Or <a href=\"/forge-local\">build in this browser</a>, nothing to install.",
 			"modly_sub": "Generate on this computer with <a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a>.",
 			"modly_title": "Use your GPU",
 			"modly_unknown_msg": "{{detail}} Press Refresh under \"Use your GPU\" to reload the model list.",

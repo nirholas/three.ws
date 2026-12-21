@@ -4112,6 +4112,18 @@
 			.modly-status a:hover {
 				color: var(--accent);
 			}
+			.error-local {
+				margin: var(--space-md) 0 0;
+				font-size: var(--text-sm);
+				color: var(--ink-dim);
+			}
+			.error-local a {
+				color: var(--ink);
+				text-underline-offset: 2px;
+			}
+			.error-local a:hover {
+				color: var(--accent);
+			}
 			.modly-actions {
 				display: flex;
 				gap: var(--space-xs);
@@ -4498,6 +4510,7 @@
 							<div class="modly-copy">
 								<h3 class="modly-title" id="modly-title"><span data-i18n="forge.ui.modly_title">Use your GPU</span> <span class="modly-pill" data-i18n="forge.ui.free_pill">Free</span></h3>
 								<p class="modly-sub" data-i18n-html="forge.ui.modly_sub">Generate on this computer with <a href="https://modly3d.app/" target="_blank" rel="noopener">Modly</a>.</p>
+								<p class="modly-sub" data-i18n-html="forge.ui.local_build">Or <a href="/forge-local">build in this browser</a>, nothing to install.</p>
 							</div>
 							<div class="modly-actions">
 								<button type="button" class="modly-btn" id="modly-connect" aria-describedby="modly-status"><span class="modly-dot" aria-hidden="true"></span><span id="modly-connect-label" data-i18n="forge.ui.modly_connect">Connect</span></button>
@@ -5279,6 +5292,7 @@
 						<button class="btn btn--ghost is-hidden" type="button" id="refine-locally" data-i18n="forge.refine_current_model_instead">Refine current model instead</button>
 						<button class="btn btn--ghost is-hidden" type="button" id="generate-anyway" data-i18n="forge.generate_anyway">Generate anyway</button>
 					</div>
+					<p class="error-local" data-i18n-html="forge.ui.error_local">Have a photo? <a href="/forge-local">Build it on your own computer</a>: free, no queue.</p>
 				</div>
 
 				<!-- Unconfigured -->

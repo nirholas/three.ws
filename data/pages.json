@@ -1384,6 +1384,14 @@
 					"added": "2026-06-23"
 				},
 				{
+					"path": "/forge-local",
+					"title": "Photo to 3D on your own computer",
+					"description": "Turn a photo into a coloured 3D model inside your browser, on your own graphics card. Free, no sign-in, no queue, and the photo is never uploaded.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-21"
+				},
+				{
 					"path": "/forge-studio",
 					"title": "Studio: Object + Avatar from text",
 					"description": "One canvas for both text-to-3D pipelines: forge a textured object (GLB) in the Object tab, or describe a character and get a rigged avatar in the Avatar tab.",
@@ -4532,6 +4540,14 @@
 					"priority": 0.7,
 					"changefreq": "monthly",
 					"added": "2026-07-18"
+				},
+				{
+					"path": "/docs/forge-local",
+					"title": "Docs · Photo to 3D on your own computer",
+					"description": "How to build a 3D model from a photo inside your browser: which devices can run it, what downloads, what stays on your computer, and what to expect from the result.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-21"
 				},
 				{
 					"path": "/docs/forge-photo-prep",

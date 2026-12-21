@@ -8002,6 +8002,14 @@
 			"dest": "/forge-spark.html"
 		},
 		{
+			"src": "/forge-local",
+			"dest": "/forge-local.html"
+		},
+		{
+			"src": "/forge-local/",
+			"dest": "/forge-local.html"
+		},
+		{
 			"src": "/clash",
 			"dest": "/clash.html"
 		},

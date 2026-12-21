@@ -137,6 +137,15 @@ export const NAV_GROUPS = [
 						desc: 'Describe a part → real parametric CAD: STEP, STL, drawings and live dimension sliders',
 					},
 					{
+						title: 'On your computer',
+						href: '/forge-local',
+						badge: 'New',
+						badgeTone: 'live',
+						// Everything tier for the same reason as CAD Forge.
+						tier: 'advanced',
+						desc: 'Photo to 3D on your own graphics card: free, no queue, nothing uploaded',
+					},
+					{
 						title: 'Asset Studio',
 						href: '/asset-studio',
 						badge: 'New',
