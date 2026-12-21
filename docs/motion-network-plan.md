@@ -52,7 +52,7 @@ its own repo, not in the copy (see its `MIRROR.md`).
    play its animations, and there is no BVH or GLB-clip import (that exists only in the dashboard library,
    `src/dashboard-next/pages/library/animations.js`).
 8. **Two skeletons.** motion.three.ws uses VRM-style names rooted at `hips` (`src/v2m/rigs/humanoid.py`).
-   three.ws uses Mixamo-style names on the Avaturn rest pose (`src/pose-rig.js`,
+   three.ws uses Mixamo-style names on its own standard avatar rest pose (`src/pose-rig.js`,
    `src/animation-canonical-rest.js`). The name matcher handles the names, but a v2m clip needs a rest-pose
    conversion before it looks right on a three.ws avatar.
 9. **No video to likeness.** Video is used only for motion. The person in the clip is never turned into an

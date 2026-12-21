@@ -306,6 +306,8 @@ if (!explicitFiles.length) {
 //               CLAUDE.md requires explicit owner approval before that lands in
 //               a commit, so registering one is a decision, never a default.
 const UNPUBLISHED_DOCS = new Map([
+	['motion-network-plan', 'internal: plan for connecting the motion surfaces, mostly not built yet, not a reader-facing doc'],
+	['ar-tree-fit-demo', 'internal: dated notes from the iPhone AR tree experiment, not a reader-facing doc'],
 	['grokipedia', 'internal: research on getting a three.ws article into Grokipedia and the suggestion submitted, tracked in the listings registry, not a reader-facing doc'],
 	['seo-serp-check-2026-12-19', 'internal: dated snapshot of what search engines show for three.ws, input to the Grokipedia listing, not a reader-facing doc'],
 	['aibase-mcp-listing', 'internal: paste-ready directory submission kit the owner files by hand, not a reader-facing doc'],
