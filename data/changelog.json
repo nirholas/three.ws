@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-21",
+			"title": "A quieter corner on every page",
+			"summary": "The walking companion and the Getting started button no longer appear on their own. If your browser had the companion saved as on, it has been switched off once; turn it back on any time with the Walk button in the menu. The checklist still tracks your progress, and you can open it from search (Cmd or Ctrl + K) with Getting started checklist.",
+			"tags": ["improvement"]
+		},
+		{
+			"date": "2026-12-21",
 			"title": "Links to a 3D model now preview that model",
 			"summary": "When you make a model with Grok, Claude or ChatGPT and post its three.ws viewer link, the preview now shows your model and its name. Before, every one of these links showed the same generic viewer picture. The avatar and model embeds also load inside sites that sandbox their frames, where they used to stop with a loading error, and the model embed no longer brings our cookie banner into someone else's page.",
 			"tags": [
@@ -10,6 +16,13 @@
 				"fix"
 			],
 			"link": "/viewer"
+		},
+		{
+			"date": "2026-12-21",
+			"title": "Leaderboards no longer show private account details",
+			"summary": "The rankings, walk and fits boards now show only what you chose to make public. If you have not picked a username you appear as an anonymous creator, with no name and no picture. Account ids and wallets are gone from these boards, private avatars never appear on them, and signing in no longer sets your name from your email address. The marketplace stats page is closed for now.",
+			"tags": ["security"],
+			"link": "/rankings"
 		},
 		{
 			"date": "2026-12-21",

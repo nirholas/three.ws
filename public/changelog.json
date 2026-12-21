@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-21T08:25:41.759Z",
+	"generated_at": "2026-12-21T16:37:11.117Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -39,10 +39,31 @@
 		{
 			"date": "2026-12-21",
 			"type": "update",
+			"title": "A quieter corner on every page",
+			"summary": "The walking companion and the Getting started button no longer appear on their own. If your browser had the companion saved as on, it has been switched off once; turn it back on any time with the Walk button in the menu. The checklist still tracks your progress, and you can open it from search (Cmd or Ctrl + K) with Getting started checklist.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "update",
 			"title": "Clearer listings and errors for the 3D tools agents pay for",
 			"summary": "The paid Edit a part and Build a material graph tools now show an example result in the public tool catalog, so an agent can see what it will get back before paying. The Microsoft Teams connector answers a malformed request with a proper protocol error. The open source credits page now lists Recast Navigation, the library behind walkable scenes.",
 			"link": "/open-source",
 			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "update",
+			"title": "Links to a 3D model now preview that model",
+			"summary": "When you make a model with Grok, Claude or ChatGPT and post its three.ws viewer link, the preview now shows your model and its name. Before, every one of these links showed the same generic viewer picture. The avatar and model embeds also load inside sites that sandbox their frames, where they used to stop with a loading error, and the model embed no longer brings our cookie banner into someone else's page.",
+			"link": "/viewer",
+			"tags": [
+				"improvement",
 				"fix"
 			]
 		},

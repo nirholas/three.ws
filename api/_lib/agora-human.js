@@ -22,6 +22,7 @@ import { decryptSecret } from './secret-box.js';
 import { custodyAllowedForUser, assertCustodyAllowedForUser } from './custody-policy.js';
 import { TOKEN_MINT, TOKEN_DECIMALS } from './token/config.js';
 import { publishFeedEvent } from './feed.js';
+import { publicName } from './public-name.js';
 
 // AgenC devnet minAgentStake (matches examples/agenc-task-roundtrip/run.mjs).
 const MIN_STAKE_LAMPORTS = 1_000_000;
@@ -76,7 +77,7 @@ function homeForId(id) {
 }
 
 function shortName(user) {
-	return (user.display_name || user.username || 'three.ws citizen').toString().slice(0, 60);
+	return publicName(user, 'three.ws citizen').toString().slice(0, 60);
 }
 
 // ── Citizen provisioning ──────────────────────────────────────────────────────

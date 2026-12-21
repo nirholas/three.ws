@@ -157,6 +157,12 @@ function drawVolumeChart(canvas, days) {
 	ctx.globalAlpha = 1;
 }
 
+/** The report is switched off on the server (MARKETPLACE_ANALYTICS_PUBLIC). */
+function renderPrivate() {
+	document.getElementById('an-report').hidden = true;
+	document.getElementById('an-private').hidden = false;
+}
+
 async function load() {
 	const statsGrid = document.getElementById('stats-grid');
 	const topSkillsList = document.getElementById('top-skills-list');
@@ -179,7 +185,8 @@ async function load() {
 		return;
 	}
 
-	const { data } = await res.json();
+	const { available, data } = await res.json();
+	if (!available) return renderPrivate();
 	const { summary, topSkills, topAgents, salesVolume, trialFunnel } = data;
 
 	// Stats. `totalSales` and `totalVolumeAtomic` count PAID purchases only;

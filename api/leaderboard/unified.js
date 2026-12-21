@@ -173,9 +173,10 @@ export default wrap(async (req, res) => {
 	const idList = [...idsNeeded];
 	if (idList.length) {
 		const profRows = await sql`
-			select u.id, u.username, u.display_name,
+			select u.id, u.username,
 			       (select thumbnail_key from avatars
 			          where owner_id = u.id and deleted_at is null and thumbnail_key is not null
+			            and visibility = 'public'
 			          order by created_at desc limit 1) as thumbnail_key
 			from users u
 			where u.id = any(${idList}) and u.deleted_at is null
@@ -183,16 +184,26 @@ export default wrap(async (req, res) => {
 		for (const p of profRows) profiles.set(p.id, p);
 	}
 
+	// This board is world-readable, so a row carries only what the creator made
+	// public by claiming a username. Without one they are anonymous: no stored
+	// name (it can be the start of their email) and no picture (its URL contains
+	// the account id). `isMe` is how the page finds the viewer's own row.
+	function identity(userId, anonymousLabel) {
+		const prof = profiles.get(userId);
+		const username = prof?.username || null;
+		return {
+			isMe: Boolean(viewerId) && userId === viewerId,
+			username,
+			handle: username ? `@${username}` : anonymousLabel,
+			profileUrl: username ? `/u/${username}` : null,
+			avatar: username ? thumbnailUrl(prof.thumbnail_key) : null,
+		};
+	}
+
 	function toRow(r) {
-		const prof = profiles.get(r.userId);
-		const handle = prof?.username ? `@${prof.username}` : prof?.display_name || 'three.ws creator';
 		return {
 			rank: rankByUser.get(r.userId),
-			userId: r.userId,
-			username: prof?.username || null,
-			handle,
-			profileUrl: prof?.username ? `/u/${prof.username}` : null,
-			avatar: thumbnailUrl(prof?.thumbnail_key),
+			...identity(r.userId, 'three.ws creator'),
 			value: metric === 'walk_distance' ? Math.round(r.value * 100) / 100 : Math.round(r.value),
 		};
 	}
@@ -204,16 +215,11 @@ export default wrap(async (req, res) => {
 		if (rankByUser.has(viewerId)) {
 			const entry = ranked.find((r) => r.userId === viewerId);
 			me = toRow(entry);
-			me.onPage = pageRows.some((r) => r.userId === viewerId);
+			me.onPage = pageRows.some((r) => r.isMe);
 		} else {
-			const prof = profiles.get(viewerId);
 			me = {
 				rank: null,
-				userId: viewerId,
-				username: prof?.username || null,
-				handle: prof?.username ? `@${prof.username}` : prof?.display_name || 'you',
-				profileUrl: prof?.username ? `/u/${prof.username}` : null,
-				avatar: thumbnailUrl(prof?.thumbnail_key),
+				...identity(viewerId, 'you'),
 				value: 0,
 				onPage: false,
 				unranked: true,

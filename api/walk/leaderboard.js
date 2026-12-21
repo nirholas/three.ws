@@ -154,18 +154,15 @@ export default wrap(async (req, res) => {
 	const profiles = new Map();
 	const idList = [...userIdsNeeded];
 	if (idList.length) {
-		// One lateral pick per user so `avatar_id` and `thumbnail_key` always come
-		// from the SAME avatar. Two independent subqueries handed a row the newest
-		// avatar's id next to a different avatar's picture whenever the newest
-		// avatar had no thumbnail. Prefer the newest avatar that has a thumbnail,
-		// else the newest avatar (image-less).
+		// The newest public avatar that has a thumbnail. Private and unlisted
+		// avatars never appear here: this board is world-readable.
 		const rows = await sql`
-			select u.id, u.username, u.display_name, a.id as avatar_id, a.thumbnail_key
+			select u.id, u.username, a.thumbnail_key
 			from users u
 			left join lateral (
-				select id, thumbnail_key
+				select thumbnail_key
 				from avatars
-				where owner_id = u.id and deleted_at is null
+				where owner_id = u.id and deleted_at is null and visibility = 'public'
 				order by (thumbnail_key is null), created_at desc
 				limit 1
 			) a on true
@@ -181,24 +178,30 @@ export default wrap(async (req, res) => {
 		return yesterdayMap.get(key)?.value || 0;
 	}
 
+	const meKey = walker.userId ? `u:${walker.userId}` : walker.anonId ? `a:${walker.anonId}` : null;
+
+	// This board is world-readable, so a row carries only what the walker made
+	// public by claiming a username. Without one they are anonymous: no stored
+	// name (it can be the start of their email) and no picture (its URL contains
+	// the account id). A full anonymous id is never echoed either, because holding
+	// it is what pins that walker's row. `isMe` is how the page finds the viewer.
+	function identity(w, key, unnamedLabel) {
+		const prof = w.userId ? profiles.get(w.userId) : null;
+		const username = prof?.username || null;
+		return {
+			isMe: key === meKey,
+			username,
+			handle: username ? `@${username}` : w.userId ? unnamedLabel : anonHandle(w.anonId),
+			profileUrl: username ? `/u/${username}` : null,
+			avatar: username ? thumbnailUrl(prof.thumbnail_key) : null,
+		};
+	}
+
 	function toRow(w, rank) {
 		const key = w.userId ? `u:${w.userId}` : `a:${w.anonId}`;
-		const prof = w.userId ? profiles.get(w.userId) : null;
-		const handle = prof
-			? prof.username
-				? `@${prof.username}`
-				: prof.display_name || 'three.ws walker'
-			: anonHandle(w.anonId);
 		return {
 			rank,
-			key,
-			userId: w.userId || null,
-			anonId: w.userId ? null : w.anonId,
-			username: prof?.username || null,
-			handle,
-			profileUrl: prof?.username ? `/u/${prof.username}` : null,
-			avatarId: prof?.avatar_id || null,
-			avatar: thumbnailUrl(prof?.thumbnail_key),
+			...identity(w, key, 'three.ws walker'),
 			value: Math.round(w.value * 100) / 100,
 			deltaFromYesterday: Math.round((metricNow(key) - metricPrev(key)) * 100) / 100,
 		};
@@ -208,30 +211,17 @@ export default wrap(async (req, res) => {
 
 	// The requester's own pinned row (even if off-page).
 	let me = null;
-	const meKey = walker.userId ? `u:${walker.userId}` : walker.anonId ? `a:${walker.anonId}` : null;
 	if (meKey && rankByKey.has(meKey)) {
 		const w = windowMap.get(meKey);
 		me = toRow(w, rankByKey.get(meKey));
-		me.onPage = rows.some((r) => r.key === meKey);
+		me.onPage = rows.some((r) => r.isMe);
 	} else if (meKey) {
 		// Walker has an identity but no qualifying metrics in this window yet. Same
 		// row shape as a ranked entry (the page renders both through one template),
 		// just with a null rank and zeroed figures.
-		const prof = walker.userId ? profiles.get(walker.userId) : null;
 		me = {
 			rank: null,
-			key: meKey,
-			userId: walker.userId,
-			anonId: walker.userId ? null : walker.anonId,
-			username: prof?.username || null,
-			handle: prof
-				? prof.username
-					? `@${prof.username}`
-					: prof.display_name || 'you'
-				: anonHandle(walker.anonId),
-			profileUrl: prof?.username ? `/u/${prof.username}` : null,
-			avatarId: prof?.avatar_id || null,
-			avatar: thumbnailUrl(prof?.thumbnail_key),
+			...identity(walker, meKey, 'you'),
 			value: 0,
 			deltaFromYesterday: 0,
 			onPage: false,
@@ -239,8 +229,15 @@ export default wrap(async (req, res) => {
 		};
 	}
 
-	// Public read — let the CDN cache it briefly; the board updates on a cadence.
-	res.setHeader('cache-control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
+	// The anonymous board is the same for everyone, so the CDN may hold it briefly.
+	// A response with a viewer in it carries their pinned row, and a shared cache
+	// would hand that row to the next visitor.
+	res.setHeader(
+		'cache-control',
+		meKey
+			? 'private, max-age=15, stale-while-revalidate=60'
+			: 'public, max-age=15, s-maxage=30, stale-while-revalidate=60',
+	);
 
 	return json(res, 200, {
 		period,

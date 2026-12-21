@@ -409,7 +409,7 @@
 						return;
 					}
 
-					const html = (data.rows || []).map((r) => rowHtml(r, metric, data.me && r.key === data.me.key)).join('');
+					const html = (data.rows || []).map((r) => rowHtml(r, metric, r.isMe)).join('');
 					if (reset) {
 						rowsEl.innerHTML = html;
 						statusEl.hidden = true;

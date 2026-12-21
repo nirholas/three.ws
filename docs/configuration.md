@@ -254,6 +254,16 @@ GOOGLE_OAUTH_CLIENT_SECRET=xxxxx
 
 ---
 
+### Public Reports
+
+#### `MARKETPLACE_ANALYTICS_PUBLIC`
+
+**Default:** `false`
+
+Serves the marketplace report (sales, trials, top skills, top agents) to anyone, at `GET /api/marketplace/analytics`, on `/marketplace/analytics` and in the sales strip on `/marketplace`. Purchases and trials are recorded whether it is on or off, so turning it on shows the full history. Accepts `true`, `1`, `yes` or `on`.
+
+---
+
 ### Avatar Pipeline
 
 #### `VITE_CHARACTER_STUDIO_URL`

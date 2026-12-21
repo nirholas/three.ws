@@ -212,7 +212,7 @@ async function accountForPurchase(req, res, claims) {
 	if (!claims.email) throw new MarketplaceError('no_email', 'your Microsoft account has no email address three.ws can use', 400);
 	const [existing] = await sql`select id from users where email = ${claims.email} limit 1`;
 	if (existing) throw new MarketplaceError('existing_account', 'an account with this email already exists; sign in to it first', 409);
-	const displayName = claims.display_name || claims.email.split('@')[0];
+	const displayName = claims.display_name || null;
 	const [created] = await sql`
 		insert into users (email, display_name, email_verified)
 		values (${claims.email}, ${displayName}, false)

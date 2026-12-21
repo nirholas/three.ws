@@ -251,9 +251,18 @@
 		{ title: 'Deploy an agent on-chain', desc: 'Register an agent on-chain', href: '/deploy', icon: '🚀', keys: 'deploy register onchain erc8004 publish ship launch agent' },
 		{ title: 'Launch a coin', desc: 'Launch a token on pump.fun', href: '/launch', icon: '🪙', keys: 'launch coin token mint pump fun money $three' },
 		{ title: 'Embed an agent', desc: 'Get an embed snippet for your site', href: '/embed.html', icon: '🔗', keys: 'embed iframe widget snippet share script integrate' },
+		{ title: 'Getting started checklist', desc: 'Create, give it a brain, embed it', href: '/start', icon: '✅', keys: 'getting started guide checklist onboarding first steps help tour', run: openGuide },
 		{ title: 'Browse by goal', desc: 'Every feature grouped by what you want to do', href: '/everything', icon: '🧭', keys: 'everything features goal what can i do browse explore capabilities directory catalog help start' },
 		{ title: 'Browse all pages', desc: 'The full three.ws directory, filterable', href: '/sitemap', icon: '🗺️', keys: 'sitemap site map all pages everything directory index list browse find' },
 	];
+
+	// The guide is hidden until asked for (public/getting-started.js). A page that
+	// opts out of it has nothing to open, so go to the start page instead.
+	function openGuide() {
+		close();
+		if (window.__twsGuide) window.__twsGuide.open();
+		else window.location.href = '/start';
+	}
 
 	// ── Commands ───────────────────────────────────────────────────────────────
 	// Executable verbs. Unlike QUICK_ACTIONS (which navigate), a command runs in
@@ -747,7 +756,7 @@
 		groups.push({
 			label: 'Quick actions',
 			items: QUICK_ACTIONS.map(function (a) {
-				return { el: resultRow(a.href, a.icon, a.title, a.desc, 'Action', '') };
+				return { el: resultRow(a.href, a.icon, a.title, a.desc, 'Action', '', { run: a.run }) };
 			}),
 		});
 
@@ -1270,7 +1279,7 @@
 				}).slice(0, 4);
 
 				var actionItems = matchedActions.map(function (act) {
-					return { el: resultRow(act.href, act.icon, act.title, act.desc, 'Action', q) };
+					return { el: resultRow(act.href, act.icon, act.title, act.desc, 'Action', q, { run: act.run }) };
 				});
 
 				var coinItems = (coins || []).slice(0, 6).map(function (c) {

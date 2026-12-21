@@ -35,6 +35,9 @@ new PerformanceObserver((list) => {
 <script src="/getting-started.js" defer></script>
 </head><body><main><h1>Page</h1></main></body></html>`;
 
+// The pill is hidden until asked for: act as a visitor who opened it earlier.
+test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('tws-guide:shown', '1')));
+
 test.use({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true });
 
 test('the pill waits for its stylesheet and never shifts the page', async ({ page }) => {

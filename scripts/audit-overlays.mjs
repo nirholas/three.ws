@@ -316,12 +316,15 @@ function findStrayScrims(overlays) {
 }
 
 // ── Capture ───────────────────────────────────────────────────────────────────
-// Widget state a first-time visitor actually gets. Without this the audit runs
+// Every persistent widget on, the most crowded page a visitor can have. The
+// companion and the guide are opt-in, so both are switched on here. Without this the audit runs
 // against a page with every persistent widget switched off and finds nothing —
 // which is exactly the blind spot that let these collisions ship.
-const FIRST_VISIT_STATE = () => {
+const ALL_WIDGETS_STATE = () => {
 	try {
+		localStorage.setItem('walk:companion:reset', '1');
 		localStorage.setItem('walk:companion:enabled', '1');
+		localStorage.setItem('tws-guide:shown', '1');
 		localStorage.removeItem('tws:getting-started:dismissed');
 		localStorage.removeItem('tws:feature-discovery:seen');
 	} catch (e) {
@@ -335,7 +338,7 @@ async function auditRoute(browser, route, viewport) {
 		deviceScaleFactor: 1,
 		reducedMotion: 'reduce',
 	});
-	if (WITH_WIDGETS) await ctx.addInitScript(FIRST_VISIT_STATE);
+	if (WITH_WIDGETS) await ctx.addInitScript(ALL_WIDGETS_STATE);
 	const page = await ctx.newPage();
 	const result = { route, viewport: viewport.id, collisions: [], scrims: [], error: null };
 	try {

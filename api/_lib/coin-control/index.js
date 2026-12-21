@@ -18,6 +18,7 @@ import { ledgerView } from '../revenue-ledger.js';
 import { solanaConnection } from '../solana/connection.js';
 import { explorerTxUrl } from '../agent-commerce/solana-pay.js';
 import { lamportsToSolString, rawToUi } from './core.js';
+import { publicName } from '../public-name.js';
 
 export const ENGINE_KINDS = Object.freeze(['buyback_burn', 'holder_rewards', 'dca_own_coin']);
 export const BOUNTY_TITLE_MAX = 200;
@@ -307,7 +308,7 @@ export async function createBounty({ userId, agentId, network, title, descriptio
 	const { cachedSolUsd } = await import('../trader-stats.js');
 	const solUsd = await cachedSolUsd().catch(() => null);
 	const [u] = await sql`select display_name, username, email from users where id = ${userId}`;
-	const username = u?.display_name || u?.username || u?.email?.split('@')[0] || 'creator';
+	const username = publicName(u, 'creator');
 	const symbol = coin.symbol ? `$${String(coin.symbol).replace(/^\$/, '')}` : 'coin';
 	const [row] = await sql`
 		insert into bounties (user_id, username, title, description, coin_symbol, coin_mint, reward_sol, reward_usd, expires_at, agent_id, network)

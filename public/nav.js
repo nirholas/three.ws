@@ -338,7 +338,7 @@ function boot() {
 	loadForgeCelebrate();
 	loadGettingStarted();
 	loadThemeSwitcher();
-	retireCompanionAutoStart();
+	retireSavedCompanion();
 	const navContainer = document.getElementById('nav-container');
 	if (!navContainer) return;
 	// nav.html opens with its own <header class="nav">, which is the page's banner
@@ -983,18 +983,18 @@ function ensureWalkCompanion() {
 }
 
 // ── Companion is opt-in ──────────────────────────────────────────────────────
-// The companion used to summon itself on a visitor's first page view. It is now
-// off by default: it appears only when the visitor turns it on (nav Walk toggle
-// or ?walk=1). Visitors who got it from the old auto-start (the auto flag is
-// set and they never closed it) are switched back to "never chose", so it stops
-// following them around; anyone who turned it on themselves keeps it. Removing
-// the auto flag makes this run at most once per browser.
+// Off by default: it appears only when the visitor turns it on (nav Walk toggle
+// or ?walk=1). Browsers can still hold an "on" from the old auto-start, or from
+// a ?walk= link opened once, that nobody chose as a site-wide setting. So every
+// browser's saved "on" is cleared exactly once; the reset flag then stops this
+// from touching a choice made afterwards. An explicit "off" is left alone.
 // Literal keys, not the consts above: boot() can run while this script is still
 // evaluating (late injection), when those consts are in their temporal dead zone.
-function retireCompanionAutoStart() {
+function retireSavedCompanion() {
 	try {
-		if (localStorage.getItem('walk:companion:auto') !== '1') return;
 		localStorage.removeItem('walk:companion:auto');
+		if (localStorage.getItem('walk:companion:reset') === '1') return;
+		localStorage.setItem('walk:companion:reset', '1');
 		if (localStorage.getItem('walk:companion:enabled') === '1') {
 			localStorage.removeItem('walk:companion:enabled');
 		}

@@ -6,6 +6,7 @@ import { limits } from './_lib/rate-limit.js';
 import { parseLimit, parseOffset } from './_lib/http-params.js';
 import { enrichLikes } from './_lib/bounty-likes.js';
 import { solUsdPrice } from './_lib/avatar-wallet.js';
+import { publicName } from './_lib/public-name.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res)) return;
@@ -186,7 +187,7 @@ export default wrap(async (req, res) => {
 			? Math.min(Math.max(Math.floor(parsedDays), 1), 30)
 			: 7;
 		const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-		const username = user.display_name || user.email?.split('@')[0] || 'anon';
+		const username = publicName(user, 'anon');
 		const symbol = coin_symbol?.trim() || '$THREE';
 		const mint = coin_mint?.trim() || 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 

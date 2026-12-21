@@ -5711,7 +5711,7 @@ The cross-surface leaderboard behind `/rankings`. Public; sending a session cook
 
 **Response:** `{ metric, metricLabel, total, limit, offset, hasMore, rows, me, streak, badges }`.
 
-`rows` is the requested page of `{ rank, userId, username, handle, profileUrl, avatar, value }`. `me`, `streak`, and `badges` are per-viewer and are `null` / `[]` for an anonymous caller:
+`rows` is the requested page of `{ rank, isMe, username, handle, profileUrl, avatar, value }`. A creator who has not claimed a username is anonymous: `handle` is `three.ws creator` and `username`, `profileUrl` and `avatar` are `null`. Account ids are never returned; `isMe` is `true` on the caller's own row. `me`, `streak`, and `badges` are per-viewer and are `null` / `[]` for an anonymous caller:
 
 | Field    | Description                                                                                                                             |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |

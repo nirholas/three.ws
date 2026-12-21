@@ -17,9 +17,10 @@
  *   3. cf-ipcountry           Cloudflare, for any origin fronted by it.
  *   4. x-vercel-ip-country    Vercel, for preview deployments still on it.
  *
- * three.ws production serves from Cloud Run behind the GCLB, so 1 and 2 are the
- * live lanes; see docs/ops/gcp-production.md for the backend-service header
- * setup that populates them.
+ * Production sits behind a Cloudflare Tunnel (GEO_EDGE=cloudflare, set by
+ * deploy/oracle/up.sh). Cloudflare overwrites cf-ipcountry but passes the other
+ * three through untouched, so there a caller could pick their own country with
+ * one of them. Behind Cloudflare only cf-ipcountry is read.
  *
  * Every value is validated down to two ASCII letters before it is returned, so
  * a client that forges one of these headers can at worst mislabel its own row
@@ -33,6 +34,12 @@ const GEO_HEADERS = [
 	'cf-ipcountry',
 	'x-vercel-ip-country',
 ];
+const CLOUDFLARE_HEADERS = ['cf-ipcountry'];
+
+/** True when Cloudflare is the edge that sets this server's geo headers. */
+export function behindCloudflare() {
+	return String(process.env.GEO_EDGE ?? '').trim().toLowerCase() === 'cloudflare';
+}
 
 // Cloudflare returns XX when it cannot geolocate and T1 for Tor exit nodes.
 // Both are well-formed but carry no country, so they resolve to null.
@@ -41,10 +48,10 @@ const NOT_A_COUNTRY = new Set(['XX', 'T1']);
 /**
  * @param {object} req
  * @param {readonly string[]} [headerNames] Narrow the lookup to these headers.
- *   Analytics takes the full list; a licence gate passes only the headers its
+ *   The default is every header the current edge sets; a licence gate passes only the headers its
  *   own load balancer sets, because the others are caller-controlled there.
  */
-export function clientCountry(req, headerNames = GEO_HEADERS) {
+export function clientCountry(req, headerNames = behindCloudflare() ? CLOUDFLARE_HEADERS : GEO_HEADERS) {
 	for (const name of headerNames) {
 		const code = normalizeCountry(headerOnce(req?.headers, name));
 		if (code) return code;

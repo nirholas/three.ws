@@ -295,8 +295,13 @@ describe('GET /api/cosmetics/leaderboard', () => {
 		expect(out.rarestFits.map((f) => f.cosmeticId)).toEqual(['skin-crimson', 'emote-headbang']);
 		// An id that no longer exists in the catalog is skipped entirely.
 		expect(out.rarestFits.some((f) => f.cosmeticId === 'no-such-cosmetic')).toBe(false);
-		expect(out.topCollectors[0]).toEqual({ account: 'g_a', flexScore: 8, fits: 2 });
-		expect(out.topCreators[0]).toEqual({ wallet: CREATOR, sales: 3, earnedUsdc: 0.75 });
+		expect(out.topCollectors[0]).toEqual({ label: 'Guest a', flexScore: 8, fits: 2 });
+		expect(out.topCreators[0]).toEqual({ sales: 3, earnedUsdc: 0.75 });
+		expect(out.recent[0].buyer).toBe('Guest a');
+		// An account id opens that account's inventory and a wallet its earnings, so
+		// neither is ever published here.
+		expect(res.body).not.toContain('g_a');
+		expect(res.body).not.toContain(CREATOR);
 		expect(out.recent[0].name).toBe('Headbang');
 		expect(res.headers['cache-control']).toMatch(/^public, max-age=15/);
 	});

@@ -56,7 +56,7 @@ Ranking rules:
 
 ### Identity on the board
 
-- **Signed-in walkers** show `@username` (or their display name when no username is set), link to `/u/<username>`, and carry an avatar thumbnail: the most recently created non-deleted avatar the account owns that has a thumbnail, which is not necessarily the avatar they walked with.
+- **Signed-in walkers** show `@username`, link to `/u/<username>`, and carry an avatar thumbnail: the most recently created public avatar the account owns that has a thumbnail, which is not necessarily the avatar they walked with. Without a username they appear as `three.ws walker`, with no link and no picture.
 - **Anonymous walkers** rank too, under a derived handle: `walker-` plus the last four alphanumeric characters of their anonymous id. No profile link, and an initial-letter fallback tile instead of a thumbnail.
 - **Your own row** is resolved from a session cookie, a bearer token, or the `anonId` query parameter, and returned as `me` even when it falls outside the requested page. `me.onPage` tells the client whether it is already visible above. A walker with an identity but no qualifying metrics in the window comes back as `me` with `rank: null`, `value: 0`, and `unranked: true`, which the page renders as a dash rather than hiding you.
 
@@ -126,7 +126,7 @@ As coded, in layers. Each one bounds a different kind of nonsense:
 
 ### `GET /api/walk/leaderboard`
 
-Public. Open CORS (`GET`, `OPTIONS`). Rate limited at 240 requests per minute per IP. Cached at the edge with `public, max-age=15, s-maxage=30, stale-while-revalidate=60`, so the board is live without every switch of a control hitting the database.
+Public. Open CORS (`GET`, `OPTIONS`). Rate limited at 240 requests per minute per IP. Cached at the edge with `public, max-age=15, s-maxage=30, stale-while-revalidate=60`, so the board is live without every switch of a control hitting the database. A request that identifies a walker is `private` instead, because its `me` row belongs to that walker alone.
 
 | Parameter | Values | Default |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ Public. Open CORS (`GET`, `OPTIONS`). Rate limited at 240 requests per minute pe
 | `offset` | 0 or greater | 0 |
 | `anonId` | a stable anonymous walker id, to pin that walker's row | none |
 
-Identity for the pinned `me` row comes from an `Authorization: Bearer` token, the session cookie, or `anonId`, in that order.
+Identity for the pinned `me` row comes from an `Authorization: Bearer` token, the session cookie, or `anonId`, in that order. `isMe` marks that walker's row. The response never contains an account id or a full anonymous id.
 
 ```bash
 curl -s 'https://three.ws/api/walk/leaderboard?period=weekly&metric=distance&limit=3'
@@ -153,39 +153,30 @@ curl -s 'https://three.ws/api/walk/leaderboard?period=weekly&metric=distance&lim
   "rows": [
     {
       "rank": 1,
-      "key": "u:8f14e45f-ceea-467a-9c4b-2b0a1d5f7c31",
-      "userId": "8f14e45f-ceea-467a-9c4b-2b0a1d5f7c31",
-      "anonId": null,
+      "isMe": false,
       "username": "ada",
       "handle": "@ada",
       "profileUrl": "/u/ada",
-      "avatarId": "c9d2a71e-3b44-4f88-9a01-6de5f2b7c410",
       "avatar": "https://<avatar-cdn-domain>/u/8f14e45f-ceea-467a-9c4b-2b0a1d5f7c31/thumb.webp",
       "value": 18452.31,
       "deltaFromYesterday": 1240.5
     },
     {
       "rank": 2,
-      "key": "a:anon_4f6c2b19-77d3-4a2e-9b58-0c1e7a3d55e2",
-      "userId": null,
-      "anonId": "anon_4f6c2b19-77d3-4a2e-9b58-0c1e7a3d55e2",
+      "isMe": false,
       "username": null,
       "handle": "walker-55e2",
       "profileUrl": null,
-      "avatarId": null,
       "avatar": null,
       "value": 15990.08,
       "deltaFromYesterday": -320.75
     },
     {
       "rank": 3,
-      "key": "u:2b6f0cc9-04e0-4b1f-9c8a-77d5b2e13a90",
-      "userId": "2b6f0cc9-04e0-4b1f-9c8a-77d5b2e13a90",
-      "anonId": null,
+      "isMe": false,
       "username": null,
       "handle": "three.ws walker",
       "profileUrl": null,
-      "avatarId": null,
       "avatar": null,
       "value": 14201.4,
       "deltaFromYesterday": 0
@@ -212,13 +203,10 @@ curl -s 'https://three.ws/api/walk/leaderboard?period=daily&metric=time&limit=1&
   "rows": [
     {
       "rank": 1,
-      "key": "u:8f14e45f-ceea-467a-9c4b-2b0a1d5f7c31",
-      "userId": "8f14e45f-ceea-467a-9c4b-2b0a1d5f7c31",
-      "anonId": null,
+      "isMe": false,
       "username": "ada",
       "handle": "@ada",
       "profileUrl": "/u/ada",
-      "avatarId": "c9d2a71e-3b44-4f88-9a01-6de5f2b7c410",
       "avatar": "https://<avatar-cdn-domain>/u/8f14e45f-ceea-467a-9c4b-2b0a1d5f7c31/thumb.webp",
       "value": 5402.7,
       "deltaFromYesterday": 900.1
@@ -226,13 +214,10 @@ curl -s 'https://three.ws/api/walk/leaderboard?period=daily&metric=time&limit=1&
   ],
   "me": {
     "rank": 7,
-    "key": "a:anon_4f6c2b19-77d3-4a2e-9b58-0c1e7a3d55e2",
-    "userId": null,
-    "anonId": "anon_4f6c2b19-77d3-4a2e-9b58-0c1e7a3d55e2",
+    "isMe": true,
     "username": null,
     "handle": "walker-55e2",
     "profileUrl": null,
-    "avatarId": null,
     "avatar": null,
     "value": 1843.2,
     "deltaFromYesterday": 612.4,
