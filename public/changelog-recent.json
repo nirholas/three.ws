@@ -1,14 +1,34 @@
 {
-	"generated_at": "2026-12-21T06:37:45.437Z",
+	"generated_at": "2026-12-21T07:20:58.993Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5255,
+	"total": 5258,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-21",
+			"type": "launch",
+			"title": "Docs · Photo to 3D on your own computer",
+			"summary": "How to build a 3D model from a photo inside your browser: which devices can run it, what downloads, what stays on your computer, and what to expect from the result.",
+			"link": "/docs/forge-local",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "launch",
+			"title": "Photo to 3D on your own computer",
+			"summary": "Turn a photo into a coloured 3D model inside your browser, on your own graphics card. Free, no sign-in, no queue, and the photo is never uploaded.",
+			"link": "/forge-local",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-21",
 			"type": "update",
@@ -17,6 +37,16 @@
 			"link": "/forge",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "update",
+			"title": "Turn a photo into 3D on your own computer",
+			"summary": "A new page builds a coloured 3D model from one photo right inside your browser, using your own graphics card. It is free, there is no queue or sign-in, and your photo is never uploaded. The 3D engine downloads once (485 MB) and stays in your browser until you remove it. It needs a laptop or desktop with a graphics card and a current version of Chrome or Edge.",
+			"link": "/forge-local",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1505,36 +1535,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Launch quotes, wallet sends, claims and agent tools count Solana rent at today's lower rate",
-			"summary": "Solana's rent cut on 2026-12-09 (SIMD-0437) made a new token account cost about 0.00075 SOL instead of 0.002, and an empty wallet's minimum about 0.00033 SOL instead of 0.00089. Everything that still used the old figures now uses the new ones. A pump.fun launch quote now prices the accounts a launch really opens, so it is several times lower than before. Creator and social fee claims show the amount a claim actually pays out. A sniper wallet holding 0.0095 SOL can trade. Agent and wallet token sends set aside rent only when the recipient has no token account yet, and price a Token-2022 account at its real size. The avatar MCP fee collect leaves only the live minimum on the creator. The portfolio MCP transfer preview warns before a SOL send would leave the wallet below the minimum. Oracle Desk paper trades charge the rent a live buy would lock up. The repo-launch tool now funds each wallet with 0.011 SOL instead of 0.027. A daily check alerts if rent ever rises above these values.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Make a 3D model inside Canva and Adobe Express",
-			"summary": "A Canva app and an Adobe Express add-on are built and ready to submit. Type a prompt, wait for the model, then add a still render or a looping 360 degree turntable straight into your design. The turntable render API (/api/render/animate) can now return an animated GIF with format=gif, and the Forge and render endpoints answer the Canva and Adobe Express app origins so the panels can call them with your own API key. The GIF output and the new origins go live with the next deploy, and the owner submits both listings after that.",
-			"link": null,
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Older AgenC devnet tasks answer not found instead of a server error",
-			"summary": "Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.",
-			"link": "/docs/agenc",
-			"tags": [
-				"fix"
 			]
 		}
 	]

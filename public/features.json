@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-21T06:02:00.131Z",
+	"generated_at": "2026-12-21T07:20:58.929Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1927,6 +1927,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/forge-local",
+					"title": "Photo to 3D on your own computer",
+					"description": "Turn a photo into a coloured 3D model inside your browser, on your own graphics card. Free, no sign-in, no queue, and the photo is never uploaded.",
+					"added": "2026-12-21",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
 					"job": "make"
 				},
 				{
@@ -6546,6 +6558,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/forge-local",
+					"title": "Docs · Photo to 3D on your own computer",
+					"description": "How to build a 3D model from a photo inside your browser: which devices can run it, what downloads, what stays on your computer, and what to expect from the result.",
+					"added": "2026-12-21",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				},
 				{
