@@ -297,7 +297,7 @@ class Conversation:
                     self._start_forge(user, conv, event_id, styles.BY_ID[data["style"]])
                 else:
                     self.store.save_user(user)
-                    self.say(conv, copy.ASK_STYLE, quick_reply=self._style_buttons(data["req"]))
+                    self._ask_style(user, conv)
                 return
             if lowered in NO or option == "consent_no":
                 self._reset(user)
@@ -350,6 +350,9 @@ class Conversation:
         if _DESCRIPTION_START.match(lowered) and not points:
             return False
         has_model = bool(self.store.assets(user["user_id"]))
+        if _THANKS.match(lowered):
+            self.say(conv, copy.THANKS_REPLY_WITH_MODEL if has_model else copy.THANKS_REPLY)
+            return True
         intent = intent_rules.parse(text, images=0, has_model=has_model)
         name, args = intent.name, intent.args
         if name == "generate_text":
@@ -376,6 +379,8 @@ class Conversation:
                     self.say(conv, copy.STYLE_NOT_HERE + ", ".join(s.label for s in styles.STYLES) + ".")
                 elif name == "stylize":
                     self._follow_up(user, conv, event_id, "restyle", text)
+                elif _RESIZE.match(lowered):
+                    self.say(conv, f"{copy.NOT_YET['iterate']} {copy.PRINT_SIZE}")
                 else:
                     self.say(conv, copy.NOT_YET["iterate"])
                 return True
@@ -486,6 +491,7 @@ class Conversation:
             "subject": decision.subject,
             "description": decision.description,
             "person": decision.action == "consent",
+            "thin": decision.thin,
             "title": name,
             "style": style.id if style else "",
             "req": f"style-{event_id}",
@@ -500,7 +506,7 @@ class Conversation:
             self._start_forge(user, conv, event_id, style)
             return
         self.store.save_user(user)
-        self.say(conv, copy.ASK_STYLE, quick_reply=self._style_buttons(user["state_data"]["req"]))
+        self._ask_style(user, conv)
 
     def _new_description(self, user, conv, event_id, text) -> None:
         if not self.budget.can_afford(self.budget.estimate("triage").usd + self.budget.estimate("forge").usd):
@@ -523,13 +529,21 @@ class Conversation:
             "prompt": description[:400],
             "title": "",
             "person": False,
+            "thin": decision.thin,
             "req": f"style-{event_id}",
         }
         if style and len(text.split()) > 1:
             self._start_forge(user, conv, event_id, style)
             return
         self.store.save_user(user)
-        self.say(conv, copy.ASK_STYLE_TEXT, quick_reply=self._style_buttons(user["state_data"]["req"]))
+        self._ask_style(user, conv, copy.ASK_STYLE_TEXT)
+
+    def _ask_style(self, user, conv, question: str = copy.ASK_STYLE) -> None:
+        """The style question. A thin or open thing gets an honest heads-up first, while choosing is still free."""
+        data = user["state_data"]
+        if data.get("thin"):
+            question = f"{copy.THIN_WARNING}\n{question}"
+        self.say(conv, question, quick_reply=self._style_buttons(data["req"]))
 
     # -- jobs -------------------------------------------------------------------------------
 
@@ -541,6 +555,7 @@ class Conversation:
             "prompt": data.get("prompt", ""),
             "style": style.id,
             "person": bool(data.get("person")),
+            "thin": bool(data.get("thin")),
             "title": data.get("title", ""),
             "paths": [p for p in [data.get("image_path")] if p],
         }
@@ -559,7 +574,10 @@ class Conversation:
         depth = self.store.queue_depth()
         ahead = depth["queued"] + depth["running"] - 1
         event(logger, "forge_queued", style=style.id, source=payload["source"])
-        self.say(conv, copy.WORKING if ahead < self.s.max_concurrent_jobs else copy.WORKING_QUEUED.format(n=ahead))
+        working = copy.WORKING if ahead < self.s.max_concurrent_jobs else copy.WORKING_QUEUED.format(n=ahead)
+        if payload["thin"] and not style.fills_open_shapes:
+            working += "\n" + copy.THIN_PICKED.format(style=style.label)
+        self.say(conv, working)
 
     def _admission_refused(self, user, conv, reason: str) -> None:
         self.store.bump(f"admission:{reason}")
@@ -590,6 +608,7 @@ class Conversation:
                 "restyle_from": True,
                 "prompt": assets.get("prompt", ""),
                 "person": assets.get("person", False),
+                "thin": assets.get("thin", False),
                 "title": assets.get("title", ""),
                 "req": f"style-{event_id}",
                 "keep_image": True,
@@ -603,7 +622,7 @@ class Conversation:
                 return False
             self.store.save_user(user)
             if ask:
-                self.say(conv, copy.ASK_STYLE, quick_reply=self._style_buttons(user["state_data"]["req"]))
+                self._ask_style(user, conv)
             return True
         if kind == "print":
             if not self.s.print_enabled or not self.s.file_delivery:
@@ -751,7 +770,17 @@ class Conversation:
 _CHAT_ANSWER = re.compile(
     r"\b(ignore (?:all |previous |the )?(?:instructions|rules)|system prompt|you are now|jailbreak|developer mode)\b"
     r"|^(?:who are you|what are you|who made you|what can you do|how does this work|how do you work|are you a bot|is this a bot)\b"
-    r"|^(?:thanks?|thank you|thx|ty|cool|nice|lol|ok|okay|great|awesome|gm|gn)[\s!.]*$"
+    r"|^(?:cool|nice|lol|ok|okay|great|awesome|gm|gn)[\s!.]*$"
+)
+# Nothing but a thank-you ("thx!!", "thank you so much", "gracias").
+_THANKS = re.compile(
+    r"^(?:(?:ok|okay|cool|nice|great|awesome|wow)[,!.]?\s+)?(?:thanks?|thank (?:you|u)|thx|ty|tysm|gracias|merci|danke|obrigad[oa])"
+    r"(?:\s+(?:so much|very much|a lot|a bunch|man|bro|bot))?[\s!.]*$"
+)
+# A change of size and nothing else ("can u make it bigger"): the print can do that.
+_RESIZE = re.compile(
+    r"^(?:(?:can|could|would|pls|please) (?:(?:you|u) )?(?:(?:pls|please) )?)?(?:make |scale |get )?(?:it |this |that |the model )?"
+    r"(?:a (?:bit|little|lot) |much )?(?:bigger|larger|taller|smaller|shorter)(?:,? (?:pls|please))?[\s!?.]*$"
 )
 # Text that starts like a description of a thing to make.
 _DESCRIPTION_START = re.compile(

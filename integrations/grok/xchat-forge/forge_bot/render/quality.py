@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import trimesh
 
 from forge_bot.render.turntable import load_scene
@@ -30,8 +31,17 @@ class MeshQuality:
 
 def mesh_quality(glb: bytes) -> MeshQuality:
     scene = load_scene(glb)
-    meshes = [g for g in scene.geometry.values() if isinstance(g, trimesh.Trimesh)]
+    # A textured model stores a vertex once per material and texture seam, so one closed surface can be
+    # several index-disconnected pieces. Weld by position first: pieces are what is apart in space.
+    meshes = [g for g in scene.dump() if isinstance(g, trimesh.Trimesh)]
     total = sum(len(m.faces) for m in meshes)
-    parts = [p for m in meshes for p in m.split(only_watertight=False)]
-    largest = max((len(p.faces) for p in parts), default=0)
-    return MeshQuality(total, len(parts), round(largest / max(total, 1), 3))
+    if not total:
+        return MeshQuality(0, 0, 0.0)
+    vertices = np.vstack([m.vertices for m in meshes])
+    starts = np.cumsum([0] + [len(m.vertices) for m in meshes])
+    faces = np.vstack([m.faces + start for m, start in zip(meshes, starts, strict=False)])
+    whole = trimesh.Trimesh(vertices, faces, process=False)
+    whole.merge_vertices()
+    labels = trimesh.graph.connected_component_labels(whole.edges_unique, node_count=len(whole.vertices))
+    sizes = np.bincount(labels[whole.faces[:, 0]])
+    return MeshQuality(total, int((sizes > 0).sum()), round(float(np.max(sizes)) / total, 3))

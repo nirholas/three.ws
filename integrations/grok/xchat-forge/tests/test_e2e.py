@@ -13,6 +13,7 @@ import time
 import pytest
 import trimesh
 
+from forge_bot import styles
 from sim.xai_sim import scenario_photo
 from tests.conftest import ADMIN, ALICE, BOB
 
@@ -63,7 +64,7 @@ def test_photo_to_model_full_flow(world):
     assert glb_msg.media[0]["filename"].endswith(".glb") and glb_msg.media[0]["data"][:4] == b"glTF"
     # The style prompt reached Imagine as an edit of the photo.
     edits = [b for p, b in world.xai_sim.calls if p == "/v1/images/edits"]
-    assert len(edits) == 1 and "clay sculpture" in edits[0]["prompt"]
+    assert len(edits) == 1 and styles.BY_ID["clay"].look in edits[0]["prompt"]
     assert world.store.usage(ALICE) == 1
     # Spend ledger has actual costs from usage.cost_in_usd_ticks.
     items = {r["item"]: r["usd"] for r in world.store.spend_breakdown()}

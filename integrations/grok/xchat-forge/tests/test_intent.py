@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from forge_bot import copy
+from forge_bot import copy, styles
 from forge_bot.intent import evaluate, rules
 from forge_bot.intent.schema import Intent, validate
 from tests.conftest import ALICE
@@ -94,7 +94,7 @@ def test_a_named_style_restyles_the_last_model(world):
     assert any(r.text.startswith("On it.") for r in got)
     assert len(_forge_jobs(world)) == before + 1
     edits = [b for p, b in world.xai_sim.calls if p == "/v1/images/edits"]
-    assert "clay sculpture" in edits[-1]["prompt"]
+    assert styles.BY_ID["clay"].look in edits[-1]["prompt"]
 
 
 @pytest.mark.render
@@ -102,6 +102,9 @@ def test_a_named_style_restyles_the_last_model(world):
     ("make it game ready for unity", copy.NOT_YET["game_ready"]),
     ("can you rig it", copy.NOT_YET["rig"]),
     ("make it bigger", copy.NOT_YET["iterate"]),
+    ("make it bigger", copy.PRINT_SIZE),
+    ("can u make it a bit smaller pls", copy.PRINT_SIZE),
+    ("thx!!", copy.THANKS_REPLY_WITH_MODEL),
 ])
 def test_requests_this_bot_does_not_do_are_answered_not_generated(world, text, needle):
     alice = world.user()
@@ -179,3 +182,22 @@ def test_a_style_named_in_words_answers_the_pending_style_question(world):
     assert any(r.text.startswith("On it.") for r in got)
     prompts = [b.get("prompt", "") for p, b in world.xai_sim.calls if p in ("/v1/images/generations", "/v1/images/edits")]
     assert prompts and "low-poly" in prompts[-1]
+
+
+@pytest.mark.parametrize("text", ["thanks", "thx!!", "Thank you so much!", "ok ty", "gracias"])
+def test_a_thank_you_is_answered_as_one(world, text):
+    alice = world.user()
+    alice.send_text(text)
+    world.step()
+    assert alice.wait_for(lambda g: any(r.text == copy.THANKS_REPLY for r in g))
+    assert not world.xai_sim.calls
+
+
+@pytest.mark.render
+def test_a_change_of_shape_gets_no_print_size_hint(world):
+    alice = world.user()
+    make_model(world, alice)
+    alice.send_text("make it bigger and rustier")
+    world.step()
+    got = alice.wait_for(lambda g: any(copy.NOT_YET["iterate"] in r.text for r in g))
+    assert not any(copy.PRINT_SIZE in r.text for r in got)

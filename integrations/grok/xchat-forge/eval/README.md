@@ -27,6 +27,11 @@ XAI_API_KEY=... python eval/run_eval.py --mode live --budget 15 --backend-url ht
 python eval/run_eval.py --rescore <run>   # re-run the automatic checks from a run's saved files
 ```
 
+To test a change that comes after the Imagine step (the worker, the renderer, the checks), add
+`--references <earlier run>`: rows start from that run's saved reference images, so a row costs only its
+grade (about $0.005 instead of $0.075). Don't use it for a change to `forge_bot/styles.py`, which changes
+the reference images themselves.
+
 A row passes when all of these hold:
 
 - `mesh_ok`: at least 2,000 faces, and the largest part holds at least 80% of them;
@@ -36,5 +41,8 @@ A row passes when all of these hold:
 - `print_ok`: the STL is one watertight solid;
 - `framing_ok`: the model fills 5-80% of the still;
 - live mode only: identity >= 3 and style >= 3.
+
+Look at the pictures too, not just the grades. The grader sees the photo and one still, and it is
+generous about style: on 2026-12-21 it gave a brown, furry dog on a marble plinth 5/5 as a statue.
 
 The spec's bar is a pass rate of at least 80% for every style. Results are in `docs/BUILD-NOTES.md`.

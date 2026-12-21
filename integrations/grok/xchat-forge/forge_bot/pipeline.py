@@ -307,6 +307,7 @@ class Pipeline:
             "source_path": p.get("image_path") if p["source"] == "photo" else None,
             "prompt": p.get("prompt", ""),
             "person": p.get("person", False),
+            "thin": p.get("thin", False),
             "title": p.get("title", ""),
             "style": p["style"],
             "reference_path": cp.get("reference_path"),

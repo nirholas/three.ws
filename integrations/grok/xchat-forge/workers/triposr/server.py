@@ -36,11 +36,13 @@ from PIL import Image  # noqa: E402
 
 sys.path.insert(0, str(HERE))
 from orient import GLTF_FROM_TRIPOSR, srgb_to_linear_u8  # noqa: E402
+from project import project_reference, without_ghosts  # noqa: E402
 
 logger = logging.getLogger("triposr_worker")
 
 MAX_BODY = 12 * 1024 * 1024
 MAX_PIXELS = 40_000_000
+SMOOTHING = 10  # Taubin steps
 Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
 
@@ -100,7 +102,8 @@ class Worker:
         self._rembg_session = rembg.new_session("u2net")
         self._rembg = rembg
 
-    def _prepare(self, image_bytes: bytes) -> Image.Image:
+    def _prepare(self, image_bytes: bytes) -> tuple[Image.Image, Image.Image]:
+        """What TripoSR is given (the subject on gray), and the same picture as an RGBA cutout."""
         from tsr.utils import resize_foreground  # type: ignore
 
         image = Image.open(io.BytesIO(image_bytes))
@@ -109,31 +112,41 @@ class Worker:
         image.thumbnail((1024, 1024))
         alpha = np.asarray(image)[..., 3]
         if alpha.min() > 250:  # opaque: cut the subject out
-            image = self._rembg.remove(image, session=self._rembg_session)
+            image = without_ghosts(self._rembg.remove(image, session=self._rembg_session))
         image = resize_foreground(image, self.foreground_ratio)
         arr = np.asarray(image).astype(np.float32) / 255.0
         rgb = arr[:, :, :3] * arr[:, :, 3:4] + (1 - arr[:, :, 3:4]) * 0.5
-        return Image.fromarray((rgb * 255.0).astype(np.uint8))
+        return Image.fromarray((rgb * 255.0).astype(np.uint8)), image
 
     def run(self, image_bytes: bytes) -> tuple[bytes, dict]:
         started = time.monotonic()
         with self._lock:
-            image = self._prepare(image_bytes)
+            image, cutout = self._prepare(image_bytes)
             prepped = time.monotonic()
             with torch.no_grad():
                 codes = self.model([image], device="cpu")
                 meshes = self.model.extract_mesh(codes, True, resolution=self.mc_resolution)
             mesh: trimesh.Trimesh = meshes[0]
+        # The density grid leaves fine ripples on smooth surfaces; Taubin smoothing keeps the volume.
+        trimesh.smoothing.filter_taubin(mesh, iterations=SMOOTHING)
         if mesh.volume < 0:  # winding from the marching-cubes shim can come out inverted
             mesh.invert()
         # TripoSR: z-up, photo seen from +X. glTF: y-up, front at +Z (see orient.py).
         mesh.apply_transform(GLTF_FROM_TRIPOSR)
         if mesh.visual.kind == "vertex":  # sRGB samples -> glTF's linear COLOR_0 (see orient.py)
             mesh.visual.vertex_colors = srgb_to_linear_u8(np.asarray(mesh.visual.vertex_colors))
-        glb = mesh.export(file_type="glb")
+        # TripoSR's own colors are blurry: use the picture's on the side it shows (see project.py).
+        fit = {"projected": 0.0, "overlap": 0.0}
+        scene = trimesh.Scene(mesh)
+        try:
+            scene, fit = project_reference(mesh, cutout)
+        except Exception as err:  # noqa: BLE001 - the mesh with TripoSR's own colors is still a model
+            logger.warning("projection_failed kind=%s", type(err).__name__)
+        glb = scene.export(file_type="glb", include_normals=True)
         stats = {
             "faces": int(len(mesh.faces)),
             "vertices": int(len(mesh.vertices)),
+            **fit,
             "prep_s": round(prepped - started, 2),
             "total_s": round(time.monotonic() - started, 2),
         }
@@ -188,7 +201,8 @@ def make_handler(worker: Worker, token: str):
                 logger.warning("inference_failed kind=%s", type(err).__name__)
                 self._json(500, {"error": "inference_failed"})
                 return
-            logger.info("generated faces=%d total_s=%.1f", stats["faces"], stats["total_s"])
+            logger.info("generated faces=%d projected=%.2f overlap=%.2f total_s=%.1f", stats["faces"],
+                        stats["projected"], stats["overlap"], stats["total_s"])
             self.send_response(200)
             self.send_header("Content-Type", "model/gltf-binary")
             self.send_header("Content-Length", str(len(glb)))

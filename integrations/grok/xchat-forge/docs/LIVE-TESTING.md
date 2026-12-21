@@ -26,7 +26,8 @@ To play the user yourself on this level, `PYOPENGL_PLATFORM=osmesa .venv/bin/pyt
 `docs/SIMULATOR.md`); add `--backend-url` for level 2 and `--live` for level 3.
 
 The suite has no tests that call live services; everything below is run by hand. It took 3.6 minutes on
-8 vCPUs on 2026-12-19, and about 12 minutes on a heavily loaded machine.
+8 vCPUs on 2026-12-19, and about 12 minutes on a heavily loaded machine. With `pytest-xdist` installed,
+`-n 5 --dist worksteal` takes about 90 seconds.
 
 ## 2. A real 3D worker on this machine
 
@@ -145,11 +146,10 @@ Triage 3-6 s. Imagine edit about 14 s, generation about 11 s. Mesh 30-56 s. Turn
 
 ## Known limits
 
-- **Styles from photos are uneven.** In two live runs, "clay" on a realistic puppy photo came back as
-  a near-photographic puppy: Imagine kept the photo's look. Low-poly and plush were applied to the same
-  photo, and clay was applied to a child's drawing. The eval's grader sees the original photo and a
-  render of the mesh, not the reference image, so it scored that clay row 5/5 for style. A single-image
-  mesh also loses fine texture (plush fabric, relief).
+- **One picture shows one side.** The model gets the reference image's colors and texture where the image shows
+  them. The back and far sides are TripoSR's guess: right colors, less detail. Open wire shapes in the realistic
+  style come out lumpy, and the bot says so first. A drawing made "realistic" loses the drawing's look.
+- **Grades are generous about style.** The grader sees the photo and one still. Look at the renders too.
 - **3D needs a backend.** Locally that's the TripoSR worker. `fal`, `meshy` and `threews` need their own
   keys or service and weren't part of this test. With `FORGE_3D_BACKEND=disabled` the bot still pays for
   the reference image and sends it as "the 3D step failed".

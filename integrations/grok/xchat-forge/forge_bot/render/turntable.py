@@ -54,7 +54,7 @@ def load_scene(glb: bytes) -> trimesh.Scene:
         raise RenderError("GLB has no faces")
     if total > 2_000_000:
         raise RenderError("mesh too large")
-    return loaded
+    return _vertex_colored(loaded)
 
 
 def normalized(scene: trimesh.Scene, *, upright: bool = True) -> trimesh.Scene:
@@ -73,6 +73,19 @@ def normalized(scene: trimesh.Scene, *, upright: bool = True) -> trimesh.Scene:
     return scene
 
 
+def _vertex_colored(scene: trimesh.Scene) -> trimesh.Scene:
+    """Vertex colors that come with a material but no texture, as plain vertex colors: trimesh keeps
+    them as an extra attribute that a scene copy loses and pyrender doesn't draw, so the model came out white."""
+    for mesh in scene.geometry.values():
+        visual = getattr(mesh, "visual", None)
+        if visual is None:
+            continue
+        colors = getattr(visual, "vertex_attributes", {}).get("color") if visual.kind == "texture" else None
+        if colors is not None and getattr(visual.material, "baseColorTexture", None) is None:
+            mesh.visual = trimesh.visual.ColorVisuals(mesh, vertex_colors=colors)
+    return scene
+
+
 def _gradient(width: int, height: int, top=(34, 36, 44), bottom=(14, 15, 19)) -> np.ndarray:
     ramp = np.linspace(0.0, 1.0, height)[:, None, None]
     img = (np.array(top)[None, None, :] * (1 - ramp) + np.array(bottom)[None, None, :] * ramp)
@@ -84,6 +97,33 @@ def _soften(mask: np.ndarray) -> np.ndarray:
     padded = np.pad(mask, 1, mode="edge")
     acc = sum(padded[dy : dy + mask.shape[0], dx : dx + mask.shape[1]] for dy in range(3) for dx in range(3))
     return np.asarray(acc, dtype=np.float32) / 9.0
+
+
+def _shadow(radius: float, rings: int = 32, sections: int = 96):
+    """A dark disc that fades out toward its rim, as ONE transparent surface.
+
+    It used to be six stacked discs. pyrender draws transparent meshes in order of distance, and discs
+    sharing a center tie, so the order (and the brightness of the stand) differed between the processes
+    that render the spin: it jumped at every chunk boundary and where the loop closes."""
+    import pyrender
+
+    r = np.linspace(0.0, 1.0, rings + 1)
+    fade = np.clip((r - 0.35) / 0.65, 0.0, 1.0)
+    alpha = 0.37 * (1.0 - fade * fade * (3.0 - 2.0 * fade))
+    theta = np.linspace(0.0, 2 * np.pi, sections, endpoint=False)
+    points = np.stack([np.outer(r, np.cos(theta)), np.zeros((rings + 1, sections)), np.outer(r, np.sin(theta))], axis=-1)
+    colors = np.zeros((rings + 1, sections, 4), dtype=np.float32)
+    colors[..., 3] = alpha[:, None]
+    i, j = np.meshgrid(np.arange(rings), np.arange(sections), indexing="ij")
+    a, b = i * sections + j, i * sections + (j + 1) % sections
+    c, d = a + sections, b + sections
+    faces = np.concatenate([np.stack([a, b, d], axis=-1).reshape(-1, 3), np.stack([a, d, c], axis=-1).reshape(-1, 3)])
+    return pyrender.Primitive(
+        positions=(points.reshape(-1, 3) * radius + [0.0, 0.0008, 0.0]).astype(np.float32),
+        normals=np.tile(np.array([[0.0, 1.0, 0.0]], dtype=np.float32), (points.shape[0] * sections, 1)),
+        color_0=colors.reshape(-1, 4), indices=faces,
+        material=pyrender.MetallicRoughnessMaterial(baseColorFactor=[1.0, 1.0, 1.0, 1.0], alphaMode="BLEND",
+                                                    metallicFactor=0.0, roughnessFactor=1.0, doubleSided=True))
 
 
 def _look_at(eye: np.ndarray, target: np.ndarray) -> np.ndarray:
@@ -120,6 +160,12 @@ class Renderer:
                 for prim in node.mesh.primitives:
                     if prim.material is not None:
                         prim.material.doubleSided = True
+                        if prim.color_0 is not None:
+                            # pyrender's stand-in material for vertex colors: a bit metallic, and drawn as
+                            # transparent (so in distance order) even when every color is opaque.
+                            prim.material.metallicFactor = 0.0
+                            if prim.color_0.shape[1] < 4 or prim.color_0[:, 3].min() >= 1.0:
+                                prim.material.alphaMode = "OPAQUE"
                 pr.add(node.mesh, pose=model.get_pose(node), parent_node=spin)
         stand = trimesh.creation.cylinder(radius=max(radius * 1.25, 0.32), height=0.045, sections=96)
         stand.apply_translation([0, -0.0225 - 0.002, 0])
@@ -127,14 +173,8 @@ class Renderer:
         stand_mat = pyrender.MetallicRoughnessMaterial(baseColorFactor=[0.16, 0.17, 0.2, 1.0], metallicFactor=0.1,
                                                        roughnessFactor=0.55)
         pr.add(pyrender.Mesh.from_trimesh(stand, material=stand_mat, smooth=True), parent_node=spin)
-        # Contact shadow: a soft dark disc on the stand under the model (cheaper than shadow maps).
-        for scale, alpha in ((1.1, 0.05), (0.98, 0.06), (0.86, 0.07), (0.74, 0.08), (0.62, 0.09), (0.5, 0.1)):
-            disc = trimesh.creation.cylinder(radius=max(radius, 0.12) * scale, height=0.001, sections=64)
-            disc.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
-            disc.apply_translation([0, 0.0008 * (2 - scale), 0])
-            shade = pyrender.MetallicRoughnessMaterial(baseColorFactor=[0.0, 0.0, 0.0, alpha], alphaMode="BLEND",
-                                                       metallicFactor=0.0, roughnessFactor=1.0)
-            pr.add(pyrender.Mesh.from_trimesh(disc, material=shade, smooth=False), parent_node=spin)
+        # Contact shadow on the stand under the model (cheaper than shadow maps).
+        pr.add(pyrender.Mesh([_shadow(max(radius, 0.12) * 1.1)]), parent_node=spin)
         aspect = width / height
         fov = 0.62 if aspect < 1 else 0.5
         extent = max(1.0, radius * 2.4)

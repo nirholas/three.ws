@@ -100,6 +100,9 @@ Results on 2026-12-19 (at a5f91cf, Python 3.12, a fresh `pip install -e '.[dev]'
 | `mypy forge_bot sim scripts eval` | no issues in 46 source files |
 | `pip-audit --skip-editable` | no known vulnerabilities |
 
+On 2026-12-21, after the quality fixes below: 277 tests passed in 90 s (5 processes), ruff and mypy clean (48 source
+files), request parser 251/251.
+
 Everything X and three.ws in the suite is a local stand-in (the X Chat simulator with real chatxdk
 crypto on both ends, a three.ws stand-in). The live eval below and the live-xAI runs over the simulator
 described in `docs/LIVE-TESTING.md` are the only runs against a live service.
@@ -152,6 +155,47 @@ The seven failures:
 Time per row on a 4-vCPU VM: mesh median 59 s (54-237 s), turntable median 29 s. The run was done in two parts:
 14 rows ran 10:44-11:37 UTC, the other 16 failed when the worker stopped in a machine restart and were re-run at
 16:10 UTC with `--retry-errors`, reusing the reference images already paid for.
+
+## Live style eval, second round (2026-12-21)
+
+Same five subjects, six styles, grader and pass rule as the first round. The checks and thresholds are
+unchanged; everything below is a fix to the pictures, the worker or the renderer.
+
+**27/30 rows pass, up from 22/30 the same morning on the code before the fixes (b7d7268).** Mesh median 31 s
+(86 s before, on a busier machine), turntable 11 s (53 s). A row still costs $0.073-0.075.
+
+| Style | real | toy | clay | lowpoly | statue | plush | Total |
+|---|---|---|---|---|---|---|---|
+| Before (b7d7268) | 3/5 | 4/5 | 5/5 | 3/5 | 5/5 | 2/5 | 22/30, $2.23 |
+| After (77d97ec) | 4/5 | 4/5 | 5/5 | 5/5 | 5/5 | 4/5 | 27/30, $1.67 (7 reference images reused) |
+
+The three misses: the realistic version of the child's rhino drawing (it becomes a realistic rhino, and the grader
+wants the drawing), the toy teapot and the plush sneakers (style 2 each: too close to the real thing). Looking at
+the renders found faults the grades missed, so four more fixes went in after this run: the size of the fit, the
+leftover shadows, the level pose, and the plush and toy prompts. They are in the table below and are being measured.
+
+### What was wrong and what changed
+
+| Problem seen in the renders | Cause | Fix |
+|---|---|---|
+| Styles faded: plush lost its fabric, low-poly its facets, the sneakers came back blotchy with colors bleeding into each other | TripoSR stores one blurry color per vertex. The reference image had the style, the model did not | `workers/triposr/project.py` lays the reference image back onto the surfaces it shows (TripoSR assumes a fixed camera, so the image can be fitted to the mesh; it is skipped when the outlines overlap less than 85%). Sides the picture does not show keep TripoSR's colors, smoothed, moved to colors the subject has and with no more grain than the picture |
+| A statue was a brown dog on a marble plinth; "clay" and "plush" looked like the photo | the prompts described a material but not a shape, and the statue prompt asked for white marble and for the photo's colors | each style in `forge_bot/styles.py` now says how the shape changes (seams and stuffed panels, claymation forms, facets), and statue no longer asks for the colors |
+| Toys looked metallic or had highlights painted on | glossy light in the reference image was baked into the colors, and a glTF with no material counts as fully metallic | the prompts ask for flat, matte light with the camera level; the worker writes a non-metal material |
+| The turntable flickered now and then, which failed the loop check | six see-through shadow discs at the same distance were drawn in a different order in each render process | one shadow disc with a smooth falloff. The loop check was right and is unchanged |
+| Models leaning toward the camera | the upright step only knew sideways tilts | a second rule in `forge_bot/render/upright.py`, used only when the model balances on a sliver |
+| Some models still came out blotchy after the fix above | TripoSR sometimes builds the shape right but up to a third too small, and the fit allowed only 20% | the fit starts from the two outlines' areas (two sneakers went from 66% overlap to 97-98%). When a picture still doesn't fit, the model gets its own colors without the blotches |
+| Loose scraps next to a model, which also lifted it off the stand | background removal left a see-through shadow or plinth, and TripoSR built it as a slab | the worker removes faint leftovers from the cutout, except on open frames, whose wires are faint too. The prompts ask for nothing under the subject |
+| A sneaker balanced on its toe, plush sneakers looked like ordinary shoes with stitches | the picture showed the shoe tilted; the plush prompt left hard parts hard | the prompts ask for the subject level and upright, and plush turns soles, wheels, metal and glass into stuffed fabric |
+| Wire and open shapes became a blob with no warning | one picture cannot show an open frame from all sides, and TripoSR fills it | the bot says so before it starts and suggests a style that fills the shape in (`thin_or_open` in the triage answer). It is advice only and never refuses. Every style except realistic now asks for a solid version of the shape |
+
+The mesh check counted a textured model as many loose pieces, because a texture splits vertices along its
+border. It now joins vertices at the same position before counting; counts for untextured models are the same.
+
+### Reading the grades
+
+The grader sees the photo and one still, and it is generous about style. In the first round it gave the brown
+dog on a plinth 5/5 as a statue, and 4/5 to two clay models that looked like the photo. By eye the first round
+was weaker than its pass count, so compare the pictures as well as the numbers.
 
 ## Reviews
 

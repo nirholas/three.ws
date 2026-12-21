@@ -16,6 +16,13 @@ Guards, so models that already stand well don't change:
   outline (MIN_TOUCHING), so three bumps that happen to span a plane don't count either;
 * the turn must be at least MIN_TURN_DEG and at most MAX_TILT_DEG, so nothing is laid on its side;
 * the turn is the smallest rotation that brings that plane level, so the front still faces front.
+
+Shoes, animals and cars touch the ground in patches (a curved sole, four paws, four wheels), so they
+fail the outline test. For them there is a second, narrow rule built on the cause of the lean: a
+reference seen from above comes out tipped toward the camera (+Z) and nowhere else. A model that
+rests on a sliver now (SLIVER: it could not stand like this), and that a turn straight back from the
+camera puts on a wide base with its center of mass over it, is turned. Anything already standing on
+feet, wheels or a plinth has more than a sliver under it and never gets that far.
 """
 
 from __future__ import annotations
@@ -34,6 +41,10 @@ MIN_BASE = 0.05  # of the largest size squared; the real mug's foot was 0.41, a 
 CANDIDATES = 24  # candidate planes given the exact footprint test
 CONTACT_TOL = 0.02  # of the model's largest size: points this close to the plane touch it
 MIN_TOUCHING = 0.85  # share of a new base's outline that must touch the plane (a foot ring: 1.0)
+SLIVER = 0.025  # of the largest size squared: measured 0.002-0.018 on leaning models, 0.05 and up on standing ones
+WIDE_BASE = 0.12  # the second rule's base: 0.14-0.28 measured on a shoe, a car and a dog; a teapot's bevel was 0.09
+MAX_SIDEWAYS_DEG = 20.0  # how far from straight back the second rule's turn may point
+MIN_PATCHES = 0.25  # share of the outline that must touch for the second rule (four wheels: 0.3)
 OUTLINE_SAMPLES = 96
 OUTLINE_REACH = 0.03  # of the outline's length: how near a contact point must be to a sample
 DOWN = np.array([0.0, -1.0, 0.0])
@@ -78,6 +89,26 @@ def footprint(points: np.ndarray, down: np.ndarray, tol: float) -> tuple[float, 
     return float(hull.volume), float(np.mean(near <= reach))  # in 2D, qhull's "volume" is the area
 
 
+def _balanced(points: np.ndarray, down: np.ndarray, tol: float, center: np.ndarray) -> bool:
+    """Whether the center of mass is over the footprint, so the model would stand and not fall."""
+    from scipy.spatial import Delaunay, QhullError
+
+    depth = points @ down
+    contact = points[depth >= depth.max() - tol]
+    u = np.cross(down, [1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(down, u)
+    try:
+        return bool(Delaunay(np.c_[contact @ u, contact @ v]).find_simplex([center @ u, center @ v]) >= 0)
+    except (QhullError, ValueError):
+        return False
+
+
+def _tipped_at_camera(n: np.ndarray) -> bool:
+    """Whether standing on the plane facing `n` means turning the model straight back from the camera (+Z)."""
+    return bool(n[2] < 0 and abs(n[0]) <= np.tan(np.radians(MAX_SIDEWAYS_DEG)) * -n[2])
+
+
 def _rotation_onto(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """The smallest rotation (4x4) taking unit vector a onto unit vector b."""
     axis = np.cross(a, b)
@@ -115,12 +146,20 @@ def upright_transform(scene: trimesh.Scene) -> tuple[np.ndarray, float]:
         if np.linalg.norm(n) > 1e-12:
             near.append(n / np.linalg.norm(n))
     best_area, best = current, DOWN
+    patchy_area, patchy = current, DOWN
+    square = float(max(hull.extents)) ** 2
+    sliver = current < SLIVER * square
     for n in near:
         area, touching = footprint(points, n, tol)
         if area > best_area and touching >= MIN_TOUCHING:
             best_area, best = area, n
+        elif (sliver and area > max(patchy_area, WIDE_BASE * square) and touching >= MIN_PATCHES and _tipped_at_camera(n)
+              and _balanced(points, n, tol, np.asarray(hull.center_mass))):
+            patchy_area, patchy = area, n
+    if patchy_area > MIN_GAIN * best_area:
+        best_area, best = patchy_area, patchy
     turn = float(np.degrees(np.arccos(np.clip(np.dot(best, DOWN), -1.0, 1.0))))
-    floor = max(MIN_GAIN * current, MIN_BASE * float(max(hull.extents)) ** 2)
+    floor = max(MIN_GAIN * current, MIN_BASE * square)
     if turn < MIN_TURN_DEG or turn > MAX_TILT_DEG or best_area < floor:
         return np.eye(4), 0.0
     return _rotation_onto(best, DOWN), turn

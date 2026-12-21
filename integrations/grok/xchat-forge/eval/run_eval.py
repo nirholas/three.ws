@@ -60,6 +60,7 @@ GRADE_SCHEMA = {
 # What one live row costs before it runs: an Imagine edit ($0.07) plus a grok-4.3 grade (~$0.005). Live rows on
 # 2026-12-19 cost $0.074-0.075; the old fixed $0.06 let a run end up to one row past --budget.
 ROW_ESTIMATE_USD = 0.08
+GRADE_ESTIMATE_USD = 0.01  # a row that reuses a reference pays only for its grade ($0.004-0.005 measured)
 
 
 def next_row_cost(results: list[dict]) -> float:
@@ -122,6 +123,9 @@ def main() -> None:
     ap.add_argument("--retry-errors", action="store_true",
                     help="with --out <run>: keep that run's finished rows and re-run only the rows that errored, "
                          "reusing a reference image already paid for")
+    ap.add_argument("--references", default="", metavar="RUN",
+                    help="live mode: use the reference images of eval/out/<RUN> instead of paying for new ones, to test "
+                         "a change after the Imagine step (about $0.005 a row, the grade); a missing one is made")
     ap.add_argument("--rescore", default="", help="re-run the automatic checks of eval/out/<run> from its saved files")
     args = ap.parse_args()
     if args.rescore:
@@ -178,7 +182,9 @@ def main() -> None:
             t0 = time.time()
             try:
                 if xai is not None:
-                    if spent + next_row_cost(results) > args.budget:
+                    saved = HERE / "out" / args.references / ref_file.name if args.references else None
+                    reuse = saved is not None and saved.exists()
+                    if spent + (GRADE_ESTIMATE_USD if reuse else next_row_cost(results)) > args.budget:
                         row["error"] = "budget reached"
                         results.append(row)
                         continue
@@ -189,6 +195,10 @@ def main() -> None:
                         row["cost_usd"] = old.get("cost_usd", 0.0)
                         row["cost_actual"] = bool(old.get("cost_actual", False))
                         row["reused_reference"] = True
+                    elif saved is not None and reuse:
+                        reference = saved.read_bytes()  # paid for by that run
+                        ref_file.write_bytes(reference)
+                        row.update({"cost_usd": 0.0, "cost_actual": True, "reused_reference": True})
                     else:
                         style = styles.BY_ID[style_id]
                         reference, cost = xai.image(styles.photo_prompt(style, False), reference=photo)

@@ -89,6 +89,41 @@ def test_nothing_is_laid_on_its_side():
     assert turn == 0.0
 
 
+def _cart() -> trimesh.Trimesh:
+    """A body on four wheels: it touches the ground in four small patches, not all round."""
+    body = trimesh.creation.box([0.9, 0.3, 0.45])
+    body.apply_translation([0, 0.35, 0])
+    wheels = []
+    for x in (-0.3, 0.3):
+        for z in (-0.2, 0.2):
+            wheel = trimesh.creation.cylinder(radius=0.12, height=0.08, sections=32)  # axis along z
+            wheel.apply_translation([x, 0.12, z])
+            wheels.append(wheel)
+    return trimesh.util.concatenate([body, *wheels])
+
+
+def test_a_car_tipped_toward_the_camera_is_put_back_on_its_wheels():
+    # Tipped toward +Z is what a picture taken from above does. 2026-12-21: a sneaker (30 deg) and a toy car
+    # (27 deg) came out like this, and the outline test alone refused both.
+    for degrees in (12, 20, 30):
+        _, turn = upright_transform(load_scene(_tilted(_cart(), degrees)))
+        assert abs(turn - degrees) < 2.0, (degrees, turn)
+
+
+def test_a_car_on_its_wheels_or_tipped_any_other_way_is_left_alone():
+    for degrees, axis in ((0, (1, 0, 0)), (-20, (1, 0, 0)), (20, (0, 0, 1))):
+        _, turn = upright_transform(load_scene(_tilted(_cart(), degrees, axis)))
+        assert turn == 0.0, (degrees, axis, turn)
+
+
+def test_a_figure_with_a_tail_is_not_sat_down_on_it():
+    # Two feet and a raised tail behind them span a wide plane too, but the figure already stands.
+    tail = trimesh.creation.cylinder(radius=0.04, segment=[[0, 0.45, -0.15], [0, 0.2, -0.75]])
+    figure = trimesh.util.concatenate([_figure(), tail])
+    _, turn = upright_transform(load_scene(trimesh.Scene(figure).export(file_type="glb")))
+    assert turn == 0.0
+
+
 def test_the_printable_stl_of_a_tilted_mug_stands_flat_and_is_one_solid():
     printable = make_printable(_tilted(_mug(), 25))
     stl = trimesh.load(io.BytesIO(printable.stl), file_type="stl")

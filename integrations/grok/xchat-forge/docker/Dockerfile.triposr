@@ -24,7 +24,7 @@ RUN pip install --upgrade "pip>=26.2" \
 
 RUN useradd --system --uid 10002 --home /app worker && mkdir -p /models && chown worker:worker /models
 WORKDIR /app
-COPY workers/triposr/server.py workers/triposr/orient.py ./
+COPY workers/triposr/server.py workers/triposr/orient.py workers/triposr/project.py ./
 COPY workers/triposr/shim ./shim
 USER worker
 VOLUME ["/models"]

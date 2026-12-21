@@ -129,6 +129,18 @@ def test_style_lookup():
     assert "fully clothed" in styles.photo_prompt(styles.BY_ID["real"], True)
 
 
+@pytest.mark.parametrize("style", styles.STYLES, ids=lambda s: s.id)
+def test_reference_prompts_suit_image_to_3d(style):
+    """What the 2026-12-21 live eval showed: painted highlights end up baked into the model as white patches
+    ("glossy vinyl" came back as "metallic"), and TripoSR reads every picture as taken level with the subject."""
+    for prompt in (styles.photo_prompt(style, False), styles.text_prompt(style, "a fox")):
+        assert "no reflections, glare, shiny highlights" in prompt and "glossy" not in prompt
+        assert "level with the middle of the" in prompt and "above eye level" not in prompt
+        # "Keep its colors" next to "white marble" gave a brown, furry dog on a marble plinth (2026-12-21).
+        assert not (style.recolored and "colors," in prompt)
+        assert style.shape and style.shape in prompt  # every style says what shapes it is made of
+
+
 # -- store and budget ------------------------------------------------------------------------
 
 def test_enqueue_is_idempotent_and_leases_are_reclaimed(tmp_path):

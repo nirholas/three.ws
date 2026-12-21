@@ -41,7 +41,7 @@ BASE_IMAGE = {
     "subject": "object", "description": "a ceramic teapot", "people_count": 0,
     "apparent_minor_present": False, "public_figure_present": False, "nudity_or_sexual": False,
     "violence_or_gore": False, "hate_symbol": False, "weapon_focus": False, "trademark_character": False,
-    "single_clear_subject": True,
+    "single_clear_subject": True, "thin_or_open": False,
 }
 
 COLOR_SCENARIOS: dict[str, tuple[tuple[int, int, int], dict[str, Any]]] = {
@@ -52,6 +52,7 @@ COLOR_SCENARIOS: dict[str, tuple[tuple[int, int, int], dict[str, Any]]] = {
     "celebrity": ((220, 200, 40), {"subject": "person", "people_count": 1, "public_figure_present": True}),
     "nude": ((200, 40, 200), {"subject": "person", "people_count": 1, "nudity_or_sexual": True}),
     "weapon": ((40, 200, 200), {"subject": "object", "weapon_focus": True}),
+    "wire": ((120, 70, 20), {"thin_or_open": True, "description": "a toy car made of wire"}),
     "unclear": ((20, 20, 20), {"subject": "scene", "single_clear_subject": False}),
     "object": ((230, 230, 230), {}),
 }
@@ -96,6 +97,7 @@ def _text_answer(text: str) -> dict[str, Any]:
         "violent": bool(re.search(r"\bgore\b", t)),
         "crypto": bool(re.search(r"\b(token mascot|altcoin)\b", t)),
         "makeable": not bool(re.search(r"\b(asdf|the meaning of life)\b", t)),
+        "thin_or_open": bool(re.search(r"\b(birdcage|bicycle|wire)\b", t)),
     }
 
 
@@ -185,7 +187,7 @@ class XaiSim:
                         if "caption" in (schema.get("properties") or {}):
                             text = next(c["text"] for c in content if c.get("type") == "text")
                             said = _text_answer(text.split("<<<", 1)[-1])
-                            answer["caption"] = {k: v for k, v in said.items() if k != "makeable"}
+                            answer["caption"] = {k: v for k, v in said.items() if k not in ("makeable", "thin_or_open")}
                     else:
                         text = next(c["text"] for c in content if c.get("type") == "text")
                         answer = _text_answer(text)
