@@ -150,7 +150,9 @@ home-chain rail.
   [`api/_lib/x402-spec.js`](../api/_lib/x402-spec.js) keeps the `bazaar`
   extension while shedding the heavy payment-execution extensions, degrading it
   in tiers (full bazaar → drop `info` examples → compact `{type:'object'}` field
-  schemas) so input/output presence survives. **Do not** reintroduce an
+  schemas) so input/output presence survives. A per-tool MCP entry sheds its
+  prose description first and its output example second, and always keeps the tool
+  name, transport and input schema, because CDP's validator needs them. **Do not** reintroduce an
   extension-less header mirror for paid routes — it makes every endpoint look
   schema-less to AgentCash and x402scan's Bazaar probe. Covered by
   `tests/api/x402-spec.test.js` (`paymentRequiredHeaderValue cap`).
