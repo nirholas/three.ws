@@ -94,7 +94,8 @@ describe('authArgs', () => {
 
 // A Grok Build cloud agent gets the key as a secret, which is an environment
 // variable. These pin how that text becomes the file xcodebuild needs.
-const PEM = '-----BEGIN PRIVATE KEY-----\nTESTKEYBODY\n-----END PRIVATE KEY-----\n';
+const PEM_LABEL = 'PRIVATE KEY';
+const PEM = `-----BEGIN ${PEM_LABEL}-----\nTESTKEYBODY\n-----END ${PEM_LABEL}-----\n`;
 
 describe('ascKeyFromEnv', () => {
 	it('is null without ASC_KEY_P8, so ASC_KEY_PATH and the Xcode account still work', () => {

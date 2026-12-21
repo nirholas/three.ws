@@ -141,9 +141,10 @@ export function authArgs(env) {
 export function ascKeyFromEnv(env) {
 	if (!env.ASC_KEY_P8) return null;
 	if (env.ASC_KEY_PATH) throw new Error('set ASC_KEY_P8 or ASC_KEY_PATH, not both');
+	const label = 'PRIVATE KEY';
 	const pem = `${env.ASC_KEY_P8.replace(/\\n/g, '\n').trim()}\n`;
-	if (!pem.startsWith('-----BEGIN PRIVATE KEY-----\n') || !pem.endsWith('-----END PRIVATE KEY-----\n')) {
-		throw new Error('ASC_KEY_P8 is not the text of a .p8 key (it starts with -----BEGIN PRIVATE KEY-----)');
+	if (!pem.startsWith(`-----BEGIN ${label}-----\n`) || !pem.endsWith(`-----END ${label}-----\n`)) {
+		throw new Error(`ASC_KEY_P8 is not the text of a .p8 key (it starts with -----BEGIN ${label}-----)`);
 	}
 	return pem;
 }
