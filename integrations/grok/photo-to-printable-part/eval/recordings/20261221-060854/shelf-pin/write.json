@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Coaxial cylinders along Y, fused with a small joint overlap: an undersized shank into the cabinet (+Y), a seating collar, and a shelf head toward -Y with a 0.4 mm fillet on the free end. The collar is the largest diameter, so the axis sits at collar_d/2 and the part rests on Z = 0.",
+    "code": "pin_d = 5.0  # measured: given pin diameter = 5 mm\nshank_l = 18.8  # derived: 240 px against 64 px for the 5.0 mm pin diameter, photo 2\ncollar_d = 11.7  # derived: 150 px against 64 px for the 5.0 mm pin diameter, photo 2\ncollar_t = 2.0  # derived: 26 px against 64 px for the 5.0 mm pin diameter, photo 2\nhead_d = 7.8  # derived: 100 px against 64 px for the 5.0 mm pin diameter, photo 2\nhead_l = 22.3  # derived: 286 px against 64 px for the 5.0 mm pin diameter, photo 2\nend_fillet_r = 0.4  # assumed: edge break on the head end face; typical 0.4 mm print fillet\n\n# Plain pin, no thread. Shaft clearance so the shank enters the 5 mm cabinet hole.\nshank_d = pin_d - SHAFT_CLEARANCE\n# Shelf rests on the head (underside), so SLIDE_CLEARANCE is not taken off head_d.\ntotal_l = head_l + collar_t + shank_l\naxis_z = collar_d / 2.0  # collar is largest; lowest point of the part is Z = 0\ny0 = -total_l / 2.0  # free end of the head, front, facing -Y\njoint = 0.05  # overlap at each joint so the union fuses; outer lengths unchanged\n\n# Rot(90, 0, 0) lays the default Z cylinder along Y. Head runs slightly into the collar.\nhead = (\n    Pos(0, y0 + (head_l + joint) / 2.0, axis_z)\n    * Rot(90, 0, 0)\n    * Cylinder(head_d / 2.0, head_l + joint)\n)\n# Minimum-Y circular edge is the free end face. Fillet before the union.\nhead = fillet(\n    head.edges().filter_by(GeomType.CIRCLE).sort_by(Axis.Y)[:1],\n    end_fillet_r,\n)\ncollar = (\n    Pos(0, y0 + head_l + collar_t / 2.0, axis_z)\n    * Rot(90, 0, 0)\n    * Cylinder(collar_d / 2.0, collar_t)\n)\nshank = (\n    Pos(0, y0 + head_l + collar_t + shank_l / 2.0 - joint / 2.0, axis_z)\n    * Rot(90, 0, 0)\n    * Cylinder(shank_d / 2.0, shank_l + joint)\n)\n\nresult = head + collar + shank\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3816,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 777,
+    "reasoning_tokens": 23557,
+    "cost_usd": 0.15190800000000002,
+    "cost_source": "api",
+    "seconds": 327.4639703169996,
+    "note": ""
+  }
+}

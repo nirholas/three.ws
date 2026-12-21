@@ -333,6 +333,21 @@ class XaiModel:
         return parsed, usage
 
 
+def write_answer(folder: Path, model: str, exchange: Exchange) -> None:
+    """Save one live answer as ``folder/<step>.json``, the fixture ``ReplayModel`` reads."""
+    folder.mkdir(parents=True, exist_ok=True)
+    record = {
+        "step": exchange.step,
+        "model": model,
+        "origin": "live",
+        "response": exchange.response,
+        "usage": asdict(exchange.usage),
+    }
+    (folder / f"{exchange.step}.json").write_text(
+        json.dumps(record, indent=2) + "\n", encoding="utf-8"
+    )
+
+
 @dataclass
 class RecordingModel:
     """Wraps a live model and writes every answer to ``folder/<step>.json``."""
@@ -349,18 +364,9 @@ class RecordingModel:
         self, step: str, system: str, parts: list[Part], shape: type[T], effort: Effort = "high"
     ) -> tuple[T, Usage]:
         parsed, usage = self.inner.ask(step, system, parts, shape, effort)
-        self.folder.mkdir(parents=True, exist_ok=True)
-        record = {
-            "step": step,
-            "model": self.inner.name,
-            "origin": "live",
-            "response": parsed.model_dump(),
-            "usage": asdict(usage),
-        }
-        (self.folder / f"{step}.json").write_text(
-            json.dumps(record, indent=2) + "\n", encoding="utf-8"
-        )
-        self.log.append(Exchange(step, parsed.model_dump(), usage))
+        exchange = Exchange(step, parsed.model_dump(), usage)
+        write_answer(self.folder, self.inner.name, exchange)
+        self.log.append(exchange)
         return parsed, usage
 
 

@@ -1,47 +1,47 @@
 {
-  "label": "Live run 20261219-fixes (resumed), grok-4.7",
+  "label": "Live run 20261221-060854, grok-4.7",
   "scores": [
     {
       "object": "2020-extrusion",
       "found": 4,
       "features": 4,
-      "mean_error_pct": 4.76,
-      "max_error_pct": 19.05,
-      "bbox_error_pct": 0.0,
+      "mean_error_pct": 5.0,
+      "max_error_pct": 20.0,
+      "bbox_error_pct": 20.0,
       "printable": true,
-      "rounds": 2,
-      "final_round": 2,
-      "cost_usd": 0.8172,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.6458,
       "cost_source": "api",
-      "seconds": 3034.707257348,
+      "seconds": 1889.7,
       "details": [
         {
           "name": "profile width",
           "truth_mm": 20.0,
-          "parameter": "body_w",
+          "parameter": "profile_w",
           "value_mm": 20.0,
           "error_pct": 0.0
         },
         {
           "name": "slot opening",
           "truth_mm": 6.2,
-          "parameter": "slot_mouth_w",
+          "parameter": "slot_w",
           "value_mm": 6.0,
           "error_pct": 0.0
         },
         {
           "name": "centre bore",
           "truth_mm": 4.2,
-          "parameter": "bore_d",
-          "value_mm": 5.0,
-          "error_pct": 19.05
+          "parameter": "center_hole_d",
+          "value_mm": 4.2,
+          "error_pct": 0.0
         },
         {
           "name": "length",
           "truth_mm": 40.0,
-          "parameter": "body_h",
-          "value_mm": 40.0,
-          "error_pct": 0.0
+          "parameter": "length_h",
+          "value_mm": 32.0,
+          "error_pct": 20.0
         }
       ]
     },
@@ -55,9 +55,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.3657,
+      "cost_usd": 0.3359,
       "cost_source": "api",
-      "seconds": 1262.872518324999,
+      "seconds": 1008.2,
       "details": [
         {
           "name": "bore",
@@ -76,9 +76,46 @@
         {
           "name": "width",
           "truth_mm": 7.0,
-          "parameter": "axial_l",
+          "parameter": "width_h",
           "value_mm": 7.0,
           "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "6304-bearing",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 7.62,
+      "max_error_pct": 11.76,
+      "bbox_error_pct": 11.76,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.3807,
+      "cost_source": "api",
+      "seconds": 1139.6,
+      "details": [
+        {
+          "name": "bore",
+          "truth_mm": 18.0,
+          "parameter": "bore_d",
+          "value_mm": 20.0,
+          "error_pct": 11.11
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 52.0,
+          "parameter": "outer_d",
+          "value_mm": 52.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "width",
+          "truth_mm": 17.0,
+          "parameter": "width_h",
+          "value_mm": 15.0,
+          "error_pct": 11.76
         }
       ]
     },
@@ -92,9 +129,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.9567,
+      "cost_usd": 0.7236,
       "cost_source": "api",
-      "seconds": 2881.318304792,
+      "seconds": 1476.5,
       "details": [
         {
           "name": "rail width",
@@ -113,7 +150,7 @@
         {
           "name": "sheet thickness",
           "truth_mm": 1.0,
-          "parameter": "wall_t",
+          "parameter": "sheet_t",
           "value_mm": 1.0,
           "error_pct": 0.0
         },
@@ -127,18 +164,143 @@
       ]
     },
     {
-      "object": "shelf-pin",
+      "object": "m8-hex-nut",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 1.92,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.8737,
+      "cost_source": "api",
+      "seconds": 1931.8,
+      "details": [
+        {
+          "name": "across flats",
+          "truth_mm": 13.0,
+          "parameter": "across_flats_w",
+          "value_mm": 13.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "height",
+          "truth_mm": 6.8,
+          "parameter": "body_h",
+          "value_mm": 6.8,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thread / hole",
+          "truth_mm": 8.0,
+          "parameter": "thread_d",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "m8-washer",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 2.08,
+      "max_error_pct": 6.25,
+      "bbox_error_pct": 6.25,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.2852,
+      "cost_source": "api",
+      "seconds": 640.0,
+      "details": [
+        {
+          "name": "inner diameter",
+          "truth_mm": 8.4,
+          "parameter": "hole_d",
+          "value_mm": 8.4,
+          "error_pct": 0.0
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 16.0,
+          "parameter": "outer_d",
+          "value_mm": 16.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thickness",
+          "truth_mm": 1.6,
+          "parameter": "thickness_t",
+          "value_mm": 1.7,
+          "error_pct": 6.25
+        }
+      ]
+    },
+    {
+      "object": "nema17-plate",
       "found": 5,
       "features": 5,
-      "mean_error_pct": 21.07,
-      "max_error_pct": 77.5,
-      "bbox_error_pct": 35.29,
+      "mean_error_pct": 0.05,
+      "max_error_pct": 0.24,
+      "bbox_error_pct": 0.47,
       "printable": true,
-      "rounds": 3,
-      "final_round": 2,
-      "cost_usd": 0.693,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.6246,
       "cost_source": "api",
-      "seconds": 1729.6498551109999,
+      "seconds": 1690.3,
+      "details": [
+        {
+          "name": "plate width",
+          "truth_mm": 42.3,
+          "parameter": "plate_w",
+          "value_mm": 42.4,
+          "error_pct": 0.24
+        },
+        {
+          "name": "hole spacing",
+          "truth_mm": 31.0,
+          "parameter": "hole_spacing",
+          "value_mm": 31.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "screw hole",
+          "truth_mm": 3.4,
+          "parameter": "mounting_hole_d",
+          "value_mm": 3.4,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pilot hole",
+          "truth_mm": 22.5,
+          "parameter": "center_hole_d",
+          "value_mm": 22.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thickness",
+          "truth_mm": 4.0,
+          "parameter": "plate_t",
+          "value_mm": 4.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "shelf-pin",
+      "found": 4,
+      "features": 5,
+      "mean_error_pct": 75.53,
+      "max_error_pct": 135.0,
+      "bbox_error_pct": 153.53,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.389,
+      "cost_source": "api",
+      "seconds": 909.7,
       "details": [
         {
           "name": "pin diameter",
@@ -150,30 +312,30 @@
         {
           "name": "pin length",
           "truth_mm": 8.0,
-          "parameter": "pin_l",
-          "value_mm": 14.2,
-          "error_pct": 77.5
+          "parameter": "shank_l",
+          "value_mm": 18.8,
+          "error_pct": 135.0
         },
         {
           "name": "collar diameter",
           "truth_mm": 7.0,
           "parameter": "collar_d",
-          "value_mm": 7.2,
-          "error_pct": 2.86
+          "value_mm": 11.7,
+          "error_pct": 67.14
         },
         {
           "name": "collar thickness",
           "truth_mm": 1.0,
           "parameter": "collar_t",
-          "value_mm": 1.2,
-          "error_pct": 20.0
+          "value_mm": 2.0,
+          "error_pct": 100.0
         },
         {
           "name": "rest length",
           "truth_mm": 8.0,
-          "parameter": "tab_l",
-          "value_mm": 7.6,
-          "error_pct": 5.0
+          "parameter": "",
+          "value_mm": null,
+          "error_pct": null
         }
       ]
     }

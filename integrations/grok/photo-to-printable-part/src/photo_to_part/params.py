@@ -114,6 +114,19 @@ def set_parameters(source: str, changes: dict[str, float]) -> str:
     return "".join(lines)
 
 
+def set_comments(source: str, comments: dict[str, str]) -> str:
+    """Return ``source`` with the comment after each named parameter's number replaced."""
+    lines = source.splitlines(keepends=True)
+    for p in find_parameters(source):
+        if p.name in comments:
+            code = lines[p.line - 1].rstrip("\n")
+            if p.comment and "#" in code:
+                code = code[: code.index("#")]
+            note = " ".join(comments[p.name].split())
+            lines[p.line - 1] = f"{code.rstrip()}  # {note}\n"
+    return "".join(lines)
+
+
 def parse_assignments(items: list[str]) -> dict[str, float]:
     """Parse ``--set name=value`` arguments."""
     out = {}

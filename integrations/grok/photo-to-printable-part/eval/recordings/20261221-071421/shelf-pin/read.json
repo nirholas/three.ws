@@ -1,0 +1,216 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Shelf support pin",
+    "purpose": "Plugs into a 5 mm hole in a cabinet side panel and carries a shelf on its flat tongue.",
+    "overall_mm": {
+      "x": 8.2,
+      "y": 30.7,
+      "z": 8.2
+    },
+    "features": [
+      {
+        "id": "pin",
+        "kind": "cylinder",
+        "description": "Round shank that inserts into the cabinet hole. Flat ended, coaxial with the flange and tongue.",
+        "dimensions": [
+          {
+            "name": "pin_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 390.0,
+              "y1": 406.0,
+              "x2": 390.0,
+              "y2": 496.0
+            },
+            "basis": "given: pin diameter = 5 mm",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 5.0
+          },
+          {
+            "name": "pin_l",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 236.0,
+              "y1": 451.0,
+              "x2": 534.0,
+              "y2": 451.0
+            },
+            "basis": "298 px against 90 px for the 5 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 16.6
+          }
+        ],
+        "position": "Axis at X=0, Z=4.1; spans Y=-1.25 to Y=+15.35, free insertion end at Y=+15.35.",
+        "fit": "shaft",
+        "mates_with": "5 mm hole in the cabinet side panel"
+      },
+      {
+        "id": "stop_flange",
+        "kind": "lip",
+        "description": "Thin disc collar between pin and tongue that stops the pin going through the hole and seats against the panel face.",
+        "dimensions": [
+          {
+            "name": "flange_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 545.0,
+              "y1": 376.0,
+              "x2": 545.0,
+              "y2": 524.0
+            },
+            "basis": "148 px against 90 px for the 5 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.55,
+            "value_mm": 8.2
+          },
+          {
+            "name": "flange_t",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 534.0,
+              "y1": 451.0,
+              "x2": 556.0,
+              "y2": 451.0
+            },
+            "basis": "22 px against 90 px for the 5 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.45,
+            "value_mm": 1.2
+          }
+        ],
+        "position": "Disc on the pin axis, spanning Y=-2.45 to Y=-1.25 (centre Y=-1.85); rim from Z=0 to Z=8.2, the lowest and highest points of the part.",
+        "fit": "none",
+        "mates_with": "cabinet side panel face (insertion stop)"
+      },
+      {
+        "id": "shelf_tongue",
+        "kind": "tab",
+        "description": "Flat-topped tongue the shelf rests on, narrower and shorter than the pin, with a rounded tip. Treated as rectangular and coaxial with the pin.",
+        "dimensions": [
+          {
+            "name": "tongue_l",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 556.0,
+              "y1": 451.0,
+              "x2": 789.0,
+              "y2": 451.0
+            },
+            "basis": "233 px against 90 px for the 5 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 12.9
+          },
+          {
+            "name": "tongue_h",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 700.0,
+              "y1": 422.0,
+              "x2": 700.0,
+              "y2": 480.0
+            },
+            "basis": "58 px against 90 px for the 5 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.45,
+            "value_mm": 3.2
+          },
+          {
+            "name": "tongue_w",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 602.0,
+              "y1": 404.0,
+              "x2": 668.0,
+              "y2": 404.0
+            },
+            "basis": "photo 1 oblique: tongue top width about 66 px apparent against the 5 mm pin's projected width about 82 px at similar depth, 66/82*5 = 4.0 mm; perspective and slant make this rough",
+            "source": "derived",
+            "confidence": 0.35,
+            "value_mm": 4.0
+          },
+          {
+            "name": "tongue_end_r",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 760.0,
+              "y1": 422.0,
+              "x2": 789.0,
+              "y2": 451.0
+            },
+            "basis": "photo 2: the tip rounds over the full tongue height (58 px), so the nose radius is half the tongue height, 1.6 mm",
+            "source": "derived",
+            "confidence": 0.35,
+            "value_mm": 1.6
+          }
+        ],
+        "position": "Centred on X=0, spanning Y=-15.35 (rounded tip) to Y=-2.45 (at the flange) and Z=2.5 to Z=5.7; the shelf bears on the top face at Z=5.7.",
+        "fit": "slide",
+        "mates_with": "shelf (rests on the top face)"
+      }
+    ],
+    "symmetry": [
+      "mirror symmetry across X=0 (the YZ plane)",
+      "pin and stop flange are rotationally symmetric about the pin axis (parallel to Y)"
+    ],
+    "load_axis": "z",
+    "load_note": "Shelf weight bears downward on the tongue top. The tongue cantilevers from the flange and bends in the YZ plane, stretching its upper fibres along Y, while the pin held in the cabinet hole takes the bending and shear. PETG is weakest across the layer lines, so print with the pin axis horizontal and the build direction along X so the bending tension along Y does not cross layers.",
+    "stress_axes": [
+      "y",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 238.0,
+          "top": 320.0,
+          "right": 782.0,
+          "bottom": 708.0
+        },
+        "azimuth_deg": 150.0,
+        "elevation_deg": 30.0
+      },
+      {
+        "photo": 2,
+        "part_box": {
+          "left": 236.0,
+          "top": 376.0,
+          "right": 789.0,
+          "bottom": 524.0
+        },
+        "azimuth_deg": 270.0,
+        "elevation_deg": 0.0
+      }
+    ],
+    "questions": [
+      "Only the 5 mm pin diameter was given; please confirm with calipers the pin length (about 16.6 mm), tongue length (about 12.9 mm), and the stop flange diameter (about 8.2 mm) and thickness (about 1.2 mm).",
+      "What is the shelf tongue's cross-section? I read a flat top about 3.2 mm thick, but its width is only seen foreshortened in photo 1, where I estimate about 4 mm. Is it a rectangular blade, and is it centred on the pin axis or offset down?",
+      "Is the tongue tip a full semicircular nose or only lightly radiused, and is the pin's insertion end chamfered to ease entry?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 4035,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1459,
+    "reasoning_tokens": 33245,
+    "cost_usd": 0.21867,
+    "cost_source": "api",
+    "seconds": 631.3177144369984,
+    "note": ""
+  }
+}

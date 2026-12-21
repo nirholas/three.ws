@@ -35,6 +35,7 @@ BACKGROUND = (244, 245, 247)
 EDGE_COLOR = np.array([28, 33, 41], dtype=np.float32)
 CAD_COLOR = np.array([150, 172, 196], dtype=np.float32)
 SUPERSAMPLE = 2
+MARGIN = 0.08  # empty share of the frame on each side of the part
 FEATURE_ANGLE_DEG = 25.0
 
 
@@ -197,7 +198,7 @@ def render(
     face_colors: np.ndarray | None = None,
     edges: bool = True,
     background: tuple[int, int, int] = BACKGROUND,
-    margin: float = 0.08,
+    margin: float = MARGIN,
 ) -> Image.Image:
     """Shade the mesh with two lights and draw its edges. Returns an RGB image ``size`` square."""
     ss = size * SUPERSAMPLE
@@ -335,6 +336,33 @@ def render_photo_views(
         render(mesh, camera, size).save(path)
         paths[f"photo-{number}"] = path
     return paths
+
+
+def outline_box(mesh: trimesh.Trimesh, azimuth: float, elevation: float) -> tuple[float, float]:
+    """Width and height of the part's outline in a photo-matched view, in arbitrary units."""
+    vertices = np.asarray(mesh.vertices, dtype=np.float64)
+    screen, _ = _project(vertices, Camera(azimuth, elevation, perspective=True), 1000, 0.0)
+    width, height = np.ptp(screen, axis=0)
+    return float(width), float(height)
+
+
+def crop_like_render(
+    image: Image.Image, box: tuple[float, float, float, float], size: int = 640
+) -> Image.Image | None:
+    """The part cut out of a photo in the framing ``render`` uses: centred in a square, its
+    longer side filling the same share of the width. None if the box isn't usable."""
+    left, top, right, bottom = box
+    left, right = max(0.0, left), min(float(image.width), right)
+    top, bottom = max(0.0, top), min(float(image.height), bottom)
+    if right - left < 16 or bottom - top < 16:
+        return None
+    half = max(right - left, bottom - top) / (1 - 2 * MARGIN) / 2
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    # Pillow fills what falls outside the photo with black.
+    cut = image.convert("RGB").crop(
+        (round(cx - half), round(cy - half), round(cx + half), round(cy + half))
+    )
+    return cut.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def photo_like(

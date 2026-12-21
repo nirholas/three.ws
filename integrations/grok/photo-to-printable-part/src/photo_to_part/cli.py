@@ -27,7 +27,7 @@ from .grok import (
 from .materials import DEFAULT_BED_MM, DEFAULT_MATERIAL, MATERIALS, get_material
 from .params import find_parameters, format_number, parse_assignments, parse_known, set_parameters
 from .photos import PhotoError
-from .pipeline import DEFAULT_ROUNDS, PipelineError, Request, run
+from .pipeline import ANSWERS, DEFAULT_ROUNDS, PipelineError, Request, run
 from .printability import analyze
 from .render import load_mesh, render_photo_views, render_views
 from .sandbox import SandboxError, run_program
@@ -194,15 +194,44 @@ def main(argv: list[str] | None = None) -> int:
     except (PipelineError, PhotoError, BudgetExceededError, FileNotFoundError) as error:
         print(f"photo-to-part: {error}", file=sys.stderr)
         _say_spend(live)
+        if folder := getattr(error, "out_dir", None):
+            _say_resume(folder / ANSWERS)
         return 1
     except (RuntimeError, ValidationError) as error:  # API failures, malformed fixtures
         print(f"photo-to-part: {type(error).__name__}: {error}", file=sys.stderr)
         _say_spend(live)
+        if folder := getattr(error, "out_dir", None):
+            _say_resume(folder / ANSWERS)
         return 1
+    measure = result.report["to_measure"]
+    if measure:
+        print("Measure these before you print; the photos don't settle them:")
+        for d in measure:
+            print(
+                f"  {d['name']} = {format_number(d['value_mm'])} mm ({d['source']}: {d['basis']})"
+            )
+        print(f"  Then: photo-to-part rebuild {result.out_dir / 'part.py'} --set NAME=MM")
     total = result.report["usage"]["total"]
     label = "estimated" if total["cost_source"] != "api" else "API-reported"
-    print(f"Done: {result.out_dir / 'report.html'} ({label} cost ${total['cost_usd']:.4f})")
+    cost = f"{label} cost ${total['cost_usd']:.4f}"
+    if result.report["stopped"]:
+        print(
+            f"Stopped before it was finished: {result.report['stopped']}. Kept what was built: "
+            f"{result.out_dir / 'report.html'} ({cost})",
+            file=sys.stderr,
+        )
+        _say_resume(result.out_dir / ANSWERS)
+        return 1
+    print(f"Done: {result.out_dir / 'report.html'} ({cost})")
     return 0
+
+
+def _say_resume(answers: Path) -> None:
+    print(
+        f"photo-to-part: to go on without paying again for the finished steps, run the same "
+        f"command with --record '{answers}' --resume, and a higher --max-usd if that stopped it.",
+        file=sys.stderr,
+    )
 
 
 def _say_spend(live: XaiModel | None) -> None:
@@ -284,6 +313,8 @@ def rebuild(argv: list[str]) -> int:
         report["bed_mm"] = list(bed)
         report["renders"] = {k: str(v.relative_to(out_dir)) for k, v in views.items()}
         report["photo_renders"] = {k: str(v.relative_to(out_dir)) for k, v in photo_views.items()}
+        # A size the person just set is settled: no need to ask for it again.
+        report["to_measure"] = [d for d in report.get("to_measure", []) if d["name"] not in changes]
         report.setdefault("rebuilds", []).append(
             {"set": {k: v for k, v in changes.items()}, "seconds": round(result.seconds, 1)}
         )

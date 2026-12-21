@@ -60,8 +60,9 @@ helps too.
 Other options: `--material` (`PLA`, `PETG`, `ABS`, `ASA`, `TPU`, `NYLON`,
 `RESIN`) sets the fit clearances and minimum wall; `--bed 256x256x256` sets your
 printer's build volume; `--rounds` (default 3) caps the review rounds;
-`--max-usd` (default 1.00) stops before a call once the run has spent that much;
-`--model` or `XAI_MODEL` changes the model (default `grok-4.7`); `--record DIR`
+`--max-usd` (default 1.00) stops before a call once the run has spent that much
+(a stopped run keeps the best part it had built and all its answers, and says how
+to go on without paying for them again); `--model` or `XAI_MODEL` changes the model (default `grok-4.7`); `--record DIR`
 saves every answer as a fixture you can `--replay` later, and `--record DIR --resume`
 reuses the answers already in `DIR`, so a run that stopped part-way only pays for the
 steps it is missing.
@@ -81,7 +82,7 @@ noted, a full run:
 
 | Model | Works | Notes |
 | --- | --- | --- |
-| `grok-4.7` (default) | yes | Full runs of all eight test objects and the bracket: $0.20 to $0.87 per part (median about $0.39), 10 to 40 minutes. |
+| `grok-4.7` (default) | yes | Full runs of all eight test objects, three brackets and a knob: $0.23 to $1.39 per part, 10 to 68 minutes. |
 | `grok-4.6` | yes | Structured image call only. Same price as 4.7. |
 | `grok-4.5` | yes | Structured image call only. Reported 0 reasoning tokens at every effort. |
 | `grok-4.3` | yes | Full run on the 6304 bearing: $0.10, 6 minutes, 5 calls, printable; bore and width taken from ISO 15, like 4.7. |
@@ -108,7 +109,8 @@ each call, so a run can end up to one call over it. A call cut off by the
 | `renders/` | Front, right, top and iso views of the final part |
 | `rounds/<n>/` | Each round's source, STL, a four-view sheet, and views from each photo's angle |
 | `photos/` | The photos as sent: re-encoded, with EXIF and GPS removed |
-| `report.html` | One self-contained page: photos next to the final views, every round with its mismatches, printability, parameters, what Grok read, and cost |
+| `answers/` | Only after a run that stopped early: every answer so far, for `--record DIR --resume` |
+| `report.html` | One self-contained page: photos next to the final views, the sizes to measure before you print, every round with its mismatches, printability, parameters, what Grok read, and cost |
 | `report.json` | All of it as data |
 
 ## Change a number, rebuild without the model
@@ -126,16 +128,20 @@ the build fails, `part.py` is left unchanged. The clearances are parameters too:
 
 ## How it works
 
-`src/photo_to_part/pipeline.py` runs five steps:
+`src/photo_to_part/pipeline.py` runs six steps:
 
 1. **Read.** The photos (labelled "Photo 1", "Photo 2", ...) and the known
    measurements go to Grok, which returns a `PartSpec`
    (`spec.py`): the part's purpose; its features (plates, bosses, holes, slots,
    ribs, fillets, chamfers, threads); every dimension with a snake_case name, a
-   value, a source (`measured`, `derived` from the known size, or `assumed`
-   from a standard), a confidence and a basis; symmetry; which features mate
+   value, where its two ends are in the photo (in pixels), whether the photos
+   show it at full length, at a slant or not at all, a source (`measured`,
+   `derived` from the known size, or `assumed` from a standard), a confidence
+   and a basis; symmetry; which features mate
    with something and need clearance; the load direction; each photo's camera
-   angle; and the questions it is unsure about.
+   angle and the box around the part; and the questions it is unsure about. A size
+   the photos can't show is always marked `assumed`, at 0.5 confidence or less,
+   and goes on the list of sizes to measure before printing.
 2. **Write.** Grok turns the spec into a build123d program body: parameters
    first, each with its source in a comment, then the model, then
    `result = ...`. The pipeline puts a fixed header in front of it with the
@@ -155,15 +161,29 @@ the build fails, `part.py` is left unchanged. The clearances are parameters too:
    ```
 3. **Build.** `sandbox.py` runs the program (see below). If it fails, the error
    goes back to Grok with the code, at low reasoning effort, up to twice.
-4. **Review.** `render.py` draws the part from each photo's angle and from four
-   standard views. Grok gets each photo next to its matching render, plus the
-   four-view sheet, and returns a `Review`: each mismatch with its feature, its
+4. **Fit.** `fit.py` corrects the sizes from the photos themselves, with no model
+   call. A vision model judges proportions by eye, and a slanted view fools it: a
+   5 mm shelf pin's 8 mm length was read as 14.2 mm, and a washer's 1.6 mm rim as
+   3 mm. So the pipeline draws the built part's visible edges into each photo,
+   slides them onto the edges there, and solves for the camera angles and the
+   named sizes together, with the known measurement held fixed. A size it settles
+   to within 5% replaces the reading, unless the two already agree. A size that
+   moves no visible edge is marked `assumed`. If the part's shape doesn't match
+   the photo well enough, the fit is refused and the readings stay. It runs after
+   round 1 and after every rewrite, takes about 15 seconds to a few minutes, and
+   the report shows what it changed.
+5. **Review.** `render.py` draws the part from each photo's angle and from four
+   standard views. Grok gets each photo, the photo cropped to the part and framed
+   like the render, its matching render, and the four-view sheet, with how much
+   wider or narrower the render's outline is than the photo's. It returns a `Review`: each mismatch with its feature, its
    kind (missing, extra, wrong size, wrong position), its severity, and a
    suggested parameter change. When every high and medium mismatch is a
    parameter change, the pipeline applies the numbers itself, with no model
-   call. Otherwise Grok rewrites the body at low effort. The loop stops when
+   call. Two rules hold whatever the review asks for: a wall under the
+   material's minimum is raised to it, and a size settled by the fit is not
+   changed. Otherwise Grok rewrites the body at low effort. The loop stops when
    no high-severity mismatch is left, or at the round cap.
-5. **Finish.** The round with the fewest high, then medium, mismatches is
+6. **Finish.** The round with the fewest high, then medium, mismatches is
    kept (the latest on a tie). `printability.py` checks its mesh and
    `report.py` writes the report.
 
@@ -242,84 +262,58 @@ compares each final `part.py` and mesh with the truth.
 
 ### Live results (grok-4.7)
 
-All eight objects ran live on 2026-12-19; the answers are recorded in
-`eval/recordings/20261219-092948/` and scored with
-`python eval/run.py --fixtures eval/recordings/20261219-092948` (a replay: no
-key, no cost). Cost is what the API reported for each part's recorded steps;
-time is Grok's recorded time plus the builds. The whole run, with retries and
-calls cut off by timeouts counted at their upper bound, cost $7.11
-([`eval/spend.json`](eval/spend.json)).
+All eight objects ran live on 2026-12-21, every answer fresh, for $4.26. Two
+parts went wrong, which led to two general fixes, and those two were run again
+from the start for $1.26. The table has the latest run of each part, next to its
+best result from 2026-12-19. Cost is what the API reported.
 
-| Object | Photos | Features found | Mean error | Max error | Bounding box error | Printable | Rounds (kept) | Cost | Time |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2020-extrusion | synthetic, 2 | 4/4 | 4.8% | 19.1% | 52.5% | no | 1 (1) | $0.606 | 2238 s |
-| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 2.9% | no | 2 (2) | $0.714 | 2639 s |
-| 6304-bearing | wikimedia, 2 | 3/3 | 7.6% | 11.8% | 11.8% | yes | 1 (1) | $0.371 | 1210 s |
-| din-rail | wikimedia, 1 | 4/4 | 25.0% | 100.0% | 100.0% | yes | 3 (3) | $1.154 | 3120 s |
-| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.515 | 1636 s |
-| m8-washer | synthetic, 1 | 3/3 | 29.2% | 87.5% | 87.5% | yes | 3 (3) | $0.347 | 1064 s |
-| nema17-plate | synthetic, 1 | 5/5 | 0.4% | 2.2% | 0.0% | yes | 1 (1) | $0.225 | 615 s |
-| shelf-pin | synthetic, 2 | 5/5 | 21.1% | 77.5% | 32.9% | no | 1 (1) | $0.365 | 1138 s |
+| Object | Photos | Mean size error before | Mean size error now | Largest now | Bounding box error now | Printable | Cost | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2020-extrusion (rerun) | synthetic, 2 | 4.8% | 0.0% | 0.0% | 0.0% | yes | $0.774 | 2123 s |
+| 608-bearing | wikimedia, 1 | 0.0% | 0.0% | 0.0% | 1.2% | yes | $0.336 | 1008 s |
+| 6304-bearing | wikimedia, 2 | 7.6% | 7.6% | 11.8% | 11.8% | yes | $0.381 | 1140 s |
+| din-rail | wikimedia, 1 | 0.0% | 0.0% | 0.0% | 0.0% | yes | $0.724 | 1476 s |
+| m8-hex-nut | synthetic, 2 | 0.0% | 0.0% | 0.0% | 1.9% | yes | $0.874 | 1932 s |
+| m8-washer | synthetic, 1 | 29.2% | 2.1% | 6.2% | 6.2% | yes | $0.285 | 640 s |
+| nema17-plate | synthetic, 1 | 0.4% | 0.1% | 0.2% | 0.5% | yes | $0.625 | 1690 s |
+| shelf-pin (rerun) | synthetic, 2 | 21.1% | **36.2%** | 107.5% | 80.6% | yes | $0.485 | 1301 s |
 
-Features found: 30/30. Mean of per-object mean errors: 11.0%. Printable: 5/8.
-Cost per part: min $0.225, median $0.443, max $1.154. Time per part: min 615 s, median 1423 s, max 3120 s.
+Mean over the eight: 5.7%, from 7.9%. Without the shelf pin: 1.4%, from 6.0%. All
+eight are printable. One feature of 30 was not found, the shelf pin's round rest,
+which was modelled as a flat tongue.
 
 What they show:
 
-- **Grok reads what it can see.** Every M8 nut and 608 dimension is exact,
-  the NEMA 17 plate is within 0.5 mm everywhere, and so are the DIN rail's
-  width, sheet and length and the 6304's outer diameter. All 30 features were
-  modelled.
-- **What it can't see, it guesses.** Both 6304 photos are face-on, so its
-  bore and width came from ISO 15 (20 and 15 mm); this bearing measures 18 and
-  17 mm. The DIN rail's depth is hidden in a top view; its review "corrected"
-  it to the 15 mm-deep TH35 rail, but this one is 7.5 mm. The washer's
-  thickness was read from a foreshortened rim at 3.0 mm (1.6 mm true), and the
-  shelf pin came out 14.2 mm long against 8.
-- **Three parts aren't printable as modelled.** Asked for a printed bushing
-  the size of a 608, Grok modelled the bearing itself, balls and shield
-  included (thin walls, loose pieces). On the 2020 extrusion it made the bore
-  cutter inside the `BuildPart` block, where build123d adds every new shape to
-  the part, leaving a 20 mm pin under it (the 52.5% bounding-box error) that
-  its review didn't notice. The shelf pin has walls under the PETG minimum.
-  The fixes and a live rerun are below.
-- **It is slow and costs cents.** A part takes 10 to 52 minutes, almost all
-  of it reasoning at high effort, and $0.23 to $1.15.
+- **Fitting to the photos works where the model has the right shape.** The motor
+  plate was read as 48 mm wide and corrected to 42.4 (true 42.3). The extrusion's
+  slot depth went from 6.0 to 4.8 mm, which is exact. The washer's thickness, read
+  as 3 mm before, is 1.7 (true 1.6). A review then asked to shrink the washer's
+  correct hole from 8.4 to 7.6 mm, and was overruled.
+- **The shelf pin is still wrong, and worse than before.** In the side view its
+  lower half is in shade. Grok took the pin to be about 90 pixels high where it is
+  about 150, so the 5 mm that sets the scale was laid on part of it, and the rest
+  came out too long: 16.6 mm for an 8 mm pin. In the full run the same mistake
+  made every size about twice too large (75.5% mean error). The review passed it
+  both times. The current code notices that the photos don't bear those sizes out
+  and lists them to be measured, but it can't put them right.
+- **Hidden sizes are still guesses, now labelled as such.** The 6304's width can't
+  be seen in its two face-on photos. It came from ISO 15 (15 mm; this bearing
+  measures 17), is marked `assumed`, and is on the list to measure. Its bore was
+  read as 20 mm against a measured 18; the photos show several rings between 16
+  and 22 mm and don't settle which is the bore.
+- **One run is one sample.** Grok's readings change from run to run: the
+  extrusion's length was 20% short in the full run and exact in the rerun. The two
+  reruns are therefore not proof that the fixes alone made the difference.
+- **It is slow and costs cents.** A part took 11 to 35 minutes, almost all of it
+  reasoning, and $0.29 to $0.87.
 
-### After the fixes (live rerun)
-
-The misses above led to five changes:
-
-- the write prompt warns about build123d's builder behaviour;
-- the write prompt says to model the printed part for its purpose (a bushing,
-  not a bearing with balls);
-- the review is given the built part's measured size and lowest point;
-- the review may not change a size the photos can't show;
-- every round now goes through the printability checks, a failed check goes
-  back to Grok as a high-severity mismatch, and a printable round is kept over
-  one that isn't.
-
-The four parts that went wrong were then run again live on 2026-12-19
-(`eval/recordings/20261219-fixes/`). Each reused its recorded read step and
-redid everything after it. The added cost was $2.18. Cost and time below
-include the reused read.
-
-| Object | Before: bounding box error | Before: printable | After: mean error | After: bounding box error | After: printable | Rounds (kept) | Cost | Time |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2020-extrusion | 52.5% | no | 4.8% | 0.0% | yes | 2 (2) | $0.817 | 3035 s |
-| 608-bearing | 2.9% | no | 0.0% | 1.2% | yes | 1 (1) | $0.366 | 1263 s |
-| din-rail | 100.0% | yes | 0.0% | 0.0% | yes | 1 (1) | $0.957 | 2881 s |
-| shelf-pin | 32.9% | no | 21.1% | 35.3% | yes | 3 (2) | $0.693 | 1730 s |
-
-All four are printable now, against one before. The 2020 has no stray pin,
-the 608 is a plain printed bushing at exact size, and the DIN rail keeps the
-7.5 mm depth it read. The shelf pin's remaining error comes from its reused
-read step (pin length 14.2 mm against 8). Its second review asked for a 0.8 mm
-collar, under the PETG minimum; that round failed the wall check and the
-printable round 2 was kept. The review prompt now also states the material's
-minimum wall, so it should stop suggesting thinner values. That rule came
-after this run and hasn't been tested live yet. Full table:
-[`eval/results-live.md`](eval/results-live.md).
+After those runs the fit was improved once more (it could mix up corners a few
+hundredths of a millimetre apart). Replaying every recorded answer through the
+final code gives the same sizes, and the shelf pin's now all go on the list to measure. The first full run, both parts included, is in
+[`eval/results-live.md`](eval/results-live.md), the rerun in
+[`eval/results-live-rerun.md`](eval/results-live-rerun.md), and the answers in
+`eval/recordings/20261221-060854/` and `20261221-071421/`. The 2026-12-19 runs are
+described in [`docs/BUILD-NOTES.md`](docs/BUILD-NOTES.md).
 
 ### Offline replay
 
@@ -371,13 +365,18 @@ of it reasoning: `read` 622 s, `write` 638 s, `review-1` 191 s.
   standards or guesses; the report marks them `assumed` and lists questions.
 - Accuracy depends on the photos: straight-on views, little perspective
   distortion, and a known size in the same plane as the features help most.
+- Everything is scaled from the known measurement, so if Grok lays it on the wrong
+  edge, every other size is off by the same factor. A side in deep shade can cause
+  that (the shelf pin in the test set). Even, soft light helps, and so does giving
+  a second measurement.
 - Every important size should be checked with calipers before printing
   something that has to fit. `rebuild` makes that correction quick.
 - Scale comes only from `--known`. A model can still misjudge the other sizes
   against it: `grok-4.20-0309-reasoning` read the test bracket about 1.5 times
   too large while matching the given 5 mm hole.
-- A live run takes minutes per call. A run that stops part-way can go on with
-  `--record DIR --resume` if it was recorded; without `--record` it starts over.
+- A live run takes minutes per call. A run that stops part-way keeps its answers
+  in `output/<name>/answers` and can go on with `--record DIR --resume`. Only a
+  run killed from outside loses them, unless it was started with `--record`.
   (`eval/run.py --resume` does the same for test-set runs.)
 - Network isolation needs unprivileged user namespaces on Linux. Ubuntu 23.10
   and later restrict them by default (`kernel.apparmor_restrict_unprivileged_userns=1`),
@@ -409,7 +408,7 @@ chat, attach or point to the photos, and give a measurement. Regenerate the copy
 ## Tests
 
 ```bash
-python -m pytest -q            # 198 passed, 1 skipped, 1 deselected (the live test), no API calls
+python -m pytest -q            # 232 passed, 1 skipped, 1 deselected (the live test), no API calls
 ruff check . && ruff format --check .
 mypy
 python eval/run.py             # the test set, offline (make eval)
@@ -440,7 +439,8 @@ python eval/run.py --live --jobs 8 --max-usd 6 \
 python eval/run.py --fixtures /tmp/ptp-recordings/<stamp>   # score it again, free
 ```
 
-`--model grok-4.3` makes step 2 cost about a tenth as much. A live eval run
+`--model grok-4.3` makes step 2 cost about a quarter as much ($0.10 against $0.37
+on the 6304 bearing). A live eval run
 writes `eval/results-live.md` over the committed one; see
 [`eval/README.md`](eval/README.md) for the ledger, the caps and replaying
 older recordings.

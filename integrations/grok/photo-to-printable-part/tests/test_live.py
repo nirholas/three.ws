@@ -13,10 +13,11 @@ from pathlib import Path
 import pytest
 
 from photo_to_part import prompts
-from photo_to_part.grok import Budget, Image, XaiModel
+from photo_to_part.grok import Budget, XaiModel
 from photo_to_part.materials import get_material
 from photo_to_part.params import parse_known
 from photo_to_part.photos import load_photo
+from photo_to_part.pipeline import read_parts
 from photo_to_part.spec import PartSpec
 
 pytestmark = [
@@ -34,12 +35,8 @@ def test_read_step_returns_a_usable_spec() -> None:
     model = XaiModel(budget=Budget(cap_usd=0.25))
     photo = load_photo(WASHER, 1)
     known = [parse_known("outer diameter = 16 mm")]
-    spec, usage = model.ask(
-        "read",
-        prompts.READ_SYSTEM,
-        [Image(photo.jpeg, "Photo 1:"), prompts.read_prompt(known, "", get_material("PETG"), 1)],
-        PartSpec,
-    )
+    parts = read_parts([photo], known, "", get_material("PETG"))
+    spec, usage = model.ask("read", prompts.READ_SYSTEM, parts, PartSpec)
     assert spec.check() == []
     assert usage.prompt_image_tokens > 0
     assert usage.cost_usd < 0.25

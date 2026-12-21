@@ -8,12 +8,14 @@ output accepts; ``check()`` methods enforce the rest after parsing.
 
 from __future__ import annotations
 
+import math
 import re
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Source = Literal["measured", "derived", "assumed"]
+Visibility = Literal["across", "foreshortened", "hidden", "unstated"]
 Fit = Literal["none", "hole", "shaft", "slide"]
 FeatureKind = Literal[
     "plate", "block", "boss", "cylinder", "hole", "slot", "pocket", "rib",
@@ -21,19 +23,58 @@ FeatureKind = Literal[
 ]  # fmt: skip
 Axis = Literal["x", "y", "z", "none"]
 
+# The most confidence a size that was not measured in a photo can carry. A standard's value is a
+# good guess, but real parts differ from it (the 6304 in eval/ measures 18 x 17 mm, not 20 x 15).
+ASSUMED_CONFIDENCE_CAP = 0.5
+
 PARAMETER_NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 
 
+def _all_required(schema: dict[str, Any]) -> None:
+    """Ask Grok for every field, though older recorded answers may lack the newer ones."""
+    schema["required"] = list(schema["properties"])
+
+
+class PixelSpan(BaseModel):
+    """Where a size was measured: the two ends of it in one photo, in that photo's pixels."""
+
+    photo: int = Field(description="1-based index of the photo")
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+    def length(self) -> float:
+        return math.hypot(self.x2 - self.x1, self.y2 - self.y1)
+
+
 class Dimension(BaseModel):
+    model_config = ConfigDict(json_schema_extra=_all_required)
+
     name: str = Field(description="snake_case parameter name the CAD program will use, like hole_d")
-    value_mm: float = Field(description="the size in millimetres")
+    visibility: Visibility = Field(
+        default="unstated",
+        description="how the photos show this size: across: at full length in some photo, square "
+        "to the camera; foreshortened: only at a slant; hidden: its two ends are not both visible "
+        "in any photo",
+    )
+    span: PixelSpan | None = Field(
+        default=None,
+        description="the two ends of this size in the photo that shows it best, in pixels from "
+        "that photo's top-left corner; null when hidden or when it is a position",
+    )
+    basis: str = Field(
+        description="how you got it, e.g. 'given', '310 px against 620 px for the 40 mm width, "
+        "photo 2', 'ISO 4032'"
+    )
     source: Source = Field(
         description="measured: given by the person; derived: scaled from a measured size in the "
-        "photo; assumed: a standard or typical value"
+        "photo; assumed: a standard or typical value, or a guess at a hidden size"
     )
     confidence: float = Field(description="0 to 1: how sure you are of this value")
-    basis: str = Field(
-        description="how you got it, e.g. 'given', '2.1 x the 8 mm hole', 'ISO 4032'"
+    value_mm: float = Field(
+        description="the size in millimetres, or for a position the coordinate, which may be "
+        "zero or negative"
     )
 
 
@@ -50,8 +91,24 @@ class Feature(BaseModel):
     mates_with: str = Field(description="what it mates with, or empty")
 
 
+class PixelBox(BaseModel):
+    """A box in one photo, in that photo's pixels from its top-left corner."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
 class PhotoView(BaseModel):
+    model_config = ConfigDict(json_schema_extra=_all_required)
+
     photo: int = Field(description="1-based index of the photo")
+    part_box: PixelBox | None = Field(
+        default=None,
+        description="the tightest box around the whole part in this photo, without its shadow; "
+        "null if part of it is cut off or covered",
+    )
     azimuth_deg: float = Field(description="0 = seen from the front (-Y), 90 = from the right (+X)")
     elevation_deg: float = Field(description="0 = level, 90 = from straight above")
 
@@ -82,6 +139,24 @@ class PartSpec(BaseModel):
     def dimensions(self) -> list[Dimension]:
         return [d for f in self.features for d in f.dimensions]
 
+    def settle(self) -> None:
+        """Make the labels honest whatever the answer said: a hidden size is an assumption, and
+        an assumption never carries more than ``ASSUMED_CONFIDENCE_CAP``."""
+        for dim in self.dimensions():
+            if dim.visibility == "hidden" and dim.source == "derived":
+                dim.source = "assumed"
+            if dim.source == "assumed":
+                dim.confidence = min(dim.confidence, ASSUMED_CONFIDENCE_CAP)
+
+    def to_measure(self) -> list[Dimension]:
+        """The sizes to check with calipers before printing: assumed ones, and shaky readings."""
+        unsure = {
+            d.name: d
+            for d in self.dimensions()
+            if d.source == "assumed" or (d.source == "derived" and d.confidence < 0.5)
+        }
+        return list(unsure.values())
+
     def check(self) -> list[str]:
         """Problems a parsed spec can still have. Empty when it is usable."""
         problems = []
@@ -100,7 +175,10 @@ class PartSpec(BaseModel):
                     f"({seen[dim.name]:g} and {dim.value_mm:g} mm)"
                 )
             seen.setdefault(dim.name, dim.value_mm)
-            if not 0 < dim.value_mm < 2000:
+            # Positions are dimensions too (brace_shelf_y = -20 on a live gusset-bracket read,
+            # 2026-12-20), so zero and negative values are allowed. A size that comes out
+            # negative fails the build and goes to the fix step like any other build error.
+            if not -2000 < dim.value_mm < 2000:
                 problems.append(f"{dim.name} = {dim.value_mm} mm is out of range")
             if not 0 <= dim.confidence <= 1:
                 problems.append(f"{dim.name} confidence {dim.confidence} is not between 0 and 1")

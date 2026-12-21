@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is a solid 608-envelope sleeve (22 mm OD, 8 mm bore, 7 mm width, 0.4 mm chamfers) and matches the photos for the features that define fit. The face-on views cannot show axial width, so the assumed 7 mm is unchanged. The race groove, inner-race shoulder and engraved marks on the real bearing are not part of this replacement bushing and are not mismatches.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 4726,
+    "prompt_image_tokens": 4073,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 100,
+    "reasoning_tokens": 5899,
+    "cost_usd": 0.051864,
+    "cost_source": "api",
+    "seconds": 81.0200821369981,
+    "note": ""
+  }
+}

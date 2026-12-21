@@ -157,6 +157,11 @@ def run_object(
     outcome: dict[str, Any] = {"name": obj.name, "score": None, "error": None, "origins": []}
     try:
         result = run(request, model, say=lambda m: print(f"  [{obj.name}] {m}", flush=True))
+        if result.report["stopped"]:
+            # It kept the best round so far, but an unfinished part must not be scored as done.
+            raise PipelineError(
+                f"stopped (go on with --resume {stamp}): {result.report['stopped']}"
+            )
         score = score_run(truth, result.out_dir, result.report)
         if resuming is not None:
             # Steps replayed from the earlier run took real time then; count it.

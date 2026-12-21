@@ -1,47 +1,47 @@
 {
-  "label": "Replay of live recordings in 20261219-092948, grok-4.7",
+  "label": "Replay of live recordings in 20261221-060854, grok-4.7",
   "scores": [
     {
       "object": "2020-extrusion",
       "found": 4,
       "features": 4,
-      "mean_error_pct": 4.76,
-      "max_error_pct": 19.05,
-      "bbox_error_pct": 52.5,
-      "printable": false,
+      "mean_error_pct": 5.0,
+      "max_error_pct": 20.0,
+      "bbox_error_pct": 20.0,
+      "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.6061,
+      "cost_usd": 0.6458,
       "cost_source": "api",
-      "seconds": 2238.2446427550017,
+      "seconds": 1969.1473479109986,
       "details": [
         {
           "name": "profile width",
           "truth_mm": 20.0,
-          "parameter": "body_w",
+          "parameter": "profile_w",
           "value_mm": 20.0,
           "error_pct": 0.0
         },
         {
           "name": "slot opening",
           "truth_mm": 6.2,
-          "parameter": "slot_mouth_w",
+          "parameter": "slot_w",
           "value_mm": 6.0,
           "error_pct": 0.0
         },
         {
           "name": "centre bore",
           "truth_mm": 4.2,
-          "parameter": "bore_d",
-          "value_mm": 5.0,
-          "error_pct": 19.05
+          "parameter": "center_hole_d",
+          "value_mm": 4.2,
+          "error_pct": 0.0
         },
         {
           "name": "length",
           "truth_mm": 40.0,
-          "parameter": "body_h",
-          "value_mm": 40.0,
-          "error_pct": 0.0
+          "parameter": "length_h",
+          "value_mm": 32.0,
+          "error_pct": 20.0
         }
       ]
     },
@@ -51,13 +51,13 @@
       "features": 3,
       "mean_error_pct": 0.0,
       "max_error_pct": 0.0,
-      "bbox_error_pct": 2.86,
-      "printable": false,
-      "rounds": 2,
-      "final_round": 2,
-      "cost_usd": 0.714,
+      "bbox_error_pct": 1.17,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.3359,
       "cost_source": "api",
-      "seconds": 2639.183721723,
+      "seconds": 1056.4967202349987,
       "details": [
         {
           "name": "bore",
@@ -76,7 +76,7 @@
         {
           "name": "width",
           "truth_mm": 7.0,
-          "parameter": "axial_l",
+          "parameter": "width_h",
           "value_mm": 7.0,
           "error_pct": 0.0
         }
@@ -92,9 +92,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.3707,
+      "cost_usd": 0.3807,
       "cost_source": "api",
-      "seconds": 1209.6659030110004,
+      "seconds": 1205.2064943389978,
       "details": [
         {
           "name": "bore",
@@ -123,15 +123,15 @@
       "object": "din-rail",
       "found": 4,
       "features": 4,
-      "mean_error_pct": 25.0,
-      "max_error_pct": 100.0,
-      "bbox_error_pct": 100.0,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.0,
       "printable": true,
-      "rounds": 3,
-      "final_round": 3,
-      "cost_usd": 1.1541,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.7236,
       "cost_source": "api",
-      "seconds": 3120.009704428002,
+      "seconds": 1576.0332966739984,
       "details": [
         {
           "name": "rail width",
@@ -144,13 +144,13 @@
           "name": "depth",
           "truth_mm": 7.5,
           "parameter": "rail_h",
-          "value_mm": 15.0,
-          "error_pct": 100.0
+          "value_mm": 7.5,
+          "error_pct": 0.0
         },
         {
           "name": "sheet thickness",
           "truth_mm": 1.0,
-          "parameter": "wall_t",
+          "parameter": "sheet_t",
           "value_mm": 1.0,
           "error_pct": 0.0
         },
@@ -169,13 +169,13 @@
       "features": 3,
       "mean_error_pct": 0.0,
       "max_error_pct": 0.0,
-      "bbox_error_pct": 0.01,
+      "bbox_error_pct": 1.92,
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.5148,
+      "cost_usd": 0.8737,
       "cost_source": "api",
-      "seconds": 1635.6445773120008,
+      "seconds": 2013.7136745759985,
       "details": [
         {
           "name": "across flats",
@@ -194,7 +194,7 @@
         {
           "name": "thread / hole",
           "truth_mm": 8.0,
-          "parameter": "thread_nominal_d",
+          "parameter": "thread_d",
           "value_mm": 8.0,
           "error_pct": 0.0
         }
@@ -204,15 +204,15 @@
       "object": "m8-washer",
       "found": 3,
       "features": 3,
-      "mean_error_pct": 29.17,
-      "max_error_pct": 87.5,
-      "bbox_error_pct": 87.5,
+      "mean_error_pct": 2.08,
+      "max_error_pct": 6.25,
+      "bbox_error_pct": 6.25,
       "printable": true,
-      "rounds": 3,
-      "final_round": 3,
-      "cost_usd": 0.3472,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.2852,
       "cost_source": "api",
-      "seconds": 1063.5625468050016,
+      "seconds": 669.8569306239958,
       "details": [
         {
           "name": "inner diameter",
@@ -232,8 +232,8 @@
           "name": "thickness",
           "truth_mm": 1.6,
           "parameter": "thickness_t",
-          "value_mm": 3.0,
-          "error_pct": 87.5
+          "value_mm": 1.7,
+          "error_pct": 6.25
         }
       ]
     },
@@ -241,27 +241,27 @@
       "object": "nema17-plate",
       "found": 5,
       "features": 5,
-      "mean_error_pct": 0.44,
-      "max_error_pct": 2.22,
-      "bbox_error_pct": 0.0,
+      "mean_error_pct": 0.05,
+      "max_error_pct": 0.24,
+      "bbox_error_pct": 0.47,
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.2248,
+      "cost_usd": 0.6246,
       "cost_source": "api",
-      "seconds": 614.6585841879998,
+      "seconds": 1721.1459065839967,
       "details": [
         {
           "name": "plate width",
           "truth_mm": 42.3,
           "parameter": "plate_w",
-          "value_mm": 42.3,
-          "error_pct": 0.0
+          "value_mm": 42.4,
+          "error_pct": 0.24
         },
         {
           "name": "hole spacing",
           "truth_mm": 31.0,
-          "parameter": "mounting_hole_spacing",
+          "parameter": "hole_spacing",
           "value_mm": 31.0,
           "error_pct": 0.0
         },
@@ -275,9 +275,9 @@
         {
           "name": "pilot hole",
           "truth_mm": 22.5,
-          "parameter": "pilot_hole_d",
-          "value_mm": 23.0,
-          "error_pct": 2.22
+          "parameter": "center_hole_d",
+          "value_mm": 22.0,
+          "error_pct": 0.0
         },
         {
           "name": "thickness",
@@ -290,17 +290,17 @@
     },
     {
       "object": "shelf-pin",
-      "found": 5,
+      "found": 4,
       "features": 5,
-      "mean_error_pct": 21.07,
-      "max_error_pct": 77.5,
-      "bbox_error_pct": 32.94,
-      "printable": false,
+      "mean_error_pct": 75.53,
+      "max_error_pct": 135.0,
+      "bbox_error_pct": 153.53,
+      "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.3651,
+      "cost_usd": 0.389,
       "cost_source": "api",
-      "seconds": 1137.7131146449988,
+      "seconds": 1021.364994610002,
       "details": [
         {
           "name": "pin diameter",
@@ -312,30 +312,30 @@
         {
           "name": "pin length",
           "truth_mm": 8.0,
-          "parameter": "pin_l",
-          "value_mm": 14.2,
-          "error_pct": 77.5
+          "parameter": "shank_l",
+          "value_mm": 18.8,
+          "error_pct": 135.0
         },
         {
           "name": "collar diameter",
           "truth_mm": 7.0,
           "parameter": "collar_d",
-          "value_mm": 7.2,
-          "error_pct": 2.86
+          "value_mm": 11.7,
+          "error_pct": 67.14
         },
         {
           "name": "collar thickness",
           "truth_mm": 1.0,
           "parameter": "collar_t",
-          "value_mm": 0.8,
-          "error_pct": 20.0
+          "value_mm": 2.0,
+          "error_pct": 100.0
         },
         {
           "name": "rest length",
           "truth_mm": 8.0,
-          "parameter": "tab_l",
-          "value_mm": 7.6,
-          "error_pct": 5.0
+          "parameter": "",
+          "value_mm": null,
+          "error_pct": null
         }
       ]
     }

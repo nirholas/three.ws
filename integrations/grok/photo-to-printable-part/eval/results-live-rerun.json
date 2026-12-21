@@ -1,0 +1,101 @@
+{
+  "label": "Live run 20261221-071421, grok-4.7",
+  "scores": [
+    {
+      "object": "2020-extrusion",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.7736,
+      "cost_source": "api",
+      "seconds": 2122.7,
+      "details": [
+        {
+          "name": "profile width",
+          "truth_mm": 20.0,
+          "parameter": "profile_w",
+          "value_mm": 20.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "slot opening",
+          "truth_mm": 6.2,
+          "parameter": "slot_w",
+          "value_mm": 6.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "centre bore",
+          "truth_mm": 4.2,
+          "parameter": "bore_d",
+          "value_mm": 4.2,
+          "error_pct": 0.0
+        },
+        {
+          "name": "length",
+          "truth_mm": 40.0,
+          "parameter": "body_h",
+          "value_mm": 40.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "shelf-pin",
+      "found": 4,
+      "features": 5,
+      "mean_error_pct": 36.16,
+      "max_error_pct": 107.5,
+      "bbox_error_pct": 80.59,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.4851,
+      "cost_source": "api",
+      "seconds": 1300.8,
+      "details": [
+        {
+          "name": "pin diameter",
+          "truth_mm": 5.0,
+          "parameter": "pin_d",
+          "value_mm": 5.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pin length",
+          "truth_mm": 8.0,
+          "parameter": "pin_l",
+          "value_mm": 16.6,
+          "error_pct": 107.5
+        },
+        {
+          "name": "collar diameter",
+          "truth_mm": 7.0,
+          "parameter": "flange_d",
+          "value_mm": 8.2,
+          "error_pct": 17.14
+        },
+        {
+          "name": "collar thickness",
+          "truth_mm": 1.0,
+          "parameter": "flange_t",
+          "value_mm": 1.2,
+          "error_pct": 20.0
+        },
+        {
+          "name": "rest length",
+          "truth_mm": 8.0,
+          "parameter": "",
+          "value_mm": null,
+          "error_pct": null
+        }
+      ]
+    }
+  ],
+  "failures": {}
+}

@@ -83,6 +83,19 @@ def _table(headers: list[str], rows: list[list[str]]) -> str:
     return f'<div class="table">{table}</div>'
 
 
+def _fit_line(fit: dict[str, Any] | None) -> str:
+    """What sliding the model's edges onto the photos' edges changed in a round."""
+    if not fit:
+        return ""
+    if not fit["used"]:
+        return f'<p class="muted">Sizes not fitted to the photos: {escape(fit["note"])}.</p>'
+    changes = "; ".join(map(escape, fit["changes"])) or "no size needed to change"
+    return (
+        f"<p><b>Fitted to the photos</b> ({fit['on_edge']:.0%} of the model's edges lie on edges "
+        f"there): {changes}.</p>"
+    )
+
+
 def render_html(out_dir: Path, report: dict[str, Any]) -> str:
     e = escape
     spec = report["spec"]
@@ -118,6 +131,15 @@ def render_html(out_dir: Path, report: dict[str, Any]) -> str:
         replay += (
             '<p class="note">The sandbox ran without network isolation: neither unshare nor '
             "sandbox-exec worked on this machine. The other sandbox layers still applied.</p>"
+        )
+    if report.get("stopped"):
+        kept = [r for r in rounds if r["number"] == final]
+        unreviewed = bool(kept) and kept[0].get("review") is None
+        replay += (
+            f'<p class="note">This run stopped before it was finished: {e(report["stopped"])}. '
+            "The part below is the best round built by then"
+            + ("; no review has compared it with the photos" if unreviewed else "")
+            + ".</p>"
         )
     estimate = printability.get("estimate", {})
     status = (
@@ -166,6 +188,26 @@ final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</
         f"<h2>Photos and the final model</h2>{''.join(pairs)}"
         f'<div class="grid" style="margin-top:12px">{views}</div>'
     )
+
+    # Sizes the photos don't settle.
+    if report.get("to_measure"):
+        now = {p["name"]: p["value"] for p in report.get("parameters") or []}
+        rows = [
+            [
+                f"<code>{e(d['name'])}</code>",
+                f"{now.get(d['name'], d['value_mm']):g}",
+                e(d["source"]),
+                f"{d['confidence']:.2f}",
+                e(d["basis"]),
+            ]
+            for d in report["to_measure"]
+        ]
+        sections.append(
+            '<h2>Measure these before you print</h2><p class="muted">The photos don\'t settle '
+            "these sizes. Check them on the real part, then rebuild with "
+            "<code>--set name=value</code>.</p>"
+            + _table(["Name", "mm", "Source", "Confidence", "Basis"], rows)
+        )
 
     # Printability.
     if printability:
@@ -239,10 +281,15 @@ final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</
             else f"did not build: {e(r['error'][:400])}"
         )
         changes = "".join(f"<li>{e(c)}</li>" for c in r.get("changes", []))
+        kept_back = "".join(
+            f"<li>Not applied: {e(note)}</li>"
+            for note in [*r.get("fit_notes", []), *r.get("wall_notes", [])]
+        )
         blocks.append(
             f'<div class="card" style="margin-bottom:12px"><h3>Round {r["number"]}'
             + (" (kept)" if r["number"] == final else "")
             + f'</h3><p class="muted">{build}. {e(review.get("summary", ""))}</p>'
+            + _fit_line(r.get("fit"))
             + f'<div class="grid">{figures}</div>'
             + (
                 _table(["Feature", "Kind", "Severity", "What", "Fix"], mismatch_rows)
@@ -250,7 +297,7 @@ final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</
                 else "<p>No mismatches.</p>"
             )
             + (f"<p><b>Next:</b> {e(r['next_step'])}</p>" if r.get("next_step") else "")
-            + (f"<ul>{changes}</ul>" if changes else "")
+            + (f"<ul>{changes}{kept_back}</ul>" if changes or kept_back else "")
             + "</div>"
         )
     sections.append("<h2>Every round</h2>" + "".join(blocks))

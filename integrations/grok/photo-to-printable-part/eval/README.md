@@ -93,10 +93,16 @@ object: photos, spec, sandboxed build, renders, review, printability, report and
 scoring. The one informative miss is `6304-bearing`, where a width that cannot
 be seen was taken from the standard and is 2 mm off.
 
-The numbers that matter come from `python eval/run.py --live`. The live run of
-all eight objects is in `recordings/20261219-092948/`, and its scores are in
-`results-replay.md` and the README. A live rerun of four of them after the
-fixes it led to is in `recordings/20261219-fixes/`, scored in `results-live.md`.
+The numbers that matter come from `python eval/run.py --live`:
+
+| Recording | What it is | Scores |
+| --- | --- | --- |
+| `recordings/20261221-060854/` | all eight, every answer fresh | `results-live.md`; replayed through the final code in `results-replay.md` |
+| `recordings/20261221-071421/` | shelf pin and extrusion again, after the fixes that run led to | `results-live-rerun.md` |
+| `recordings/20261219-092948/` | the first live run of all eight | `docs/BUILD-NOTES.md` |
+| `recordings/20261219-fixes/` | four of those again, with reused reads | `docs/BUILD-NOTES.md` |
+
+A live or replayed run overwrites `results-live.*` or `results-replay.*`.
 
 A recording replays only under the pipeline that made it. Since commit 6a3f3c5
 each round's printability failures go back to Grok as mismatches, so three

@@ -6,7 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `fit.py`: once a round builds, the pipeline slides the model's edges onto the
+  edges in the photos and corrects the camera angles and every size the photos
+  settle, with no model call. The report shows what changed. A fit that doesn't
+  match the photos well enough is refused.
+- "Measure these before you print": sizes the photos don't settle are listed at
+  the end of a run, in `report.html` and as `to_measure` in `report.json`.
+- A run that stops part-way (`--max-usd`, an API error, a time-out) keeps the
+  best part it had built and every answer, in `output/<name>/answers`, and prints
+  the command that goes on without paying for them again.
+
 ### Fixed
+
+- Sizes seen at a slant were judged by eye and came out too large: a shelf pin's
+  8 mm length as 14.2 mm, a washer's 1.6 mm thickness as 3 mm. See `fit.py` above.
+- A size no photo shows could be labelled `derived`, or carry 0.86 confidence. It
+  is now always `assumed`, at 0.5 or less.
+- A review could undo a correct size from one round to the next, or ask for a wall
+  under the material's minimum. Both are now stopped in code, not only by the prompt.
+- The copied Cursor skill was behind the source: it lacked `--record DIR --resume`
+  and negative positions.
+- `eval/run.py` scored a part that had stopped part-way as finished.
+- `run.sh` in the copied skill kept running the old code after a newer copy was put
+  over it. It now installs again when the code has changed.
+
+Live results, 2026-12-21 (latest run of each part): mean size error 5.7%, from 7.9%;
+8/8 printable. The shelf pin got worse (36.2%, from 21.1%); see the README.
 
 - `eval/score.py` matched the wrong parameters on live runs: `outer_race_id`
   stood in for a bearing's outer diameter, `od_chamfer_w` for its width and

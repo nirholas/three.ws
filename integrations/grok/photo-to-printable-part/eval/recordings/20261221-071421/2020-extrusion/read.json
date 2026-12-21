@@ -1,0 +1,217 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "2020 extrusion spacer",
+    "purpose": "Printed 40 mm stand-in for a 2020 extrusion offcut, used as a spacer between two surfaces.",
+    "overall_mm": {
+      "x": 20.0,
+      "y": 20.0,
+      "z": 40.0
+    },
+    "features": [
+      {
+        "id": "body",
+        "kind": "block",
+        "description": "Constant-section bar replicating a 20x20 extrusion offcut. A 20 x 20 x 40 mm block with a 12 mm central web; cutting the four side slots leaves the web and four corner posts (7 mm land at each outer edge). End faces are the profile cross-section.",
+        "dimensions": [
+          {
+            "name": "profile_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 271.0,
+              "y1": 300.0,
+              "x2": 753.0,
+              "y2": 300.0
+            },
+            "basis": "given: profile width = 20 mm (482 px reference in photo 2)",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 20.0
+          },
+          {
+            "name": "profile_y_w",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 2,
+              "x1": 512.0,
+              "y1": 227.0,
+              "x2": 512.0,
+              "y2": 709.0
+            },
+            "basis": "top-face depth 482 px vs 482 px width in photo 2; divided by sin(85 deg)=0.996 gives 20.1 mm, equal to the 20 mm width within error, so square 2020 section",
+            "source": "derived",
+            "confidence": 0.85,
+            "value_mm": 20.0
+          },
+          {
+            "name": "body_h",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 555.0,
+              "y1": 310.0,
+              "x2": 578.0,
+              "y2": 800.0
+            },
+            "basis": "photo 1 front-right vertical edge ~491 px against front-face width ~219 px for the 20 mm profile (ratio 2.24); undoing azimuth ~35 deg and elevation ~25 deg (cos35/cos25 = 0.90) gives 20 x 2.24 x 0.90 = 40 mm, matching the stated 40 mm length. Oblique, about +/-2 mm",
+            "source": "derived",
+            "confidence": 0.7,
+            "value_mm": 40.0
+          },
+          {
+            "name": "web_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 368.0,
+              "y1": 500.0,
+              "x2": 656.0,
+              "y2": 500.0
+            },
+            "basis": "288 px against 482 px for the 20 mm width, photo 2 = 11.95 mm, rounded to 12.0; equals profile_w - 2 x slot_depth_l",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 12.0
+          }
+        ],
+        "position": "centered on X=0 and Y=0; spans X -10 to 10, Y -10 to 10, Z 0 to 40, resting on the XY plane",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "side_slot",
+        "kind": "slot",
+        "description": "Plain rectangular groove centered on each of the four side faces, running the full length. Four identical slots. No T-undercut is visible, so modeled as a straight groove; the slot is centered, leaving a 7 mm land at each side of the face.",
+        "dimensions": [
+          {
+            "name": "slot_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 440.0,
+              "y1": 240.0,
+              "x2": 584.0,
+              "y2": 240.0
+            },
+            "basis": "144 px against 482 px for the 20 mm width, photo 2 = 5.98 mm, rounded to 6.0; close to the standard 2020 slot opening (about 6 mm)",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 6.0
+          },
+          {
+            "name": "slot_depth_l",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 2,
+              "x1": 512.0,
+              "y1": 227.0,
+              "x2": 512.0,
+              "y2": 323.0
+            },
+            "basis": "96 px against 482 px for the 20 mm width, photo 2, corrected by /sin(85 deg) = 4.0 mm; also equals (profile_w - web_w)/2 = (20-12)/2 = 4",
+            "source": "derived",
+            "confidence": 0.55,
+            "value_mm": 4.0
+          },
+          {
+            "name": "slot_l",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 555.0,
+              "y1": 310.0,
+              "x2": 578.0,
+              "y2": 800.0
+            },
+            "basis": "groove runs the full length, so equals body_h = 40 mm (same photo 1 edge)",
+            "source": "derived",
+            "confidence": 0.7,
+            "value_mm": 40.0
+          }
+        ],
+        "position": "one centered on each side face, opening outward: at X=+10 (cutting toward -X), X=-10, Y=+10 and Y=-10; each runs Z 0 to 40",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "center_bore",
+        "kind": "hole",
+        "description": "Plain through hole on the extrusion axis, centered. Replicates the 2020 center bore; no thread is visible in the photos, so modeled plain.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 461.0,
+              "y1": 500.0,
+              "x2": 563.0,
+              "y2": 500.0
+            },
+            "basis": "102 px against 482 px for the 20 mm width, photo 2 = 4.23 mm; also 102/288 of the 12 mm web = 4.25 mm. Within error of the standard 2020 center bore, M5 tap drill, so taken as 4.2",
+            "source": "derived",
+            "confidence": 0.5,
+            "value_mm": 4.2
+          }
+        ],
+        "position": "centered at X=0, Y=0, through the full height Z 0 to 40",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0",
+      "mirror across Y=0",
+      "4-fold rotational symmetry about the Z axis"
+    ],
+    "load_axis": "z",
+    "load_note": "Used as a spacer, squeezed in compression along its length (Z) between two surfaces. No bending or tension.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 330.0,
+          "top": 292.0,
+          "right": 738.0,
+          "bottom": 810.0
+        },
+        "azimuth_deg": 35.0,
+        "elevation_deg": 25.0
+      },
+      {
+        "photo": 2,
+        "part_box": {
+          "left": 271.0,
+          "top": 226.0,
+          "right": 753.0,
+          "bottom": 794.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 85.0
+      }
+    ],
+    "questions": [
+      "The center bore measures about 4.2 mm, matching a 2020 extrusion M5 tap-drill bore. Should it stay 4.2 mm plain, be tapped M5, or be opened to a clearance hole (for example 5.5 mm) so a bolt can pass through the spacer?",
+      "The four side grooves look like plain rectangular slots about 6 mm wide and 4 mm deep, with no T-undercut visible. Do you want functional T-slots that accept T-nuts, or plain grooves?",
+      "The length derives as 40 mm from an oblique view, matching your 40 mm note. Please confirm it is 40.0 mm.",
+      "Edges look sharp and the section looks constant and square along the length. Any fillet, chamfer, or deviation from a constant 20 x 20 section?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 4043,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1640,
+    "reasoning_tokens": 51526,
+    "cost_usd": 0.32945800000000003,
+    "cost_source": "api",
+    "seconds": 801.913479365001,
+    "note": ""
+  }
+}

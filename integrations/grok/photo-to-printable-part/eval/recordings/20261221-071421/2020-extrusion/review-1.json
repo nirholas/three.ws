@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "Comparing the photos against the model renders and the four-view sheet, feature by feature.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 5872,
+    "prompt_image_tokens": 4623,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 27,
+    "reasoning_tokens": 3656,
+    "cost_usd": 0.04136,
+    "cost_source": "api",
+    "seconds": 60.122581104002165,
+    "note": ""
+  }
+}

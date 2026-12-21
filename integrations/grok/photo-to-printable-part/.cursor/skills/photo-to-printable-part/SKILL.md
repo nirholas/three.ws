@@ -54,7 +54,9 @@ RUNNER_DIR="$(resolve_runner_dir)"
   --out output
 ```
 
-The first run creates a virtual environment in `scripts/.venv` and installs build123d, which takes a few minutes and about 900 MB. A run makes 3 to 10 API calls and, on the default `grok-4.7`, takes 10 to 50 minutes and costs $0.20 to $1.20, almost all of it reasoning; run it in the background and tell the user. `--model grok-4.3` is about ten times cheaper and faster. `--max-usd` (default 1.00) stops it before a call once it has spent that much.
+The first run creates a virtual environment in `scripts/.venv` and installs build123d, which takes a few minutes and about 900 MB. A run makes 3 to 10 API calls and, on the default `grok-4.7`, takes 10 to 50 minutes and costs $0.20 to $1.20, almost all of it reasoning; run it in the background, with its output going to a file, and tell the user. Progress lines appear as each step finishes; a quiet run is still thinking, so don't stop it. `--model grok-4.3` costs about a quarter as much and runs about three times faster (measured on one part), but is much less tested.
+
+`--max-usd` (default 1.00) stops the run before the next call once it has spent that much, so a run can end up to one call over it. A call that gets no answer within 30 minutes counts as $0.54, since it may still be billed, so one of those can use up the default cap; `--max-usd 2` leaves room for a part with many features. A stopped run says what it spent, keeps the best part it had built, and keeps every answer in `output/<name>/answers`. To go on without paying again for the finished steps, run the same command with `--record output/<name>/answers --resume` added and a higher `--max-usd`; it writes a new folder, `output/<name>-2`.
 
 ## Step 3: Report back
 
@@ -63,12 +65,14 @@ Read `output/<name>/report.json` and tell the user, briefly:
 - whether it is printable, and any check that failed or warned (thin walls, overhangs, bed fit);
 - the suggested print orientation and why (`printability.orientation_reason`);
 - grams and minutes (`printability.estimate`), and the run's cost (`usage.total.cost_usd`);
-- Grok's open questions (`spec.questions`), and any dimension with `source: "assumed"` and low confidence: these are the numbers to check with calipers;
+- **the sizes to measure before printing** (`to_measure`): the photos don't show them, show them poorly, or didn't confirm them, so they may be well off. List each with its value and ask the user to check it with calipers;
+- Grok's open questions (`spec.questions`);
+- if `stopped` is not empty, that the run ended early, why, and how to go on (Step 2);
 - a link to `output/<name>/report.html` and the path of `part.stl` or `part.3mf` to slice.
 
 ## Step 4: Tweak without the model
 
-Every dimension is a parameter at the top of `part.py`. To change one and rebuild all the files and the report, without an API call:
+Every dimension is a parameter at the top of `part.py`. `--list` prints their names; use those, since each part has its own. To change one and rebuild all the files and the report, without an API call or a key (in a new shell, set `RUNNER_DIR` again as in Step 2):
 
 ```bash
 "$RUNNER_DIR/run.sh" rebuild output/<name>/part.py --list
