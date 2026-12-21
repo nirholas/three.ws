@@ -2,17 +2,17 @@
   "fixture": false,
   "move": "a zombie walk",
   "marks": {
-    "recording": 1.552,
-    "open": 1.926,
-    "start": 6.187,
-    "planned": 73.605,
-    "filmed": 124.648,
-    "capturing": 137.644,
-    "captured": 360.29,
-    "checked": 419.36,
-    "saved": 419.613,
-    "play": 421.154,
-    "scrubbed": 432.991,
-    "end": 444.09
+    "recording": 2.122,
+    "open": 2.558,
+    "start": 7.011,
+    "planned": 44.391,
+    "filmed": 99.158,
+    "capturing": 111.343,
+    "captured": 246.593,
+    "checked": 299.023,
+    "saved": 299.101,
+    "play": 300.605,
+    "scrubbed": 314.241,
+    "end": 325.24
   }
 }

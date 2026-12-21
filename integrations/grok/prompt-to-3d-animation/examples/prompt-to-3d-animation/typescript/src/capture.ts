@@ -25,6 +25,7 @@ export type MotionReport = {
   found: number;
   fullBody: number;
   valid: number;
+  turnedFrames: number;
   jitterDegPerSecond: number;
   noiseDegPerSecond: number;
   footSlideBeforeCm: number;

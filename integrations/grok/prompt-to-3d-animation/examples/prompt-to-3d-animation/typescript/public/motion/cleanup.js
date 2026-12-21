@@ -76,6 +76,21 @@ export function trackFeet(motion, rig, soles) {
 const bottom = (f) => Math.min(f.heel.y, f.toe.y);
 /** @param {FootPoints} f */
 const center = (f) => f.heel.clone().add(f.toe).multiplyScalar(0.5);
+/**
+ * How much of a planted foot's weight is on its toes, from 0 (on the heel) to 1: half when it's flat. A foot
+ * rolls from heel to toe as the body passes over it, so the part that has to stay still changes.
+ * @param {FootPoints} f
+ */
+const onToes = (f) => Math.min(1, Math.max(0, 0.5 + (f.heel.y - f.toe.y) / 0.06));
+/**
+ * How far the part of the foot that's on the floor moved along it between two frames.
+ * @param {FootPoints} a @param {FootPoints} b
+ */
+function slid(a, b) {
+  const toes = (onToes(a) + onToes(b)) / 2;
+  const heel = b.heel.clone().sub(a.heel).multiplyScalar(1 - toes);
+  return b.toe.clone().sub(a.toe).multiplyScalar(toes).add(heel).setY(0);
+}
 
 /**
  * Which frames each foot is planted in: low and nearly still, held for a few frames.
@@ -110,7 +125,8 @@ export function findContacts(feet, fps) {
 }
 
 /**
- * Average horizontal slide of a planted foot from one frame to the next, in centimeters.
+ * Average horizontal slide of a planted foot from one frame to the next, in centimeters, where it touches
+ * the floor.
  * @param {{ left: FootPoints[], right: FootPoints[] }} feet @param {Contacts} contacts
  */
 export function footSlide(feet, contacts) {
@@ -119,9 +135,7 @@ export function footSlide(feet, contacts) {
   for (const side of /** @type {const} */ (["left", "right"])) {
     for (let i = 1; i < feet[side].length; i++) {
       if (!contacts[side][i] || !contacts[side][i - 1]) continue;
-      const a = center(feet[side][i - 1]);
-      const b = center(feet[side][i]);
-      total += Math.hypot(b.x - a.x, b.z - a.z) * 100;
+      total += slid(feet[side][i - 1], feet[side][i]).length() * 100;
       count++;
     }
   }
@@ -151,44 +165,24 @@ export function lockFeet(motion, rig, model) {
   const contacts = findContacts(feet, motion.fps);
   const before = footSlide(feet, contacts);
 
-  // Each plant fixes the foot where it landed. While a foot is planted, the hips move by however far
-  // the foot would have drifted, and between plants they keep the last correction, so the travel
-  // between steps is kept and nothing jumps.
+  // While a foot is planted, the hips move by however far it would have slid, and between plants they keep
+  // the last correction, so the travel between steps is kept and nothing jumps.
   const n = motion.n;
   const dx = new Float64Array(n);
   const dz = new Float64Array(n);
   const dy = new Float64Array(n);
   const hasY = new Array(n).fill(false);
-  /** @type {Record<string, Vector3 | null>} */
-  const locks = { left: null, right: null };
-  let cx = 0;
-  let cz = 0;
+  const moved = new Vector3();
   for (let i = 0; i < n; i++) {
-    let sx = 0;
-    let sz = 0;
-    let count = 0;
-    let low = Infinity;
-    for (const side of /** @type {const} */ (["left", "right"])) {
-      if (!contacts[side][i]) {
-        locks[side] = null;
-        continue;
-      }
-      const at = center(feet[side][i]);
-      if (!locks[side]) locks[side] = new Vector3(at.x + cx, 0, at.z + cz);
-      const lock = /** @type {Vector3} */ (locks[side]);
-      sx += lock.x - at.x;
-      sz += lock.z - at.z;
-      count++;
-      low = Math.min(low, bottom(feet[side][i]));
-    }
-    if (count) {
-      cx = sx / count;
-      cz = sz / count;
-      dy[i] = -low;
+    const down = /** @type {const} */ (["left", "right"]).filter((side) => contacts[side][i]);
+    const held = down.filter((side) => i > 0 && contacts[side][i - 1]);
+    for (const side of held) moved.addScaledVector(slid(feet[side][i - 1], feet[side][i]), -1 / held.length);
+    if (down.length) {
+      dy[i] = -Math.min(...down.map((side) => bottom(feet[side][i])));
       hasY[i] = true;
     }
-    dx[i] = cx;
-    dz[i] = cz;
+    dx[i] = moved.x;
+    dz[i] = moved.z;
   }
   // Between plants the height correction goes in a straight line from one plant's to the next, and the
   // filter below eases it. (A cubic eased from the per-frame slopes at each end overshoots over a long
@@ -207,21 +201,76 @@ export function lockFeet(motion, rig, model) {
   }
   // Moving the hips can't pin two planted feet that drift apart, so each planted leg is then bent to put
   // its foot back where the plant started.
-  pinFeet(motion, rig, soles, contacts, trackFeet(motion, rig, soles));
+  pinFeet(motion, rig, contacts, trackFeet(motion, rig, soles));
   feet = trackFeet(motion, rig, soles);
   const after = footSlide(feet, contacts);
   return { contacts, before, after, feet };
 }
 
+/** How long a pinned foot takes to ease into its plant and out of it, in seconds, before and after the plant. */
+const PIN_EASE = 0.2;
+
 /**
- * Two-bone IK on the legs: in every planted frame, turns the thigh and shin so the foot's sole sits at
- * the spot where that plant began, on the floor, keeping the knee in the plane it already bends in and
- * the foot's own orientation. Bones only turn, so the leg never stretches; a target out of reach gets
- * the leg pointing straight at it. The first and last frames of a plant blend in and out.
- * @param {Motion} motion @param {Rig} rig @param {ReturnType<typeof solePoints>} soles
- * @param {Contacts} contacts @param {{ left: FootPoints[], right: FootPoints[] }} feet
+ * How far each frame's foot has to move to stay where its plant put it, on the floor. During a plant that's
+ * the whole way, for whichever part of the foot is down. Before and after one it eases to nothing, so the
+ * leg doesn't snap as the foot lands or lifts.
+ * @param {FootPoints[]} feet @param {boolean[]} planted @param {number} fps
+ * @returns {(Vector3 | null)[]}
  */
-export function pinFeet(motion, rig, soles, contacts, feet) {
+export function pinShifts(feet, planted, fps) {
+  const n = feet.length;
+  const ease = Math.max(1, Math.round(PIN_EASE * fps));
+  /** @type {{ start: number, end: number }[]} */
+  const plants = [];
+  for (let i = 0; i < n; i++) {
+    if (!planted[i]) continue;
+    if (i > 0 && planted[i - 1]) plants[plants.length - 1].end = i;
+    else plants.push({ start: i, end: i });
+  }
+  const sums = feet.map(() => new Vector3());
+  const weights = new Float64Array(n);
+  for (const { start, end } of plants) {
+    // Where the heel and the toes were, on average, while each was down.
+    const spot = { heel: new Vector3(), toe: new Vector3() };
+    let heelWeight = 0;
+    let toeWeight = 0;
+    for (let i = start; i <= end; i++) {
+      const toes = onToes(feet[i]);
+      spot.heel.addScaledVector(feet[i].heel, 1 - toes + 1e-3);
+      spot.toe.addScaledVector(feet[i].toe, toes + 1e-3);
+      heelWeight += 1 - toes + 1e-3;
+      toeWeight += toes + 1e-3;
+    }
+    spot.heel.divideScalar(heelWeight);
+    spot.toe.divideScalar(toeWeight);
+    /** @param {number} i */
+    const shift = (i) => {
+      const toes = onToes(feet[i]);
+      const move = spot.heel.clone().sub(feet[i].heel).multiplyScalar(1 - toes).add(spot.toe.clone().sub(feet[i].toe).multiplyScalar(toes));
+      return move.setY(-bottom(feet[i]));
+    };
+    const first = shift(start);
+    const last = shift(end);
+    for (let i = Math.max(0, start - ease); i <= Math.min(n - 1, end + ease); i++) {
+      const away = Math.max(start - i, i - end, 0) / (ease + 1);
+      const weight = 1 - away * away * (3 - 2 * away);
+      sums[i].addScaledVector(i < start ? first : i > end ? last : shift(i), weight * weight);
+      weights[i] += weight;
+    }
+  }
+  // Where two plants' easing overlaps, each counts by its weight.
+  return sums.map((sum, i) => (weights[i] ? sum.divideScalar(weights[i]) : null));
+}
+
+/**
+ * Two-bone IK on the legs: turns the thigh and shin so a planted foot stays at the spot where its plant
+ * began, on the floor (see pinShifts), keeping the knee in the plane the thigh is turned to and the foot's
+ * own orientation. Bones only turn, so the leg never stretches; a target out of reach gets the leg
+ * pointing straight at it.
+ * @param {Motion} motion @param {Rig} rig @param {Contacts} contacts
+ * @param {{ left: FootPoints[], right: FootPoints[] }} feet
+ */
+export function pinFeet(motion, rig, contacts, feet) {
   const index = new Map(motion.bones.map((bone, k) => [bone, k]));
   const parentWorld = new Quaternion();
   const footWorld = new Quaternion();
@@ -229,58 +278,41 @@ export function pinFeet(motion, rig, soles, contacts, feet) {
     const thigh = /** @type {import("three").Bone} */ (rig.bones[`${side}UpperLeg`]);
     const shin = /** @type {import("three").Bone} */ (rig.bones[`${side}LowerLeg`]);
     const foot = /** @type {import("three").Bone} */ (rig.bones[`${side}Foot`]);
-    const planted = contacts[side];
-    for (let start = 0; start < motion.n; ) {
-      if (!planted[start]) {
-        start++;
-        continue;
+    pinShifts(feet[side], contacts[side], motion.fps).forEach((shift, i) => {
+      if (!shift || shift.lengthSq() < 1e-8) return;
+      applyFrame(motion, rig, i);
+      // Easing toward a plant never pushes the foot through the floor.
+      shift.y = Math.max(shift.y, -bottom(feet[side][i]));
+      foot.getWorldQuaternion(footWorld);
+      const a = thigh.getWorldPosition(new Vector3());
+      const b = shin.getWorldPosition(new Vector3());
+      const c = foot.getWorldPosition(new Vector3());
+      const target = c.clone().add(shift);
+      const l1 = a.distanceTo(b);
+      const l2 = b.distanceTo(c);
+      const toTarget = target.clone().sub(a);
+      const dist = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, toTarget.length()));
+      const dir = toTarget.normalize();
+      // The knee stays in the plane the thigh is turned to. (Where the knee is now can't say which way it
+      // points when the leg is nearly straight: a millimeter either side of the line would spin the leg.)
+      const turned = thigh.getWorldQuaternion(new Quaternion()).multiply(/** @type {Quaternion} */ (rig.restWorld.get(thigh)).clone().invert());
+      const side_ = rig.forward.clone().applyQuaternion(turned);
+      side_.sub(dir.clone().multiplyScalar(side_.dot(dir))).normalize();
+      const cos = (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist);
+      const knee = a.clone().addScaledVector(dir, l1 * cos).addScaledVector(side_, l1 * Math.sqrt(Math.max(0, 1 - cos * cos)));
+      turn(thigh, b.clone().sub(a).normalize(), knee.clone().sub(a).normalize(), parentWorld);
+      const ankleNow = foot.getWorldPosition(new Vector3());
+      const ankleWant = a.clone().addScaledVector(dir, dist);
+      turn(shin, ankleNow.sub(knee).normalize(), ankleWant.sub(knee).normalize(), parentWorld);
+      // Keep the foot turned the way it was.
+      /** @type {import("three").Object3D} */ (foot.parent).getWorldQuaternion(parentWorld);
+      foot.quaternion.copy(parentWorld.invert().multiply(footWorld));
+      foot.updateMatrixWorld(true);
+      for (const bone of [thigh, shin, foot]) {
+        const k = index.get(bone);
+        if (k !== undefined) bone.quaternion.toArray(motion.rotations[k], i * 4);
       }
-      let end = start;
-      while (end < motion.n && planted[end]) end++;
-      // The plant's spot: where the foot was, on average, across the plant, on the floor.
-      const spot = new Vector3();
-      for (let i = start; i < end; i++) spot.add(center(feet[side][i]));
-      spot.divideScalar(end - start).setY(0);
-      for (let i = start; i < end; i++) {
-        const edge = Math.min(i - start + 1, end - i);
-        const weight = Math.min(1, edge / 3);
-        applyFrame(motion, rig, i);
-        const now = center(feet[side][i]);
-        const shift = spot.clone().sub(now);
-        shift.y = -bottom(feet[side][i]);
-        if (shift.lengthSq() < 1e-8) continue;
-        foot.getWorldQuaternion(footWorld);
-        const a = thigh.getWorldPosition(new Vector3());
-        const b = shin.getWorldPosition(new Vector3());
-        const c = foot.getWorldPosition(new Vector3());
-        const target = c.clone().addScaledVector(shift, weight);
-        const l1 = a.distanceTo(b);
-        const l2 = b.distanceTo(c);
-        const toTarget = target.clone().sub(a);
-        const dist = Math.min(l1 + l2 - 1e-4, Math.max(Math.abs(l1 - l2) + 1e-4, toTarget.length()));
-        const dir = toTarget.normalize();
-        // The knee stays on the side it's on now.
-        const side_ = b.clone().sub(a);
-        side_.sub(dir.clone().multiplyScalar(side_.dot(dir)));
-        if (side_.lengthSq() < 1e-10) side_.copy(rig.forward);
-        side_.normalize();
-        const cos = (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist);
-        const knee = a.clone().addScaledVector(dir, l1 * cos).addScaledVector(side_, l1 * Math.sqrt(Math.max(0, 1 - cos * cos)));
-        turn(thigh, b.clone().sub(a).normalize(), knee.clone().sub(a).normalize(), parentWorld);
-        const ankleNow = foot.getWorldPosition(new Vector3());
-        const ankleWant = a.clone().addScaledVector(dir, dist);
-        turn(shin, ankleNow.sub(knee).normalize(), ankleWant.sub(knee).normalize(), parentWorld);
-        // Keep the foot turned the way it was.
-        /** @type {import("three").Object3D} */ (foot.parent).getWorldQuaternion(parentWorld);
-        foot.quaternion.copy(parentWorld.invert().multiply(footWorld));
-        foot.updateMatrixWorld(true);
-        for (const bone of [thigh, shin, foot]) {
-          const k = index.get(bone);
-          if (k !== undefined) bone.quaternion.toArray(motion.rotations[k], i * 4);
-        }
-      }
-      start = end;
-    }
+    });
   }
 }
 
@@ -419,26 +451,26 @@ export function loopMotion(motion, rig, window) {
 }
 
 /**
- * Jitter: the mean angle each moving bone turns from one frame to the next, in degrees a second, and
- * the part of that which is frame-to-frame noise: how far each frame sits from the midpoint of its
- * neighbors, also in degrees a second.
+ * Jitter: the mean angle each moving bone turns from one frame to the next, in degrees a second, and the
+ * part of that which is frame-to-frame noise, also in degrees a second: how far each frame sits from a
+ * smooth curve through the two frames on either side of it. (The midpoint of its two neighbors won't do:
+ * a fast punch leaves it as far behind as a shake does.)
  * @param {Motion} motion
  */
 export function jitter(motion) {
-  const a = new Quaternion();
-  const b = new Quaternion();
-  const c = new Quaternion();
+  const at = (/** @type {Float32Array} */ track, /** @type {number} */ i) => new Quaternion().fromArray(track, i * 4);
+  const angle = (/** @type {Quaternion} */ a, /** @type {Quaternion} */ b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b))));
   let speed = 0;
   let noise = 0;
   let count = 0;
   for (const track of motion.rotations) {
-    for (let i = 1; i < motion.n - 1; i++) {
-      a.fromArray(track, (i - 1) * 4);
-      b.fromArray(track, i * 4);
-      c.fromArray(track, (i + 1) * 4);
-      speed += 2 * Math.acos(Math.min(1, Math.abs(a.dot(b))));
-      const midpoint = a.clone().slerp(c, 0.5);
-      noise += 2 * Math.acos(Math.min(1, Math.abs(midpoint.dot(b))));
+    for (let i = 2; i < motion.n - 2; i++) {
+      speed += angle(at(track, i - 1), at(track, i));
+      // The cubic through four evenly spaced points passes 4/3 of the way from the outer pair's midpoint
+      // to the inner pair's.
+      const outer = at(track, i - 2).slerp(at(track, i + 2), 0.5);
+      const inner = at(track, i - 1).slerp(at(track, i + 1), 0.5);
+      noise += angle(outer.slerp(inner, 4 / 3), at(track, i));
       count++;
     }
   }

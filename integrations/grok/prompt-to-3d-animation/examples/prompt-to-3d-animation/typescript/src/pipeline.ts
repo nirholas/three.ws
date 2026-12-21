@@ -45,7 +45,7 @@ export type RunEvents = {
   reasoning?: (text: string) => void;
   plan?: (plan: ShotPlan) => void;
   progress?: (step: string, done: number, total: number) => void;
-  verdict?: (verdict: Verdict, take: number) => void;
+  verdict?: (verdict: Verdict, take: number, looks: number[]) => void;
   cost?: (cost: Cost, total: number) => void;
 };
 
@@ -56,8 +56,8 @@ export type Take = {
   capture: BrowserResult["capture"];
   motion: BrowserResult["report"];
   verdict: Verdict | null;
-  // True when the first verdict failed and the take was judged a second time (the better verdict is kept).
-  secondOpinion: boolean;
+  // The score from each of Grok's looks at the take, lowest first. The verdict is the middle one.
+  looks: number[];
   checkError: string | null;
   passed: boolean;
   seconds: { film: number; capture: number; check: number };
@@ -162,12 +162,12 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
     on.step?.("check", take > 1 ? `take ${take}` : undefined);
     let verdict: Verdict | null = null;
     let checkError: string | null = null;
-    let secondOpinion = false;
+    let looks: number[] = [];
     try {
       const checked = await checkTake(new Blob([new Uint8Array(result.sheet)], { type: "image/png" }), current?.name ?? move, result.report, signal, { cost: spend });
       verdict = checked.verdict;
-      secondOpinion = checked.secondOpinion;
-      on.verdict?.(verdict, take);
+      looks = checked.looks;
+      on.verdict?.(verdict, take, looks);
     } catch (error) {
       if (signal?.aborted) throw error;
       checkError = error instanceof Error ? error.message : String(error);
@@ -180,7 +180,7 @@ export async function runMove(move: string, options: RunOptions = {}, on: RunEve
       capture: result.capture,
       motion: result.report,
       verdict,
-      secondOpinion,
+      looks,
       checkError,
       passed: verdict ? passes(verdict) : false,
       seconds: { film: (t1 - t0) / 1000, capture: (t2 - t1) / 1000, check: (Date.now() - t2) / 1000 },

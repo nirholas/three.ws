@@ -45,7 +45,8 @@ test("a run plans, films, captures, checks, and saves a GLB, BVH, video, check i
   assert.equal(report.takes.length, 1);
   assert.equal(report.takes[0].verdict.score, 82);
   assert.ok(report.takes[0].motion.fullBody > 0.6);
-  assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "check"]);
+  assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "check", "check", "check"]);
+  assert.deepEqual(report.takes[0].looks, [82, 82, 82]);
   assert.ok(Math.abs(report.totalUsd - report.costs.reduce((s: number, c: { usd: number }) => s + c.usd, 0)) < 1e-9);
   // 6 s at $0.14 a second.
   assert.ok(Math.abs(report.costs[1].usd - 0.84) < 1e-9);
@@ -70,20 +71,18 @@ test("a failed check films one more take with the judge's prompt, and keeps the 
   const films = requests("/v1/videos/generations");
   assert.equal(films.length, 2, "never more than one retry");
   assert.match(films[1].body.prompt, /clear space below his feet/);
-  // Take 1 failed both looks, so it was judged twice before paying for take 2.
-  assert.equal(result.takes[0].secondOpinion, true);
-  assert.equal(result.takes[1].secondOpinion, false);
-  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "check", "video", "check"]);
+  assert.deepEqual(result.takes.map((t) => t.looks), [[45, 45, 45], [82, 82, 82]]);
+  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "check", "check", "video", "check", "check", "check"]);
 });
 
-test("a failed check gets a second opinion, and a passing second opinion saves the cost of a new video", { timeout: 15 * 60_000 }, async () => {
-  const result = await run("second-opinion");
+test("one stray look doesn't fail a take that the other two pass", { timeout: 15 * 60_000 }, async () => {
+  const result = await run("stray-look");
   assert.equal(result.takes.length, 1);
-  assert.equal(result.takes[0].secondOpinion, true);
+  assert.deepEqual(result.takes[0].looks, [45, 82, 82]);
   assert.equal(result.takes[0].passed, true);
   assert.equal(result.takes[0].verdict?.score, 82);
   assert.equal(requests("/v1/videos/generations").length, 1);
-  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "check"]);
+  assert.deepEqual(result.costs.map((c) => c.step), ["plan", "video", "check", "check", "check"]);
 });
 
 test("a failed retry still saves the first take", { timeout: 20 * 60_000 }, async () => {
@@ -108,7 +107,7 @@ test("swapped limbs fail the check but don't pay for a new video that couldn't f
   const result = await run("swapped");
   assert.equal(result.takes.length, 1);
   assert.equal(result.takes[0].passed, false);
-  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 2, "one second opinion");
+  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 3, "three looks at one take");
   assert.equal(requests("/v1/videos/generations").length, 1);
 });
 
@@ -125,7 +124,7 @@ test("reference mode draws the performer first and animates the picture", { time
 test("your own video skips planning and filming", { timeout: 15 * 60_000 }, async () => {
   const result = await run("pass", "my jumps", { video: new URL("./fixtures/jumping-jacks-short.mp4", import.meta.url).pathname });
   assert.equal(requests("/v1/videos/generations").length, 0);
-  assert.equal(requests("/v1/responses").length, 1, "only the check");
+  assert.equal(requests("/v1/responses").length, 3, "only the check's three looks");
   assert.equal(result.plan, null);
   assert.ok(result.files.includes("my-jumps.glb"));
 });
@@ -136,13 +135,13 @@ test("a filmed take the capture refuses because the body left the frame is filme
   assert.equal(requests("/v1/videos/generations").length, 2);
   // The retake repeats the framing rules; the take that couldn't be captured was never checked.
   assert.match(requests("/v1/videos/generations")[1].body.prompt, /even at the highest point of the move/);
-  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 1);
+  assert.equal(requests("/v1/responses").filter((r) => r.body.text.format.name === "capture_verdict").length, 3);
   assert.deepEqual(result.takes.map((t) => t.take), [2]);
   assert.equal(result.best, 2);
   assert.ok(result.files.includes("jumping-jacks.glb"));
   const report = JSON.parse(await readFile(join(result.dir, "report.json"), "utf8"));
   assert.match(report.refilmed, /Pose tracking lost the full body/);
-  assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "video", "check"]);
+  assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "video", "check", "check", "check"]);
 });
 
 test("a run whose retake also leaves the frame fails with both reasons, and films no third take", { timeout: 15 * 60_000 }, async () => {

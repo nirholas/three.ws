@@ -27,15 +27,29 @@ import { LANDMARK as L } from "./landmarks.js";
 
 const UP = new Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
-/** Below this bend a limb is treated as straight, and its twist carries over from the frame before. */
+/** Below this bend a limb is treated as straight and says nothing about its twist; past BENT it's trusted fully. */
 const STRAIGHT = Math.sin(12 * DEG);
-const BENT = Math.sin(35 * DEG);
+const BENT = Math.sin(50 * DEG);
+/** How long a twist is averaged over, in seconds (the spread of the weights, not their whole reach). */
+const TWIST_SECONDS = 0.12;
 /** The nose sits a little below the ears, so the line from the ears to the nose points down this much. */
 const NOSE_DROP = 14 * DEG;
 /** How far a hand may turn away from its forearm. The hand landmarks are coarse, so more is noise. */
 const HAND_LIMIT = 70 * DEG;
+/** How far the head may turn away from the torso. */
+const HEAD_LIMIT = 100 * DEG;
 /** How much of the pelvis's tilt follows the torso rather than the thighs. */
 const PELVIS_TORSO = 0.65;
+/**
+ * How far forward of the line from the hips to the shoulders the neck leans on someone standing straight.
+ * Only what's past this counts as a hunch. From the side it's about 20 degrees, because the ears sit ahead
+ * of the shoulders. From the front the lean is all depth, which the pose model overstates: people standing
+ * straight measured 50 to 62 degrees.
+ */
+const NECK_LEAN = { side: 20 * DEG, front: 65 * DEG };
+/** How much of the neck's extra lean the back takes: the chest turns this much forward and the pelvis back. */
+const HUNCH = 0.4;
+const MAX_HUNCH = 30 * DEG;
 
 /**
  * A rotation whose x axis is `primary` and whose xy plane contains `secondary`.
@@ -59,6 +73,21 @@ export function delta(primary, secondary, restPrimary, restSecondary) {
   return basis(primary, secondary).multiply(basis(restPrimary, restSecondary).invert());
 }
 
+/**
+ * How far the neck leans forward past where it sits on a straight back, in radians, or 0. The pose model
+ * has no points along the spine, so a rounded back only shows in the neck: it follows the top of the
+ * spine's curve, well forward of the straight line from the hips to the shoulders.
+ * @param {Vector3} torsoUp  Hips to shoulders. @param {Vector3} neck  Shoulders to ears.
+ * @param {Vector3} lateral  The body's right to its left.
+ */
+export function neckLean(torsoUp, neck, lateral) {
+  const forward = new Vector3().crossVectors(lateral, torsoUp).normalize();
+  const angle = Math.atan2(neck.dot(forward), neck.dot(torsoUp.clone().normalize()));
+  // How side-on the body is: 0 facing the camera or away from it, 1 seen from the side.
+  const side = smoothstep(0.4, 0.85, Math.abs(lateral.z) / (lateral.length() || 1));
+  return Math.min(Math.PI / 2, Math.max(0, angle - NECK_LEAN.front - (NECK_LEAN.side - NECK_LEAN.front) * side));
+}
+
 /** @param {number} a @param {number} b @param {number} x */
 function smoothstep(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -66,22 +95,74 @@ function smoothstep(a, b, x) {
 }
 
 /**
- * The axis a two-bone limb bends around (the elbow's or the knee's), from the two bones' directions.
- * When the limb is nearly straight the bend can't be seen, so the axis eases over to the one from the
- * frame before, or to `fallback` in the first frame, which keeps the twist from flipping.
- * @param {Vector3} upper @param {Vector3} lower @param {Vector3 | null} previous @param {Vector3} fallback
+ * The axis a two-bone limb bends around (the elbow's or the knee's) in every frame, from the two bones'
+ * directions. The axis sets how the limb is twisted, and it's the noisiest thing in the capture: on a
+ * nearly straight arm a centimeter of depth error swings it halfway round. So each frame's axis is an
+ * average over the frames around it, weighted by how bent the limb is in each, with each neighbor's axis
+ * first turned by the swing between the two frames, so a fast arm isn't smeared. A limb that stays
+ * straight keeps the axis it last had, or `fallback` if it never bends.
+ * @param {(Vector3 | null)[]} upper  Per frame, null where there's no pose.
+ * @param {(Vector3 | null)[]} lower @param {(Vector3 | null)[]} fallback @param {number} fps
+ * @returns {(Vector3 | null)[]}
  */
-export function bendAxis(upper, lower, previous, fallback) {
-  const cross = new Vector3().crossVectors(upper, lower);
-  const sin = cross.length() / (upper.length() * lower.length() || 1);
-  const u = upper.clone().normalize();
-  const carry = (previous ?? fallback).clone();
-  carry.sub(u.clone().multiplyScalar(carry.dot(u)));
-  if (carry.lengthSq() < 1e-8) carry.copy(fallback).sub(u.clone().multiplyScalar(fallback.dot(u)));
-  carry.normalize();
-  const w = smoothstep(STRAIGHT, BENT, sin);
-  if (w === 0 || cross.lengthSq() < 1e-12) return carry;
-  return cross.normalize().multiplyScalar(w).add(carry.multiplyScalar(1 - w)).normalize();
+export function bendAxes(upper, lower, fallback, fps) {
+  const sigma = TWIST_SECONDS * fps;
+  const reach = Math.ceil(sigma * 2.5);
+  const along = upper.map((u) => u?.clone().normalize() ?? null);
+  const seen = upper.map((u, i) => {
+    const l = lower[i];
+    if (!u || !l) return null;
+    const cross = new Vector3().crossVectors(u, l);
+    const weight = smoothstep(STRAIGHT, BENT, cross.length() / (u.length() * l.length() || 1));
+    return weight > 0 ? { axis: cross.normalize(), weight } : null;
+  });
+  /** Turns an axis with the swing that takes one limb direction to another, and squares it to the second. */
+  const carry = (/** @type {Vector3} */ axis, /** @type {Vector3} */ from, /** @type {Vector3} */ to) => {
+    const turned = axis.clone().applyQuaternion(new Quaternion().setFromUnitVectors(from, to));
+    return turned.addScaledVector(to, -turned.dot(to)).normalize();
+  };
+  /** @type {(Vector3 | null)[]} */
+  const axes = [];
+  let last = -1;
+  for (let i = 0; i < upper.length; i++) {
+    const here = along[i];
+    if (!here) {
+      axes.push(null);
+      continue;
+    }
+    const before = last < 0 ? carry(/** @type {Vector3} */ (fallback[i]), here, here) : carry(/** @type {Vector3} */ (axes[last]), /** @type {Vector3} */ (along[last]), here);
+    // A little weight on the axis from the frame before settles frames where nothing nearby is bent.
+    const sum = before.multiplyScalar(0.02);
+    for (let k = Math.max(0, i - reach); k <= Math.min(upper.length - 1, i + reach); k++) {
+      const other = seen[k];
+      if (other) sum.addScaledVector(carry(other.axis, /** @type {Vector3} */ (along[k]), here), other.weight * Math.exp(-(((k - i) / sigma) ** 2) / 2));
+    }
+    if (sum.lengthSq() < 1e-12) sum.copy(/** @type {Vector3} */ (fallback[i]));
+    axes.push(carry(sum, here, here));
+    last = i;
+  }
+  return axes;
+}
+
+/**
+ * Averages rotations over the frames around each one, for a joint the model sees too coarsely to follow
+ * frame by frame.
+ * @param {(Quaternion | null)[]} series @param {number} sigma  In frames.
+ * @returns {(Quaternion | null)[]}
+ */
+export function smoothRotations(series, sigma) {
+  const reach = Math.ceil(sigma * 2.5);
+  return series.map((q, i) => {
+    if (!q) return null;
+    const sum = [0, 0, 0, 0];
+    for (let k = Math.max(0, i - reach); k <= Math.min(series.length - 1, i + reach); k++) {
+      const other = series[k];
+      if (!other) continue;
+      const w = Math.exp(-(((k - i) / sigma) ** 2) / 2) * (q.dot(other) < 0 ? -1 : 1);
+      other.toArray().forEach((v, c) => (sum[c] += v * w));
+    }
+    return new Quaternion(sum[0], sum[1], sum[2], sum[3]).normalize();
+  });
 }
 
 /**
@@ -279,8 +360,11 @@ export function retarget(track, rig, stage) {
   const rotations = driven.map(() => new Float32Array(track.n * 4));
   const hips = new Float32Array(track.n * 3);
 
-  /** @type {Record<string, Vector3 | null>} */
-  const axes = { leftArm: null, rightArm: null, leftLeg: null, rightLeg: null };
+  // Every joint on the stage, then the axes and hands that are worked out over the whole clip.
+  const poses = track.joints.map((pose, i) => (track.valid[i] ? pose.map((p) => p.clone().applyQuaternion(stage.rotation)) : null));
+  const limbs = { left: solveLimbs(poses, "left", track.fps), right: solveLimbs(poses, "right", track.fps) };
+  const hands = { left: solveHands(poses, "left", limbs.left.armAxis, rest.left, rig, track.fps), right: solveHands(poses, "right", limbs.right.armAxis, rest.right, rig, track.fps) };
+
   /** @type {Map<import("three").Bone, Quaternion> | null} */
   let last = null;
   let lastHips = /** @type {Vector3 | null} */ (null);
@@ -291,8 +375,8 @@ export function retarget(track, rig, stage) {
     /** @type {Map<import("three").Bone, Quaternion>} */
     const world = new Map();
     let hipsPosition;
-    if (track.valid[i]) {
-      const P = track.joints[i].map((p) => p.clone().applyQuaternion(stage.rotation));
+    const P = poses[i];
+    if (P) {
       const hipJoints = mid(P[L.leftHip], P[L.rightHip]);
       const shoulders = mid(P[L.leftShoulder], P[L.rightShoulder]);
       const torsoUp = shoulders.clone().sub(hipJoints);
@@ -300,11 +384,16 @@ export function retarget(track, rig, stage) {
       const shoulderLateral = P[L.leftShoulder].clone().sub(P[L.rightShoulder]);
       const thighsDown = mid(P[L.leftKnee], P[L.rightKnee]).sub(hipJoints).normalize();
       const pelvisUp = torsoUp.clone().normalize().multiplyScalar(PELVIS_TORSO).addScaledVector(thighsDown, -(1 - PELVIS_TORSO));
-      const torsoForward = new Vector3().crossVectors(shoulderLateral, torsoUp).normalize();
-      const pelvisForward = new Vector3().crossVectors(pelvisLateral, pelvisUp).normalize();
 
-      const pelvis = delta(pelvisLateral, pelvisUp, restPelvisLateral, restTorsoUp);
-      const chest = delta(shoulderLateral, torsoUp, restShoulderLateral, restTorsoUp);
+      const ears = mid(P[L.leftEar], P[L.rightEar]);
+      // A hunch bends the spine into an arc between the same two ends: the chest tips forward and the
+      // pelvis back by the same angle, so the shoulders stay where they were seen.
+      const across = shoulderLateral.clone().normalize();
+      const lean = neckLean(torsoUp, ears.clone().sub(shoulders), shoulderLateral);
+      const hunch = Math.min(MAX_HUNCH, lean * HUNCH);
+      const straight = delta(shoulderLateral, torsoUp, restShoulderLateral, restTorsoUp);
+      const pelvis = new Quaternion().setFromAxisAngle(across, -hunch).multiply(delta(pelvisLateral, pelvisUp, restPelvisLateral, restTorsoUp));
+      const chest = new Quaternion().setFromAxisAngle(across, hunch).multiply(straight);
       world.set(b.hips, pelvis.clone().multiply(/** @type {Quaternion} */ (rig.restWorld.get(b.hips))));
       rig.spine.forEach((bone, k) => {
         const d = pelvis.clone().slerp(chest, (k + 1) / rig.spine.length);
@@ -313,15 +402,25 @@ export function retarget(track, rig, stage) {
 
       // The head: across from ear to ear, and forward from the ears to the nose, raised by NOSE_DROP.
       if (b.head) {
-        const ears = mid(P[L.leftEar], P[L.rightEar]);
-        const across = P[L.leftEar].clone().sub(P[L.rightEar]);
+        // With hair over the face the model can put both ears in one place, which points nowhere, so the
+        // closer together they are, the more the head's sideways axis comes from the shoulders.
+        const earLine = P[L.leftEar].clone().sub(P[L.rightEar]);
+        earLine.addScaledVector(across, 0.1 * (1 - smoothstep(0.03, 0.1, earLine.dot(across)))).normalize();
         const face = P[L.nose].clone().sub(ears);
-        const lift = new Vector3().crossVectors(face, across).normalize();
-        face.sub(across.clone().normalize().multiplyScalar(face.dot(across.clone().normalize()))).normalize();
+        const lift = new Vector3().crossVectors(face, earLine).normalize();
+        face.sub(earLine.clone().multiplyScalar(face.dot(earLine))).normalize();
         face.addScaledVector(lift, Math.tan(NOSE_DROP)).normalize();
-        const head = delta(across, face, rig.left, rig.forward);
-        // The neck takes half of the turn between the chest and the head.
-        if (b.neck) world.set(b.neck, chest.clone().slerp(head, 0.5).multiply(/** @type {Quaternion} */ (rig.restWorld.get(b.neck))));
+        const head = delta(earLine, face, rig.left, rig.forward);
+        // Nobody's head turns further than this from their chest.
+        const turn = 2 * Math.acos(Math.min(1, Math.abs(straight.dot(head))));
+        if (turn > HEAD_LIMIT) head.slerp(straight, 1 - HEAD_LIMIT / turn);
+        // The neck takes half of the turn between the torso and the head, and leans as far as it was seen to.
+        if (b.neck) {
+          const neck = straight.clone().slerp(head, 0.5);
+          const seen = new Quaternion().setFromAxisAngle(across, lean).multiply(straight);
+          neck.slerp(seen, smoothstep(0, 20 * DEG, lean));
+          world.set(b.neck, neck.multiply(/** @type {Quaternion} */ (rig.restWorld.get(b.neck))));
+        }
         world.set(b.head, head.multiply(/** @type {Quaternion} */ (rig.restWorld.get(b.head))));
       }
 
@@ -334,23 +433,14 @@ export function retarget(track, rig, stage) {
         const wrist = P[s ? L.leftWrist : L.rightWrist];
         const arm = elbow.clone().sub(shoulder);
         const fore = wrist.clone().sub(elbow);
-        const armAxis = bendAxis(arm, fore, axes[`${side}Arm`], perpendicular(arm, torsoForward, torsoUp));
-        axes[`${side}Arm`] = armAxis;
+        const armAxis = /** @type {Vector3} */ (limbs[side].armAxis[i]);
         const upperArm = delta(arm, armAxis, r.arm, r.armAxis);
         const lowerArm = delta(fore, armAxis, r.fore, r.armAxis);
         world.set(/** @type {any} */ (b[`${side}UpperArm`]), upperArm.multiply(/** @type {Quaternion} */ (rig.restWorld.get(/** @type {any} */ (b[`${side}UpperArm`])))));
         world.set(/** @type {any} */ (b[`${side}LowerArm`]), lowerArm.clone().multiply(/** @type {Quaternion} */ (rig.restWorld.get(/** @type {any} */ (b[`${side}LowerArm`])))));
         const hand = b[`${side}Hand`];
         if (hand) {
-          // Hand: from the wrist to between the index and little finger knuckles, with the index side
-          // toward the front in the rest pose. Turning past HAND_LIMIT from the forearm is clamped.
-          const index = P[s ? L.leftIndex : L.rightIndex];
-          const pinky = P[s ? L.leftPinky : L.rightPinky];
-          const along = mid(index, pinky).sub(wrist);
-          const d = delta(along, index.clone().sub(pinky), r.fore, rig.forward);
-          const relative = lowerArm.clone().invert().multiply(d);
-          const angle = 2 * Math.acos(Math.min(1, Math.abs(relative.w)));
-          if (angle > HAND_LIMIT) relative.slerp(new Quaternion(), 1 - HAND_LIMIT / angle);
+          const relative = /** @type {Quaternion} */ (hands[side][i]);
           world.set(hand, lowerArm.clone().multiply(relative).multiply(/** @type {Quaternion} */ (rig.restWorld.get(hand))));
         }
 
@@ -361,11 +451,16 @@ export function retarget(track, rig, stage) {
         const toe = P[s ? L.leftToe : L.rightToe];
         const thigh = knee.clone().sub(hip);
         const shin = ankle.clone().sub(knee);
-        const legAxis = bendAxis(thigh, shin, axes[`${side}Leg`], perpendicular(thigh, pelvisForward.clone().negate(), pelvisUp));
-        axes[`${side}Leg`] = legAxis;
+        const legAxis = /** @type {Vector3} */ (limbs[side].legAxis[i]);
         world.set(/** @type {any} */ (b[`${side}UpperLeg`]), delta(thigh, legAxis, r.thigh, r.legAxis).multiply(/** @type {Quaternion} */ (rig.restWorld.get(/** @type {any} */ (b[`${side}UpperLeg`])))));
         world.set(/** @type {any} */ (b[`${side}LowerLeg`]), delta(shin, legAxis, r.shin, r.legAxis).multiply(/** @type {Quaternion} */ (rig.restWorld.get(/** @type {any} */ (b[`${side}LowerLeg`])))));
-        world.set(/** @type {any} */ (b[`${side}Foot`]), delta(toe.clone().sub(ankle), knee.clone().sub(ankle), r.toes, r.shinUp).multiply(/** @type {Quaternion} */ (rig.restWorld.get(/** @type {any} */ (b[`${side}Foot`])))));
+        // The foot's roll comes from the shin. With the toes pointed the two are in line and the shin says
+        // nothing about it, so it comes from the knee's axis instead, which runs across the foot.
+        const toes = toe.clone().sub(ankle);
+        const shinUp = knee.clone().sub(ankle);
+        const apart = new Vector3().crossVectors(toes, shinUp).length() / (toes.length() * shinUp.length() || 1);
+        const foot = delta(toes, legAxis, r.toes, r.legAxis).slerp(delta(toes, shinUp, r.toes, r.shinUp), smoothstep(0.35, 0.7, apart));
+        world.set(/** @type {any} */ (b[`${side}Foot`]), foot.multiply(/** @type {Quaternion} */ (rig.restWorld.get(/** @type {any} */ (b[`${side}Foot`])))));
       }
 
       // The hips travel as the performer's did, scaled to the character's legs, with the hip bone's own
@@ -416,6 +511,52 @@ export function retarget(track, rig, stage) {
     }
   }
   return { fps: track.fps, n: track.n, bones: driven, rotations, hips, scale };
+}
+
+/**
+ * The elbow's and knee's bend axes on one side, over the whole clip.
+ * @param {(Vector3[] | null)[]} poses @param {"left" | "right"} side @param {number} fps
+ */
+function solveLimbs(poses, side, fps) {
+  const [shoulder, elbow, wrist, hip, knee, ankle] = side === "left" ? [L.leftShoulder, L.leftElbow, L.leftWrist, L.leftHip, L.leftKnee, L.leftAnkle] : [L.rightShoulder, L.rightElbow, L.rightWrist, L.rightHip, L.rightKnee, L.rightAnkle];
+  /** @param {number} from @param {number} to */
+  const bone = (from, to) => poses.map((P) => P && P[to].clone().sub(P[from]));
+  const [arm, fore, thigh, shin] = [bone(shoulder, elbow), bone(elbow, wrist), bone(hip, knee), bone(knee, ankle)];
+  // A limb that's straight throughout gets a neutral twist: elbows pointing back and knees forward.
+  /** @param {(Vector3 | null)[]} limb @param {number} left @param {number} right @param {1 | -1} sign */
+  const neutral = (limb, left, right, sign) =>
+    poses.map((P, i) => {
+      if (!P) return null;
+      const up = P[L.leftShoulder].clone().add(P[L.rightShoulder]).sub(P[L.leftHip]).sub(P[L.rightHip]);
+      const forward = new Vector3().crossVectors(P[left].clone().sub(P[right]), up).normalize();
+      return perpendicular(/** @type {Vector3} */ (limb[i]), forward.multiplyScalar(sign), up);
+    });
+  return {
+    armAxis: bendAxes(arm, fore, neutral(arm, L.leftShoulder, L.rightShoulder, 1), fps),
+    legAxis: bendAxes(thigh, shin, neutral(thigh, L.leftHip, L.rightHip, -1), fps),
+  };
+}
+
+/**
+ * How each hand turns from its forearm, over the whole clip: from the wrist to between the index and
+ * little finger knuckles, with the index side toward the front in the rest pose. Turning past HAND_LIMIT
+ * is clamped. The three points are a few centimeters apart, so they're averaged over neighboring frames.
+ * @param {(Vector3[] | null)[]} poses @param {"left" | "right"} side @param {(Vector3 | null)[]} armAxis
+ * @param {{ fore: Vector3, armAxis: Vector3 }} rest @param {Rig} rig @param {number} fps
+ */
+function solveHands(poses, side, armAxis, rest, rig, fps) {
+  const [elbow, wrist, indexAt, pinkyAt] = side === "left" ? [L.leftElbow, L.leftWrist, L.leftIndex, L.leftPinky] : [L.rightElbow, L.rightWrist, L.rightIndex, L.rightPinky];
+  const turns = poses.map((P, i) => {
+    const axis = armAxis[i];
+    if (!P || !axis) return null;
+    const lowerArm = delta(P[wrist].clone().sub(P[elbow]), axis, rest.fore, rest.armAxis);
+    const along = P[indexAt].clone().add(P[pinkyAt]).multiplyScalar(0.5).sub(P[wrist]);
+    const relative = lowerArm.invert().multiply(delta(along, P[indexAt].clone().sub(P[pinkyAt]), rest.fore, rig.forward));
+    const angle = 2 * Math.acos(Math.min(1, Math.abs(relative.w)));
+    if (angle > HAND_LIMIT) relative.slerp(new Quaternion(), 1 - HAND_LIMIT / angle);
+    return relative;
+  });
+  return smoothRotations(turns, TWIST_SECONDS * fps);
 }
 
 /**

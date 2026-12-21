@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 // then a plan with an empty prompt); plan-refusal: a refusal in place of the answer; not-a-person: the
 // plan says the subject is an animal.
 export type Scenario =
-  | "pass" | "retry" | "second-opinion" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan" | "framing" | "framing-twice"
+  | "pass" | "retry" | "stray-look" | "retry-refused" | "check-broken" | "swapped" | "refuse" | "moderation" | "failed" | "slow" | "bad-plan" | "framing" | "framing-twice"
   | "plan-declined" | "plan-refusal" | "not-a-person";
 export type MockRequest = { method: string; path: string; body: any };
 
@@ -115,10 +115,10 @@ export async function startMock(options: { port?: number; scenario?: Scenario; v
     else if (format === "capture_verdict") {
       state.verdicts++;
       if (state.scenario === "check-broken") return json(res, 503, { code: "service_unavailable", error: "The model is overloaded." });
-      // A failed check is judged twice before a new video, so "retry" fails both looks at take 1, and
-      // "second-opinion" fails only the first.
-      if ((state.scenario === "retry" || state.scenario === "retry-refused") && state.verdicts <= 2) answer = FAILING;
-      else if (state.scenario === "second-opinion" && state.verdicts === 1) answer = FAILING;
+      // Each take is judged three times, so "retry" fails every look at take 1, and "stray-look" fails
+      // only the first.
+      if ((state.scenario === "retry" || state.scenario === "retry-refused") && state.verdicts <= 3) answer = FAILING;
+      else if (state.scenario === "stray-look" && state.verdicts === 1) answer = FAILING;
       else if (state.scenario === "swapped") answer = verdict(75, [{ kind: "swapped_limbs", part: "left_leg", moments: [2, 3], detail: "The mannequin's legs are swapped." }]);
       else answer = verdict(82);
     } else return json(res, 400, { code: "invalid_argument", error: `Unexpected format ${format}` });

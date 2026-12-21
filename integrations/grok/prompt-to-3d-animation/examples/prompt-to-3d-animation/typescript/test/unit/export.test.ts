@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AnimationMixer, Euler, Quaternion, type Object3D, type Bone } from "three";
+import { AnimationMixer, Euler, Quaternion, Vector3, type Bone, type Object3D } from "three";
 import { BVHLoader } from "three/addons/loaders/BVHLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // @ts-ignore The motion code is plain JavaScript shared with the page.
-import { clipName, toBVH, toClip, toGLB, unwrapEuler } from "../../public/motion/export.js";
+import { calmestOrder, clipName, toBVH, toClip, toGLB, unwrapEuler } from "../../public/motion/export.js";
 // @ts-ignore
 import { createMannequin } from "../../public/motion/mannequin.js";
 // @ts-ignore
@@ -188,4 +188,28 @@ test("a knee bent past 90 degrees and hips going round in a flip keep continuous
       assert.ok(angle < 1e-3, `${name} frame ${i}: ${angle}`);
     }
   }
+});
+
+test("an arm whose usual BVH order locks up gets one that doesn't, and still turns the same way", () => {
+  const deg = Math.PI / 180;
+  // Twisted 90 degrees, which is where ZXY locks, and wobbling 6 degrees around that.
+  const n = 40;
+  const track = new Float32Array(n * 4);
+  const twisted = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 90 * deg);
+  for (let i = 0; i < n; i++) {
+    const wobble = new Quaternion().setFromAxisAngle(new Vector3(Math.cos(i), Math.sin(i), 0), 6 * deg);
+    wobble.multiply(twisted).toArray(track, i * 4);
+  }
+  const { order, angles, step } = calmestOrder(track, n, "ZXY");
+  assert.notEqual(order, "ZXY");
+  assert.ok(step < 30, `largest step ${step}`);
+  angles.forEach((a: [number, number, number], i: number) => {
+    const by = Object.fromEntries([...order].map((axis, k) => [axis, a[k] * deg]));
+    const back = new Quaternion().setFromEuler(new Euler(by.X, by.Y, by.Z, order));
+    assert.ok(back.angleTo(new Quaternion().fromArray(track, i * 4).normalize()) < 1e-3, `frame ${i}`);
+  });
+  // A calm joint keeps the usual order, and so does one that doesn't move.
+  const swing = Array.from({ length: n }, (_, i) => new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), i * deg).toArray()).flat();
+  assert.equal(calmestOrder(swing, n, "ZXY").order, "ZXY");
+  assert.equal(calmestOrder(undefined, 3, "YZX").order, "YZX");
 });

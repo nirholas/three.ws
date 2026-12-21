@@ -5,7 +5,7 @@ import { ENV_FILE, hasApiKey } from "./files.ts";
 
 const USAGE = `Usage: npm start -- "<move>" [options]
 
-Each run is billed to your xAI key: about $0.71 to $1.20 a run, or about $0.18 with --lite.
+Each run is billed to your xAI key: about $0.76 to $1.20 a run, or about $0.20 with --lite.
 Only one person's motion works: animals, vehicles and groups don't.
 
   --style "<how>"        How it's performed, like "exaggerated, cartoonish"
@@ -106,8 +106,8 @@ try {
         if (line !== shown) process.stdout.write(`\r${(shown = line)}`);
         if (done === total) process.stdout.write("\n");
       },
-      verdict: (verdict, take) => {
-        console.log(`  Take ${take}: ${verdict.score}/100. ${verdict.summary}`);
+      verdict: (verdict, take, looks) => {
+        console.log(`  Take ${take}: ${verdict.score}/100 (the middle of ${looks.length} looks: ${looks.join(", ")}). ${verdict.summary}`);
         for (const part of verdict.parts) console.log(`    ${part.part.padEnd(9)} ${part.score}/10  ${part.note}`);
         for (const problem of verdict.problems) console.log(`    ! ${problem.kind} (${problem.part}): ${problem.detail}`);
       },

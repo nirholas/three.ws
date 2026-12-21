@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 // @ts-ignore The motion code is plain JavaScript shared with the page.
-import { OneEuroFilter, fillGaps, majorityFilter, medianFilter, oneEuro } from "../../public/motion/filters.js";
+import { OneEuroFilter, fillGaps, fitCurve, majorityFilter, medianFilter, oneEuro } from "../../public/motion/filters.js";
 
 // A deterministic pseudo-random sequence, so the tests don't depend on Math.random.
 function noise(seed: number) {
@@ -66,4 +66,18 @@ test("a long gap in a moving signal is bridged with a straight line, never past 
   // A short gap with no sample beyond one end is a straight line too, not a curve scaled by its length.
   const short = fillGaps([0, 99, 99, 3], [true, false, false, true], 2).values as Float64Array;
   assert.deepEqual(Array.from(short, (v) => Math.round(v * 1e9) / 1e9), [0, 1, 2, 3]);
+});
+
+test("fitCurve removes noise without cutting a fast move short, and leaves a parabola as it is", () => {
+  const rand = noise(3);
+  // A punch out and back, twice a second, sampled at 24 frames a second, in meters.
+  const truth = Array.from({ length: 96 }, (_, i) => 0.3 * Math.sin((i / 24) * 2 * Math.PI * 2));
+  const noisy = truth.map((v) => v + rand() * 0.02);
+  const inner = (series: ArrayLike<number>) => truth.map((v, i) => [i, series[i] - v]).filter(([i]) => i > 8 && i < 88);
+  const rms = (series: ArrayLike<number>) => Math.sqrt(inner(series).reduce((sum, [, e]) => sum + e * e, 0) / inner(series).length);
+  const fitted = rms(fitCurve(noisy, 2.16));
+  assert.ok(fitted < rms(oneEuro(noisy, 24, { minCutoff: 1.5, beta: 0.6 })) / 2, `${fitted} against One Euro's`);
+  const curve = Array.from({ length: 40 }, (_, i) => 0.01 * i * i - 0.3 * i + 2);
+  const same = fitCurve(curve, 2);
+  for (let i = 6; i < 34; i++) assert.ok(Math.abs(same[i] - curve[i]) < 1e-9);
 });

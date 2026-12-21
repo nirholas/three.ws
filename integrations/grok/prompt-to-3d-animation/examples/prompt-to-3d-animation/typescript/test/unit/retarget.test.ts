@@ -4,7 +4,7 @@ import { Bone, Group, Quaternion, Vector3 } from "three";
 // @ts-ignore The motion code is plain JavaScript shared with the page.
 import { createMannequin } from "../../public/motion/mannequin.js";
 // @ts-ignore
-import { applyFrame, basis, bendAxis, delta, findStage, fitPlane, retarget } from "../../public/motion/retarget.js";
+import { applyFrame, basis, bendAxes, delta, findStage, fitPlane, neckLean, retarget } from "../../public/motion/retarget.js";
 // @ts-ignore
 import { describeRig } from "../../public/motion/rig.js";
 import { LEVEL, angleBetween, bone, landmarks, pose, trackFrom } from "./pose-helpers.ts";
@@ -42,11 +42,49 @@ test("delta() takes the rest frame to the target frame", () => {
   assert.ok(new Vector3(1, 0, 0).applyQuaternion(d).distanceTo(new Vector3(0, 1, 0)) < 1e-9);
 });
 
-test("bendAxis() follows the bend, and carries the last axis over when the limb is straight", () => {
-  const bent = bendAxis(new Vector3(1, 0, 0), new Vector3(0, 0, 1), null, new Vector3(0, 1, 0));
-  assert.ok(bent.distanceTo(new Vector3(0, -1, 0)) < 1e-9);
-  const straight = bendAxis(new Vector3(1, 0, 0), new Vector3(1, 0, 0.001), new Vector3(0, -1, 0), new Vector3(0, 0, 1));
-  assert.ok(straight.distanceTo(new Vector3(0, -1, 0)) < 1e-6);
+test("bendAxes() follows the bend, and a straight frame takes the axis from the bent ones around it", () => {
+  const x = new Vector3(1, 0, 0);
+  const up = new Vector3(0, 1, 0);
+  const [bent] = bendAxes([x], [new Vector3(0, 0, 1)], [up], 24);
+  assert.ok(bent.distanceTo(new Vector3(0, -1, 0)) < 0.05);
+  // Straight in the middle frame, with a hair of bend the other way, which is what depth noise looks like.
+  const lower = [new Vector3(0, 0, 1), new Vector3(1, 0, -0.01), new Vector3(0, 0, 1)];
+  const axes = bendAxes([x, x, x], lower, [up, up, up], 24);
+  assert.ok(axes[1].distanceTo(new Vector3(0, -1, 0)) < 0.05, `the straight frame's axis is ${axes[1].toArray()}`);
+  // A limb that never bends keeps the neutral axis, and a frame with no pose has none.
+  const straight = bendAxes([x, null, x], [x, null, x], [up, null, up], 24);
+  assert.ok(straight[0].distanceTo(up) < 1e-6 && straight[1] === null && straight[2].distanceTo(up) < 1e-6);
+});
+
+test("a hunch rounds the back and keeps the shoulders where they were; standing straight doesn't", () => {
+  // The neck leans the given degrees forward of a straight torso, on someone seen from the side.
+  const lean = (degrees: number) => {
+    const body = createMannequin();
+    pose(body, { Neck: [degrees, 0, 0] });
+    body.rotation.y = Math.PI / 2;
+    body.updateMatrixWorld(true);
+    const rig = describeRig(createMannequin());
+    const motion = retarget(trackFrom([landmarks(body)]), rig, LEVEL);
+    applyFrame(motion, rig, 0);
+    const up = (name: string) => new Vector3(0, 1, 0).applyQuaternion(rig.bones[name].getWorldQuaternion(new Quaternion()));
+    const chest = new Vector3(0, 1, 0).applyQuaternion(rig.spine[rig.spine.length - 1].getWorldQuaternion(new Quaternion()));
+    const at = (name: string) => rig.bones[name].getWorldPosition(new Vector3());
+    const shoulders = at("leftUpperArm").add(at("rightUpperArm")).multiplyScalar(0.5).sub(at("leftUpperLeg").add(at("rightUpperLeg")).multiplyScalar(0.5));
+    return { bend: (up("hips").angleTo(chest) * 180) / Math.PI, shoulders };
+  };
+  assert.ok(lean(0).bend < 1);
+  const hunched = lean(80);
+  assert.ok(hunched.bend > 25, `the back bends ${hunched.bend.toFixed(0)}°`);
+  assert.ok((hunched.shoulders.angleTo(new Vector3(0, 1, 0)) * 180) / Math.PI < 6, "the shoulders stay over the hips");
+});
+
+test("neckLean() allows for the pose model overstating the neck's lean from the front", () => {
+  const up = new Vector3(0, 1, 0);
+  const neck = (degrees: number, forward: Vector3) => up.clone().multiplyScalar(Math.cos((degrees * Math.PI) / 180)).addScaledVector(forward, Math.sin((degrees * Math.PI) / 180));
+  // Facing the camera (+z), upright people measured 50 to 62 degrees; from the side, 10 to 18.
+  assert.equal(neckLean(up, neck(60, new Vector3(0, 0, 1)), new Vector3(0.35, 0, 0)), 0);
+  assert.equal(neckLean(up, neck(18, new Vector3(1, 0, 0)), new Vector3(0, 0, -0.35)), 0);
+  assert.ok(neckLean(up, neck(60, new Vector3(1, 0, 0)), new Vector3(0, 0, -0.35)) > 0.6);
 });
 
 test("the rest pose retargets to the rest pose", () => {

@@ -49,7 +49,9 @@ export async function toGLB(model, clip) {
  * puts its biggest bends on the outside. The arms (bone along X) use Z, X, Y, with the twist in the
  * middle. Everything else (bone along Y: hips, spine, neck, head, legs, feet) uses Y, Z, X, with the side
  * bend in the middle, so a knee bent past 90, a hip in a tuck, or the hips going round in a flip stay
- * clear of the lock. On top of that the angles are kept continuous from frame to frame (see unwrapEuler).
+ * clear of the lock. A joint whose channels still jump, like an upper arm raised and twisted past 90 in a
+ * dance, takes whichever of the six orders jumps least in this clip; each joint in a BVH states its own. On
+ * top of that the angles are kept continuous from frame to frame (see unwrapEuler).
  *
  * A looped motion ends on its first frame again; that last frame is left out of the BVH, because BVH
  * players loop over the frames as they are and would show the start pose twice.
@@ -70,7 +72,7 @@ export function toBVH(motion, rig, root, options = {}) {
       .map((name) => rig.bones[name])
       .filter(Boolean),
   );
-  /** @type {{ bone: import("three").Bone, order: "ZXY" | "YZX" }[]} */
+  /** @type {{ bone: import("three").Bone, angles: [number, number, number][] }[]} */
   const joints = [];
   const lines = ["HIERARCHY"];
   const cm = (/** @type {number} */ v) => (v * 100).toFixed(4);
@@ -79,12 +81,12 @@ export function toBVH(motion, rig, root, options = {}) {
     const pad = "  ".repeat(depth);
     const p = /** @type {import("three").Vector3} */ (rig.restPosition.get(bone));
     const arm = inArm || arms.has(bone);
-    const order = arm ? "ZXY" : "YZX";
+    const { order, angles } = calmestOrder(moving.get(bone), frames, arm ? "ZXY" : "YZX");
     const rotation = [...order].map((axis) => `${axis}rotation`).join(" ");
     lines.push(`${pad}${depth === 0 ? "ROOT" : "JOINT"} ${bone.name}`, `${pad}{`);
     lines.push(`${pad}  OFFSET ${cm(p.x)} ${cm(p.y)} ${cm(p.z)}`);
     lines.push(depth === 0 ? `${pad}  CHANNELS 6 Xposition Yposition Zposition ${rotation}` : `${pad}  CHANNELS 3 ${rotation}`);
-    joints.push({ bone, order });
+    joints.push({ bone, angles });
     const children = /** @type {import("three").Bone[]} */ (bone.children.filter((c) => /** @type {import("three").Bone} */ (c).isBone));
     if (children.length) for (const child of children) write(child, depth + 1, arm);
     else lines.push(`${pad}  End Site`, `${pad}  {`, `${pad}    OFFSET 0.0000 ${cm(0.05)} 0.0000`, `${pad}  }`);
@@ -92,11 +94,6 @@ export function toBVH(motion, rig, root, options = {}) {
   };
   write(hips, 0, false);
   lines.push("MOTION", `Frames: ${frames}`, `Frame Time: ${(1 / motion.fps).toFixed(6)}`);
-  const q = new Quaternion();
-  const e = new Euler();
-  const deg = 180 / Math.PI;
-  /** @type {Map<import("three").Bone, [number, number, number]>} */
-  const previous = new Map();
   for (let i = 0; i < frames; i++) {
     const values = [];
     // The BVH root is the hips, so the root bone's travel is added back to the hips' position.
@@ -104,19 +101,45 @@ export function toBVH(motion, rig, root, options = {}) {
     const y = motion.hips[i * 3 + 1];
     const z = motion.hips[i * 3 + 2] + (root ? root.positions[i * 3 + 2] : 0);
     values.push(cm(x), cm(y), cm(z));
-    for (const { bone, order } of joints) {
-      const track = moving.get(bone);
-      if (track) q.fromArray(track, i * 4);
-      else q.identity();
-      e.setFromQuaternion(q, order);
-      const raw = /** @type {[number, number, number]} */ ([...order].map((axis) => e[/** @type {"x" | "y" | "z"} */ (axis.toLowerCase())] * deg));
-      const angles = unwrapEuler(raw, previous.get(bone));
-      previous.set(bone, angles);
-      values.push(angles[0].toFixed(4), angles[1].toFixed(4), angles[2].toFixed(4));
-    }
+    for (const { angles } of joints) values.push(...angles[i].map((v) => v.toFixed(4)));
     lines.push(values.join(" "));
   }
   return `${lines.join("\n")}\n`;
+}
+
+/** @typedef {"XYZ" | "XZY" | "YXZ" | "YZX" | "ZXY" | "ZYX"} EulerOrder */
+
+/** A step between frames, in degrees, that a joint's usual order may have. A fast punch stays under it. */
+const CALM = 45;
+
+/**
+ * A joint's rotations as Euler angles, one per frame, in the order that suits them: the usual one unless its
+ * channels jump, and then the one of the six whose biggest step between two frames is smallest.
+ * @param {ArrayLike<number> | undefined} track  Quaternions, or nothing for a joint that doesn't move.
+ * @param {number} frames @param {EulerOrder} usual
+ * @returns {{ order: EulerOrder, angles: [number, number, number][], step: number }}
+ */
+export function calmestOrder(track, frames, usual) {
+  const q = new Quaternion();
+  const e = new Euler();
+  const read = (/** @type {EulerOrder} */ order) => {
+    /** @type {[number, number, number][]} */
+    const angles = [];
+    let step = 0;
+    for (let i = 0; i < frames; i++) {
+      if (track) q.fromArray(track, i * 4);
+      e.setFromQuaternion(q, order);
+      const raw = /** @type {[number, number, number]} */ ([...order].map((axis) => (e[/** @type {"x" | "y" | "z"} */ (axis.toLowerCase())] * 180) / Math.PI));
+      const now = unwrapEuler(raw, angles[i - 1]);
+      if (i > 0) step = Math.max(step, ...now.map((v, k) => Math.abs(v - angles[i - 1][k])));
+      angles.push(now);
+    }
+    return { order, angles, step };
+  };
+  const first = read(usual);
+  if (first.step <= CALM) return first;
+  const others = /** @type {EulerOrder[]} */ (["XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX"]).map(read);
+  return others.reduce((best, one) => (one.step < best.step ? one : best), first);
 }
 
 /**

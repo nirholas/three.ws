@@ -18,10 +18,14 @@ test("cameraSide reads which side of a body faces the camera", () => {
   assert.equal(cameraSide(new Vector3(0, 1, -3), LEFT, RIGHT, UP), "back to the camera");
   assert.equal(cameraSide(new Vector3(3, 1, 0), LEFT, RIGHT, UP), "left side nearer");
   assert.equal(cameraSide(new Vector3(-3, 1, 0), LEFT, RIGHT, UP), "right side nearer");
-  // A three-quarter view, 45 degrees round to the right: past the 35-degree line, so a side is named.
-  assert.equal(cameraSide(new Vector3(-3, 1, 3), LEFT, RIGHT, UP), "right side nearer");
-  // 20 degrees round is still a front view.
-  assert.equal(cameraSide(new Vector3(-3 * Math.sin(0.35), 1, 3 * Math.cos(0.35)), LEFT, RIGHT, UP), "facing the camera");
+  // The camera this many degrees round to the body's left.
+  const round = (degrees: number) => cameraSide(new Vector3(3 * Math.sin((degrees * Math.PI) / 180), 1, 3 * Math.cos((degrees * Math.PI) / 180)), LEFT, RIGHT, UP);
+  assert.equal(round(15), "facing the camera");
+  assert.equal(round(30), "facing the camera at an angle, left side nearer");
+  assert.equal(round(-45), "facing the camera at an angle, right side nearer");
+  assert.equal(round(70), "left side nearer");
+  assert.equal(round(135), "back to the camera at an angle, left side nearer");
+  assert.equal(round(170), "back to the camera");
 });
 
 test("cameraSide agrees with the bundled mannequin's own left and right", () => {

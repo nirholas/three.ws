@@ -55,6 +55,8 @@ const page = await context.newPage();
 // The recording starts with the page, so this mark lines its timeline up with the others.
 mark("recording");
 await page.goto(`http://127.0.0.1:${port}/`);
+// The saved line names a folder on this computer.
+await page.addStyleTag({ content: "#saved { filter: blur(6px); }" });
 mark("open");
 await page.waitForTimeout(2500);
 await page.fill("#move", "");
@@ -88,8 +90,7 @@ mark("checked");
 await page.waitForSelector("#saved:not([hidden])", { timeout: 10 * 60_000 });
 mark("saved");
 await page.waitForTimeout(1500);
-// Play the result, scrub it, and orbit the 3D view.
-await page.click("#play");
+// The result plays by itself. Watch it, scrub it, and orbit the 3D view.
 mark("play");
 await page.waitForTimeout(7000);
 await page.click("#play");

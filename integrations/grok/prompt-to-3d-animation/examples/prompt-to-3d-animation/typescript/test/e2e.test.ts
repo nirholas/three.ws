@@ -80,7 +80,7 @@ test("a full run: the steps appear as cells, the player syncs, and the files dow
   const report = await (await fetch(`${base}${await page.getAttribute("#dl-report", "href")}`)).json();
   assert.equal(report.takes.length, 1);
   assert.ok(report.motion.motion.fullBody > 0.6);
-  assert.equal(report.costs.length, 3);
+  assert.deepEqual(report.costs.map((c: { step: string }) => c.step), ["plan", "video", "check", "check", "check"]);
 
   // The 3D view shows something besides the background, and scrubbing moves the video and the 3D view together.
   const drawn = await page.$eval("#three canvas", (canvas) => {
@@ -100,11 +100,25 @@ test("a full run: the steps appear as cells, the player syncs, and the files dow
     input.value = "0.5";
     input.dispatchEvent(new Event("input"));
   });
-  await page.waitForFunction(() => {
+  // The result plays by itself once it's ready, and the button says so.
+  assert.equal(await page.textContent("#play"), "Pause");
+  assert.equal(await page.$eval("#player", (v) => (v as HTMLVideoElement).paused), false);
+  // A loop is cut from the video, and the player shows only that stretch: halfway is halfway through the loop.
+  const { loop, fps, seconds } = report.motion.motion;
+  assert.ok(loop && loop.to > loop.from, "the plan asks for a loop");
+  const length = (loop.to - loop.from) / fps;
+  assert.ok(Math.abs(length - seconds) < 0.01);
+  await page.waitForFunction((half) => Math.abs((document.getElementById("player") as HTMLVideoElement).currentTime - half) < 0.15, loop.from / fps + length / 2);
+  assert.match(await page.textContent("#time") ?? "", new RegExp(`^\\d\\.\\d\\d / ${length.toFixed(2)} s$`));
+  // Playing on from there never leaves the loop.
+  const times = await page.evaluate(async () => {
     const v = document.getElementById("player") as HTMLVideoElement;
-    return v.duration > 0 && Math.abs(v.currentTime / v.duration - 0.5) < 0.05;
+    await v.play();
+    const seen: number[] = [];
+    for (const until = performance.now() + 4000; performance.now() < until; await new Promise((r) => setTimeout(r, 50))) if (!v.seeking) seen.push(v.currentTime);
+    return seen;
   });
-  assert.match(await page.textContent("#time") ?? "", /^1\.\d\d \/ 2\.\d\d s$/);
+  assert.ok(Math.min(...times) > loop.from / fps - 0.1 && Math.max(...times) < loop.to / fps + 0.4, `${Math.min(...times)} to ${Math.max(...times)}, loop ${loop.from / fps} to ${loop.to / fps}`);
   await page.close();
 });
 
@@ -122,8 +136,8 @@ test("a failed check shows its problems and films one more take", { timeout: 25 
   assert.ok(steps.some((c) => c.title === "Film take 2"));
   assert.ok(steps.some((c) => c.title === "Check take 2" && c.status === "82/100"));
   assert.match(await page.textContent(".cell .problems") ?? "", /cropped/);
-  // Take 1 failed both looks, and the page says it was judged twice.
-  assert.match((await page.locator(".cell .note").allTextContents()).join(" "), /judged it a second time/);
+  // The page shows every look's score.
+  assert.match((await page.locator(".cell .note").allTextContents()).join(" "), /looked 3 times and scored it 45, 45 and 45/);
   assert.match(await page.textContent("#verdict") ?? "", /82/);
   await page.close();
 });
@@ -144,7 +158,7 @@ test("a take whose body left the frame is filmed once more before any check, and
   const videos = mock.state.requests.filter((r) => r.path === "/v1/videos/generations");
   assert.equal(videos.length, 2);
   assert.match(videos[1].body.prompt, /even at the highest point of the move/);
-  assert.equal(mock.state.requests.filter((r) => r.body?.text?.format?.name === "capture_verdict").length, 1, "only take 2 was checked");
+  assert.equal(mock.state.requests.filter((r) => r.body?.text?.format?.name === "capture_verdict").length, 3, "only take 2 was checked");
   await page.close();
 });
 

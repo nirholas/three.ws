@@ -40,7 +40,7 @@ const MAX_GLB_BYTES = 80 * 1024 * 1024;
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_RUNS = 50;
 
-type Take = { take: number; prompt: string | null; requestId: string | null; video: string; uncaptured?: string; verdict?: Verdict; secondOpinion?: boolean; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
+type Take = { take: number; prompt: string | null; requestId: string | null; video: string; uncaptured?: string; verdict?: Verdict; looks?: number[]; passed?: boolean; checking?: boolean; checked?: boolean; motion?: Record<string, number | boolean | null> };
 type Run = { id: string; move: string; dir: string; slug: string; plan: ShotPlan | null; options: { mode: FilmMode | "uploaded video"; model: VideoModel | null; style?: string }; takes: Take[]; costs: Cost[]; retriesLeft: number; busy: boolean };
 const runs = new Map<string, Run>();
 // A secret for this server's lifetime, written into the page it serves. The API steps require it, and a
@@ -257,7 +257,7 @@ async function check(req: IncomingMessage, params: URLSearchParams, res: ServerR
   take.checked = true;
   try {
     const costs: Cost[] = [];
-    const { verdict, secondOpinion } = await checkTake(new Blob([new Uint8Array(sheet)], { type: "image/png" }), run.plan?.name ?? run.move, measured as { fullBody: number; noiseDegPerSecond: number; footSlideAfterCm: number }, abort.signal, {
+    const { verdict, looks } = await checkTake(new Blob([new Uint8Array(sheet)], { type: "image/png" }), run.plan?.name ?? run.move, measured as { fullBody: number; noiseDegPerSecond: number; footSlideAfterCm: number }, abort.signal, {
       cost: (cost) => {
         run.costs.push(cost);
         costs.push(cost);
@@ -265,11 +265,11 @@ async function check(req: IncomingMessage, params: URLSearchParams, res: ServerR
     });
     const cost = { step: "check", model: costs[0]?.model ?? "", usd: costs.reduce((sum, c) => sum + c.usd, 0) };
     take.verdict = verdict;
-    take.secondOpinion = secondOpinion;
+    take.looks = looks;
     take.passed = passes(verdict);
     take.motion = { fullBody: measured.fullBody ?? null, noiseDegPerSecond: measured.noiseDegPerSecond ?? null, footSlideAfterCm: measured.footSlideAfterCm ?? null };
     await writeFile(join(run.dir, `take-${take.take}-check.png`), sheet);
-    json(res, 200, { verdict, secondOpinion, passed: take.passed, cost, totalUsd: total(run), canRetry: !take.passed && shouldRefilm(verdict) && run.retriesLeft > 0 && run.plan !== null });
+    json(res, 200, { verdict, looks, passed: take.passed, cost, totalUsd: total(run), canRetry: !take.passed && shouldRefilm(verdict) && run.retriesLeft > 0 && run.plan !== null });
   } catch (error) {
     if (abort.signal.aborted) return;
     // A check can fail after it was paid for, so the page gets the running total either way.

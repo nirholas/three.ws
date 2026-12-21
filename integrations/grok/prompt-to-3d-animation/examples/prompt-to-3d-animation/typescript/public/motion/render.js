@@ -1,19 +1,22 @@
 // Renders the animated character from the camera that filmed the clip, so a frame of the video and the
 // same frame of the animation can be laid side by side: for a person to look at, and for Grok to judge.
-import { AmbientLight, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from "three";
+import { AmbientLight, CircleGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector3, WebGLRenderer } from "three";
 import { applyFrame } from "./retarget.js";
 
 /**
  * @typedef {ReturnType<typeof import("./solve.js").solveMotion>} Solved
- * @typedef {"left side nearer" | "right side nearer" | "facing the camera" | "back to the camera"} CameraSide
+ * @typedef {"left side nearer" | "right side nearer" | "facing the camera" | "back to the camera"
+ *   | `${"facing" | "back to"} the camera at an angle, ${"left" | "right"} side nearer`} CameraSide
  * @typedef {{ time: number, video: HTMLCanvasElement, render: HTMLCanvasElement, side?: CameraSide }} Pair
  *   side: how the character stands toward the camera in that frame, measured in the 3D scene.
  */
 
 /**
- * How a body stands toward the camera, from its left-right axis: one side nearer the camera when that axis
- * points at least 35 degrees toward the camera, otherwise facing it or turned away. In a side view a vision
- * model can't reliably tell the near arm from the far one, so this is written on each render for the judge.
+ * How a body stands toward the camera, from its left-right axis: within 20 degrees of facing it or of having
+ * its back to it, side-on past 60, and at an angle in between. In a side view a vision model can't reliably
+ * tell the near arm from the far one, so this is written on each render for the judge. The judge believes
+ * the words, so they have to be right: when a body 30 degrees round was called "facing the camera", it said
+ * the mannequin faced the wrong way.
  * @param {Vector3} camera  The camera's position.
  * @param {Vector3} left  A point on the body's left (say, between the left shoulder and hip).
  * @param {Vector3} right  The same point on its right.
@@ -25,11 +28,36 @@ export function cameraSide(camera, left, right, up) {
   const center = left.clone().add(right).multiplyScalar(0.5);
   const view = center.sub(camera).normalize();
   const leftAway = across.dot(view);
-  if (leftAway > Math.sin((35 * Math.PI) / 180)) return "right side nearer";
-  if (leftAway < -Math.sin((35 * Math.PI) / 180)) return "left side nearer";
+  const near = leftAway > 0 ? "right" : "left";
+  if (Math.abs(leftAway) > Math.sin((60 * Math.PI) / 180)) return `${near} side nearer`;
   // Facing is left crossed with up, the same convention as describeRig().
   const forward = new Vector3().crossVectors(across, up);
-  return forward.dot(view) < 0 ? "facing the camera" : "back to the camera";
+  const facing = forward.dot(view) < 0 ? "facing" : "back to";
+  return Math.abs(leftAway) > Math.sin((20 * Math.PI) / 180) ? `${facing} the camera at an angle, ${near} side nearer` : `${facing} the camera`;
+}
+
+/** The backdrop's color, and how far behind the character it stands, in meters. */
+const WALL = { color: 0xe8ebee, behind: 1.5 };
+
+/**
+ * The wall the floor runs up to, as in the room that was filmed. Without one the floor goes on to the horizon,
+ * halfway up the picture, and someone upside down in the air looks like they're lying on it.
+ * @param {PerspectiveCamera} camera @param {Vector3[]} people  Where the person is in each frame shown.
+ */
+function backdrop(camera, people) {
+  const away = camera.getWorldDirection(new Vector3()).setY(0).normalize();
+  const farthest = people.reduce((a, b) => (b.dot(away) > a.dot(away) ? b : a));
+  const wall = new Mesh(new PlaneGeometry(40, 20), new MeshBasicMaterial({ color: WALL.color }));
+  wall.position.copy(farthest).addScaledVector(away, WALL.behind).setY(0);
+  wall.lookAt(wall.position.clone().sub(away));
+  return wall;
+}
+
+/** A patch of shade on the floor under the character, which shows how high off it they are. */
+function shade() {
+  const patch = new Mesh(new CircleGeometry(0.3, 32), new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  patch.rotation.x = -Math.PI / 2;
+  return patch;
 }
 
 /**
@@ -71,7 +99,8 @@ export function videoCamera(stage, vfov, aspect) {
 
 /**
  * Renders the character at the given frames from the video's camera, next to the same frames of the
- * video.
+ * video. Both are cropped to the same rectangle around the person, so the body fills the pair: in the whole
+ * frame it's often a quarter of the width, too small to tell a near leg from a far one.
  * @param {{ solved: Solved, model: import("three").Object3D, videoUrl: string, frames: number[],
  *   width?: number, captureStart?: number, signal?: AbortSignal }} options
  *   frames: frame indices into the motion. captureStart: where the capture began in the video, in seconds.
@@ -79,15 +108,21 @@ export function videoCamera(stage, vfov, aspect) {
  */
 export async function renderPairs({ solved, model, videoUrl, frames, width = 480, captureStart = 0, signal }) {
   const { track, stage, rig, motion } = solved;
-  const height = Math.round(width / track.aspect);
+  const crop = cropAround(track, frames.map((i) => (solved.report.loop?.from ?? 0) + i));
+  const height = Math.round((width * crop.height) / (crop.width * track.aspect));
   const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
-  renderer.setClearColor(0xe8ebee);
+  renderer.setClearColor(WALL.color);
   const { scene, holder } = matchingScene(model, motion.scale);
   // The holder scales the character back to the performer's size, so the stage is in the performer's
   // meters and the camera stays where the stage transform put it.
   const camera = videoCamera(stage, track.vfov, track.aspect);
+  // The full view's size sets the camera's aspect too, so it's given in frame heights.
+  camera.setViewOffset(track.aspect, 1, crop.x * track.aspect, crop.y, crop.width * track.aspect, crop.height);
+  const from = solved.report.loop?.from ?? 0;
+  const under = shade();
+  scene.add(under, backdrop(camera, frames.map((i) => performerHips(solved, from + i))));
 
   const video = document.createElement("video");
   video.muted = true;
@@ -111,10 +146,19 @@ export async function renderPairs({ solved, model, videoUrl, frames, width = 480
       const still = document.createElement("canvas");
       still.width = width;
       still.height = height;
-      /** @type {CanvasRenderingContext2D} */ (still.getContext("2d")).drawImage(video, 0, 0, width, height);
+      /** @type {CanvasRenderingContext2D} */ (still.getContext("2d")).drawImage(video, crop.x * video.videoWidth, crop.y * video.videoHeight, crop.width * video.videoWidth, crop.height * video.videoHeight, 0, 0, width, height);
 
       applyFrame(motion, rig, i);
       if (solved.root) solved.root.bone.position.fromArray(solved.root.positions, i * 3);
+      // Stand the character where the person is in this frame. Foot locking turns steps into travel, so
+      // someone walking on the spot sends the character across the floor: right for a game, but the
+      // comparison is of poses, and it's harder between bodies in different places.
+      holder.position.set(0, 0, 0);
+      holder.updateMatrixWorld(true);
+      const person = performerHips(solved, from + i);
+      const hips = rig.bones.hips.getWorldPosition(new Vector3());
+      holder.position.set(person.x - hips.x, 0, person.z - hips.z);
+      under.position.set(person.x, 0, person.z);
       holder.updateMatrixWorld(true);
       const side = sideOf(rig, camera);
       renderer.render(scene, camera);
@@ -132,6 +176,37 @@ export async function renderPairs({ solved, model, videoUrl, frames, width = 480
     video.load();
   }
   return pairs;
+}
+
+/**
+ * The part of the picture that holds the person in all the given frames, with room around them, as
+ * fractions of the frame.
+ * @param {Solved["track"]} track @param {number[]} frames  Frames of the video.
+ */
+export function cropAround(track, frames) {
+  const f = 0.5 / Math.tan(((track.vfov / 2) * Math.PI) / 180);
+  const points = frames.flatMap((i) => track.joints[Math.min(track.n - 1, i)].map((p) => p.clone().add(track.root[Math.min(track.n - 1, i)])));
+  const xs = points.map((p) => 0.5 + (f * p.x) / -p.z / track.aspect);
+  const ys = points.map((p) => 0.5 - (f * p.y) / -p.z);
+  /** @param {number} low @param {number} high @param {number} room @param {number} least */
+  const span = (low, high, room, least) => {
+    const size = Math.max(least, high - low + 2 * room);
+    const start = Math.min(1 - Math.min(1, size), Math.max(0, (low + high - size) / 2));
+    return [start, Math.min(1, size)];
+  };
+  // More room above than the joints need: the top of the head is above the ears.
+  const [y, height] = span(Math.min(...ys) - 0.06, Math.max(...ys), 0.05, 0.4);
+  // Never narrower than half its height in pixels, so an upright body doesn't make a sliver.
+  const [x, width] = span(Math.min(...xs), Math.max(...xs), 0.04, (0.75 * height) / track.aspect);
+  return { x, y, width, height };
+}
+
+/**
+ * Where the middle of the person's hips is on the stage, in the performer's meters.
+ * @param {Pick<Solved, "track" | "stage">} solved @param {number} frame  A frame of the video.
+ */
+export function performerHips({ track, stage }, frame) {
+  return track.root[Math.min(track.n - 1, frame)].clone().applyQuaternion(stage.rotation).add(stage.offset);
 }
 
 /**

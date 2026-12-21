@@ -16,16 +16,17 @@ export const MIN_FULL_BODY = 0.6;
  *   track?: Partial<typeof TRACK_DEFAULTS>,
  * }} SolveOptions
  *   loop: find the best loop and blend it. rootMotion: where the travel goes (see extractRootMotion).
- *   filter: false turns the One Euro filters off, to measure what they do. lockFeet: false skips foot locking.
+ *   filter: false turns the smoothing off, to measure what they do. lockFeet: false skips foot locking.
  *
  * @typedef {{
  *   frames: number, fps: number, seconds: number,
- *   found: number, fullBody: number, valid: number,
+ *   found: number, fullBody: number, valid: number, turnedFrames: number,
  *   jitterDegPerSecond: number, noiseDegPerSecond: number,
  *   footSlideBeforeCm: number, footSlideAfterCm: number, plantedFrames: number,
  *   floorTilted: boolean, scale: number, loop: { from: number, to: number } | null,
  * }} MotionReport
- *   found, fullBody, valid: shares of frames, from 0 to 1.
+ *   found, fullBody, valid: shares of frames, from 0 to 1. turnedFrames: frames the pose model had back to
+ *   front, which were turned round (see fixTurns).
  */
 
 /**
@@ -37,7 +38,7 @@ export function solveMotion(capture, model, options = {}) {
   const trackSettings = { ...options.track };
   if (options.filter === false) {
     const off = { minCutoff: 1e6, beta: 0, dCutoff: 1 };
-    Object.assign(trackSettings, { joints: off, screen: off, depth: off });
+    Object.assign(trackSettings, { jointSeconds: 0, depthSeconds: 0, screen: off, depth: off });
   }
   const track = prepareTrack(capture, trackSettings);
   const share = (/** @type {boolean[]} */ flags) => (track.n ? flags.filter(Boolean).length / track.n : 0);
@@ -72,6 +73,7 @@ export function solveMotion(capture, model, options = {}) {
     found: share(track.found),
     fullBody,
     valid: share(track.valid),
+    turnedFrames: track.turned ?? 0,
     jitterDegPerSecond: shake.degPerSecond,
     noiseDegPerSecond: shake.noiseDegPerSecond,
     footSlideBeforeCm: lock?.before.cmPerFrame ?? 0,

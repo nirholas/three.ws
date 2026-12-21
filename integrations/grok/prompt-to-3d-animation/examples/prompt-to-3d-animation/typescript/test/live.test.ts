@@ -16,15 +16,15 @@ const live = Boolean(process.env.XAI_API_KEY) && !process.env.XAI_BASE_URL;
 const CAP = Number(process.env.LIVE_CAP_USD ?? 15);
 const SPEND_FILE = process.env.LIVE_SPEND_FILE ?? "test-results/live-spend.json";
 // The most one run can cost: a plan, two 8 s takes with reference images at $0.14 a second (the 720p price
-// the API billed on 2026-12-19), two checks.
+// the API billed on 2026-12-19), two checks of three looks.
 const WORST_CLIP_USD = 8 * 0.14 + 0.04;
-const WORST_RUN_USD = 0.05 + 2 * WORST_CLIP_USD + 2 * 0.05;
+const WORST_RUN_USD = 0.05 + 2 * WORST_CLIP_USD + 2 * 3 * 0.05;
 const MOVES = (process.env.LIVE_MOVES ?? "jumping jacks,a victory dance,a zombie walk,a jab-cross,sit down on a chair")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
 
-type Run = { at: string; move: string; mode: string; usd: number; failedAt?: string; error?: string; seconds: number; score: number | null; takes?: number; secondOpinion?: boolean; fullBody: number | null; noise: number | null; slide: number | null };
+type Run = { at: string; move: string; mode: string; usd: number; failedAt?: string; error?: string; seconds: number; score: number | null; takes?: number; looks?: number[]; fullBody: number | null; noise: number | null; slide: number | null };
 type Spend = { totalUsd: number; runs: Run[] };
 
 async function readSpend(): Promise<Spend> {
@@ -65,7 +65,7 @@ test("live runs on the real API, within the spend cap", { skip: !live && "set XA
         const best = run.takes.find((t) => t.take === run.best);
         assert.ok(run.files.some((f) => f.endsWith(".glb")));
         assert.ok(run.totalUsd > 0, "the API reports what each call cost");
-        entry = { at: new Date().toISOString(), move, mode, usd: run.totalUsd, seconds: run.seconds, score: best?.verdict?.score ?? null, takes: run.takes.length, secondOpinion: run.takes.some((t) => t.secondOpinion), fullBody: best?.motion.fullBody ?? null, noise: best?.motion.noiseDegPerSecond ?? null, slide: best?.motion.footSlideAfterCm ?? null };
+        entry = { at: new Date().toISOString(), move, mode, usd: run.totalUsd, seconds: run.seconds, score: best?.verdict?.score ?? null, takes: run.takes.length, looks: best?.looks, fullBody: best?.motion.fullBody ?? null, noise: best?.motion.noiseDegPerSecond ?? null, slide: best?.motion.footSlideAfterCm ?? null };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.log(`${move} (${mode}) failed at ${step}: ${message}`);

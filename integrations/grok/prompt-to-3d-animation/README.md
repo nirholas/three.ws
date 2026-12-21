@@ -11,16 +11,16 @@ doing the move, MediaPipe pose estimation finds the skeleton in every frame in t
 retargeted onto a humanoid rig. Then Grok vision compares the video with the animation and scores the match.
 
 It's text-to-motion and markerless motion capture in one TypeScript app, with no mocap suit, no camera and no
-animator. A clip costs about as much as a few seconds of AI video: **$0.71 to $1.20 a run** on the default video
-model and **about $0.18 with `--lite`** in our live tests.
+animator. A clip costs about as much as a few seconds of AI video: **$0.76 to $1.20 a run** on the default video
+model and **about $0.20 with `--lite`** in our live tests.
 
 ![The app after a run: the source video and the animated 3D mannequin play side by side, with the check's score and the GLB, BVH, video and report downloads](media/screenshot-3-result.png)
 
-▶ [Watch the demo](media/demo.mp4) (47 s): a live run of "a zombie walk" on 2026-12-19, sped up where it waits. Grok
-plans the shot and films 8 s of video, the page finds the pose in every frame and puts it on the mannequin, and Grok's
-check scores the match 68/100 and names what's off (arms too straight, the far knee lifts too high). The run cost
-$1.17 and took 7.4 minutes. The screenshots are from the same run (the saved-files folder is blurred). The numbers
-in [Cost and speed](#cost-and-speed) and [What works and what doesn't](#what-works-and-what-doesnt) are from live runs.
+▶ [Watch the demo](media/demo.mp4) (47 s): a live run of "a zombie walk" on 2026-12-21, sped up where it waits. Grok
+plans the shot and films 8 s of video, the page finds the pose in every frame and puts it on the mannequin, and Grok
+looks at the result three times (72, 72 and 82, so 72/100). The run cost $1.17 and took 5 minutes. The screenshots
+are from the same run (the saved-files folder is blurred). The numbers in [Cost and speed](#cost-and-speed) and
+[What works and what doesn't](#what-works-and-what-doesnt) are from live runs.
 
 ## Contents
 
@@ -44,7 +44,7 @@ in [Cost and speed](#cost-and-speed) and [What works and what doesn't](#what-wor
   there is one.
 - **Retargeting onto any humanoid.** Load a GLB or VRM character, or use the built-in mannequin. Bone names from
   Mixamo, Unreal, Blender, VRoid and VRM are recognized.
-- **Motion cleanup.** Gap filling, One Euro filtering, foot locking with two-bone IK, floor contact, seamless
+- **Motion cleanup.** Gap filling, curve-fit smoothing, foot locking with two-bone IK, floor contact, seamless
   loops and root motion for game engines.
 - **LLM-as-a-judge quality check.** Grok vision scores each body part, names problems such as swapped limbs,
   jitter or sliding feet, and, if you turn the retry on, films one more take with a better prompt when the
@@ -127,8 +127,8 @@ flowchart LR
 4. **Solve.** The landmarks are smoothed and turned into bone rotations that keep each limb's twist and never
    stretch a bone. Planted feet are pinned with IK, and loops are blended end to start.
 5. **Judge.** Grok vision gets one image showing moments of the video next to the same moments of the
-   mannequin, plus the measured noise and foot slide. It returns a structured verdict. A failed check is judged
-   once more before anything is filmed again, and at most one retake is filmed.
+   mannequin, plus the measured noise and foot slide. It returns a structured verdict. Grok looks three times and
+   the middle verdict counts, and at most one retake is filmed.
 6. **Export.** `GLTFExporter` writes an animated GLB and the app also writes a BVH of the skeleton.
 
 The API key stays on a small `node:http` server that streams progress to the page with server-sent events and
@@ -148,27 +148,25 @@ Each run saves to `output/<move>/`:
 
 ## Cost and speed
 
-Measured on 16 live runs on 2026-12-19 (8 on the default video model, 8 on `-lite`):
+Measured on 16 live runs on 2026-12-19 and 3 on the default model on 2026-12-21:
 
-- **Cost:** almost all of it is the 720p video. `grok-imagine-video-1.5` billed $0.14 a second, so $0.71 for a
-  one-take run of a 5 s clip and $0.86 to $1.20 for 6 to 8 s. `grok-imagine-video-1.5-lite` (`--lite`) billed
-  $0.03 a second, so $0.17 to $0.19 a run. The plan and the check add about $0.01 to $0.06. A run that films a
-  second take costs about twice as much.
+- **Cost:** almost all of it is the 720p video. `grok-imagine-video-1.5` billed $0.14 a second, so $0.76 for a
+  one-take run of a 5 s clip and $0.88 to $1.20 for 6 to 8 s. `grok-imagine-video-1.5-lite` (`--lite`) billed
+  $0.03 a second, so about $0.20 a run. The plan and the three looks of the check add about $0.03 to $0.09. A run
+  that films a second take costs about twice as much.
 - **Time:** 1.6 to 2.8 minutes for a one-take run of a 5 s clip on an 8-core CPU with no GPU, and 4 to 7.5
   minutes for 6 to 8 s clips on a shared 4-core CPU. Filming takes 18 to 25 seconds on lite and about 35 on the
   default model; the rest is pose estimation, which is much faster on a GPU.
 
 ## What works and what doesn't
 
-- **Works well:** steps, stances, arm swings, dances, walks, punches and sitting down. Planted feet move less
-  than a quarter of a centimeter a frame.
-- **Weaker:** a hunched back comes out flatter, and fast arms can stay shaky. Jumps capture, but Grok's check
-  scores them lower and less consistently than other moves.
-- **Hit and miss:** flips and anything upside down. The pose model often loses a body that's upside down, even
-  in frame. One live backflip was tracked in only 41% of frames and refused; another, on 2026-12-20, was tracked in
-  63% (the capture needs 60%) and passed the check at 75/100, with the airborne part approximate. Both ran before
-  the jump fixes (framing for the highest point, keeping the flight, a retake when the capture loses the body),
-  and no flip has been filmed since, so flips may now do a little better.
+- **Works well:** steps, stances, arm swings, dances, walks, punches, sitting down and jumps. Planted feet move
+  less than a tenth of a centimeter a frame, and a dropped head and rounded back carry over.
+- **Flips work, but Grok can't score them.** Five backflips filmed on 2026-12-21 were tracked in at least 99% of
+  frames, upside down included. The check scored one good flip anywhere from 28 to 82, so go by the side-by-side
+  view and leave the retry off for flips.
+- **Weaker:** very fast punches keep a little shake, and hands have no fingers. Single looks by the check can
+  disagree by 20 points or more, so Grok looks three times and the middle score counts.
 - **Doesn't work:** animals, vehicles, objects and groups. The pose model follows one human body.
 
 Your own videos work best when they follow the same rules as the shot plan: one person, a still camera, and the
@@ -211,7 +209,7 @@ motion. Any engine or tool that imports glTF animations can load it, and the BVH
 estimation.
 
 **How much does it cost?**
-About $0.71 to $1.20 a run with `grok-imagine-video-1.5` at 720p, and about $0.18 with `--lite`
+About $0.76 to $1.20 a run with `grok-imagine-video-1.5` at 720p, and about $0.20 with `--lite`
 (`grok-imagine-video-1.5-lite`). The app shows the real cost of every run.
 
 **How do I check a GLB?**

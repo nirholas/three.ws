@@ -1,21 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { JUDGE_PROMPT, PLAN_PROMPT, betterVerdict, isFramingError, passes, retryPlan } from "../../src/animation.ts";
+import { JUDGE_PROMPT, PLAN_PROMPT, isFramingError, middleVerdict, passes, retryPlan } from "../../src/animation.ts";
 import { checkVerdict } from "../../src/schemas.ts";
 import { PLAN, verdict as mockVerdict } from "../mock-grok.ts";
 
 // The mock's verdicts, read through the same schema check as the API's.
 const verdict = (...args: Parameters<typeof mockVerdict>) => checkVerdict(mockVerdict(...args));
 
-test("betterVerdict prefers a passing verdict, then the higher score", () => {
+test("middleVerdict takes the middle look, and passing is a majority vote", () => {
   const swapped = verdict(90, [{ kind: "swapped_limbs", part: "left_arm", moments: [1], detail: "Arms swapped." }]);
-  const good = verdict(74);
-  const low = verdict(52);
   assert.equal(passes(swapped), false);
-  assert.equal(betterVerdict(swapped, good), good, "a pass beats a higher score that fails");
-  assert.equal(betterVerdict(good, swapped), good);
-  assert.equal(betterVerdict(low, verdict(58)).score, 58);
-  assert.equal(betterVerdict(verdict(82), verdict(70)).score, 82);
+  assert.equal(middleVerdict([verdict(18), verdict(84), verdict(70)]).score, 70, "one stray low look doesn't count");
+  assert.equal(middleVerdict([verdict(52), verdict(48), verdict(80)]).score, 52, "nor does one stray high one");
+  // A high score that found swapped limbs fails, so it ranks below any look that passes.
+  assert.equal(middleVerdict([swapped, verdict(74), verdict(82)]).score, 74);
+  assert.equal(passes(middleVerdict([swapped, swapped, verdict(82)])), false);
+  // With one look lost to an error, the better of the two that are left.
+  assert.equal(middleVerdict([verdict(52), verdict(74)]).score, 74);
+  assert.equal(middleVerdict([verdict(52)]).score, 52);
 });
 
 test("a take the capture refused for framing is retried with the framing rules repeated", () => {
