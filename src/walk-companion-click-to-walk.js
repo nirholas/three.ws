@@ -323,15 +323,44 @@ function createWalker(getInstance, fx) {
 		raf = 0;
 	}
 
+	// Where the avatar's feet (the scene floor, y=0) project inside the host box.
+	// walk-sdk/src/companion.js _frame() puts the camera at h*0.62 looking at
+	// h*0.52 from h*2.25 with a 40 degree FOV over the 200x280 canvas. Every
+	// offset scales with the model height, so the height cancels and the floor
+	// always lands at ~0.8136 of the box, whatever avatar is loaded. The 0.86
+	// this used before was simply the wrong constant: it placed the feet ~13px
+	// below where they render, a fixed error that survived the glide and kept
+	// the avatar off the click point even once it had settled.
+	// Derived and pinned in tests/walk-companion-click-to-walk-anchor.test.js.
+	const FOOT_FRACTION = 0.8136;
+
 	// The host's resting anchor (its untranslated screen rect). We translate from
 	// there, so the avatar's *feet* — near the host's bottom-centre — land on the
 	// target point.
+	// We must not clear the transform to measure it: the SDK styles the host with
+	// `transition:opacity .35s ease,transform .35s ease`, so clearing *animates*
+	// rather than applying at once, and a rect read straight afterwards reports a
+	// mid-flight box whenever an earlier glide is still settling. That drifted the
+	// anchor (and with it every `target - anchor` offset) further on each
+	// successive click, walking the avatar off-screen while the footprint trail
+	// (its own fixed layer, fed the raw click point) still landed correctly.
+	// So we never write to the host at all: getBoundingClientRect() already
+	// includes the live transform, hence `rect - ourOffset` is the resting box by
+	// definition. No style mutation, nothing for the compositor to animate, and
+	// nothing for the visitor to see. (Suppressing the transition instead makes
+	// the clear apply at once and visibly snaps the avatar back to its corner on
+	// every click, so that is not the fix.)
 	function anchorOf(host) {
-		const prev = host.style.transform;
-		host.style.transform = 'none';
 		const r = host.getBoundingClientRect();
-		host.style.transform = prev;
-		return { footX: r.left + r.width / 2, footY: r.top + r.height * 0.86 };
+		// Computed, not inline: mid-transition the inline value is the target,
+		// while the rect reflects where the host is on screen.
+		const m = new DOMMatrixReadOnly(getComputedStyle(host).transform);
+		const dx = m.m41;
+		const dy = m.m42;
+		return {
+			footX: r.left - dx + r.width / 2,
+			footY: r.top - dy + r.height * FOOT_FRACTION,
+		};
 	}
 
 	function applyOffset(host, dx, dy) {
