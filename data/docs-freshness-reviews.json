@@ -15,10 +15,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"STRUCTURE.md": {
-			"commit": "8f52a311a",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "bodycam, connector probe, credits, agent card and wk.js rows checked against abaea51964; tags, data and example additions change no row"
 		},
 		"docs/3d-api.md": {
 			"commit": "4cf6b20f3",
@@ -555,10 +555,10 @@
 			"note": "Content verified (owner visit hooks in agents.js and chat.js, cron 35 9 * * 1, admin gate, Redis dedupe lock); only replaced a banned em-dash."
 		},
 		"docs/anatomy.md": {
-			"commit": "02616ba92",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "both calls still use grok-4.20-0309-non-reasoning, now via GROK_FAST_MODEL; vercel.json still gives /anatomy microphone=(self)"
 		},
 		"docs/anatomy/rocket-engines-review.md": {
 			"commit": "c29e83da8",
@@ -812,10 +812,10 @@
 			"note": "Sweepback destination is a module constant and wallets holding third-party owed money are never swept."
 		},
 		"docs/autonomous-x402.md": {
-			"commit": "9c9d80bcc",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "autobuy rotation still 0.001 to 1.00 USDC (ring-settle largest); new catalog entries are autobuy:false; analytics period check and forge error text touch no claim"
 		},
 		"docs/autopilot.md": {
 			"commit": "4cf6b20f3",
@@ -978,10 +978,10 @@
 			"note": "Removed references to the deleted prompts/bnb-chain/00-CONTEXT.md and PROGRESS.md; onchain-presence.js change was a mechanical helper extraction."
 		},
 		"docs/bodycam.md": {
-			"commit": "c29e83da8",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "CSS timing tokens, comment-only change and nav companion opt-in touch no claim in the doc"
+			"note": "share-image size tags only; no claim affected"
 		},
 		"docs/bounties-and-build.md": {
 			"commit": "cbf104bcd",
@@ -1747,10 +1747,10 @@
 			"note": "Vote rate limit 120 per 10 minutes, crown cron schedules, event config, endpoint and migration still match; the forge-store drift only added a share source column."
 		},
 		"docs/forge-pipeline.md": {
-			"commit": "9c9d80bcc",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "why-a-Space-refused paragraph updated for f4442d6e1: the retry asks about the refused step"
 		},
 		"docs/forge-region-edit.md": {
 			"commit": "5be0fccd3",
@@ -2423,10 +2423,10 @@
 			"note": "Documented the hourly sweeper that deletes oversized uploads after the fact."
 		},
 		"docs/muse-connector.md": {
-			"commit": "cbf104bcd",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "malformed-JSON claim now also covers /api/mcp-studio/teams; wk.js change only adds catalog examples"
 		},
 		"docs/native-launchpad.md": {
 			"commit": "cbf104bcd",
@@ -2457,6 +2457,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/nvidia-apps-catalog-request.md": {
+			"commit": "821c0426a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "a record of sent email, left verbatim; the /forge title, heading and share titles it quotes still match pages/forge.html"
 		},
 		"docs/nvidia-forum-browser-digital-human.md": {
 			"commit": "4cf6b20f3",
@@ -2782,10 +2788,10 @@
 			"note": "vercel.json flags, forge-upload response shape and 503 code, read-service-env flags and check-secrets behavior match source; the 2026-09-15 incident record is a dated section."
 		},
 		"docs/ops/ibm-hosted-page-audit.md": {
-			"commit": "5be0fccd3",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "hello.html change is one sentence of copy; hosting and unauthenticated static-file claims unaffected"
+			"note": "hello.html copy line and a vite.config.js comment; hosting claims unaffected"
 		},
 		"docs/ops/image-selfie-3d-review-2026-10-09.md": {
 			"commit": "4cf6b20f3",
@@ -4611,10 +4617,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/12-home-and-content.md": {
-			"commit": "66ebbe36d",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: corrected the mini-Forge sign-in gate against src/home-forge.js"
+			"note": "changelog feed and .well-known rows unaffected by new entries and catalog examples"
 		},
 		"docs/ux-flows/13-additional-routes.md": {
 			"commit": "4cf6b20f3",
@@ -4886,10 +4892,10 @@
 			"note": "30/min limiter x402DevToolIp, $0.001 probe prices, and the metered-route rule for rate-limit-probe still match source; drift commits were SSRF and path hardening."
 		},
 		"docs/x402-distribution.md": {
-			"commit": "4205ba18a",
+			"commit": "821c0426a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "header-trimming paragraph updated for per-tool MCP entries (750d8f95e); openapi and ring catalog changes touch no claim"
 		},
 		"docs/x402-fresh-workers.md": {
 			"commit": "4cf6b20f3",
