@@ -37,6 +37,11 @@ describe('resolveTicket on a busy refusal', () => {
 		expect(out.message).toMatch(/about 39s/);
 	});
 
+	it('does not invite a new generation when the refusal says it cannot succeed', () => {
+		const out = resolveTicket({ status: 403, body: { error: 'no_engine_in_region', message: 'Free 3D generation cannot run in your region right now.', retryable: false } });
+		expect(out).toEqual({ kind: 'failed', message: 'Free 3D generation cannot run in your region right now.' });
+	});
+
 	it('still answers a busy refusal that stated no wait', () => {
 		const out = resolveTicket({ status: 429, body: { error: 'rate_limited' } });
 		expect(out.kind).toBe('failed');

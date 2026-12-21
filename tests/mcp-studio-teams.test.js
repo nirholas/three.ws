@@ -509,6 +509,13 @@ describe('create_model', () => {
 		expect(r.content[0].text).not.toMatch(/was made/);
 		expect(r.structuredContent.sketch_note).toBeUndefined();
 	});
+	it('a region no engine may serve is a final answer, not a retry', async () => {
+		h.forgeFree.mockResolvedValue({ content: [{ type: 'text', text: 'Free 3D generation cannot run in your region right now: the only engine working today has a licence that excludes it. Trying again will not help until another engine is back. Nothing was charged. Tell the user this, and do not call this tool again for it.' }], structuredContent: { failure_code: 'no_engine_in_region' }, isError: true });
+		const r = await call('create_model', { prompt: 'a mug' });
+		expect(r.structuredContent).toMatchObject({ ok: false, reason: 'no_engine_in_region', retryable: false });
+		expect(r.structuredContent.message).toMatch(/cannot run in your region/);
+		expect(r.structuredContent.next).toMatch(/Do not repeat/);
+	});
 	it('a wait of hours is given to the user, not turned into "once more in a minute"', async () => {
 		const text = "Today's free 3D generation time is used up. It comes back in about 3 hours. Nothing was started or charged.";
 		h.forgeFree.mockResolvedValue({ content: [{ type: 'text', text }], structuredContent: { failure_code: 'busy', retry_after: 11520 }, isError: true });

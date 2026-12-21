@@ -190,5 +190,7 @@ export function resolveTicket(record, now = Date.now(), ticket = null) {
 	// for how long, so they are kept; "start a new generation" beside a three-hour
 	// wait would only send the caller back into the same refusal.
 	if (status === 503 && Number(body.retry_after) > 0) return { kind: 'failed', busy: true, retryAfter: Math.ceil(Number(body.retry_after)), message: reason };
+	// Refused for good: "start a new generation" would contradict its own words.
+	if (body.retryable === false) return { kind: 'failed', message: reason };
 	return { kind: 'failed', message: /start a new generation/i.test(reason) ? reason : `${reason.replace(/[.\s]*$/, '.')} ${START_AGAIN}` };
 }

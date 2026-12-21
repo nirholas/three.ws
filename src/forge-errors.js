@@ -636,6 +636,20 @@ export const FORGE_ERROR_COPY = Object.freeze({
 		retry: 'never',
 		action: 'switch_engine',
 	},
+	no_engine_in_region: {
+		title: 'Not available in your region right now',
+		what: 'The only engine working today has a licence that does not cover your region.',
+		todo: 'Trying again will not help until another engine is back. Your prompt is kept and nothing was charged.',
+		retry: 'never',
+		action: 'switch_engine',
+	},
+	xai_key_refused: {
+		title: 'xAI refused your key',
+		what: 'xAI did not accept the xAI key saved on your account.',
+		todo: 'Check or replace it under Provider keys on your account page, then run this again.',
+		retry: 'never',
+		action: 'add_key',
+	},
 	unavailable_in_region: {
 		title: 'Not available in your region',
 		what: 'This tool’s model licence does not cover your region.',

@@ -421,6 +421,8 @@ function failureMessage(err) {
 				(engines ? `: call this tool again with backend set to one of ${engines}.` : '; call this tool again without choosing an engine.')
 			);
 		}
+		case 'no_engine_in_region':
+			return `${err.serverMessage} Tell the user this, and do not call this tool again for it.`;
 		// Past the dispatch gate (an expired session or a revoked key): the person
 		// can fix it, so say exactly where.
 		case 'sign_in_required':

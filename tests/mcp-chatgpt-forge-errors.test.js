@@ -42,6 +42,7 @@ const ANSWERS = {
 	offline: [503, { error: 'lane_offline', backend: 'pixal3d', message: 'Match my photo (Pixal3D) is offline right now and retrying will not help. Switch to another engine to build this model.', retryable: false, retry_backends: ['trellis_selfhost'] }],
 	unconfigured: [503, { error: 'unconfigured', message: 'Text-to-3D generation is not configured on this deployment.' }],
 	noTime: [503, { error: 'generation_unavailable', message: "Today's free 3D generation time is used up. It comes back in about 3 hours.", retry_after: 11520, retryable: true }],
+	noRegion: [403, { error: 'no_engine_in_region', message: 'Free 3D generation cannot run in your region right now: the only engine working today has a licence that excludes it. Trying again will not help until another engine is back. Nothing was charged.', retryable: false }],
 	noSketchWorker: [501, { error: 'backend_unconfigured', backend: 'triposg', message: 'Sketch-to-3D is not configured on this deployment.' }],
 	queued: [429, { error: 'forge_queued', limit: 'provider_busy', queued: true, position: 3, ahead: 2, depth: 3, eta_seconds: 135, interval_seconds: 45, retry_after: 15, check_again_seconds: 15, line_url: '/api/gpt-forge?line=1', message: "You're number 3 in line. Your generation starts in about 2 minutes." }],
 	signIn: [401, { error: 'sign_in_required', message: 'Sign in to make a 3D model. A three.ws account is free.', sign_in_url: '/login', api_keys_url: '/dashboard/api-keys' }],
@@ -169,6 +170,19 @@ describe('the ChatGPT tool result for each refusal', () => {
 			sign_in_url: 'https://three.ws/login',
 			api_keys_url: 'https://three.ws/dashboard/api-keys',
 		});
+	});
+});
+
+describe('a region no working engine may serve', () => {
+	it('gives the reason and tells the assistant to stop', async () => {
+		answerSubmitWith(ANSWERS.noRegion);
+		const res = await dispatch(callMsg('forge_free', { prompt: 'a brass astrolabe' }), auth, req);
+		const text = res.result.content[0].text;
+		expect(res.result.isError).toBe(true);
+		expect(text).toMatch(/cannot run in your region/);
+		expect(text).toMatch(/do not call this tool again/);
+		expect(text).not.toMatch(/try again\./i);
+		expect(res.result.structuredContent.failure_code).toBe('no_engine_in_region');
 	});
 });
 

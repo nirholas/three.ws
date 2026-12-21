@@ -241,6 +241,7 @@ import {
 } from './_lib/forge-capacity.js';
 import {
 	laneAllowedInTerritory,
+	noEngineInRegionBody,
 	requestTerritory,
 	isTencentLane,
 	regionRestrictedMessage,
@@ -3050,6 +3051,11 @@ async function startJobUnguarded(req, res, line) {
 			// so the next text prompt keeps the free NIM lane in play instead of skipping
 			// it to route into this now-known-dead paid lane.
 			await notePaidLaneFailure(err);
+			// The free engine works, but its licence excludes this region: no wait helps.
+			if (backendIsConfigured('huggingface') && !laneAllowedInTerritory('huggingface', country)) {
+				console.warn('[forge] no engine for this region: the free lane is closed to it and the paid one has no credit');
+				return json(res, 403, noEngineInRegionBody(country));
+			}
 			res.setHeader('retry-after', '30');
 			return json(res, 503, {
 				error: 'generation_unavailable',
