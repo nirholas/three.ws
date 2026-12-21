@@ -10,7 +10,7 @@
 			"sizes": ["any"]
 		}
 	],
-	"description": "Free 3D studio for Grok Bot; signed in: your agents and read-only Solana market intel. Never spends.",
+	"description": "Free 3D studio for Grok Bot; signed in: your agents, memory, skills and avatars. Never spends.",
 	"repository": {
 		"url": "https://github.com/nirholas/three.ws",
 		"source": "github"
@@ -44,16 +44,6 @@
 					"name": "avatar-from-photo",
 					"title": "Avatar from a photo",
 					"arguments": ["image_url"]
-				},
-				{
-					"name": "agent-report",
-					"title": "Agent status report",
-					"arguments": ["agentId"]
-				},
-				{
-					"name": "market-brief",
-					"title": "Solana market brief",
-					"arguments": ["focus", "count"]
 				}
 			]
 		}

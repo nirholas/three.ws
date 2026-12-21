@@ -1959,7 +1959,7 @@
 				"summary": "A doc snippet pinning a released version to a hash that is not the released one.",
 				"violation": {
 					"write": {
-						"docs/guard-proof-sri-pin.md": "# Proof fixture\n\n<script type=\"module\" src=\"https://three.ws/agent-3d/1.5.2/agent-3d.js\" integrity=\"sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" crossorigin=\"anonymous\"></script>\n"
+						"docs/guard-proof-sri-pin.md": "# Proof fixture\n\n<script type=\"module\" src=\"https://three.ws/agent-3d/1.5.3/agent-3d.js\" integrity=\"sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\" crossorigin=\"anonymous\"></script>\n"
 					}
 				},
 				"expect": "browsers will refuse it"
@@ -2318,6 +2318,10 @@
 		}
 	],
 	"exempt": [
+		{
+			"pattern": "scripts/check-xai-gate.mjs",
+			"reason": "A readout, not a gate: it lists which server files can spend the platform xAI key and exits 0 unless run with --strict. The request-level hold in api/_lib/xai-key-gate.js is what enforces the rule. Its row is in docs/ops/guard-wiring.md."
+		},
 		{
 			"pattern": "scripts/check-billing.mjs",
 			"reason": "An operator readout that prints who pays for each AI model under the AI_CHARGES rules in force (docs/ai-charges.md). It answers a question and rejects nothing, so it is not a guard."
