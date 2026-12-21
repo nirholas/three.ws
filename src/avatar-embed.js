@@ -1025,7 +1025,10 @@ async function resolveAvatar(params) {
 
 	const id = params.get('id');
 	if (id) {
-		const r = await fetch(`/api/avatars/${encodeURIComponent(id)}`, { credentials: 'include' });
+		// A sandboxed host can load this frame with an opaque origin ("null"). It has
+		// no session there, and the browser rejects a credentialed answer outright.
+		const credentials = window.origin === 'null' ? 'omit' : 'include';
+		const r = await fetch(`/api/avatars/${encodeURIComponent(id)}`, { credentials });
 		if (!r.ok) throw new Error(`avatar ${id} not found`);
 		const { avatar } = await r.json();
 		if (!avatar?.id) throw new Error(`avatar ${id} not found`);

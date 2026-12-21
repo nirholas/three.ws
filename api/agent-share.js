@@ -18,6 +18,8 @@ import { cors, wrap } from './_lib/http.js';
 import { env } from './_lib/env.js';
 import { isUuid } from './_lib/validate.js';
 import { thumbnailUrl } from './_lib/r2.js';
+import { cardFrameUrl, playerCardsOn, twitterCardTags } from './_lib/player-card.js';
+import { xCardAllowed } from './_lib/embed-policy.js';
 
 // Chain IDs → human-readable labels for EVM chains
 const EVM_CHAIN = { 8453: 'Base', 1: 'Ethereum', 10: 'Optimism', 137: 'Polygon', 42161: 'Arbitrum' };
@@ -35,7 +37,7 @@ export default wrap(async (req, res) => {
 	try {
 		[row] = await sql`
 			select i.id, i.name, i.description, i.chain_id,
-			       i.erc8004_agent_id, i.meta,
+			       i.erc8004_agent_id, i.meta, i.is_public, i.embed_policy,
 			       a.thumbnail_key, a.storage_key, a.visibility
 			from agent_identities i
 			left join avatars a on a.id = i.avatar_id and a.deleted_at is null
@@ -108,6 +110,13 @@ export default wrap(async (req, res) => {
 	// otherwise prefer the richer raw thumbnail when the avatar is public.
 	const forcedOgImage = walletShare ? ogImage : null;
 
+	// Playable inside an X post, for a public agent whose body is public too. The
+	// wallet and hire links stay pictures: their card image is the message.
+	const player = !walletShare && !hireShare && playerCardsOn(url)
+		&& row.is_public && row.visibility === 'public' && row.storage_key && xCardAllowed(row.embed_policy)
+		? cardFrameUrl(origin, { agent: id })
+		: null;
+
 	// /api/oembed (extractAgentId) only resolves the canonical /agents/:id shape,
 	// not the /share or /wallet variants, so discovery is only offered here.
 	const oembedJsonUrl = walletShare
@@ -117,7 +126,7 @@ export default wrap(async (req, res) => {
 	res.statusCode = 200;
 	res.setHeader('content-type', 'text/html; charset=utf-8');
 	res.setHeader('cache-control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
-	res.end(renderHtml({ title, desc, pageUrl, deepUrl, ogImage, thumbUrl, forcedOgImage, name, origin, oembedJsonUrl }));
+	res.end(renderHtml({ title, desc, pageUrl, deepUrl, ogImage, thumbUrl, forcedOgImage, name, origin, oembedJsonUrl, player }));
 });
 
 function redirect(res, to) {
@@ -140,7 +149,7 @@ function esc(s) {
 	);
 }
 
-function renderHtml({ title, desc, pageUrl, deepUrl, ogImage, thumbUrl, forcedOgImage, name, origin, oembedJsonUrl }) {
+function renderHtml({ title, desc, pageUrl, deepUrl, ogImage, thumbUrl, forcedOgImage, name, origin, oembedJsonUrl, player }) {
 	const t = esc(title);
 	const d = esc(desc);
 	// A wallet share forces the SVG card (it carries the wallet identity); otherwise
@@ -166,7 +175,7 @@ function renderHtml({ title, desc, pageUrl, deepUrl, ogImage, thumbUrl, forcedOg
 	<meta property="og:image:height" content="630">
 	<meta property="og:image:alt" content="${esc(name)} — 3D AI Agent on three.ws">
 
-	<meta name="twitter:card" content="summary_large_image">
+	${twitterCardTags(player)}
 	<meta name="twitter:site" content="@trythreews">
 	<meta name="twitter:title" content="${t}">
 	<meta name="twitter:description" content="${d}">

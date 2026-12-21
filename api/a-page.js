@@ -13,6 +13,7 @@ import { env } from './_lib/env.js';
 import { cors, method, wrap } from './_lib/http.js';
 import { resolveOnChainAgent, shortenAddr, isTokenId, SERVER_CHAIN_META } from './_lib/onchain.js';
 import { ORGANIZATION_ID } from './_lib/structured-data.js';
+import { cardFrameUrl, cardModelUrl, playerCardsOn, twitterCardTags } from './_lib/player-card.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
@@ -61,6 +62,11 @@ export default wrap(async (req, res) => {
 		agent.description ||
 		`An embodied three.ws on ${chainLabel}${ownerShort ? ` · owned by ${ownerShort}` : ''}.`;
 
+	// Playable inside an X post when the agent's body is a model on a host we
+	// trust. A body can also be a plain image (see _pickBody), which is not one.
+	const body = playerCardsOn(url) ? cardModelUrl(agent.bodyURI, origin) : null;
+	const player = body && /\.glb$/i.test(new URL(body).pathname) ? cardFrameUrl(origin, { src: body, title }) : null;
+
 	res.statusCode = 200;
 	res.setHeader('content-type', 'text/html; charset=utf-8');
 	res.setHeader('cache-control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
@@ -75,6 +81,7 @@ export default wrap(async (req, res) => {
 			noindex: unverified,
 			pageUrl,
 			embedUrl,
+			player,
 			viewerUrl,
 			ogUrl,
 			oembedJs,
@@ -119,13 +126,10 @@ ${p.noindex ? '\t<meta name="robots" content="noindex, nofollow">\n' : ''}
 	<meta property="og:image:height" content="630">
 	<meta property="og:image:alt" content="${t} on ${chainL}">
 
-	<meta name="twitter:card" content="summary_large_image">
+	${twitterCardTags(p.player)}
 	<meta name="twitter:title" content="${t}">
 	<meta name="twitter:description" content="${d}">
 	<meta name="twitter:image" content="${escapeAttr(p.ogUrl)}">
-	<meta name="twitter:player" content="${escapeAttr(p.embedUrl)}">
-	<meta name="twitter:player:width" content="480">
-	<meta name="twitter:player:height" content="600">
 
 	<!-- Farcaster Frame (vNext) -->
 	<meta property="fc:frame" content="vNext">

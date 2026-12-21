@@ -815,7 +815,7 @@ app.use(async (req, res) => {
 			// model) and 3DModel JSON-LD, for every User-Agent: see the header
 			// of server/creation-head.mjs. Any miss serves the plain shell.
 			if (req.method === 'GET' && file.endsWith('.html') && creationIdFromPath(url.pathname)) {
-				const html = await renderCreationHead(url.pathname, readFileSync(file, 'utf8'));
+				const html = await renderCreationHead(url.pathname, readFileSync(file, 'utf8'), url);
 				if (html) {
 					res.set(hardenHeaderBag(collected, html));
 					if (fileStatus) res.status(fileStatus);

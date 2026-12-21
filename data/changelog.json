@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-21",
+			"title": "Links to a 3D model now preview that model",
+			"summary": "When you make a model with Grok, Claude or ChatGPT and post its three.ws viewer link, the preview now shows your model and its name. Before, every one of these links showed the same generic viewer picture. The avatar and model embeds also load inside sites that sandbox their frames, where they used to stop with a loading error, and the model embed no longer brings our cookie banner into someone else's page.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/viewer"
+		},
+		{
+			"date": "2026-12-21",
 			"title": "Clearer listings and errors for the 3D tools agents pay for",
 			"summary": "The paid Edit a part and Build a material graph tools now show an example result in the public tool catalog, so an agent can see what it will get back before paying. The Microsoft Teams connector answers a malformed request with a proper protocol error. The open source credits page now lists Recast Navigation, the library behind walkable scenes.",
 			"tags": [

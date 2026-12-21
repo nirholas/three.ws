@@ -31,6 +31,7 @@
  */
 
 import { stripLoneSurrogates, scriptJson } from './safe-text.js';
+import { twitterCardTags } from './player-card.js';
 
 // Crawlers that index (and, for the big three, render JS before indexing).
 // These must never be handed a self-redirect or a content-free body.
@@ -134,6 +135,7 @@ function breadcrumb(trail, origin) {
  * @param {object} [o.jsonLd]        entity node merged into the @graph
  * @param {boolean} [o.redirect]     emit the bounce-to-SPA script
  * @param {boolean} [o.noindex]      ask crawlers not to index this entity
+ * @param {string|null} [o.player]   frame X plays inside the post (api/_lib/player-card.js)
  * @returns {string} complete HTML document
  */
 export function renderCrawlerPage({
@@ -153,6 +155,7 @@ export function renderCrawlerPage({
 	redirect = false,
 	noindex = false,
 	headTitle = '',
+	player = null,
 }) {
 	const t = esc(title);
 	// The document and share titles may say more than the heading (an owner,
@@ -160,7 +163,8 @@ export function renderCrawlerPage({
 	const ht = esc(headTitle || title);
 	const d = esc(desc);
 	const crumbs = breadcrumb(trail, origin);
-	const path = new URL(pageUrl).pathname;
+	const { pathname, search } = new URL(pageUrl);
+	const path = pathname + search;
 
 	const graph = [];
 	if (jsonLd) graph.push(jsonLd);
@@ -201,7 +205,7 @@ export function renderCrawlerPage({
 	<meta property="og:image:height" content="630">
 	<meta property="og:image:alt" content="${t} on three.ws">
 
-	<meta name="twitter:card" content="summary_large_image">
+	${twitterCardTags(player)}
 	<meta name="twitter:title" content="${ht} · three.ws">
 	<meta name="twitter:description" content="${d}">
 	<meta name="twitter:image" content="${esc(ogImage)}">
@@ -233,7 +237,7 @@ export function renderCrawlerPage({
 			${relatedHtml}
 		</footer>
 	</main>
-${redirect ? `	<script>(function(){window.location.replace(${JSON.stringify(path)});})()</script>\n` : ''}</body>
+${redirect ? `	<script>(function(){window.location.replace(${scriptJson(path)});})()</script>\n` : ''}</body>
 </html>`;
 }
 

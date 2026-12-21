@@ -70,6 +70,7 @@ const BASE_INSTRUCTIONS = [
 	'generate + rig in one step. Each result includes a glbUrl and a viewerUrl and renders inline in a 3D viewer widget.',
 	'Every model result also carries four plain links, stated in its first text lines:',
 	'viewer_url (opens in any browser), glb_url (the file), poster_png_url (a rendered PNG) and embed_html (paste-ready).',
+	'When the person wants to post or share a model, give them viewer_url: its link card shows that model.',
 	'refine_model(glb_url, instruction) iterates on a generated model in plain language ("make it metallic") and keeps',
 	'a version lineage you can branch or revert. If a result comes back with status "pending", the model is still',
 	'rendering: call check_job(job_id) after the suggested wait to collect it.',

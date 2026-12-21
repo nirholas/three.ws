@@ -613,6 +613,8 @@ export function isBakedFresh(row) {
 
 export { _hashAppearance as appearanceHash };
 
+export { _servedStorageKey as servedStorageKey };
+
 function _servedStorageKey(row) {
 	if (isBakedFresh(row)) return row.baked_storage_key;
 	return row.storage_key;

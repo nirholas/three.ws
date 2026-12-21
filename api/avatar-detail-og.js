@@ -21,6 +21,7 @@ import { esc, isSearchCrawler, renderCrawlerPage, renderCrawlerNotFound } from '
 import { isIndexableAvatar } from './_lib/indexable-entity.js';
 import { storedObjectUrl } from './_lib/r2.js';
 import { creationJsonLd } from './_lib/creation-jsonld.js';
+import { cardFrameUrl, playerCardsOn } from './_lib/player-card.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
@@ -139,6 +140,7 @@ export default wrap(async (req, res) => {
 			origin,
 			ogType: 'profile',
 			frameButton: `Meet ${title}`,
+			player: avatar.storage_key && playerCardsOn(url) ? cardFrameUrl(origin, { avatar: avatarId }) : null,
 			redirect,
 			// An untouched onboarding row is identical to every other one, so it
 			// unfurls and renders but never asks to be indexed.

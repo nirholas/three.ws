@@ -28,6 +28,7 @@
 import { scriptJson, truncateChars } from '../api/_lib/safe-text.js';
 import { creationJsonLd, renderPosterUrl, renderableGlb, POSTER_WIDTH, POSTER_HEIGHT } from '../api/_lib/creation-jsonld.js';
 import { isIndexableCreation } from '../api/_lib/seo-resources.js';
+import { cardFrameUrl, cardModelUrl, playerCardsOn, twitterCardTags } from '../api/_lib/player-card.js';
 import { breadcrumbListNode } from '../api/_lib/structured-data.js';
 // The page's own pure helpers, so the server head and the hydrated page agree
 // on which paths are creations and what a creation is called.
@@ -146,9 +147,10 @@ const metaRe = (attr, key) => new RegExp(`<meta\\b[^>]*\\b${attr}=["']${key}["']
  * @param {string} html      the model.html shell
  * @param {object} creation  public creation record
  * @param {string} [origin]
+ * @param {{player?: boolean}} [o]  play the model inside an X post
  * @returns {string|null}    null when the shell has no <head>
  */
-export function rewriteCreationHead(html, creation, origin = ORIGIN) {
+export function rewriteCreationHead(html, creation, origin = ORIGIN, { player = false } = {}) {
 	const headMatch = /<head[^>]*>[\s\S]*?<\/head>/i.exec(html);
 	if (!headMatch) return null;
 	const m = creationMeta(creation, origin);
@@ -176,7 +178,8 @@ export function rewriteCreationHead(html, creation, origin = ORIGIN) {
 		// would make an unfurler crop it wrong.
 		head = head.replace(metaRe('property', 'og:image:width'), '').replace(metaRe('property', 'og:image:height'), '');
 	}
-	head = setTag(head, metaRe('name', 'twitter:card'), '<meta name="twitter:card" content="summary_large_image" />', missing);
+	const model = player ? cardModelUrl(creation.web_glb_url || creation.glb_url, origin) : null;
+	head = setTag(head, metaRe('name', 'twitter:card'), twitterCardTags(model && cardFrameUrl(origin, { src: model, title: m.name })), missing);
 	head = setTag(head, metaRe('name', 'twitter:title'), `<meta name="twitter:title" content="${t}" />`, missing);
 	head = setTag(head, metaRe('name', 'twitter:description'), `<meta name="twitter:description" content="${d}" />`, missing);
 	head = setTag(head, metaRe('name', 'twitter:image'), `<meta name="twitter:image" content="${img}" />`, missing);
@@ -221,7 +224,7 @@ export function rewriteCreationHead(html, creation, origin = ORIGIN) {
  * @param {number} [o.max]
  * @param {number} [o.timeoutMs]
  * @param {() => void} [o.onView] called once per creation page served
- * @returns {(pathname:string, html:string)=>Promise<string|null>}
+ * @returns {(pathname:string, html:string, url?:URL)=>Promise<string|null>}
  */
 export function createCreationHeadRenderer({
 	loadCreation,
@@ -255,7 +258,7 @@ export function createCreationHeadRenderer({
 		return value;
 	}
 
-	return async function renderCreationHead(pathname, html) {
+	return async function renderCreationHead(pathname, html, url = null) {
 		const id = creationIdFromPath(pathname);
 		if (!id) return null;
 		try {
@@ -266,7 +269,7 @@ export function createCreationHeadRenderer({
 			if (typeof onView === 'function') {
 				try { onView(); } catch { /* a counter must never break a page */ }
 			}
-			return rewriteCreationHead(html, creation, origin);
+			return rewriteCreationHead(html, creation, origin, { player: playerCardsOn(url) });
 		} catch (err) {
 			console.error(`[creation-head] ${pathname} fell back to the static shell:`, err?.message);
 			return null;

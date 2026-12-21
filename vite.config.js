@@ -76,6 +76,7 @@ const IOS_BRIDGE_EXCLUDED = new Set([
 	'widget.html',
 	'embed.html',
 	'avatar-embed.html',
+	'forge-embed.html',
 	'agent-embed.html',
 	'a-embed.html',
 	'agent-token-page.html',
@@ -3534,6 +3535,22 @@ const appConfig = {
 			},
 		},
 		{
+			// The card X plays inside a post (/embed/card, api/x-card.js) is rendered
+			// by an API handler, which cannot know a build hash, so its script lives at
+			// a stable URL the way /cookie-consent.js does.
+			name: 'x-card-script',
+			buildStart() {
+				if (this.environment?.mode !== 'build') return;
+				this.emitFile({ type: 'chunk', id: resolve(__dirname, 'src/x-card.js'), fileName: 'x-card.js' });
+			},
+			configureServer(server) {
+				server.middlewares.use((req, _res, next) => {
+					if ((req.url || '').split('?')[0] === '/x-card.js') req.url = '/src/x-card.js';
+					next();
+				});
+			},
+		},
+		{
 			name: 'posthog-analytics',
 			// The consent banner (src/shared/cookie-consent.js) loads at the stable,
 			// unhashed URL /cookie-consent.js so the inline loader below can fetch it
@@ -3559,6 +3576,7 @@ const appConfig = {
 						'widget.html',
 						'embed.html',
 						'avatar-embed.html',
+						'forge-embed.html',
 						'agent-embed.html',
 						'a-embed.html',
 					]);

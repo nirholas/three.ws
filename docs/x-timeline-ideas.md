@@ -20,7 +20,7 @@ Sources are tagged. **Verified** means read from an official page on 2026-11-26.
 
 - Four live Blinks: avatar card, tip, hire, buy the agent's coin ([solana-actions.md](solana-actions.md), discovery at `/.well-known/solana/actions.json`). Our docs do not record a Dialect registry entry, and the registry endpoints did not answer from here. **Check on dial.to whether three.ws is registered; if not, registering is the cheapest in-feed win on this page.**
 - The mention bot's "make me an avatar" and "3D this" intents ([x-mention-avatar.md](x-mention-avatar.md), [x-mention-image3d.md](x-mention-image3d.md)), in dry run until the owner turns posting on.
-- 445 pages serve `summary_large_image`. The forge share and agent pages already carry `twitter:player` tags behind `X_PLAYER_CARD_APPROVED`.
+- 445 pages serve `summary_large_image`. Avatar, agent, model, viewer and forge share pages carry `twitter:player` tags behind `X_PLAYER_CARD_APPROVED`, or on one link with `?card=player` ([share-to-x.md](share-to-x.md)).
 
 ### One cost fix before the mention bot goes live
 
