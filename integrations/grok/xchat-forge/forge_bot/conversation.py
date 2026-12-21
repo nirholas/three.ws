@@ -146,7 +146,10 @@ class Conversation:
         return True
 
     def _triage_allowed(self, user, conv) -> bool:
-        """The per-day cap on paid checks. Over it, say so once a day, then stay quiet until tomorrow (UTC)."""
+        """The per-day cap on paid checks. Over it, say so once a day, then stay quiet until tomorrow (UTC).
+        Nobody out of models for today gets as far as a check, or a question about the style."""
+        if self._used_up(user, conv):
+            return False
         if self.budget.triage_allowed(user["user_id"]):
             return True
         told = f"{user['user_id']}#triage_told"
@@ -154,6 +157,13 @@ class Conversation:
             self.store.add_usage(told, 1)
             self.say(conv, copy.TRIAGE_LIMIT)
         return False
+
+    def _used_up(self, user, conv) -> bool:
+        """Today's models are gone: say so now, not after the style question."""
+        if self.budget.is_admin(user["user_id"]) or self.budget.quota_left(user["user_id"]) > 0:
+            return False
+        self._admission_refused(user, conv, "quota")
+        return True
 
     def _reset(self, user: dict[str, Any], keep: list[str] | tuple[str, ...] = ()) -> None:
         old = user.get("state_data") or {}
@@ -598,6 +608,8 @@ class Conversation:
         assets = self.store.assets(user["user_id"])
         if not assets:
             self.say(conv, copy.NEED_MODEL if not user["welcomed"] or kind != "restyle" else copy.FOLLOWUP_EXPIRED)
+            return False
+        if kind in ("restyle", "animate") and self._used_up(user, conv):
             return False
         if kind == "restyle":
             self._reset(user)

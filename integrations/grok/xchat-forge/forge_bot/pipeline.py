@@ -343,7 +343,7 @@ class Pipeline:
                 self.budget.record(job["id"], "xai", "imagine_video", cost.usd, cost.actual)
             elif cost.actual and abs(cost.usd - charged) > 1e-9:
                 self.budget.record(job["id"], "xai", "imagine_video adjustment", cost.usd - charged, True)
-            self._save(job, cp, "video_path", video, ".mp4")
+            self._save(job, cp, "video_path", media.loop_clip(video, self.s.tmp_dir), ".mp4")
         info = media.video_info(cp["video_path"])
         if info:
             w, h, ms = info

@@ -233,7 +233,7 @@ def test_daily_quota(make_world):
     make_model(world, alice)
     alice.send_photo(scenario_photo("animal"), caption="toy")
     world.step()
-    assert alice.wait_for(lambda g: any("today's 1 models" in r.text for r in g))
+    assert alice.wait_for(lambda g: any("your 1 for today" in r.text for r in g))
 
 
 def test_spend_cap_sold_out_and_alerts(make_world):
@@ -655,7 +655,7 @@ def test_delete_does_not_reset_limits(make_world):
     assert not world.store._one("SELECT 1 FROM usage WHERE user_id=?", (ALICE,))  # no raw id kept
     alice.send_photo(scenario_photo("animal"), caption="toy")
     world.step()
-    assert alice.wait_for(lambda g: any("today's 1 models" in r.text for r in g))
+    assert alice.wait_for(lambda g: any("your 1 for today" in r.text for r in g))
 
 
 def test_delete_unlinks_jobs_and_threads_from_the_person(world):

@@ -269,11 +269,13 @@ The bot records the provider's own cost whenever a response carries it, and stop
   |---|---|---|---|---|---|---|---|---|
   | 2026-12-19 | 23/30 | 2/5 | 4/5 | 5/5 | 5/5 | 5/5 | 2/5 | $2.23 |
   | 2026-12-21, before the fixes | 22/30 | 3/5 | 4/5 | 5/5 | 3/5 | 5/5 | 2/5 | $2.23 |
-  | 2026-12-21, after | 27/30 | 4/5 | 4/5 | 5/5 | 5/5 | 5/5 | 4/5 | $1.67 (some images reused) |
+  | 2026-12-21, after | 27/30 | 3/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 | $1.74 (some images reused) |
 
-  The model now keeps the reference image's own colors and texture on the side it shows. Still weak: sides the
-  picture doesn't show are plainer, open wire shapes in the realistic style come out lumpy (the bot warns first),
-  and a drawing made realistic loses the drawing's look. Causes and fixes in
+  Two photos no fix was tuned on: 11/12 (realistic 1/2, every other style 2/2), $0.89.
+
+  The model now keeps the reference image's own colors and texture on the side it shows. Still weak: the realistic
+  style on open wire shapes (the bot warns first), on drawings and on objects with gaps, which get filled in. Sides
+  the picture doesn't show are plainer. Causes and fixes in
   [`docs/BUILD-NOTES.md`](docs/BUILD-NOTES.md#live-style-eval-second-round-2026-12-21).
 
 ## Privacy and safety

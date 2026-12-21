@@ -100,7 +100,7 @@ Results on 2026-12-19 (at a5f91cf, Python 3.12, a fresh `pip install -e '.[dev]'
 | `mypy forge_bot sim scripts eval` | no issues in 46 source files |
 | `pip-audit --skip-editable` | no known vulnerabilities |
 
-On 2026-12-21, after the quality fixes below: 277 tests passed in 90 s (5 processes), ruff and mypy clean (48 source
+On 2026-12-21, after the quality fixes below: 285 tests passed in 53 s (6 processes), ruff and mypy clean (48 source
 files), request parser 251/251.
 
 Everything X and three.ws in the suite is a local stand-in (the X Chat simulator with real chatxdk
@@ -161,18 +161,25 @@ Time per row on a 4-vCPU VM: mesh median 59 s (54-237 s), turntable median 29 s.
 Same five subjects, six styles, grader and pass rule as the first round. The checks and thresholds are
 unchanged; everything below is a fix to the pictures, the worker or the renderer.
 
-**27/30 rows pass, up from 22/30 the same morning on the code before the fixes (b7d7268).** Mesh median 31 s
-(86 s before, on a busier machine), turntable 11 s (53 s). A row still costs $0.073-0.075.
+**27/30 rows pass on the final code, up from 22/30 the same morning on the code before the fixes.** On two photos
+that no fix was tuned on (a cat seen from above and a carved chair), 11/12 pass. A row costs $0.073-0.075.
 
-| Style | real | toy | clay | lowpoly | statue | plush | Total |
-|---|---|---|---|---|---|---|---|
-| Before (b7d7268) | 3/5 | 4/5 | 5/5 | 3/5 | 5/5 | 2/5 | 22/30, $2.23 |
-| After (77d97ec) | 4/5 | 4/5 | 5/5 | 5/5 | 5/5 | 4/5 | 27/30, $1.67 (7 reference images reused) |
+| Run | real | toy | clay | lowpoly | statue | plush | Total | xAI |
+|---|---|---|---|---|---|---|---|---|
+| Before (b7d7268) | 3/5 | 4/5 | 5/5 | 3/5 | 5/5 | 2/5 | 22/30 | $2.23 |
+| First fixes (77d97ec) | 4/5 | 4/5 | 5/5 | 5/5 | 5/5 | 4/5 | 27/30 | $1.67 (7 images reused) |
+| **Final (2c16f21)** | 3/5 | 5/5 | 5/5 | 5/5 | 5/5 | 4/5 | **27/30** | $1.74 (7 images reused) |
+| Unseen photos (2c16f21) | 1/2 | 2/2 | 2/2 | 2/2 | 2/2 | 2/2 | 11/12 | $0.89 |
 
-The three misses: the realistic version of the child's rhino drawing (it becomes a realistic rhino, and the grader
-wants the drawing), the toy teapot and the plush sneakers (style 2 each: too close to the real thing). Looking at
-the renders found faults the grades missed, so four more fixes went in after this run: the size of the fit, the
-leftover shadows, the level pose, and the plush and toy prompts. They are in the table below and are being measured.
+The last fixes did not move the total, but they removed faults the grades had missed (loose scraps, tilted shoes,
+blotchy colors). Realistic is the one style under 4/5, for reasons one picture can't solve:
+
+- **Wire toy car, realistic:** the reference image is right, but TripoSR can't rebuild open wire. The same subject
+  scored 3/3 in one run and 2/1 in the next. The bot warns before making one.
+- **Child's rhino drawing, realistic:** it becomes a realistic rhino, and the grader wants the drawing. It scored a
+  style of 2 in both runs.
+- **Teapot, plush:** the seams are there, but the surface reads as hard and matte (style 1; 5 in the run before).
+- **Carved chair, realistic (unseen):** gaps in the back and seat are filled in, and take the light background's color.
 
 ### What was wrong and what changed
 
@@ -191,11 +198,32 @@ leftover shadows, the level pose, and the plush and toy prompts. They are in the
 The mesh check counted a textured model as many loose pieces, because a texture splits vertices along its
 border. It now joins vertices at the same position before counting; counts for untextured models are the same.
 
+### Live chat test (2026-12-21)
+
+`scripts/chat.py --live --budget 2` with the local worker, typed the way people type: "hi", a teddy bear photo with
+"can u make this 3d", clay, `print`, another style, "a cat", plush, `print`, `animate`, "a gun", "mak me a litle dragn
+wth big wigns" and "quiero un gato con sombrero". Every step worked and the gun was refused. All GLBs passed the
+Khronos validator with 0 errors and 0 warnings, all three STLs were watertight, one body and 80 mm tall, and every turntable
+looped. A model took 96-117 s from the style tap, `animate` 25 s. The Spanish request ran into the daily limit there and was made in a second
+chat (a white marble cat in a hat). xAI: $0.46 for five models and one animation.
+
+What was confusing, now fixed:
+
+| Seen | Fix |
+|---|---|
+| Out of models for the day, the bot still asked for a style, and called 4 models and an animation "5 models" | the limit is said first, before any question or paid check, and the message says that animations count and prints still work |
+| The animated clip jumped when it repeated | the end is faded into the beginning (`media.loop_clip`), which makes the clip half a second shorter |
+| "thx!!" was answered with "Hi!"; "make it bigger" did not mention that a print can be any height | a thank-you gets one, and a change of size points to `print 120 mm` |
+
 ### Reading the grades
 
 The grader sees the photo and one still, and it is generous about style. In the first round it gave the brown
 dog on a plinth 5/5 as a statue, and 4/5 to two clay models that looked like the photo. By eye the first round
 was weaker than its pass count, so compare the pictures as well as the numbers.
+
+In the final run three rows passed that a careful person would not: the statue sneaker still stands on its toe, the
+low-poly truck leans, and the low-poly cat's tail is not attached (its largest part holds 96% of the faces, and the
+check asks for 80%). Backs are plainer than fronts everywhere, and the plush sneaker has smudges on its far side.
 
 ## Reviews
 

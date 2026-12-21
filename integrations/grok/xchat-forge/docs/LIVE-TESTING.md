@@ -141,6 +141,9 @@ lets concurrent jobs take the day past `DAILY_SPEND_CAP_USD`.
 
 ## Timings (8 shared vCPUs, local TripoSR)
 
+On 2026-12-21, with the fixes: mesh 31-86 s (median, by how busy the machine was), turntable 11-23 s, 96-117 s from the
+style tap to the delivered model. On 2026-12-19:
+
 Triage 3-6 s. Imagine edit about 14 s, generation about 11 s. Mesh 30-56 s. Turntable 17-47 s with
 4 render processes. From the style tap to the delivered model: 90-110 s. Animate about 25 s. STL about 1 s.
 

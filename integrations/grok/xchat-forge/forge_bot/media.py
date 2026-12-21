@@ -14,6 +14,7 @@ import os
 import secrets
 import shutil
 import subprocess
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -159,6 +160,39 @@ def video_info(path: str) -> tuple[int, int, int] | None:
     if w <= 0 or h <= 0 or ms <= 0:
         return None
     return w, h, ms
+
+
+def loop_clip(data: bytes, tmp_dir: Path, fade: float = 0.5) -> bytes:
+    """The clip with its end faded into its beginning, so it repeats without a jump (and `fade` seconds shorter).
+
+    Imagine is asked to end on the starting pose and gets close, not exact. The first half second is played last, under
+    a fade that is over two frames before the end, so the last frame runs straight into the first. On any trouble the clip comes back as it was."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return data
+    with tempfile.TemporaryDirectory(dir=tmp_dir) as folder:
+        source, out = Path(folder) / "in.mp4", Path(folder) / "out.mp4"
+        source.write_bytes(data)
+        info = video_info(str(source))
+        if info is None or info[2] < 4000 * fade:
+            return data
+        length = info[2] / 1000
+        picture = (f"[0:v:0]fps=24,split[a][b];[a]trim=start={fade},setpts=PTS-STARTPTS[rest];"
+                   f"[b]trim=end={fade},setpts=PTS-STARTPTS[first];"
+                   f"[rest][first]xfade=transition=fade:duration={fade - 0.1:.3f}:offset={length - 2 * fade:.3f}[v]")
+        sound = (f";[0:a:0]atrim=start={fade},asetpts=PTS-STARTPTS,afade=t=in:d=0.05,"
+                 f"afade=t=out:st={length - 2 * fade:.3f}:d={fade}[s]")
+        for graph, maps in ((picture + sound, ["-map", "[v]", "-map", "[s]", "-c:a", "aac"]), (picture, ["-map", "[v]"])):
+            try:  # with its sound; then without, for a silent clip
+                subprocess.run(  # noqa: S603 - fixed argv, our own file
+                    [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(source), "-filter_complex", graph, *maps,
+                     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                     str(out)], capture_output=True, timeout=120, check=True)
+                if video_info(str(out)):
+                    return out.read_bytes()
+            except (subprocess.SubprocessError, OSError):
+                continue
+    return data
 
 
 def parse_time(value: Any) -> float | None:
