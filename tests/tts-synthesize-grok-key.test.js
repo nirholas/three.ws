@@ -111,11 +111,13 @@ async function speak() {
 	return res;
 }
 
-async function grokRow() {
+async function grokCatalog() {
 	const res = mockRes();
 	await catalogHandler({ method: 'GET', url: '/api/tts/catalog?provider=grok', headers: { accept: 'application/json', origin: 'http://localhost:3000' }, socket: { remoteAddress: '127.0.0.1' } }, res);
-	return res.json.providers.find((p) => p.id === 'grok');
+	return res.json;
 }
+
+const grokRow = async () => (await grokCatalog()).providers.find((p) => p.id === 'grok');
 
 describe('POST /api/tts/synthesize on the Grok lane', () => {
 	it('refuses an anonymous visitor without calling xAI', async () => {
@@ -164,5 +166,31 @@ describe('GET /api/tts/catalog Grok row', () => {
 		who.user = { id: 'admin-1' };
 		who.grant = { source: 'platform' };
 		expect((await grokRow()).available).toBe(true);
+	});
+
+	it("lists the voices for a caller's own key, billed to them, even with no platform key", async () => {
+		delete process.env.GROK_API_KEY;
+		who.user = { id: 'byok-1' };
+		who.grant = { source: 'byok', apiKey: 'xai-own-key' };
+		const body = await grokCatalog();
+		expect(body.voices.map((v) => v.id)).toEqual(['eve']);
+		expect(body.providers.find((p) => p.id === 'grok')).toMatchObject({ available: true, billing: 'byok' });
+	});
+
+	it("never answers one caller with the voices fetched on another's key", async () => {
+		delete process.env.GROK_API_KEY;
+		const base = global.fetch;
+		global.fetch = vi.fn(async (url, init) =>
+			String(url).startsWith('https://api.x.ai/v1/tts/voices')
+				? new Response(JSON.stringify({ voices: [{ voice_id: init.headers.authorization.slice(-5), name: 'Own' }] }), { status: 200 })
+				: base(url, init),
+		);
+		const ids = [];
+		for (const id of ['key-a1', 'key-b2']) {
+			who.user = { id };
+			who.grant = { source: 'byok', apiKey: `xai-${id}` };
+			ids.push((await grokCatalog()).voices[0].id);
+		}
+		expect(ids).toEqual(['ey-a1', 'ey-b2']);
 	});
 });

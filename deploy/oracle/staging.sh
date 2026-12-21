@@ -94,7 +94,7 @@ case "${cmd}" in
     [[ -n "${PORT}" ]] || die "no free loopback port in 18081-18120; set STAGING_PORT"
     started=$(date +%s)
     docker run -d --name "${APP}" --network three-ws --memory 3g \
-      -e HOME=/tmp/h --env-file "${ROOT}/app.env" -e GEO_EDGE=cloudflare \
+      -e HOME=/tmp/h --env-file "${ROOT}/app.env" -e GEO_EDGE=cloudflare -e TRUSTED_PROXY_HOPS=0 \
       -e NODE_ENV=production -e NODE_OPTIONS="--no-deprecation --max-old-space-size=2048" -e PORT=8080 \
       -v "${rel}":/app -w /app -p "127.0.0.1:${PORT}:8080" node:24 node server/index.mjs >/dev/null \
       || die "could not start ${APP}"

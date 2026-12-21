@@ -3114,7 +3114,8 @@ export async function limitFailClosedRead(name, fn, ...args) {
 //
 // It appends the connecting client's IP and the forwarding rule's IP. So exactly one
 // trailing hop (the LB) must be skipped, and the entry before it is the real client.
-// Cloud Run reached directly (no LB in front) appends nothing → set this to 0.
+// Behind the Cloudflare Tunnel (deploy/oracle) the real client is the last entry,
+// so up.sh and staging.sh set this to 0. Cloud Run reached directly: 0 as well.
 const TRUSTED_PROXY_HOPS = (() => {
 	const n = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '', 10);
 	return Number.isInteger(n) && n >= 0 ? n : 1;

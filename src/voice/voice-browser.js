@@ -14,6 +14,7 @@ const BILLING_COPY = {
 	free: { label: 'Free', title: 'No vendor cost. Never charged.' },
 	gcp: { label: 'Free', title: 'Runs on the platform Google Cloud credits. Never charged.' },
 	xai: { label: 'Free', title: 'Runs on the platform xAI credits. Never charged.' },
+	byok: { label: 'Your key', title: 'Runs on your own xAI key. xAI bills you, three.ws does not.' },
 	credits: { label: 'Credits', title: 'Metered to your prepaid credit balance, per 1k characters.' },
 };
 
@@ -184,7 +185,7 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 				? `Clear the search or pick a different provider: ${total} voices are loaded.`
 				: 'Clear the search or pick a different provider.';
 		}
-		return 'This deployment has no voice provider configured. The free Microsoft Edge and NVIDIA lanes need no key, so this is a server configuration gap, not something you can fix here.';
+		return 'This deployment has no voice provider configured. The free Google Gemini and NVIDIA lanes need no key of yours, so this is a server configuration gap, not something you can fix here.';
 	}
 
 	function renderCards(reset = true) {
@@ -239,12 +240,12 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 	// ── Filtering ─────────────────────────────────────────────────────────────
 
 	// Sorted by relevance to THIS visitor, not by locale code. Unranked, a
-	// ~500-voice Edge catalog opens on af-ZA and sq-AL, which reads like a
-	// database dump. Voices that speak the visitor's own language come first,
+	// large shared library opens on whichever locale sorts first, which reads like
+	// a database dump. Voices that speak the visitor's own language come first,
 	// then English, then everything else; multi-language lanes (Gemini, OpenAI,
 	// NVIDIA) count as speaking it. Ties break on provider order, then name.
 	const PROVIDER_ORDER = new Map(
-		['gemini', 'nvidia', 'openai', 'elevenlabs'].map((id, i) => [id, i]),
+		['gemini', 'nvidia', 'openai', 'elevenlabs', 'grok'].map((id, i) => [id, i]),
 	);
 	const uiLocale = String(
 		(typeof navigator !== 'undefined' && navigator.language) || 'en-US',
@@ -262,7 +263,7 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 	/**
 	 * Order a filtered list for display. Within a relevance rank the providers
 	 * are round-robined rather than grouped, so the first screen is a mix (a
-	 * Gemini voice, an Edge voice, an NVIDIA voice) instead of 30 Gemini cards
+	 * Gemini voice, an NVIDIA voice, an OpenAI voice) instead of 30 Gemini cards
 	 * with the visitor's own locale buried on page two.
 	 */
 	function rankForDisplay(list) {
@@ -392,11 +393,15 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 	function populateLanguages() {
 		const seen = new Map();
 		for (const v of allVoices) {
-			const loc = String(v.locale || '');
-			if (!loc) continue;
-			const primary = loc.split('-')[0];
-			if (!seen.has(primary)) seen.set(primary, loc);
+			// Most lanes speak every language and carry no locale; only a voice tied
+			// to one language adds an option.
+			const tag = String(v.locale || v.language || '').toLowerCase();
+			const primary = tag.split('-')[0];
+			if (!/^[a-z]{2,3}$/.test(primary)) continue;
+			if (!seen.has(primary)) seen.set(primary, tag);
 		}
+		// Keep the active choice listed even when the current page has none of it.
+		if (els.language.value && !seen.has(els.language.value)) seen.set(els.language.value, els.language.value);
 		const names =
 			typeof Intl !== 'undefined' && Intl.DisplayNames
 				? new Intl.DisplayNames(['en'], { type: 'language' })
@@ -409,6 +414,8 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 			'<option value="">All languages</option>' +
 			options.map((o) => `<option value="${esc(o.code)}">${esc(o.label)}</option>`).join('');
 		if (prev) els.language.value = prev;
+		// With nothing to narrow by, a one-entry menu is a dead control.
+		els.language.hidden = !options.length;
 	}
 
 	async function loadLibraryPage({ reset = false } = {}) {
@@ -447,6 +454,7 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 		libraryHasMore = data.has_more;
 		libraryPage += 1;
 		allVoices = allVoices.concat(data.voices);
+		populateLanguages();
 		applyFilter();
 	}
 
@@ -494,7 +502,11 @@ export function mountVoiceBrowser({ root, onSelect, onCatalog }) {
 			previewAudio.src = URL.createObjectURL(blob);
 			await previewAudio.play().catch(() => {});
 			const billing = r.headers.get('x-tts-billing');
-			setStatus(billing === 'credits' ? 'Preview rendered, charged to credits.' : 'Preview rendered.');
+			setStatus(
+				billing === 'credits' ? 'Preview rendered, charged to credits.'
+				: billing === 'byok' ? 'Preview rendered on your own key.'
+				: 'Preview rendered.',
+			);
 		} catch (err) {
 			setStatus(`Preview failed: ${err.message}`, 'err');
 		} finally {

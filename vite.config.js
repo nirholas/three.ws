@@ -3589,8 +3589,9 @@ const appConfig = {
 					//
 					// CONSENT: posthog.init() is no longer called on load at all. It lives in
 					// window.__threewsStartAnalytics, which src/shared/cookie-consent.js
-					// calls only after the visitor accepts (and never when Global Privacy
-					// Control or Do Not Track is set). Until then PostHog sets no cookies,
+					// calls only after the visitor accepts (never under Global Privacy
+					// Control; under Do Not Track only on an explicit accept). Until then
+					// PostHog sets no cookies,
 					// loads no library, and records nothing; stub calls just queue in memory.
 					// The starter itself also returns early under Global Privacy Control
 					// (Cal. Civ. Code §1798.135/.136, 11 CCR §7025), whatever choice is

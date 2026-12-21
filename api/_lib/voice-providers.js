@@ -124,7 +124,7 @@ export const VOICE_PROVIDERS = Object.freeze([
 	{
 		id: 'grok',
 		label: 'Grok',
-		tagline: 'Platform xAI credits · exact lip sync timing per character',
+		tagline: 'Your own xAI key · exact lip sync timing per character',
 		billing: 'xai',
 		usdPer1k: 0,
 		byok: false,
@@ -257,10 +257,11 @@ function normalizeElevenVoice(v) {
 /**
  * Every voice on one lane, in the shared shape.
  * @param {string} providerId
- * @param {{ elevenKey?: string|null, byok?: boolean }} [opts]
+ * @param {{ elevenKey?: string|null, byok?: boolean, xaiKey?: string|null }} [opts]
+ *   `xaiKey` is the caller's own xAI key; without it the Grok lane uses the platform's.
  * @returns {Promise<Array>}
  */
-export async function listProviderVoices(providerId, { elevenKey = null, byok = false } = {}) {
+export async function listProviderVoices(providerId, { elevenKey = null, byok = false, xaiKey = null } = {}) {
 	switch (providerId) {
 		case 'edge':
 		case 'gemini':
@@ -275,7 +276,7 @@ export async function listProviderVoices(providerId, { elevenKey = null, byok = 
 			return voices.map(normalizeElevenVoice);
 		}
 		case 'grok': {
-			const apiKey = env.GROK_API_KEY;
+			const apiKey = xaiKey || env.GROK_API_KEY;
 			if (!apiKey) return [];
 			const voices = await listGrokVoices({ apiKey });
 			return voices.map((v) => ({

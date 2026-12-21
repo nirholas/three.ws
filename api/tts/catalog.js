@@ -109,6 +109,8 @@ export default wrap(async (req, res) => {
 		}
 		return {
 			...p,
+			// xAI bills the caller's own key; only an internal account runs on ours.
+			...(p.id === 'grok' && xaiGrant?.source !== 'platform' ? { billing: 'byok' } : {}),
 			available,
 			reason,
 			models: providerModels(p.id),
@@ -125,7 +127,11 @@ export default wrap(async (req, res) => {
 	const settled = await Promise.all(
 		wanted.map(async (p) => {
 			try {
-				const voices = await listProviderVoices(p.id, { elevenKey, byok });
+				const voices = await listProviderVoices(p.id, {
+					elevenKey,
+					byok,
+					xaiKey: xaiGrant?.source === 'byok' ? xaiGrant.apiKey : null,
+				});
 				return { id: p.id, voices };
 			} catch (e) {
 				console.warn('[tts/catalog] lane failed', p.id, e?.message || e);

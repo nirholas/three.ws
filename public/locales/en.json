@@ -13256,7 +13256,7 @@
 		"you_ask_normally": "You ask normally",
 		"you_can_pay_every_x402_demo_on": "You can pay every x402 demo on this page in <span class=\"mono\">$THREE</span>, or <a href=\"https://pump.fun/FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump\" target=\"_blank\" rel=\"noopener\">view it on pump.fun</a>.",
 		"you_ll_get_back_price_24_hour": "You'll get back price, 24-hour change, market cap, liquidity, 24-hour volume, and a signal with a short rationale — live from DexScreener. Settles in USDC or <span class=\"mono\">$THREE</span> on Solana (USDC on Base); the network fee is sponsored by the facilitator.",
-		"you_ll_need_the_phantom_wallet_on": "You'll need the <b>Phantom</b> wallet on <b>Solana</b> — holding the model's price in <b>USDC</b>, or the equivalent in <b>$THREE</b>, on Solana mainnet. This spends <b>real funds</b> — the price shown above — from your own wallet; the wallet lets you pick USDC or <b>$THREE</b>. The payment itself is a gasless signature: the network fee is sponsored by the x402 facilitator, so it isn't added to your cost. Generation runs once the payment verifies and takes roughly a minute. No wallet? Forge one <b>free</b> below — no wallet, no key, no payment.",
+		"you_ll_need_the_phantom_wallet_on": "You'll need the <b>Phantom</b> wallet on <b>Solana</b>, holding the model's price in <b>USDC</b>, or the equivalent in <b>$THREE</b>, on Solana mainnet. This spends <b>real funds</b> (the price shown above) from your own wallet; the wallet lets you pick USDC or <b>$THREE</b>. The payment itself is a gasless signature: the network fee is sponsored by the x402 facilitator, so it isn't added to your cost. Generation runs once the payment verifies and takes roughly a minute. No wallet? Forge one <b>free</b> below: no wallet and no payment, just a free three.ws account.",
 		"you_sign_a_gasless_usdc_authorization_resend": "You sign a gasless USDC authorization, resend with an <code>X-PAYMENT</code> header, and the call settles on-chain — your data comes back."
 	},
 	"ibm_x402_demo": {
@@ -13380,7 +13380,7 @@
 		"we_re_about_to_begin": "We're about to begin",
 		"x402_protocol": "x402 Protocol",
 		"you_ask_normally": "You ask normally",
-		"you_ll_need_the_phantom_wallet_on": "You'll need the <b>Phantom</b> wallet on <b>Solana</b> — holding the model's price in <b>USDC</b> on Solana mainnet. This spends <b>real USDC</b> — the price shown above — from your own wallet. The payment itself is a gasless signature: the network fee is sponsored by the x402 facilitator, so it isn't added to your cost. Generation runs once the payment verifies and takes roughly a minute. No wallet? Forge one <b>free</b> below — no wallet, no key, no payment.",
+		"you_ll_need_the_phantom_wallet_on": "You'll need the <b>Phantom</b> wallet on <b>Solana</b>, holding the model's price in <b>USDC</b> on Solana mainnet. This spends <b>real USDC</b> (the price shown above) from your own wallet. The payment itself is a gasless signature: the network fee is sponsored by the x402 facilitator, so it isn't added to your cost. Generation runs once the payment verifies and takes roughly a minute. No wallet? Forge one <b>free</b> below: no wallet and no payment, just a free three.ws account.",
 		"you_sign_a_gasless_usdc_authorization_resend": "You sign a gasless USDC authorization, resend with an <code>X-PAYMENT</code> header, and the call settles on-chain — your data comes back."
 	},
 	"import_rpm": {
@@ -28382,8 +28382,8 @@
 		"clone_your_voice_in_seconds_record_20": "Clone your voice in seconds. Record 20-30 seconds of clear speech, and we'll create a digital replica you can use across your avatars and agents.",
 		"diction": "Diction",
 		"direction": "Direction (how it should be said)",
-		"meta_description": "Browse hundreds of voices across Microsoft Edge, Gemini, NVIDIA, OpenAI and ElevenLabs, preview any of them, or clone your own, then use it across three.ws avatars and agents.",
-		"meta_og_description": "Pick your agent's voice from hundreds across five providers, free lanes included, or clone your own from a 20-30 second recording.",
+		"meta_description": "Browse dozens of voices across Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok, preview any of them, or clone your own, then use it across three.ws avatars and agents.",
+		"meta_og_description": "Pick your agent's voice from five providers, free lanes included, or clone your own from a 20-30 second recording.",
 		"meta_og_title": "Voice Lab · three.ws",
 		"meta_title": "Voice Lab · three.ws",
 		"meta_twitter_description": "Clone your voice from a short recording, then use it for TTS or give it to your agent. Side-by-side comparison of voice models.",
@@ -28394,7 +28394,7 @@
 		"next_prompt": "Next prompt",
 		"numbers": "Numbers",
 		"pick_a_voice_first": "Pick a voice above",
-		"pick_a_voice_or_clone_your_own": "Pick a voice from hundreds across Microsoft Edge, Google Gemini, NVIDIA, OpenAI and ElevenLabs, or record 20-30 seconds of clear speech and clone your own. Either way it works across your avatars and agents.",
+		"pick_a_voice_or_clone_your_own": "Pick a voice from Google Gemini, NVIDIA, OpenAI, ElevenLabs or Grok, or record 20-30 seconds of clear speech and clone your own. Either way it works across your avatars and agents.",
 		"re_record": "Re-record",
 		"record_another": "Record another",
 		"speak": "Speak",

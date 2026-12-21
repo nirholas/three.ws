@@ -424,7 +424,7 @@ async function fetchPlugins() {
 }
 
 // Skill catalogue. Every entry here is wired to something real:
-//   - tts       → POST /api/tts/edge (Microsoft Edge TTS, free, no API key)
+//   - tts       → POST /api/tts/edge (a legacy path name: Gemini TTS since 2026-11-26, free, no API key)
 //   - stt       → window.SpeechRecognition (Web Speech API, browser-native)
 //   - memory    → localStorage chat history per avatar
 //   - animate-* → triggers a clip in the loaded GLB (only enabled if the GLB
@@ -434,7 +434,7 @@ async function fetchPlugins() {
 // Everything else (image gen, web search, lip sync) was speculative and has
 // been removed until there's a real backend behind it.
 const SKILL_CATALOG = [
-	{ id: 'tts',          name: 'Voice replies (TTS)',  desc: 'Speak each chat reply out loud using Microsoft Edge Neural TTS.' },
+	{ id: 'tts',          name: 'Voice replies (TTS)',  desc: 'Speak each chat reply out loud in a Google Gemini voice.' },
 	{ id: 'stt',          name: 'Voice input (STT)',    desc: 'Press the mic in the chat box to dictate via the browser Web Speech API.' },
 	{ id: 'memory',       name: 'Conversation memory',  desc: 'Persist chat history across reloads (per-avatar, in this browser).' },
 	{ id: 'animate-wave', name: 'Wave animation',       desc: 'Play a wave-style clip when the conversation starts. Requires a matching clip in the GLB.', requiresClip: ['wave', 'wavehello', 'hi'] },
@@ -2728,7 +2728,7 @@ function persistChatHistory() {
 
 // ── TTS playback ─────────────────────────────────────────────────────
 //
-// Hits the existing /api/tts/edge endpoint (Microsoft Edge Neural voices,
+// Hits the existing /api/tts/edge endpoint (Google Gemini voices behind a legacy path,
 // no API key required, R2-cached server-side). Returns audio/mpeg which we
 // play through a single shared Audio element.
 

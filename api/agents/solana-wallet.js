@@ -524,7 +524,7 @@ async function handleWallet(req, res, id) {
 				if (!BASE58_RE.test(body.vanity_suffix) || body.vanity_suffix.length > 6) return error(res, 400, 'validation_error', 'vanity_suffix is not valid base58 (max 6 chars)');
 				if (!address.endsWith(body.vanity_suffix)) return error(res, 400, 'validation_error', 'vanity_suffix does not match the keypair address');
 			}
-			if (meta.solana_address) return error(res, 409, 'conflict', 'agent already has a Solana wallet — DELETE /api/agents/:id/solana first to replace');
+			if (meta.solana_address) return error(res, 409, 'conflict', 'agent already has a Solana wallet. To replace it, POST /api/agents/:id/solana/vanity with the new secret_key and its prefix or suffix, which moves the balance first.');
 			const encrypted_secret = await _encryptSecret(Buffer.from(kp.secretKey).toString('base64'), meta);
 			meta = {
 				...meta,

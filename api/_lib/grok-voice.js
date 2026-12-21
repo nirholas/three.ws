@@ -10,6 +10,7 @@
 //
 // Model ids, URLs and audio rates live in api/_lib/chat-models.js.
 
+import { createHash } from 'node:crypto';
 import {
 	GROK_VOICE_CLIENT_SECRETS_URL,
 	GROK_VOICE_DEFAULT_VOICE,
@@ -187,7 +188,10 @@ export async function mintClientSecret({ apiKey, ttlSeconds = GROK_VOICE_SECRET_
 	return { value, expiresAt };
 }
 
-let voicesCache = null;
+// Keyed by a hash of the xAI key: a roster can hold an account's own voices, so
+// one caller's list must never answer another's.
+const VOICES_CACHE_MAX = 500;
+const voicesCache = new Map();
 
 /**
  * The live voice roster from GET /v1/tts/voices, cached for an hour. Resolves
@@ -195,7 +199,9 @@ let voicesCache = null;
  * documented default alone, so a picker always has something real to show.
  */
 export async function listVoices({ apiKey, fetchImpl = fetch, now = Date.now() }) {
-	if (voicesCache && now - voicesCache.at < VOICES_CACHE_MS) return voicesCache.voices;
+	const cacheKey = createHash('sha256').update(String(apiKey || '')).digest('hex');
+	const cached = voicesCache.get(cacheKey);
+	if (cached && now - cached.at < VOICES_CACHE_MS) return cached.voices;
 	const fallback = [{ id: GROK_VOICE_DEFAULT_VOICE, name: 'Eve', language: null }];
 	try {
 		const res = await fetchImpl(GROK_VOICE_VOICES_URL, {
@@ -213,7 +219,9 @@ export async function listVoices({ apiKey, fetchImpl = fetch, now = Date.now() }
 			}))
 			.filter((v) => isValidVoiceId(v.id));
 		if (!voices.length) return fallback;
-		voicesCache = { at: now, voices };
+		voicesCache.delete(cacheKey);
+		if (voicesCache.size >= VOICES_CACHE_MAX) voicesCache.delete(voicesCache.keys().next().value);
+		voicesCache.set(cacheKey, { at: now, voices });
 		return voices;
 	} catch {
 		return fallback;
@@ -222,5 +230,5 @@ export async function listVoices({ apiKey, fetchImpl = fetch, now = Date.now() }
 
 /** Test seam: drop the cached roster. */
 export function resetVoicesCache() {
-	voicesCache = null;
+	voicesCache.clear();
 }
