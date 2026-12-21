@@ -3155,6 +3155,8 @@ Thanks to everyone improving three.ws through code, reviews, bug reports, and de
 
 Special thanks to [@Victoriaali04](https://github.com/Victoriaali04) for the precise Forge photo-upload report in [issue #164](https://github.com/nirholas/three.ws/issues/164). Its timestamps, request sequence, and redacted R2 signature evidence led directly to better storage health checks and an honest retryable error instead of a misleading “network error.”
 
+Special thanks to [@pompierecattivo](https://github.com/pompierecattivo) for [pull request #925](https://github.com/nirholas/three.ws/pull/925), which made the click-to-walk companion land where you click, added the feature's first tests, and removed a Linux-only dependency that blocked installs on Windows.
+
 Want your name there? A contribution is more than a commit: open a PR, report a reproducible bug, improve the docs, or bring a design question that makes the platform better. See [Contributing](#contributing).
 
 ---
