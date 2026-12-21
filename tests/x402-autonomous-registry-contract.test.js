@@ -165,7 +165,7 @@ async function loadCalls() {
 	}
 	for (const persona of PERSONAS) {
 		for (let seed = 0; seed < 64; seed++) {
-			for (const p of persona.plan({ origin: 'https://three.ws', seed, maxBuys: 4 })) {
+			for (const p of await persona.plan({ origin: 'https://three.ws', seed, maxBuys: 4 })) {
 				add(`persona:${persona.id}:${p.slug}`, p.method || 'GET', p.url, p.body);
 			}
 		}
