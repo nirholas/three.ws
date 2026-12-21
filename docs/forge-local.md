@@ -15,7 +15,7 @@
 
 - One object, whole in the frame, photographed slightly from the side works best.
 - The back is guessed from the front. Simple shapes come out most accurate.
-- Colours are stored on the mesh's vertices, not in an image texture. A detailed print or label comes out soft.
+- Colours are stored on the mesh's vertices, not in an image texture. A detailed print or label comes out soft, and small light or dark specks can appear.
 - For sharper textures, several photos, or starting from text, use [Forge](https://three.ws/forge).
 
 ## Which devices
