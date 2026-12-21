@@ -34,6 +34,7 @@
 // reference-image module's own Vertex attempt (forge-reference-image.js) and the
 // NIM line of the image health probe (ai-image-lanes.js).
 
+import { createHash } from 'node:crypto';
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from './cache.js';
 import { markProviderCooldown, clearProviderCooldown, providersInCooldown, providerCooldownUntil } from './provider-health.js';
 
@@ -70,12 +71,17 @@ const HALF_OPEN_MEMORY_SECONDS = 3_600;
 
 const RECORD_PREFIX = 'image-rung:';
 const PROBE_PREFIX = 'image-rung-probe:';
+const REFUSED_PREFIX = 'image-rung-refused:';
+// This many different prompts refused by a content filter in a row, with no
+// image served between them, is a filter that refuses everything.
+const REFUSED_PROMPTS_LIMIT = 3;
+const REFUSED_MEMORY_SECONDS = 1_800;
 
 const LONG_CLASSES = new Set(['auth', 'credits', 'unconfigured']);
 // Not a failure of the call at all: the rung's own breaker (vertex-image-breaker.js
 // inside vertex-imagen.js) refused it before any network call.
 const SKIP_CLASSES = new Set(['cooling']);
-const SHORT_CLASSES = new Set(['timeout', 'unreachable', 'server', 'invalid']);
+const SHORT_CLASSES = new Set(['timeout', 'unreachable', 'server', 'invalid', 'filters_everything']);
 
 // Vertex reports a content block in the message (finishReason: IMAGE_SAFETY...),
 // NIM as safety_blocked. Either is a verdict about this prompt, not the rung.
@@ -200,11 +206,18 @@ export async function admitRung(key, entry, { leaseSeconds = SHORT_COOLDOWN_SECO
  * MAX_ESCALATED_COOLDOWN_SECONDS), so a rung that is dead rather than blipping
  * stops costing a real request every minute. A success closes the breaker and
  * resets it. Auth, credit and stated-wait cooldowns are never escalated.
+ * `refusedPrompt`: the prompt this call sent. A content filter's refusal is a
+ * verdict on that prompt and parks nothing, until REFUSED_PROMPTS_LIMIT
+ * different prompts were refused in a row: then the breaker opens as
+ * `filters_everything` (NVIDIA blacked out every image on 2026-12-21).
  * Never throws.
  * @returns {Promise<{ failureClass: string, status?: number, retryAfter?: number, detail: string, cooldownSeconds: number }>}
  */
-export async function recordRungFailure(key, err, { paymentIsThrottle = false, statedWaitOnly = false, escalate = false } = {}) {
+export async function recordRungFailure(key, err, { paymentIsThrottle = false, statedWaitOnly = false, escalate = false, refusedPrompt } = {}) {
 	const failure = classifyRungFailure(err, { paymentIsThrottle });
+	if (failure.failureClass === 'safety' && refusedPrompt && (await filterRefusesEverything(key, refusedPrompt))) {
+		failure.failureClass = 'filters_everything';
+	}
 	if (SKIP_CLASSES.has(failure.failureClass)) return { ...failure, cooldownSeconds: 0 };
 	let cooldownSeconds = cooldownSecondsFor(failure);
 	// The keyless rung is the last free one: skipping it on a guess leaves the
@@ -242,6 +255,20 @@ export async function recordRungFailure(key, err, { paymentIsThrottle = false, s
 	return { ...failure, cooldownSeconds };
 }
 
+async function filterRefusesEverything(key, prompt) {
+	try {
+		const previous = await cacheGet(`${RECORD_PREFIX}${key}`);
+		if (previous?.failureClass === 'filters_everything') return true;
+		const hash = createHash('sha256').update(prompt).digest('hex').slice(0, 16);
+		const seen = (await cacheGet(`${REFUSED_PREFIX}${key}`)) || [];
+		if (!seen.includes(hash)) seen.push(hash);
+		await cacheSet(`${REFUSED_PREFIX}${key}`, seen, REFUSED_MEMORY_SECONDS);
+		return seen.length >= REFUSED_PROMPTS_LIMIT;
+	} catch {
+		return false;
+	}
+}
+
 async function closeRung(key) {
 	await Promise.all([cacheDel(`${RECORD_PREFIX}${key}`), cacheDel(`${PROBE_PREFIX}${key}`)]);
 	await clearProviderCooldown(key);
@@ -249,9 +276,11 @@ async function closeRung(key) {
 
 /**
  * Record that a rung served. Closes a tripped breaker (the probe succeeded);
- * a rung that was never tripped costs no cache write. Never throws.
+ * a rung that was never tripped costs no cache write, except one that counts
+ * filter refusals, whose count starts again. Never throws.
  */
-export async function recordRungSuccess(key, entry) {
+export async function recordRungSuccess(key, entry, { countsRefusals = false } = {}) {
+	if (countsRefusals) await cacheDel(`${REFUSED_PREFIX}${key}`).catch(() => {});
 	if (!entry || entry.state === 'closed') return;
 	try {
 		await closeRung(key);
@@ -365,5 +394,5 @@ export async function describeImageLadder() {
 
 /** Drop every breaker record, lease and legacy cooldown for these keys. */
 export async function resetImageRungBreakers(keys = Object.values(IMAGE_RUNG_KEYS)) {
-	await Promise.all(keys.map((key) => closeRung(key).catch(() => {})));
+	await Promise.all(keys.map((key) => Promise.all([closeRung(key), cacheDel(`${REFUSED_PREFIX}${key}`)]).catch(() => {})));
 }

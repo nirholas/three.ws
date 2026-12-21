@@ -12,6 +12,10 @@
 //     The route still exists (a GET answers 405, a retired id answers 404), so
 //     this is a dead function on NVIDIA's side, not a renamed model or a bad
 //     request. klein answered 200 in 16.8s to 20.9s.
+//   2026-12-21 (a development key, not production's): klein answered 200 in 1.1s
+//     to 5.3s, but all 12 images came back black with finishReason
+//     CONTENT_FILTERED, for prompts like "a wooden chair". flux.1-dev and
+//     flux.1-schnell answer 410, retired on 2026-12-06.
 // The genai gateway gives no pollable 202 for FLUX: a short NVCF-POLL-SECONDS
 // header turns a slow answer into `504 nvcf-status: errored`, so the call is
 // sync and none is sent.

@@ -822,7 +822,7 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 		at.rung = rung;
 		try {
 			const served = logImageProvider(await call());
-			if (key) await recordRungSuccess(key, entry);
+			if (key) await recordRungSuccess(key, entry, { countsRefusals: !!record.refusedPrompt });
 			return served;
 		} catch (err) {
 			let failure;
@@ -874,7 +874,7 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 			'nim',
 			IMAGE_RUNG_KEYS.nim,
 			() => nimFluxImage(prompt, aspectRatio, { timeoutMs: laneMs(NIM_TIMEOUT_MS, true, reserve) }),
-			{ record: { escalate: true } },
+			{ record: { escalate: true, refusedPrompt: prompt } },
 		);
 		if (served) return served;
 	}

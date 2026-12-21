@@ -657,3 +657,62 @@ describe('health tells the truth', () => {
 		expect(health.ladder.find((r) => r.rung === 'pollinations').state).toBe('closed');
 	});
 });
+
+// 2026-12-21: NVIDIA answered every prompt ("a wooden chair", "an apple on a
+// table") with 200 and a black CONTENT_FILTERED frame. Each one read as a verdict
+// about that prompt, so the rung was called for every request and the health
+// page showed it closed with no failure.
+describe('a filter that refuses every prompt is an outage, not a verdict on each prompt', () => {
+	const filtered = () => json(200, { artifacts: [{ base64: Buffer.from(JPG).toString('base64'), finishReason: 'CONTENT_FILTERED' }] });
+	const nimHits = () => hitsOn('ai.api.nvidia.com');
+	const ask = (prompt) => textToImage(prompt, { budgetMs: 20_000 });
+	const nimHealth = async () => (await describeImageLadder()).find((r) => r.rung === 'nim');
+
+	beforeEach(() => {
+		freezeClock();
+		process.env.NVIDIA_API_KEY = 'nvapi-test';
+		lane.nim = filtered;
+	});
+
+	it('three different prompts refused in a row park the rung, and the health view names the cause', async () => {
+		for (const p of ['a wooden chair', 'a fire hydrant', 'an apple on a table']) {
+			expect((await ask(p)).model).toBe('pollinations/flux');
+		}
+		expect(nimHits()).toBe(3);
+		expect(await nimHealth()).toMatchObject({ state: 'open', last_failure_class: 'filters_everything' });
+
+		expect((await ask('a teapot')).model).toBe('pollinations/flux');
+		expect(nimHits()).toBe(3);
+	});
+
+	it('one prompt sent again and again never parks it', async () => {
+		for (let i = 0; i < 6; i++) await ask('a prompt the filter refuses');
+		expect(nimHits()).toBe(6);
+		expect((await nimHealth()).state).toBe('closed');
+	});
+
+	it('an image served in between starts the count again', async () => {
+		await ask('a wooden chair');
+		await ask('a fire hydrant');
+		lane.nim = nimOk;
+		expect((await ask('a fox')).model).toContain('flux.2-klein');
+		lane.nim = filtered;
+		await ask('an apple on a table');
+		await ask('a teapot');
+		expect((await nimHealth()).state).toBe('closed');
+	});
+
+	it('a probe that is refused parks it for longer, and one that serves reopens it', async () => {
+		for (const p of ['a wooden chair', 'a fire hydrant', 'an apple on a table']) await ask(p);
+		advance(SHORT_COOLDOWN_SECONDS + 1);
+		await ask('a teapot');
+		expect(nimHits()).toBe(4);
+		advance(SHORT_COOLDOWN_SECONDS + 1);
+		await ask('a mug');
+		expect(nimHits()).toBe(4);
+		advance(SHORT_COOLDOWN_SECONDS + 1);
+		lane.nim = nimOk;
+		expect((await ask('a mug')).model).toContain('flux.2-klein');
+		expect((await nimHealth()).state).toBe('closed');
+	});
+});

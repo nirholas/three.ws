@@ -3499,7 +3499,8 @@ state without calling any provider: every rung in walk order (`vertex`, `nim`,
 `hf:fal-ai`, `hf:wavespeed`, `livepeer`, `pollinations`, `replicate`), each with
 `configured`, `state` (`closed`, `open`, `half_open` or `unconfigured`),
 `last_failure_class` (`credits`, `auth`, `rate_limited`, `timeout`, `server`,
-`unreachable`, `invalid`), `last_failure_status`, `last_failure_detail`,
+`unreachable`, `invalid`, `filters_everything`: the content filter refused three different
+prompts in a row), `last_failure_status`, `last_failure_detail`,
 `last_failure_at`, `consecutive_failures` and `retry_at` (when an open rung is tried
 again; `half_open` means the next request probes it). A `429 rate_limited` from a
 generation carries the shortest wait any rung stated, in the `Retry-After` header
