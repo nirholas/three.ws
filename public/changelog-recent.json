@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-21T04:58:43.296Z",
+	"generated_at": "2026-12-21T06:02:00.378Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5245,
+	"total": 5255,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -45,6 +45,26 @@
 			"title": "Docs · Fund an Agent Monthly",
 			"summary": "Give an agent a monthly USDC allowance from your own Base account with one QR code: what you approve, what the agent can and cannot draw, how to cancel, the API behind the card, and how to prove the full cycle on Base Sepolia.",
 			"link": "/docs/agent-allowance",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "launch",
+			"title": "Docs · The Pole Club labor market",
+			"summary": "Hire a /club dancer for a routine plus a live Solana token scan over x402, the Token Scout agent that hires them on its own, and the free feed of every report at /api/club/scans.",
+			"link": "/docs/club-labor-market",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "launch",
+			"title": "Type a move, get a real 3D animation: Grok × three.ws",
+			"summary": "Type a move. Grok plans the shot, Grok Imagine films a person doing it, and three.ws captures the motion and puts it on your avatar as a real 3D animation. A real run side by side, its cost and Grok's own grade, and the same flow on your own xAI key.",
+			"link": "/grok/3d",
 			"tags": [
 				"launch"
 			]
@@ -153,6 +173,16 @@
 		{
 			"date": "2026-12-20",
 			"type": "update",
+			"title": "Anatomy: tour a machine with Grok Voice",
+			"summary": "Every Anatomy tour has a Talk to Grok button. Grok talks you through the machine step by step, moves the tour when you say next, highlights the parts it mentions and answers your questions out loud. You can interrupt it, mute the mic or type instead. Use your own xAI key, or try the free guide for up to 10 minutes on a saved machine. Listen to the tour is now read in Grok's own voice too.",
+			"link": "/anatomy",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
 			"title": "Connect to Grok from your API dashboard",
 			"summary": "API & Embed now has a Connect to Grok button beside Connect to Claude. It gives the exact setup for every Grok surface in one place: the sentence to send Grok Bot (with sign-in, or with a key stored as a Bot secret for schedules), the grok.com custom connector URL, the Grok Build command and .mcp.json, and the xAI Responses API tools entry, each with a copy button and your key filled in. It prefers a For an AI agent key, which can never spend. The page's dialogs also open centered in view again instead of under the top bar.",
 			"link": "/dashboard/api",
@@ -203,10 +233,51 @@
 		{
 			"date": "2026-12-20",
 			"type": "update",
+			"title": "Grok voices lip-sync in Japanese, Korean, Hindi and Russian",
+			"summary": "Avatars speaking with a Grok voice now move their mouth syllable by syllable in Japanese, Korean, Hindi and Russian, not just in Latin-script languages. Before, every character in those scripts got the same mouth shape, so the mouth opened once and stayed open for the whole sentence. Each syllable now starts on its consonant (lips close on m, b and p), opens to its own vowel at the time Grok reports, and Korean syllables ending in m or b close again.",
+			"link": "/lipsync",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Grok world builder: paste your xAI key on the page and start talking",
+			"summary": "The world builder at /voice/grok/world no longer sends you to account settings to add an xAI key. Signed in, you paste the key right on the page, it is checked and saved encrypted to your account, and Start talking is ready with no reload. A key that is not an xAI key is refused when you save it instead of failing later inside a voice session, and if xAI turns a saved key down, the page says it was your key and asks for a working one instead of offering the same failing start again.",
+			"link": "/voice/grok/world",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
 			"title": "Pole Club: every dancer is herself, tips show while the room loads, and the walk-in controls stop overlapping",
 			"summary": "Dylan and Boss Vernington now dance as their own avatars. Before, both were quietly swapped for the same default model, after the page had downloaded 22 MB of avatars it then threw away. The tip feed and each pole's tips-today count now appear straight away instead of after the whole 3D room has loaded, and they still work if part of the room fails to load. Picking an avatar that can't dance in the club now says so and keeps the dancer's look, instead of saving the pick and showing someone else. The Mannequin option, which has no skeleton and could never dance, is gone from both avatar pickers. The payment window now names the dancer and the style you picked. On laptops, tablets and phones, the walk-in controls no longer sit on top of each other.",
 			"link": "/club",
 			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Pole Club: hire a dancer for a token scan, and agents hire them too",
+			"summary": "The dancers in the Pole Club now take jobs as well as tips. Paste a Solana token address on a pole (or press Use $THREE), pay $0.005 USDC, and she dances the style you picked while she reads the token back: price, 24 hour move, market cap, liquidity, whether the mint and freeze authorities are revoked, whether a few wallets hold most of the supply, and a risk level. Her read shows on a card over the stage for everyone in the room, and you are not charged if the token can't be read. A new Labor market panel lists every recent report and the day's totals, split between people and platform agents. A platform agent, the Token Scout, now hires the dancers by itself a few times an hour to scan $THREE and coins launched on three.ws, with a $0.50 daily limit; its jobs are always labeled as an agent's and never take a pole from a person. The reports are also free to read at /api/club/scans.",
+			"link": "/club",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Put a captured move in your room, and iPhone AR moves play at the right speed",
+			"summary": "Video to Motion has a new See it in your room button. On an iPhone it builds the AR file on the phone and opens the move in Quick Look, life size and dancing, with no account. On Android or a computer it hosts the move and opens it in Scene Viewer or WebXR, or shows a QR code for your phone. /ar/view now plays a rigged model's own animation in iPhone AR instead of a still pose. Fixed: animated iPhone AR files, including the idle on avatar AR pages, played too fast and then froze on the last frame.",
+			"link": "/video-to-motion",
+			"tags": [
+				"feature",
 				"fix"
 			]
 		},
@@ -233,11 +304,31 @@
 		{
 			"date": "2026-12-20",
 			"type": "update",
+			"title": "Type a move, get a real 3D animation: Grok's release page",
+			"summary": "New page /grok/3d shows a real run from one line of text, \"a joyful celebration dance\": the clip Grok Imagine filmed, playing next to the 3D avatar dancing the motion three.ws captured from it, in step. It shows Grok's shot plan second by second, what the run cost ($1.15), Grok's own grade of the result, and a download of the animated GLB. Make your own move on Video to Motion with your own xAI key.",
+			"link": "/grok/3d",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
 			"title": "Typing to Grok right after you start no longer loses the line",
 			"summary": "On the Grok voice pages, a line you typed or a starter you tapped in the moment the conversation was still connecting could vanish with no answer. It is now held and sent as soon as the connection opens, and the same goes for a line typed while a dropped connection comes back.",
 			"link": "/voice/grok/world",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-20",
+			"type": "update",
+			"title": "Walk through the world you just talked into existence",
+			"summary": "On /voice/grok/world, press Walk and walk the avatar through the scene Grok built, in third person: WASD or the arrow keys on a computer (Shift to jog, drag to look around), or an on-screen pad on a phone. The avatar walks around every object instead of through it, slides along edges, and stays on the stage, which grows as the world does. Say \"walk over to the lamp\" and Grok walks there itself, around whatever is in the way, and turns to face it, saying it arrived only once it has. Esc brings back the orbit view. A shared world link is walkable by anyone, with or without a Grok session.",
+			"link": "/voice/grok/world",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -419,6 +510,16 @@
 			"title": "Build materials on a node canvas in Scene Studio, or describe one and get the graph",
 			"summary": "The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (\"rusty iron with orange flakes\") and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.",
 			"link": "/docs/scene-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Describe a move and Grok films it for motion capture",
+			"summary": "Video to Motion has a second way in: type a move like \"a zombie walk\" and Grok plans a shot made for motion capture, Grok Imagine films a person doing it, and the page captures the motion onto your avatar as GLB, BVH, FBX or MP4. Grok then compares the video with the animation, scores each body part and offers a retake with a better shot when the score is low. It runs on your own xAI API key, sent from your browser straight to xAI, and shows what each step cost your account.",
+			"link": "/video-to-motion?source=grok",
 			"tags": [
 				"feature"
 			]
@@ -1432,109 +1533,6 @@
 			"title": "Older AgenC devnet tasks answer not found instead of a server error",
 			"summary": "Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.",
 			"link": "/docs/agenc",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Paying in $THREE works again",
-			"summary": "Every purchase priced in $THREE (Forge High, spins, scarcity mints) was refusing to issue a payment quote, because the platform treasury address was never configured in production. The treasury is now set, so /api/token/quote signs quotes again and the platform's share of each purchase lands in the platform treasury.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Prompt library: the model-making prompts now tell your assistant to sign in",
-			"summary": "Several prompts in the prompt library still said the free 3D lanes needed no account and no key. Making a model has needed a free three.ws account for a while, so an assistant following those prompts ran into a sign-in refusal. The prompts, the setup steps and the plain-text feed now connect the 3D Studio with sign-in, say where the free API key comes from, and tell the assistant to stop and hand you the sign-in link instead of retrying.",
-			"link": "/prompts",
-			"tags": [
-				"fix",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Socket and Asana connect again from the integrations catalog",
-			"summary": "Two servers in the MCP integrations catalog had changed on the vendor's side and no longer connected. Socket's package-safety server now asks you to sign in with your Socket account, so the catalog offers that sign-in instead of a one-click connect that failed. Asana retired its old address, so the catalog now points at Asana's current server, which becomes connectable once three.ws holds an Asana app. Both entries pass the live check that every catalog server is vetted with.",
-			"link": "/mcp-integrations",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The 3D asset pipeline charges for the generation tier it runs",
-			"summary": "A paid call to the one-shot 3D pipeline ran its text-to-3D stage at the tier you asked for (standard by default, or high) but always charged the draft price of $0.05. Generation in the pipeline now costs what the same generation costs on its own: draft $0.05, standard $0.15, high $0.50, plus each later stage. The 402 quote, the free price listing and the pay-skills catalog all show the per-tier prices.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The AgenC client works from any website and reports task states correctly",
-			"summary": "The public AgenC bridge behind @three-ws/agenc now answers browser requests from any origin, so a dapp on its own domain can list tasks, read a task and look up an agent without a proxy. The package's TaskState type, its README and the paid AgenC MCP tools now use the protocol's real states (Open, In Progress, Pending Validation, Completed, Cancelled, Disputed); the MCP tools had been reporting a completed task as cancelled. The README also gained a plain definition, the full error table and an FAQ.",
-			"link": "/docs/agenc",
-			"tags": [
-				"fix",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The AgenC MCP tools find tasks and agents by id again",
-			"summary": "agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.",
-			"link": "/docs/agenc",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends",
-			"summary": "The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.",
-			"link": "/openapi.json",
-			"tags": [
-				"fix",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The liquidation collector's Binance lane runs wherever the Binance stream does, not only where its REST API answers",
-			"summary": "The collector used to bench its Binance lane whenever Binance's REST ping answered 451, but the lane never uses REST: it only reads the market liquidation stream, and that stream delivers to hosts whose REST ping is refused. Both the Node service and the Cloudflare Worker now connect to the stream directly and judge the lane by what it delivers. Only a refused stream upgrade, or a socket that stays silent for 15 minutes while REST also refuses the host, marks the lane restricted, and it re-probes hourly.",
-			"link": "/coins",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The liquidations pulse on /coins gets Binance liquidations again",
-			"summary": "Binance retired its old futures stream addresses, so the liquidation collector's Binance socket opened but never received an event, and the lane showed connected with nothing in it. The collector and its Cloudflare port now subscribe on Binance's current market stream route, which delivers liquidations again. Thanks to harbourlark for the report.",
-			"link": "/coins",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "The sitemap stays translated after every rebuild",
-			"summary": "Rebuilding the page index dropped about 40 translation tags from /sitemap (its title, section names, section descriptions and empty-state text), so visitors reading in another language saw parts of it fall back to English until a separate pass put the tags back. The generator now writes the tags itself, so every rebuild keeps the page translated. Running the test suite also no longer rewrites the public changelog and feature index as a side effect.",
-			"link": "/sitemap",
 			"tags": [
 				"fix"
 			]
