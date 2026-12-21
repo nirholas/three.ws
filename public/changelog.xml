@@ -31,6 +31,14 @@
 			<description>A sketch is now built from your drawing even when the dedicated sketch engine is off, instead of failing in a second. When the free engine has used its GPU time for the day, Forge and the 3D Studio say so and tell you when it comes back, instead of asking you to try again in 10 seconds. Requests no longer lose up to 30 seconds waiting on an engine that cannot run, and there is a second free engine behind the first. If the free engine is not licensed for your region (the EU, the UK and South Korea), you are now told so plainly instead of being asked to try again.</description>
 		</item>
 		<item>
+			<title>Clearer listings and errors for the 3D tools agents pay for</title>
+			<link>https://three.ws/open-source</link>
+			<guid isPermaLink="false">2026-12-21:Clearer listings and errors for the 3D tools agents pay for</guid>
+			<pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The paid Edit a part and Build a material graph tools now show an example result in the public tool catalog, so an agent can see what it will get back before paying. The Microsoft Teams connector answers a malformed request with a proper protocol error. The open source credits page now lists Recast Navigation, the library behind walkable scenes.</description>
+		</item>
+		<item>
 			<title>Turn a photo into 3D on your own computer</title>
 			<link>https://three.ws/forge-local</link>
 			<guid isPermaLink="false">2026-12-21:Turn a photo into 3D on your own computer</guid>

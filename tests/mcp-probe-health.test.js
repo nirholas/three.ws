@@ -93,7 +93,7 @@ describe('mcpProbeVerdict', () => {
 
 describe('probedServers', () => {
 	it('is the Grok-facing set of the deployed manifest on this origin', async () => {
-		expect((await probedServers({ base: 'https://three.ws' })).sort()).toEqual(['https://three.ws/api/mcp-grok', 'https://three.ws/api/mcp-studio']);
+		expect((await probedServers({ base: 'https://three.ws' })).sort()).toEqual(['https://three.ws/api/mcp-grok', 'https://three.ws/api/mcp-studio', 'https://three.ws/api/mcp-studio/teams']);
 	});
 });
 
@@ -123,14 +123,14 @@ describe('gatherMcpProbeHealth over mcp_probe_results', () => {
 	});
 
 	it('ok when the two newest rows per server passed, older failures ignored', async () => {
-		for (const s of ['/api/mcp-grok', '/api/mcp-studio']) {
+		for (const s of ['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams']) {
 			await seed(`${base}${s}`, 30, false, 'initialize', 'timed out');
 			await seed(`${base}${s}`, 6, true);
 			await seed(`${base}${s}`, 1, true);
 		}
 		const h = await gatherMcpProbeHealth({ base });
 		expect(h.status).toBe('ok');
-		expect(h.metrics.servers).toHaveLength(2);
+		expect(h.metrics.servers).toHaveLength(3);
 		for (const s of h.metrics.servers) expect(s.lastCheckedAt).toMatch(/^\d{4}-/);
 	});
 

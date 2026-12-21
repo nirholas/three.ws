@@ -29,7 +29,7 @@ const openapiRequest = post.requestBody.content['application/json'].schema;
 const openapiResponse = post.responses[200].content['application/json'].schema;
 
 const IMG = 'https://example.com/front.png';
-const GLB = 'https://cdn.three.ws/forge/model.glb';
+const GLB = 'https://three.ws/cdn/forge/model.glb';
 
 const requestSchemas = [
 	['openapi.json POST body', openapiRequest],

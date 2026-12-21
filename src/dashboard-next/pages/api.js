@@ -564,11 +564,11 @@ function openConnectGrokModal(state) {
 			<div class="dn-modal-block">
 				<div class="dn-modal-block-label">One command</div>
 				<p class="dn-modal-hint">Add <code>--scope project</code> to share it with a repository. <code>/mcps</code> in <code>grok</code> confirms it is connected.</p>
-				${grokCodeBlock('grok-build-cli', snip.build, 'Grok Build command', true)}
+				${grokCodeBlock('connect-grok-cli', snip.build, 'Grok Build command', true)}
 			</div>
 			<div class="dn-modal-block">
 				<div class="dn-modal-block-label">Or a project <code>.mcp.json</code></div>
-				${grokCodeBlock('grok-build-json', snip.buildJson, 'Grok Build .mcp.json')}
+				${grokCodeBlock('connect-grok-json', snip.buildJson, 'Grok Build .mcp.json')}
 			</div>
 		`,
 		api: `

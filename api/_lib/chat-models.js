@@ -273,6 +273,8 @@ export const XAI_MEDIA_MODELS = Object.freeze([
 
 /** Default Grok for a caller who brought their own xAI key: the flagship. */
 export const GROK_DEFAULT_MODEL = 'grok-4.7';
+// No thinking pass: the quickest first token, for text that streams onto a page.
+export const GROK_FAST_MODEL = 'grok-4.20-0309-non-reasoning';
 
 /**
  * The platform's budget Grok (server key backstop, previews, intent

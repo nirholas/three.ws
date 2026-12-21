@@ -22,7 +22,7 @@
 	},
 	"iconUrl": "https://three.ws/pwa-512x512.png",
 	"documentationUrl": "https://three.ws/docs/a2a-agent",
-	"version": "1.5.2",
+	"version": "1.5.3",
 	"capabilities": {
 		"streaming": true,
 		"pushNotifications": false,

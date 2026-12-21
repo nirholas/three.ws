@@ -56,6 +56,7 @@ export default [
 			// plugins installed only there). Pinned by
 			// tests/eslint-subproject-ignores.test.js.
 			'integrations/canva/**',
+			'integrations/grok/three-ws-3d-toolkit/**',
 			'integrations/microsoft/pnp-samples/sp-dev-fx-webparts/react-threews-3d-viewer/**',
 			'integrations/microsoft/pnp-samples/teams-dev-samples/msgext-threews-3d-models-ts/**',
 			'integrations/microsoft/power-bi-visual/**',

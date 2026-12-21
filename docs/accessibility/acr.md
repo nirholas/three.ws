@@ -4,7 +4,7 @@ WCAG Edition, based on the ITI VPAT 2.x template (VPAT is a registered service m
 
 ## Name of Product/Version
 
-three.ws web application, version 1.5.2 (`package.json`), served at https://three.ws.
+three.ws web application, version 1.5.3 (`package.json`), served at https://three.ws. The evaluation below was run on version 1.5.2 on 2026-11-11 and has not been repeated on 1.5.3.
 
 ## Report Date
 

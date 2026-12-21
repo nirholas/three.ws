@@ -60,6 +60,14 @@ const CURATED_PACKAGES = {
 		area: 'rendering',
 		powers: 'Accelerated raycasting and collision queries for the viewer and AR placement.',
 	},
+	'@recast-navigation/core': {
+		area: 'rendering',
+		powers: 'The walkable-surface mesh behind Scene Studio navigation: crowd movement and path queries.',
+	},
+	'@recast-navigation/generators': {
+		area: 'rendering',
+		powers: 'Bakes that walkable-surface mesh from the geometry of a scene.',
+	},
 	'three-gpu-pathtracer': {
 		area: 'rendering',
 		powers: 'The physically based path-traced render mode in the Forge viewer and cinematic captures.',

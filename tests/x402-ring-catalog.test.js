@@ -149,7 +149,9 @@ function paidEndpointSites() {
 //   (family, id, metric) endpoints from one route; ids are runtime values, so
 //   no fixed catalog path can resolve to it. Its payment rail is the same
 //   paidEndpoint wrapper the rotated market-data family already settles hourly.
-const SITE_ALLOWLIST = new Set(['api/_lib/aggregator.js', 'api/x402/d/[...path].js']);
+//   api/agents/[id]/reply.js is one paid reply from whichever agent the visitor
+//   is talking to; the agent id is a runtime value and the payer is the visitor.
+const SITE_ALLOWLIST = new Set(['api/_lib/aggregator.js', 'api/x402/d/[...path].js', 'api/agents/[id]/reply.js']);
 
 describe('ring-catalog covers 100% of paid endpoints', () => {
 	it('every paidEndpoint( construction site is in the catalog', () => {

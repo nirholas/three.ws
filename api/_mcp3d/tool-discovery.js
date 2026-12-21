@@ -14,6 +14,7 @@
 // Examples are static, never the caller's arguments: a 402 can be echoed into
 // a public catalog, and a caller's prompt must never reach it.
 
+import { GROK_DEFAULT_MODEL } from '../_lib/chat-models.js';
 import { declareMcpDiscovery } from '../_lib/x402/bazaar-helpers.js';
 import { TOOL_CATALOG } from './catalog.js';
 import { studioX402Amount } from './pricing.js';
@@ -27,12 +28,29 @@ import { STUDIO_TOOL_EXAMPLES } from './wallet-mcp-listing.js';
 // listing (wallet-mcp-listing.js) so the discovery checker can post them
 // without loading the tool catalog.
 const SAMPLE_GLB = STUDIO_TOOL_EXAMPLES.auto_rig_model.glb_url;
+const MATERIAL_GRAPH_EXAMPLE = {
+	graph: {
+		version: 2,
+		nodes: [
+			{ id: 'rust', kind: 'triplanarNoise', inputs: {}, params: { scale: 3, sharpness: 4 } },
+			{ id: 'iron', kind: 'color', inputs: {}, params: { hex: '#4a4a4f' } },
+			{ id: 'flakes', kind: 'color', inputs: {}, params: { hex: '#b5541c' } },
+			{ id: 'surface', kind: 'mix', inputs: { a: 'iron', b: 'flakes', t: 'rust' }, params: {} },
+			{ id: 'rough', kind: 'float', inputs: {}, params: { value: 0.8 } },
+		],
+		outputs: { colorNode: 'surface', emissiveNode: null, roughnessNode: 'rough', metalnessNode: null, opacityNode: null },
+	},
+	provider: 'xai',
+	model: GROK_DEFAULT_MODEL,
+	repaired: false,
+	editor_url: 'https://three.ws/scene',
+};
 
 export { STUDIO_TOOL_EXAMPLES };
 
 const queued = (extra) => ({ job_id: 'pred_7k2m9q4x1c', status: 'queued', ...extra, eta_seconds: 60 });
 
-const STUDIO_RESULT_EXAMPLES = Object.freeze({
+export const STUDIO_RESULT_EXAMPLES = Object.freeze({
 	text_to_3d: queued({ prompt: 'a brass steampunk owl, full body', tier: 'draft' }),
 	image_to_3d: queued({ tier: 'standard' }),
 	auto_rig_model: queued({ source_glb_url: SAMPLE_GLB }),
@@ -55,6 +73,16 @@ const STUDIO_RESULT_EXAMPLES = Object.freeze({
 	remesh_model: queued({ source_mesh_url: SAMPLE_GLB, operation: 'simplify' }),
 	stylize_model: queued({ source_mesh_url: SAMPLE_GLB, style: 'voxel' }),
 	segment_model: queued({ source_mesh_url: SAMPLE_GLB, method: 'auto' }),
+	regenerate_region: {
+		job_id: 'region_7k2m9q4x1c',
+		status: 'queued',
+		stage: 'reference',
+		source_mesh_url: SAMPLE_GLB,
+		instruction: 'a curved wooden grip',
+		region: { kind: 'part', part_name: 'handle', faces: 1840 },
+		poll_after: 2,
+	},
+	build_material_graph: MATERIAL_GRAPH_EXAMPLE,
 });
 
 // The JSON-RPC envelope a tools/call answers with, so the example is exactly

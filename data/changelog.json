@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-21",
+			"title": "Clearer listings and errors for the 3D tools agents pay for",
+			"summary": "The paid Edit a part and Build a material graph tools now show an example result in the public tool catalog, so an agent can see what it will get back before paying. The Microsoft Teams connector answers a malformed request with a proper protocol error. The open source credits page now lists Recast Navigation, the library behind walkable scenes.",
+			"tags": [
+				"fix"
+			],
+			"link": "/open-source"
+		},
+		{
+			"date": "2026-12-21",
 			"title": "Your Grok voices show up in the Voice Lab",
 			"summary": "If you saved your own xAI key, the Voice Lab now lists your Grok voices instead of an empty list, and says plainly that xAI bills your key. The page also describes the voices it really has today: Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok.",
 			"tags": [

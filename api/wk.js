@@ -28,6 +28,7 @@ import { TOOL_CATALOG } from './_mcp/catalog.js';
 import { STUDIO_CHALLENGE } from './_mcp3d/discovery.js';
 import { TOOL_CATALOG as STUDIO_TOOL_CATALOG } from './_mcp3d/catalog.js';
 import { priceFor as studioPriceFor } from './_mcp3d/pricing.js';
+import { STUDIO_RESULT_EXAMPLES } from './_mcp3d/tool-discovery.js';
 import { priceFor } from './_lib/pump-pricing.js';
 import { priceFor as datapointPriceFor } from './_lib/x402-prices.js';
 import {
@@ -1678,6 +1679,9 @@ const MCP_TOOL_OUTPUT_SUMMARIES = Object.freeze({
 		viewer_url: 'https://three.ws/viewer?src=https%3A%2F%2Fthree.ws%2Fcdn%2Favatars%2Fmidnight-robot.glb',
 		royalty: { percent: 5, requested_basis_points: 500, cap_basis_points: 1000, capped: false },
 	},
+	// The same examples these tools' own 402 answers carry.
+	regenerate_region: STUDIO_RESULT_EXAMPLES.regenerate_region,
+	build_material_graph: STUDIO_RESULT_EXAMPLES.build_material_graph,
 	// Mirrors handleAnchor()'s structuredContent in api/_mcp3d/tools/provenance.js.
 	anchor_provenance: {
 		status: 'anchored',

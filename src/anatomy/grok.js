@@ -10,13 +10,15 @@
 // a three.ws server and the platform's own xAI key is never used. The key is
 // stored under the same name /video-to-motion uses, so a visitor pastes it once.
 
+import { GROK_FAST_MODEL } from '../../api/_lib/chat-models.js';
+
 export const XAI_BASE = 'https://api.x.ai/v1';
 
 // Measured 2026-12-20 on "A V8 engine": grok-4.20 non-reasoning streamed its
 // first token in 1.8 s and wrote a valid 40-part machine in 41 s for $0.03,
 // so parts start landing on the stage almost at once.
-export const WRITER_MODEL = 'grok-4.20-0309-non-reasoning';
-export const ASK_MODEL = 'grok-4.20-0309-non-reasoning';
+export const WRITER_MODEL = GROK_FAST_MODEL;
+export const ASK_MODEL = GROK_FAST_MODEL;
 
 const KEY_NAME = 'twx_xai_byok';
 const TICKS_PER_USD = 1e10;
