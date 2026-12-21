@@ -352,7 +352,11 @@ function createWalker(getInstance, fx) {
 	// every click, so that is not the fix.)
 	function anchorOf(host) {
 		const r = host.getBoundingClientRect();
-		const { dx, dy } = currentOffset(host);
+		// Computed, not inline: mid-transition the inline value is the target,
+		// while the rect reflects where the host is on screen.
+		const m = new DOMMatrixReadOnly(getComputedStyle(host).transform);
+		const dx = m.m41;
+		const dy = m.m42;
 		return {
 			footX: r.left - dx + r.width / 2,
 			footY: r.top - dy + r.height * FOOT_FRACTION,

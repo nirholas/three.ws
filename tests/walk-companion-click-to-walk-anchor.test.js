@@ -52,7 +52,7 @@ describe('click-to-walk anchor measurement', () => {
 	it('derives the resting box by subtracting the offset it applied', () => {
 		const body = anchorBody();
 		expect(body).toMatch(/getBoundingClientRect\(\)/);
-		expect(body).toMatch(/currentOffset\(/);
+		expect(body).toMatch(/getComputedStyle\(host\)\.transform/);
 		expect(body).toMatch(/-\s*dx/);
 		expect(body).toMatch(/-\s*dy/);
 	});
