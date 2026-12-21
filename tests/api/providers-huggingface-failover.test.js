@@ -63,6 +63,39 @@ afterEach(() => {
 });
 
 describe('huggingface provider — failover chain', () => {
+	it('a Space that stopped answering goes to the back for the next caller', async () => {
+		process.env.HF_RECONSTRUCT_SPACES = 'foo/A,bar/B';
+		const asked = [];
+		let stalled = true;
+		globalThis.fetch = vi.fn(async (url) => {
+			const space = String(url).startsWith(spaceUrl('foo/A')) ? 'A' : 'B';
+			if (/\/call\/generation_all$/.test(String(url))) {
+				asked.push(space);
+				if (space === 'A' && stalled) throw new DOMException('timed out after 60000ms waiting for headers', 'TimeoutError');
+				return jsonResp({ event_id: `evt-${space}` });
+			}
+			if (/\/evt-[AB]$/.test(String(url))) return sseStream([{ url: `https://files/${space}.glb` }]);
+			throw new Error(`unexpected url ${url}`);
+		});
+		const { createRegenProvider } = await import('../../api/_providers/huggingface.js');
+		const provider = createRegenProvider();
+		const run = () => provider.submit({ mode: 'reconstruct', params: { images: ['https://x/y.png'] } });
+		await run();
+		expect(asked).toEqual(['A', 'B']);
+		// The wait on A was paid once: the next caller starts with B.
+		await run();
+		expect(asked).toEqual(['A', 'B', 'B']);
+		// Its turn at the back is short: the preferred Space leads again after it.
+		stalled = false;
+		vi.useFakeTimers({ now: Date.now() + 121_000, toFake: ['Date'] });
+		try {
+			await run();
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(asked).toEqual(['A', 'B', 'B', 'A']);
+	});
+
 	it('first Space succeeds: returns its GLB url without trying others', async () => {
 		process.env.HF_RECONSTRUCT_SPACES = 'foo/A,bar/B';
 		const fetchMock = vi.fn(async (url) => {

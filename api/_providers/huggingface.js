@@ -37,6 +37,7 @@ import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { foldSeed, HUNYUAN_SPACE_SEED_MAX } from '../_lib/forge-seed.js';
 import { markLaneUnhealthy, HF_QUOTA_COOLDOWN_SECONDS } from '../_lib/forge-lane-health.js';
 import { noteFreeQuotaReset } from '../_lib/forge-capacity.js';
+import { markProviderCooldown, providersInCooldown } from '../_lib/provider-health.js';
 
 const HF_INFERENCE_TIMEOUT_MS = 280_000; // leave headroom for response framing
 // Per-call deadlines. The SSE read is bounded by HF_INFERENCE_TIMEOUT_MS in
@@ -695,6 +696,19 @@ async function deliverOutput({ output, spaceUrl, space, api, token }) {
 	return { resultGlbUrl: durableUrl || glbCandidates[0], space, api };
 }
 
+// A Space that stops answering costs each caller the full enqueue timeout (26 of
+// the 32 lane failures in the day before 2026-12-21). One caller finds out; for
+// the next two minutes everyone else tries the other Spaces first. It is moved to
+// the back, never dropped, so a request still has every Space to fall back on.
+const SPACE_STALL_SECONDS = 120;
+const spaceStallKey = (space) => `forge-hf-space:${space}`;
+
+async function stalledSpacesLast(chain) {
+	const stalled = await providersInCooldown(chain.map((t) => spaceStallKey(t.space))).catch(() => new Map());
+	const isStalled = (t) => stalled.has(spaceStallKey(t.space));
+	return [...chain.filter((t) => !isStalled(t)), ...chain.filter(isStalled)];
+}
+
 export function createRegenProvider() {
 	const token = readEnv('HF_TOKEN');
 	if (!token) {
@@ -734,7 +748,7 @@ export function createRegenProvider() {
 			// why each failed — debugging "Avatar engine not available" without
 			// this is painful.
 			const failures = [];
-			for (const target of chain) {
+			for (const target of await stalledSpacesLast(chain)) {
 				try {
 					const { resultGlbUrl, space, api } = await runOnSpace({
 						token,
@@ -751,6 +765,7 @@ export function createRegenProvider() {
 							: undefined,
 					};
 				} catch (err) {
+					if (err.code === 'provider_unreachable') await markProviderCooldown(spaceStallKey(target.space), SPACE_STALL_SECONDS, 'unreachable').catch(() => {});
 					failures.push({
 						space: err.spaceSlug || target.space,
 						api: err.apiName || target.api,
