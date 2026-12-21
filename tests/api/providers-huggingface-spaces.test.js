@@ -3,6 +3,8 @@
 //   removed, object centred on grey). Handed a raw photo it returned a mangled mesh.
 //   Gradio 5+ Spaces (microsoft/TRELLIS.2) answer 404 on /call and serve the same
 //   API under /gradio_api/call.
+//   TRELLIS.2's /generate_glb runs with its own preparation off, so the photo has
+//   to go through its /preprocess_image first.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -58,10 +60,14 @@ describe('TripoSR Space', () => {
 });
 
 describe('Gradio 5 Spaces', () => {
-	it('uses the /gradio_api prefix when /call is not there, with the TRELLIS.2 arguments', async () => {
+	it('prepares the photo, then builds with the TRELLIS.2 arguments, under the /gradio_api prefix', async () => {
 		process.env.HF_RECONSTRUCT_SPACES = 'microsoft/TRELLIS.2:generate_glb';
 		const base = 'https://microsoft-trellis-2.hf.space';
+		const cutout = '/tmp/gradio/ac99/image.png';
 		const fetchMock = vi.fn(async (url) => {
+			if (url === `${base}/call/preprocess_image`) return json({ detail: 'Not Found' }, 404);
+			if (url === `${base}/gradio_api/call/preprocess_image`) return json({ event_id: 'p1' });
+			if (url === `${base}/gradio_api/call/preprocess_image/p1`) return sse([{ path: cutout }]);
 			if (url === `${base}/call/generate_glb`) return json({ detail: 'Not Found' }, 404);
 			if (url === `${base}/gradio_api/call/generate_glb`) return json({ event_id: 't1' });
 			if (url === `${base}/gradio_api/call/generate_glb/t1`) return sse([{ path: '/tmp/t.glb' }]);
@@ -70,7 +76,9 @@ describe('Gradio 5 Spaces', () => {
 		globalThis.fetch = fetchMock;
 
 		expect(await submit({ seed: 7 })).toBe(`${base}/gradio_api/file=/tmp/t.glb`);
+		const prep = dataOf(fetchMock.mock.calls.find((c) => c[0].endsWith('/gradio_api/call/preprocess_image')));
+		expect(prep).toEqual([expect.objectContaining({ path: PHOTO })]);
 		const data = dataOf(fetchMock.mock.calls.find((c) => c[0].endsWith('/gradio_api/call/generate_glb')));
-		expect(data).toEqual([expect.objectContaining({ path: PHOTO }), 7, '1024', 7.5, 0.7, 12, 5, 7.5, 0.5, 12, 3, 1, 0, 12, 3, 300000, 2048]);
+		expect(data).toEqual([expect.objectContaining({ path: cutout }), 7, '1024', 7.5, 0.7, 12, 5, 7.5, 0.5, 12, 3, 1, 0, 12, 3, 300000, 2048]);
 	});
 });

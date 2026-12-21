@@ -420,8 +420,10 @@ const TRELLIS2_SPACE_SEED_MAX = 2147483647;
 
 // A Space step that must run on the photo before the build. TripoSR only reads
 // an object cut out and centred on grey; a raw photo comes back as a mangled mesh.
+// TRELLIS.2's /generate_glb runs the model with its own preparation switched off.
 const PREPARE = {
 	triposr: { api: 'preprocess', payload: (photo) => [toFileData(photo), true, 0.85] },
+	trellis2: { api: 'preprocess_image', payload: (photo) => [toFileData(photo)] },
 };
 
 // Object storage is configured only when every S3 var the bucket helpers read is
