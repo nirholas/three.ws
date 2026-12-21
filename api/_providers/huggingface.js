@@ -374,7 +374,9 @@ function resolveChain() {
 // Gradio api_name. /generation_all and /shape_generation are Hunyuan3D's 13-arg
 // shape; /generate is TripoSR's [image, mc_resolution]; /generate_glb is
 // microsoft/TRELLIS.2, which asks for 360 s of GPU and so needs an HF PRO token
-// (add it with HF_RECONSTRUCT_SPACES); anything else
+// (add it with HF_RECONSTRUCT_SPACES). Do not add it before a live run succeeds:
+// on 2026-12-21 two PRO runs ended after 1 s in "error: null", and the Space's
+// own users report failures since its 2026-12-02 update. Anything else
 // (single-image endpoints) gets the bare one-file payload.
 function builderForApi(api) {
 	if (!api || api === 'generation_all' || api === 'shape_generation') return 'hunyuan';
