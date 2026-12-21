@@ -79,7 +79,8 @@ spec:
                       search_docs, pano_capture_start, pano_capture_status, pano_capture_list,
                       pano_scene_create, pano_scene_status, create_agent_persona,
                       get_agent_persona, persona_say, critique_model, list_workflows,
-                      run_workflow, workflow_run_status]
+                      run_workflow, workflow_run_status, anatomy_spec_guide, anatomy_publish,
+                      anatomy_get, anatomy_search]
           binaries:
             - path: /usr/local/bin/node
             - path: /usr/local/bin/python3.14
