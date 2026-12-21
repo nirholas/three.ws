@@ -108,7 +108,6 @@ import {
 	markLaneUnhealthy,
 	coolLaneAfterSubmitFailure,
 	hfLaneCooling,
-	HF_LANE_COOLDOWN_SECONDS,
 	laneUnreachable,
 	UNREACHABLE_COOLDOWN_SECONDS,
 	UNREACHABLE_REASON,
@@ -173,7 +172,7 @@ import {
 	getCreditAccount,
 	refundCredits,
 } from './_lib/credits.js';
-import { markProviderCooldown, providersInCooldown } from './_lib/provider-health.js';
+import { providersInCooldown } from './_lib/provider-health.js';
 import { forgeToolAvailability } from './_lib/forge-tool-availability.js';
 import {
 	NIM_TRELLIS_COOLDOWN_KEY,
@@ -229,6 +228,17 @@ import {
 	allLanesFailedError,
 	allLanesFailedAnswer,
 } from './_lib/forge-failover.js';
+import {
+	REPLICATE_PAID_COOLDOWN_KEY,
+	isPaidAccountRefusal as isPaidCreditFailure,
+	notePaidLaneFailure,
+	paidLaneDown,
+	paidLaneSkippedError,
+	hfPauseSeconds,
+	freeLaneOutage,
+	freeTimeUsedUpMessage,
+	spokenWait,
+} from './_lib/forge-capacity.js';
 import {
 	laneAllowedInTerritory,
 	requestTerritory,
@@ -288,13 +298,6 @@ async function laneColdStart(backendId) {
 		return false;
 	}
 }
-
-// The platform-keyed paid reconstruct lane (Replicate TRELLIS) recorded as down.
-// Set only on an out-of-credit/billing failure: which won't self-heal until ops
-// tops the account up, so the window is long (reason 'auth'). The NIM-cooldown
-// router reads it to avoid skipping the free lane in favour of a dead paid lane.
-const REPLICATE_PAID_COOLDOWN_KEY = 'forge-replicate-paid';
-const REPLICATE_PAID_COOLDOWN_SECONDS = 300;
 
 // Holder perk (Lever 2): a presented, verified $THREE tier pass lifts the free
 // generation ceiling by that tier's multiplier. The pass is pure-HMAC verifiable
@@ -501,19 +504,6 @@ function isUpstreamUnavailable(err) {
 		err?.code === 'provider_unreachable' ||
 		(typeof err?.providerStatus === 'number' && err.providerStatus >= 500)
 	);
-}
-
-// A leaked paid-account billing/credit message from the platform's OWN vendor
-// (e.g. Replicate "You have insufficient credit to run this model… purchase
-// credit") is internal infra state: surfacing it to the user is both useless
-// (they can't fund our account) and a billing-state leak. Detect it so the
-// boundary can answer with an honest, generic "temporarily unavailable" instead.
-// BYOK callers are excluded at the call site: a credit message about THEIR OWN
-// account is actionable, so it's surfaced verbatim.
-function isPaidCreditFailure(err) {
-	if (err?.providerStatus === 402) return true;
-	const text = `${err?.message || ''} ${err?.providerDetail || ''}`.toLowerCase();
-	return /insufficient credit|purchase credit|account\/billing|out of credit|not enough credit/.test(text);
 }
 
 // ── Realism modules (land concurrently; imported lazily + fail-open) ───────────
@@ -850,15 +840,20 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 // hop to one visibly instead of looping its countdown on the same dead Spaces.
 // The lane always holds reference views by now (uploaded, or synthesized from
 // the prompt), so the suggestions are scoped to image-capable lanes.
-function hfLaneBusy(res, country = null) {
-	const retryBackends = retryBackendSuggestions({ attempted: ['huggingface'], hasImage: true, country });
-	res.setHeader('retry-after', '30');
+async function hfLaneBusy(res, country = null) {
+	const outage = await freeLaneOutage();
+	const paidDown = await paidLaneDown();
+	const retryBackends = retryBackendSuggestions({ attempted: ['huggingface', ...(paidDown ? ['trellis'] : [])], hasImage: true, country });
+	const retryAfter = outage?.retryAfter ?? 30;
+	res.setHeader('retry-after', String(retryAfter));
+	const what = outage?.usedUp
+		? freeTimeUsedUpMessage(retryAfter)
+		: `The free 3D engine is not answering right now. Try again in about ${spokenWait(retryAfter)}.`;
 	return json(res, 503, {
 		error: 'provider_busy',
 		backend: 'huggingface',
-		message:
-			'The free Hugging Face Spaces are out of GPU quota or warming up right now. Switch engines, or try again in a moment.',
-		retry_after: 30,
+		message: retryBackends.length ? `${what} Or switch to another engine.` : what,
+		retry_after: retryAfter,
 		...(retryBackends.length ? { retryable: true, retry_backends: retryBackends } : {}),
 	});
 }
@@ -899,6 +894,8 @@ async function runHfImageLane({
 	direction = null,
 	opts = null,
 	cacheKey = null,
+	// Facts the caller adds to the answer (a sketch served as a picture says so).
+	extra = null,
 }) {
 	// The Spaces chain runs Hunyuan3D, so the lane is closed to the EU, the UK,
 	// South Korea and unknown countries. false means "could not serve" and every
@@ -933,7 +930,7 @@ async function runHfImageLane({
 	// reconstruct fallback on the free-first path, or a designed "free lane busy"
 	// error on an explicit free pick: instead of piling onto an exhausted pool.
 	// A chain-wide failure in the last few minutes paused the lane (see
-	// HF_LANE_COOLDOWN_SECONDS): report "not served" at once instead of making
+	// hfPauseSeconds): report "not served" at once instead of making
 	// this caller wait out the same dead Spaces again.
 	if (await hfLaneCooling()) return false;
 
@@ -960,7 +957,12 @@ async function runHfImageLane({
 		if (!resultGlbUrl) throw new Error('HuggingFace returned no GLB');
 	} catch (err) {
 		console.warn(`[forge] free HuggingFace image lane failed: ${err?.message || err}`);
-		await markLaneUnhealthy('huggingface', HF_LANE_COOLDOWN_SECONDS);
+		const alternatives = retryBackendSuggestions({
+			attempted: ['huggingface', ...((await paidLaneDown()) ? ['trellis'] : [])],
+			hasImage: true,
+			country: requestTerritory(req),
+		});
+		await markLaneUnhealthy('huggingface', hfPauseSeconds(alternatives));
 		return false;
 	} finally {
 		await slot.release();
@@ -1083,6 +1085,7 @@ async function runHfImageLane({
 		text_to_image_model: isImageMode ? null : textToImageModel,
 		eta_seconds: estimateEtaSeconds({ backendId, tier }),
 		estimated_credits: estimateCredits({ backendId, path, tier }),
+		...(extra || {}),
 	});
 	return true;
 }
@@ -1687,20 +1690,18 @@ async function startJobUnguarded(req, res, line) {
 		// pipeline. Geometry only: no synthesized intermediate view, no textures;
 		// the result panel's Retexture/Stylize tools pick up from there.
 		if (path === 'sketch') {
-			let gcp;
+			let gcp = null;
 			try {
 				gcp = createGcpProvider();
 			} catch {
-				return json(res, 501, {
-					error: 'backend_unconfigured',
-					backend: backendId,
-					message: 'Sketch-to-3D is not configured on this deployment.',
-				});
+				// No worker account on this deployment: the drawing goes straight to the
+				// image engines below, like a worker that is configured but down.
 			}
 
 			const sketchUrl = imageUrls[0];
 			let job;
 			try {
+				if (!gcp) throw new Error('no sketch worker on this deployment');
 				job = await gcp.submit({
 					mode: 'sketch',
 					sourceUrl: sketchUrl,
@@ -1713,29 +1714,37 @@ async function startJobUnguarded(req, res, line) {
 					},
 				});
 			} catch (err) {
-				if (err?.code === 'mode_unconfigured') {
-					return json(res, 501, {
-						error: 'backend_unconfigured',
-						backend: backendId,
-						message:
-							'Sketch-to-3D is not configured on this deployment (GCP_TRIPOSG_URL is not set).',
-					});
-				}
+				const noWorker = !gcp || err?.code === 'mode_unconfigured';
 				// Cool the worker so the next request skips it while it recovers. The
 				// drawing is still a picture, so an image lane can build it: try the
 				// configured ones before giving up, and only then return a designed,
 				// retryable state instead of a raw provider error.
-				if (isUpstreamUnavailable(err)) {
-					await coolLaneAfterSubmitFailure('triposg', err);
+				if (noWorker || isUpstreamUnavailable(err)) {
+					if (!noWorker) await coolLaneAfterSubmitFailure('triposg', err);
 					console.warn(`[forge] self-host sketch lane unavailable: ${err?.message || err}`);
-					const rescued = await submitLastResortLane({
-						attempted: ['triposg'],
-						country,
-						imageUrl: sketchUrl,
-						prompt,
-						tierId: tier.id,
-						path: 'image',
-					});
+					// Free engines first: our own workers, then the free Spaces engine (it
+					// blocks until the model is ready, so the last-resort walk, which only
+					// submits and polls, never asks it), and the paid one only after both.
+					const asked = [];
+					const handOver = (attempted) =>
+						submitLastResortLane({ attempted, country, imageUrl: sketchUrl, prompt, tierId: tier.id, path: 'image', asked });
+					let rescued = await handOver(['triposg', 'trellis']);
+					if (!rescued) {
+						const served = await runHfImageLane({
+							req,
+							res,
+							ip,
+							imageUrls: [sketchUrl],
+							prompt,
+							aspect: null,
+							tier,
+							path: 'image',
+							opts,
+							extra: { failover_from: 'triposg', failover_note: SKETCH_FALLBACK_NOTE },
+						});
+						if (served) return;
+						rescued = await handOver(['triposg', ...asked]);
+					}
 					if (rescued) {
 						console.warn(`[forge] sketch request served by image lane ${rescued.backend}`);
 						const rescuedCreationId = await createCreation({
@@ -1777,6 +1786,13 @@ async function startJobUnguarded(req, res, line) {
 							options: opts.hasOptions ? summarizeForgeOptions(opts) : undefined,
 							failover_from: 'triposg',
 							failover_note: SKETCH_FALLBACK_NOTE,
+						});
+					}
+					if (noWorker) {
+						return json(res, 501, {
+							error: 'backend_unconfigured',
+							backend: backendId,
+							message: 'The sketch engine is not running on this deployment, and no image engine could take the drawing right now.',
 						});
 					}
 					res.setHeader('retry-after', '20');
@@ -2572,6 +2588,13 @@ async function startJobUnguarded(req, res, line) {
 				console.warn('[forge] free HuggingFace lane could not serve this request; failing over to free NVIDIA NIM');
 				if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey })) return;
 			}
+			// The paid engine is the documented last resort for a request that never
+			// named an engine: go on to it unless its account is known to be unable.
+			if (backendId === 'huggingface' && !backendExplicit && backendIsConfigured('trellis')) {
+				handoverAttempted = [...new Set([...(handoverAttempted || []), 'huggingface'])];
+				backendId = 'trellis';
+				provider = createRegenProvider();
+			}
 			if (backendId === 'huggingface') {
 				return hfLaneBusy(res, country);
 			}
@@ -2587,7 +2610,7 @@ async function startJobUnguarded(req, res, line) {
 		// fails, we fall through to Replicate, which keeps its own fallback chain.
 		// Reversible via FORGE_PREFER_FREE=false. Provenance reports backend:huggingface
 		// so the chosen lane is never silent.
-		if (preferFreeReconstruct() && backendId === 'trellis') {
+		if (preferFreeReconstruct() && backendId === 'trellis' && !handoverAttempted?.includes('huggingface')) {
 			if (
 				await runHfImageLane({
 					req,
@@ -2608,6 +2631,11 @@ async function startJobUnguarded(req, res, line) {
 				})
 			)
 				return;
+			// Only a lane this request could have used counts as tried: with none set
+			// up, the paid engine's own refusal is the answer.
+			if (backendIsConfigured('huggingface') && laneAllowedInTerritory('huggingface', country)) {
+				handoverAttempted = [...new Set([...(handoverAttempted || []), 'huggingface'])];
+			}
 		}
 
 		// Only poly-aware backends (Hunyuan3D self-host) accept a target budget;
@@ -2659,6 +2687,7 @@ async function startJobUnguarded(req, res, line) {
 					providerStatus: 429,
 				});
 			}
+			if (backendId === 'trellis' && (await paidLaneDown())) throw paidLaneSkippedError();
 			job = await provider.submit({
 				// The self-host Hunyuan3D worker speaks the standard /infer +
 				// /tasks/:id task shape (gcp provider mode 'hunyuan'), not the
@@ -2668,6 +2697,7 @@ async function startJobUnguarded(req, res, line) {
 				params: reconstructParams,
 			});
 		} catch (submitErr) {
+			if (backendId === 'trellis') await notePaidLaneFailure(submitErr);
 			// Free fallback chain when the default TRELLIS lane (Replicate) is
 			// over-quota or unreachable. Covers two modes:
 			//   • image→3D: user photos can't fall to the text NIM lane (it's
@@ -3019,11 +3049,7 @@ async function startJobUnguarded(req, res, line) {
 			// self-heal until ops tops the account up). The NIM-cooldown router reads this
 			// so the next text prompt keeps the free NIM lane in play instead of skipping
 			// it to route into this now-known-dead paid lane.
-			markProviderCooldown(
-				REPLICATE_PAID_COOLDOWN_KEY,
-				REPLICATE_PAID_COOLDOWN_SECONDS,
-				'auth',
-			).catch(() => {});
+			await notePaidLaneFailure(err);
 			res.setHeader('retry-after', '30');
 			return json(res, 503, {
 				error: 'generation_unavailable',

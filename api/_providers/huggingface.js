@@ -32,9 +32,11 @@
 //                                   is unset.
 //   HF_RECONSTRUCT_API_NAME       — legacy single-API alias.
 
+import { randomUUID } from 'node:crypto';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { foldSeed, HUNYUAN_SPACE_SEED_MAX } from '../_lib/forge-seed.js';
 import { markLaneUnhealthy, HF_QUOTA_COOLDOWN_SECONDS } from '../_lib/forge-lane-health.js';
+import { noteFreeQuotaReset } from '../_lib/forge-capacity.js';
 
 const HF_INFERENCE_TIMEOUT_MS = 280_000; // leave headroom for response framing
 // Per-call deadlines. The SSE read is bounded by HF_INFERENCE_TIMEOUT_MS in
@@ -88,10 +90,15 @@ const REHOST_RETRY_BASE_MS = 350;
 //       12 args (no caption), see buildersFor. Dropped from the default chain.
 //   stabilityai/TripoSR — RUNTIME_ERROR. Kept last: it fails fast (enqueue 503)
 //       and serves again the moment the Space is rebuilt.
+//   tencent/Hunyuan3D-2mini-Turbo /shape_generation - WORKS (probed 2026-12-21):
+//       same 13 args at 5 steps, an untextured mesh in ~5 s. It sits behind
+//       Hunyuan3D-2 and asks for less GPU time, so it can still run when what is
+//       left of the daily quota no longer covers the first Space.
 //   trellis-community/TRELLIS — runs, but on Gradio 5 (/gradio_api/call) with
 //       per-session state; not wired yet.
 const HF_FAILOVER_CHAIN = [
 	{ space: 'tencent/Hunyuan3D-2',             api: 'shape_generation', builder: 'hunyuan' },
+	{ space: 'tencent/Hunyuan3D-2mini-Turbo',   api: 'shape_generation', builder: 'hunyuanTurbo' },
 	{ space: 'stabilityai/TripoSR',             api: 'generate',         builder: 'triposr' },
 ];
 
@@ -227,6 +234,23 @@ function buildHunyuanPayload({ photos, params }) {
 	];
 }
 
+const NO_DETAIL_MESSAGE = 'Space error event with no detail';
+
+function isQuotaText(text) {
+	return /quota|runs limit/i.test(String(text || ''));
+}
+
+/**
+ * Seconds until a ZeroGPU quota comes back, from "Try again in 3:12:00" (or
+ * "1 day, 0:20:00"). Null when the message states no usable time.
+ */
+export function quotaResetSeconds(text) {
+	const m = /try again in (?:(\d+) days?,? )?(\d+):(\d{2}):(\d{2})/i.exec(String(text || ''));
+	if (!m) return null;
+	const seconds = Number(m[1] || 0) * 86_400 + Number(m[2]) * 3600 + Number(m[3]) * 60 + Number(m[4]);
+	return seconds > 0 ? seconds : null;
+}
+
 // Stream SSE response and resolve with the parsed `complete` payload.
 // Throws on `error` event or when the stream ends without `complete`.
 async function consumeSseUntilComplete(response) {
@@ -244,6 +268,7 @@ async function consumeSseUntilComplete(response) {
 	let pendingEvent = null;
 	let result = null;
 	let errorMessage = null;
+	let noDetail = false;
 
 	const drain = (async () => {
 		while (true) {
@@ -269,14 +294,10 @@ async function consumeSseUntilComplete(response) {
 						return;
 					}
 					if (pendingEvent === 'error') {
-						// Gradio emits `data: null` on its error event when the Space dies
-						// without a message — free-tier GPU quota exhausted or the Space
-						// sleeping/rebuilding. Passing that through produced the useless
-						// "inference failed: null" in production logs; name the likely
-						// cause instead so the failover log line is diagnosable.
-						errorMessage = dataStr && dataStr !== 'null' && dataStr !== '""'
-							? dataStr
-							: 'Space error event with no detail (typically GPU quota exhausted or Space sleeping)';
+						// Gradio 4's /call route sends `data: null` for every failure: the
+						// reason exists only on the queue route (askQueueForReason).
+						noDetail = !dataStr || dataStr === 'null' || dataStr === '""';
+						errorMessage = noDetail ? NO_DETAIL_MESSAGE : dataStr;
 						return;
 					}
 					// heartbeat / generating / unknown: ignore
@@ -299,12 +320,10 @@ async function consumeSseUntilComplete(response) {
 		throw Object.assign(new Error(`huggingface inference failed: ${errorMessage}`), {
 			code: 'provider_error',
 			status: 502,
-			// The no-detail error (and any explicit quota message) is the signature
-			// of ZeroGPU quota exhaustion. It is scoped to the *identity* making the
-			// call: an exhausted account fails while the same request succeeds
-			// anonymously on per-IP quota. runOnSpace uses this to retry once
-			// without the bearer token before advancing the failover chain.
-			quotaLike: /quota/i.test(errorMessage) || errorMessage.startsWith('Space error event with no detail'),
+			// Quota is scoped to the *identity* making the call: an exhausted account
+			// fails while the same request succeeds anonymously on per-IP quota.
+			quotaLike: isQuotaText(errorMessage),
+			noDetail,
 		});
 	}
 	if (result === null) {
@@ -361,6 +380,7 @@ function builderForApi(api) {
 function builderForSpace(space, api) {
 	const builder = builderForApi(api);
 	if (builder === 'hunyuan' && /hunyuan3d-2\.1$/i.test(space || '')) return 'hunyuan21';
+	if (builder === 'hunyuan' && /turbo$/i.test(space || '')) return 'hunyuanTurbo';
 	return builder;
 }
 
@@ -368,6 +388,8 @@ function builderForSpace(space, api) {
 // argument list that Space's Gradio endpoint expects.
 const BUILDERS = {
 	hunyuan: ({ photos, params }) => buildHunyuanPayload({ photos, params }),
+	// The Turbo model is step-distilled: 5 steps is its own default.
+	hunyuanTurbo: ({ photos, params }) => buildHunyuanPayload({ photos, params: { ...params, steps: params?.steps ?? 5 } }),
 	hunyuan21: ({ photos, params }) => buildHunyuanPayload({ photos, params }).slice(1),
 	single: ({ photos }) => [toFileData(photos[0])],
 	// stabilityai/TripoSR /generate: (image filepath, marching-cubes resolution
@@ -451,7 +473,6 @@ async function rehostGlbToR2(glbUrls, token) {
 	}
 
 	const { putObject, cdnUrl } = await import('../_lib/r2.js');
-	const { randomUUID } = await import('node:crypto');
 	const key = `hf-recon/${randomUUID()}.glb`;
 	await putObject({
 		key,
@@ -468,23 +489,119 @@ function spaceAuthHeaders(token) {
 	return token ? { authorization: `Bearer ${token}` } : {};
 }
 
-// Try one Space end-to-end, first with the platform HF token, and once more
-// anonymously when the authed run dies with the ZeroGPU quota signature.
-// Public Spaces meter anonymous callers per-IP, a separate allowance from the
-// account's — so an exhausted platform account (observed live 2026-07-16: the
-// same TripoSR request errored with the token and produced a GLB without it)
-// must not take the whole rung down. Throws with a tagged error containing the
-// Space slug so the failover loop can decide whether to advance.
+// A refusal that arrives this fast never reached a GPU: it is a quota or an
+// input refusal. A later one with no reason is the Space crashing mid-run, and
+// asking the same Space again would only spend the same GPU time twice.
+const FAST_REFUSAL_MS = 5_000;
+
+// Try one Space end-to-end with the platform HF token. A fast refusal that gave
+// no reason is asked once more through the queue route, which states it (or
+// serves the model, when the refusal was a blip). A quota refusal, or one whose
+// reason stays unknown, gets one anonymous try: public Spaces meter anonymous
+// callers per IP, a separate allowance from the account's (observed live
+// 2026-07-16). Throws with a tagged error containing the Space slug so the
+// failover loop can decide whether to advance.
 async function runOnSpace({ token, target, photos, params }) {
+	const started = Date.now();
+	let refusal;
 	try {
 		return await attemptOnSpace({ token, target, photos, params });
 	} catch (err) {
-		if (!token || !err?.quotaLike) throw err;
-		console.warn(
-			`[hf] ${target.space} hit the quota signature with the platform token; retrying anonymously on per-IP quota`,
-		);
-		return attemptOnSpace({ token: null, target, photos, params });
+		refusal = err;
 	}
+	if (refusal.noDetail) {
+		if (Date.now() - started > FAST_REFUSAL_MS) throw refusal;
+		const second = await askQueueForReason({ token, target, photos, params });
+		if (second.result) return second.result;
+		if (second.err) refusal = second.err;
+	}
+	if (!token || !(refusal.quotaLike || refusal.noDetail)) throw refusal;
+	console.warn(`[hf] ${target.space} refused the platform token (${refusal.message}); retrying anonymously on per-IP quota`);
+	try {
+		return await attemptOnSpace({ token: null, target, photos, params });
+	} catch (err) {
+		// The account's refusal is the informative one: the anonymous allowance is
+		// two minutes a day, so its own failure says little about the lane.
+		throw refusal.quotaLike ? refusal : err;
+	}
+}
+
+// Same input, same account, over Gradio's queue route: POST /queue/join, then
+// the /queue/data stream, whose process_completed message carries the error text
+// /call drops. Resolves { result } or { err }; both null when the route itself
+// could not be used, so the caller keeps the refusal it already has.
+async function askQueueForReason({ token, target, photos, params }) {
+	const { space, api, builder } = target;
+	const spaceUrl = spaceBaseUrl(space);
+	const headers = { ...spaceAuthHeaders(token), 'content-type': 'application/json' };
+	const once = { attempts: 1, okWhen: () => true };
+	let done = null;
+	try {
+		const config = await (await fetchUpstream(`${spaceUrl}/config`, { headers: spaceAuthHeaders(token) }, { ...once, timeoutMs: 15_000 })).json();
+		const deps = Array.isArray(config?.dependencies) ? config.dependencies : [];
+		const at = deps.findIndex((d) => d?.api_name === api);
+		if (at < 0) return {};
+		const prefix = typeof config.api_prefix === 'string' ? config.api_prefix : '';
+		const session = randomUUID().replace(/-/g, '').slice(0, 12);
+		const data = (BUILDERS[builder] || BUILDERS.single)({ photos, params });
+		const joined = await fetchUpstream(
+			`${spaceUrl}${prefix}/queue/join`,
+			{ method: 'POST', headers, body: JSON.stringify({ data, fn_index: deps[at].id ?? at, session_hash: session, event_data: null, trigger_id: null }) },
+			{ ...once, timeoutMs: HF_ENQUEUE_TIMEOUT_MS },
+		);
+		if (!joined.ok) return {};
+		const stream = await fetchUpstream(
+			`${spaceUrl}${prefix}/queue/data?session_hash=${session}`,
+			{ headers: { ...spaceAuthHeaders(token), accept: 'text/event-stream' } },
+			{ ...once, timeoutMs: HF_SSE_TIMEOUT_MS },
+		);
+		done = await readQueueCompletion(stream);
+	} catch (err) {
+		console.warn(`[hf] ${space} queue route unavailable: ${err?.message || err}`);
+		return {};
+	}
+	if (!done) return {};
+	if (done.success) {
+		try {
+			return { result: await deliverOutput({ output: done.output?.data, spaceUrl, space, api, token }) };
+		} catch (err) {
+			return { err };
+		}
+	}
+	const reason = typeof done.output?.error === 'string' && done.output.error ? done.output.error : null;
+	if (!reason) return {};
+	return {
+		err: Object.assign(new Error(`huggingface inference failed: ${reason.slice(0, 300)}`), {
+			code: 'provider_error',
+			status: 502,
+			quotaLike: isQuotaText(reason),
+			quotaResetSeconds: quotaResetSeconds(reason),
+			spaceSlug: space,
+			apiName: api,
+		}),
+	};
+}
+
+async function readQueueCompletion(stream) {
+	if (!stream.ok || !stream.body) return null;
+	const decoder = new TextDecoder('utf-8');
+	let buffer = '';
+	for await (const chunk of stream.body) {
+		buffer += decoder.decode(chunk, { stream: true });
+		let end;
+		while ((end = buffer.indexOf('\n\n')) >= 0) {
+			const line = buffer.slice(0, end).replace(/^data: ?/, '');
+			buffer = buffer.slice(end + 2);
+			let message = null;
+			try {
+				message = JSON.parse(line);
+			} catch {
+				continue;
+			}
+			if (message?.msg === 'process_completed') return message;
+		}
+	}
+	return null;
 }
 
 async function attemptOnSpace({ token, target, photos, params }) {
@@ -547,6 +664,12 @@ async function attemptOnSpace({ token, target, photos, params }) {
 		throw tag(err);
 	});
 
+	return deliverOutput({ output, spaceUrl, space, api, token });
+}
+
+// Turn a finished Space output into a URL that lasts.
+async function deliverOutput({ output, spaceUrl, space, api, token }) {
+	const tag = (err) => Object.assign(err, { spaceSlug: space, apiName: api });
 	const glbCandidates = extractFirstGlbCandidates(output, spaceUrl);
 	if (!glbCandidates) {
 		throw tag(Object.assign(new Error('no GLB in output'), { code: 'provider_error', status: 502 }));
@@ -634,6 +757,9 @@ export function createRegenProvider() {
 						message: err.message || 'unknown error',
 						status: err.status,
 						quotaLike: Boolean(err.quotaLike),
+						quotaResetSeconds: err.quotaResetSeconds ?? null,
+						// A Space that is not running answers 5xx at the door (or not at all).
+						reachable: err.code !== 'provider_unreachable' && !(err.providerStatus >= 500),
 					});
 					// Continue to next Space.
 				}
@@ -642,14 +768,22 @@ export function createRegenProvider() {
 			const summary = failures
 				.map((f) => `${f.space} → ${f.message}`)
 				.join(' | ');
-			// Every Space out of GPU quota is a long outage, not a blip: pause the
-			// shared lane for the quota window so no other caller pays the same
-			// round trips (the handler's own shorter pause cannot shorten it).
-			const quotaExhausted = failures.length > 0 && failures.every((f) => f.quotaLike);
-			if (quotaExhausted) await markLaneUnhealthy('huggingface', HF_QUOTA_COOLDOWN_SECONDS);
+			// Out of GPU quota is a long outage, not a blip, and it belongs to the
+			// account, so every ZeroGPU Space in the chain shares it: pause the lane
+			// for the quota window (the handler's own shorter pause cannot shorten it)
+			// and remember when the time comes back, so callers are told the truth. A
+			// Space that is down for its own reasons does not change that.
+			const live = failures.filter((f) => f.reachable);
+			const quotaExhausted = live.length > 0 && live.every((f) => f.quotaLike);
+			const resets = live.map((f) => f.quotaResetSeconds).filter((n) => n > 0);
+			const resetSeconds = quotaExhausted && resets.length ? Math.min(...resets) : null;
+			if (quotaExhausted) {
+				await markLaneUnhealthy('huggingface', Math.min(HF_QUOTA_COOLDOWN_SECONDS, resetSeconds ?? HF_QUOTA_COOLDOWN_SECONDS));
+				await noteFreeQuotaReset(resetSeconds ?? HF_QUOTA_COOLDOWN_SECONDS);
+			}
 			throw Object.assign(
 				new Error(`all ${chain.length} huggingface Space(s) failed: ${summary}`),
-				{ code: 'all_providers_failed', status: 502, failures, quotaExhausted },
+				{ code: 'all_providers_failed', status: 502, failures, quotaExhausted, quotaResetSeconds: resetSeconds },
 			);
 		},
 

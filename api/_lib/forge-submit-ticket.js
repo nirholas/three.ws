@@ -186,5 +186,9 @@ export function resolveTicket(record, now = Date.now(), ticket = null) {
 		};
 	}
 	const reason = typeof body.message === 'string' && body.message.trim() ? body.message.trim() : 'The generation could not start.';
+	// A 503 that states a wait started nothing either. Its own words say why and
+	// for how long, so they are kept; "start a new generation" beside a three-hour
+	// wait would only send the caller back into the same refusal.
+	if (status === 503 && Number(body.retry_after) > 0) return { kind: 'failed', busy: true, retryAfter: Math.ceil(Number(body.retry_after)), message: reason };
 	return { kind: 'failed', message: /start a new generation/i.test(reason) ? reason : `${reason.replace(/[.\s]*$/, '.')} ${START_AGAIN}` };
 }

@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>3D generation: sketches work again, and a refusal tells you the real wait</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-21:3D generation: sketches work again, and a refusal tells you the real wait</guid>
+			<pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>A sketch is now built from your drawing even when the dedicated sketch engine is off, instead of failing in a second. When the free engine has used its GPU time for the day, Forge and the 3D Studio say so and tell you when it comes back, instead of asking you to try again in 10 seconds. Requests no longer lose up to 30 seconds waiting on an engine that cannot run, and there is a second free engine behind the first.</description>
+		</item>
+		<item>
 			<title>Agent Tab demo</title>
 			<link>https://three.ws/agent-tab</link>
 			<guid isPermaLink="false">2026-12-20:Agent Tab demo</guid>
@@ -101,6 +109,14 @@
 			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Next to credits and Solana payments, a visitor who holds USDC on Base will be able to open a tab with an agent: sign once, with no gas, for a ceiling such as $2. The money waits in Base's audited escrow contract, not with us. Each use is charged against it, the creators involved are paid their share at every payout, and closing the tab sends the rest straight back to the visitor's wallet. If we ever disappeared, the visitor can take the money back from the escrow on their own after the tab expires. It is built and tested against the real contracts, and stays off until it is switched on.</description>
+		</item>
+		<item>
+			<title>Anatomy: Grok builds the machine live, then answers questions about it</title>
+			<link>https://three.ws/anatomy</link>
+			<guid isPermaLink="false">2026-12-20:Anatomy: Grok builds the machine live, then answers questions about it</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Anatomy has a Grok option. Paste your own xAI key and Grok writes the cutaway in your browser: the first parts land on the stage in about 4 seconds and a full machine is done in under a minute, usually for a few cents. The saved machine is credited Built by Grok. Every machine, including the featured rocket cutaways, now has an Ask Grok button: ask why a part moves or what fails first, and the model turns to frame the parts Grok is talking about and fades the rest. Your key goes straight from your browser to xAI and three.ws never receives it.</description>
 		</item>
 		<item>
 			<title>Connect to Grok from your API dashboard</title>

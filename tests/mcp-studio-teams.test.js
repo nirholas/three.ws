@@ -501,6 +501,24 @@ describe('create_model', () => {
 		expect(r.structuredContent.sketch_note).toMatch(/offline/);
 		expect(r.content[0].text).toMatch(/^The sketch engine is offline today/);
 	});
+	it('sketch: when the description cannot be made either, it never claims a model was made', async () => {
+		h.fromImages.mockResolvedValue({ content: [{ type: 'text', text: 'offline' }], structuredContent: { failure_code: 'not_configured' }, isError: true });
+		h.forgeFree.mockResolvedValue({ content: [{ type: 'text', text: 'Could not generate the model.' }], structuredContent: { failure_code: 'provider_error' }, isError: true });
+		const r = await call('create_model', { sketch_url: 'https://cdn.example.com/s.png', description: 'a desk lamp with a round base' });
+		expect(r.isError).toBe(true);
+		expect(r.content[0].text).not.toMatch(/was made/);
+		expect(r.structuredContent.sketch_note).toBeUndefined();
+	});
+	it('a wait of hours is given to the user, not turned into "once more in a minute"', async () => {
+		const text = "Today's free 3D generation time is used up. It comes back in about 3 hours. Nothing was started or charged.";
+		h.forgeFree.mockResolvedValue({ content: [{ type: 'text', text }], structuredContent: { failure_code: 'busy', retry_after: 11520 }, isError: true });
+		const r = await call('create_model', { prompt: 'a mug' });
+		expect(r.structuredContent).toMatchObject({ ok: false, reason: 'busy', retry_after: 11520 });
+		expect(r.structuredContent.message).toMatch(/used up/);
+		expect(r.structuredContent.next).toMatch(/about 3 hours/);
+		expect(r.structuredContent.next).toMatch(/not before/);
+		expect(r.structuredContent.next).not.toMatch(/in a minute|place in line/);
+	});
 	it('busy queue: tells the bot to repeat the same call after retry_after', async () => {
 		h.forgeFree.mockResolvedValue({ content: [{ type: 'text', text: 'This generation is number 1 in line for the image step.' }], structuredContent: { status: 'failed', reason: 'busy', retry_after: 15 }, isError: true });
 		const r = await call('create_model', { prompt: 'a mug' });
@@ -528,6 +546,15 @@ describe('get_job', () => {
 		expect(openJob(sc.turntable_job_id, workspaceId(ALICE))).toMatchObject({ ok: true, kind: 'turntable' });
 		expect(sc.stats.triangles).toBe(5626);
 		expect(r.content.find((c) => c.type === 'image')).toMatchObject({ mimeType: 'image/png', data: Buffer.from('PNGDATA').toString('base64') });
+	});
+	it('done: passes on that the drawing was built as a picture', async () => {
+		const note = 'The sketch engine is not available, so your drawing was built as a picture.';
+		const made = done();
+		h.getJob.mockResolvedValue({ ...made, structuredContent: { ...made.structuredContent, note } });
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.sketch', kind: 'model', extra: { t: 'Lamp' } });
+		const r = await call('get_job', { job_id: handle }, ALICE, { budgetMs: 600_000 });
+		expect(r.content[0].text).toContain(note);
+		expect(r.structuredContent.note).toBe(note);
 	});
 	it('the turntable renders in the background and get_job reports it pending, then done at the URLs given up front', async () => {
 		const stored = new Map();

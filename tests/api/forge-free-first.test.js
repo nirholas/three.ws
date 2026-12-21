@@ -17,7 +17,7 @@
  * its error hygiene, with provenance reporting the lane that actually ran.
  */
 
-import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 // DNS boundary: the SSRF guard resolves every image address. Reserved test
 // names answer NXDOMAIN here instead of asking the machine's resolver.
@@ -168,6 +168,13 @@ function makeRes() {
 }
 
 describe('forge free-first reconstruct ordering', () => {
+	// The handler remembers a paid account that is out of credit and skips it on
+	// the next request; each test here starts without that memory.
+	beforeEach(async () => {
+		const { clearProviderCooldown } = await import('../../api/_lib/provider-health.js');
+		await clearProviderCooldown('forge-replicate-paid');
+	});
+
 	it('reconstructs a text prompt on the FREE HuggingFace lane before ever touching paid Replicate', async () => {
 		process.env.HF_TOKEN = 'test-hf-token';
 		nvidiaTextTo3d.mockClear();

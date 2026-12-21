@@ -41,6 +41,8 @@ const ANSWERS = {
 	full: [503, { error: 'forge_full', queued: false, depth: 20, max_depth: 20, retry_after: 600, message: 'Forge is full right now: 20 people are already waiting for the image step. Come back in about 10 minutes.' }],
 	offline: [503, { error: 'lane_offline', backend: 'pixal3d', message: 'Match my photo (Pixal3D) is offline right now and retrying will not help. Switch to another engine to build this model.', retryable: false, retry_backends: ['trellis_selfhost'] }],
 	unconfigured: [503, { error: 'unconfigured', message: 'Text-to-3D generation is not configured on this deployment.' }],
+	noTime: [503, { error: 'generation_unavailable', message: "Today's free 3D generation time is used up. It comes back in about 3 hours.", retry_after: 11520, retryable: true }],
+	noSketchWorker: [501, { error: 'backend_unconfigured', backend: 'triposg', message: 'Sketch-to-3D is not configured on this deployment.' }],
 	queued: [429, { error: 'forge_queued', limit: 'provider_busy', queued: true, position: 3, ahead: 2, depth: 3, eta_seconds: 135, interval_seconds: 45, retry_after: 15, check_again_seconds: 15, line_url: '/api/gpt-forge?line=1', message: "You're number 3 in line. Your generation starts in about 2 minutes." }],
 	signIn: [401, { error: 'sign_in_required', message: 'Sign in to make a 3D model. A three.ws account is free.', sign_in_url: '/login', api_keys_url: '/dashboard/api-keys' }],
 };
@@ -87,6 +89,10 @@ describe('startForge maps each refusal to what it means', () => {
 		expect((await startErr(ANSWERS.unconfigured)).code).toBe('not_configured');
 	});
 
+	it('an engine this deployment does not run is not_configured, so a caller can take another route', async () => {
+		expect((await startErr(ANSWERS.noSketchWorker)).code).toBe('not_configured');
+	});
+
 	it('a place in the waiting line carries its position and start time', async () => {
 		const err = await startErr(ANSWERS.queued);
 		expect(err.code).toBe('busy');
@@ -100,6 +106,26 @@ describe('the ChatGPT tool result for each refusal', () => {
 		const out = await dispatch(callMsg('forge_free', { prompt: 'a brass telescope' }), auth, req, { surface: 'chatgpt' });
 		return out.result;
 	}
+
+	it('a long wait is told to the user and never turned into a retry loop', async () => {
+		const r = await toolResult(ANSWERS.noTime);
+		const text = r.content[0].text;
+		expect(text).toMatch(/used up/);
+		expect(text).toMatch(/about 3 hours/);
+		expect(text).toMatch(/do not call this tool again before then/i);
+		expect(text).not.toMatch(/call this tool again in about/i);
+		expect(r.structuredContent.retry_after).toBe(11520);
+	});
+
+	it('collecting such a job later gives the same reason and wait', async () => {
+		const [status, body] = ANSWERS.noTime;
+		const out = resolveTicket({ status, body });
+		globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ job_id: 't1.abcdefabcdefabcdef', status: 'failed', error: out.message, reason: 'busy', retry_after: out.retryAfter }), { status: 200, headers: { 'content-type': 'application/json' } }));
+		const r = await collectJob('https://three.ws', 't1.abcdefabcdefabcdef');
+		expect(r.content[0].text).toMatch(/used up/);
+		expect(r.content[0].text).toMatch(/about 3 hours/);
+		expect(r.structuredContent).toMatchObject({ reason: 'busy', retry_after: 11520 });
+	});
 
 	it('a place in line says the position, what to tell the user, and when to call again', async () => {
 		const r = await toolResult(ANSWERS.queued);

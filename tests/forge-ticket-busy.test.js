@@ -45,6 +45,12 @@ describe('resolveTicket on a busy refusal', () => {
 		expect(out.message).toMatch(/start a new generation/i);
 	});
 
+	it('keeps the reason and the wait of a 503, instead of telling the user to start again now', () => {
+		const message = "Today's free 3D generation time is used up. It comes back in about 3 hours.";
+		const out = resolveTicket({ status: 503, body: { error: 'generation_unavailable', message, retry_after: 11520 } });
+		expect(out).toEqual({ kind: 'failed', busy: true, retryAfter: 11520, message });
+	});
+
 	it('leaves other refusals as plain failures', () => {
 		const out = resolveTicket({ status: 400, body: { message: 'That prompt is not allowed.' } });
 		expect(out).toEqual({ kind: 'failed', message: 'That prompt is not allowed. Start a new generation.' });

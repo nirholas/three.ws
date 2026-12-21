@@ -33,7 +33,8 @@ vi.mock('../../api/_lib/forge-lane-health.js', () => ({
 // The free NIM lane is cooling, so a throttle reaches the line as in production.
 vi.mock('../../api/_lib/provider-health.js', async (importActual) => ({
 	...(await importActual()),
-	providersInCooldown: vi.fn(async (keys) => new Map((keys || []).map((k) => [k, { reason: 'test' }]))),
+	// Not the paid account: the submit under test lands on it.
+	providersInCooldown: vi.fn(async (keys) => new Map((keys || []).filter((k) => k !== 'forge-replicate-paid').map((k) => [k, { reason: 'test' }]))),
 	markProviderCooldown: vi.fn(async () => {}),
 }));
 

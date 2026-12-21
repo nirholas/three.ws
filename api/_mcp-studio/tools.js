@@ -31,6 +31,7 @@
 // Each tool links the Apps SDK widget via _meta["openai/outputTemplate"] and returns structuredContent
 // the widget renders. No coin, token, wallet, or payment surface anywhere.
 
+import { spokenWait } from '../_lib/forge-capacity.js';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 
@@ -442,6 +443,10 @@ function failureMessage(err) {
 	}
 }
 
+// Past this an assistant that keeps calling only collects the same refusal, so
+// the wait is handed to the person instead.
+const LONG_WAIT_S = 120;
+
 // A busy refusal, worded for the assistant: what happened, what to tell the
 // person, and when to call again. Three cases the generator tells apart:
 //   * a place in the image waiting line (queued): the position and start time
@@ -466,6 +471,9 @@ function busyMessage(err) {
 		);
 	}
 	const what = err?.serverMessage || 'The 3D generator is busy right now and started nothing.';
+	if (hasWait && wait > LONG_WAIT_S) {
+		return `${what} Nothing was started or charged. Tell the user the reason and the wait (about ${spokenWait(wait)}), and do not call this tool again before then.`;
+	}
 	return `${what} Tell the user the generator is busy, then call this tool again ${again} with the same arguments.`;
 }
 
@@ -596,7 +604,21 @@ async function finishMesh(run, { base, ctx, submit, jobOptsArgs, timeoutEnv = 'S
 	}
 	run.mesh(job, { ms });
 	run.add(deliveryStage({ frame: job }));
-	return closeRun(run, await withModelFacts(ok({ glbUrl: job.glb_url, base, kind, prompt, rigged, referenceImageUrl: job.preview_image_url }), job), { base });
+	const made = ok({ glbUrl: job.glb_url, base, kind, prompt, rigged, referenceImageUrl: job.preview_image_url });
+	return closeRun(run, await withModelFacts(withLaneNote(made, job), job), { base });
+}
+
+// Another engine than the one asked for built this model (a sketch read as a
+// picture): the generator says so in plain words, and the person should hear it.
+function withLaneNote(envelope, frame) {
+	const note = typeof frame?.failover_note === 'string' ? frame.failover_note.trim() : '';
+	if (!note) return envelope;
+	const [first, ...rest] = envelope.content;
+	return {
+		...envelope,
+		content: [{ ...first, text: `${first.text}\n${note}` }, ...rest],
+		structuredContent: { ...envelope.structuredContent, note },
+	};
 }
 
 // The shared tail of rigging: submit the rig job, read the delivered file back
@@ -1123,7 +1145,8 @@ function jobFailure({ jobId, message, remedy, reason, status = 'failed', retryab
 }
 
 // A finished envelope stamped with the shared job fields.
-function doneJob(envelope, jobId, frame) {
+function doneJob(made, jobId, frame) {
+	const envelope = withLaneNote(made, frame);
 	const fields = jobFields({ ...frame, status: 'done' });
 	return {
 		...envelope,
@@ -1206,11 +1229,17 @@ export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job
 		// The generator refused the submit as busy: no job ran, so this is not a
 		// failed generation, and the remedy carries the generator's stated wait.
 		const wait = Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : null;
-		const message = 'The 3D generator was too busy to start this generation, so nothing is waiting in line for it.';
+		// The generator's own reason when it gave one (a used-up allowance, engines
+		// restarting); the generic wording only when it did not.
+		const stated = typeof data.error === 'string' && data.error.trim() && !/too busy to start/i.test(data.error) ? data.error.trim() : null;
+		const message = stated || 'The 3D generator was too busy to start this generation, so nothing is waiting in line for it.';
 		const result = jobFailure({
 			jobId,
 			message,
-			remedy: `Start a new generation ${wait ? `in about ${wait}s` : 'in a moment'} (with a new idempotency_key if you used one).`,
+			remedy:
+				wait > LONG_WAIT_S
+					? `Nothing was started or charged. Tell the user the reason, and start a new generation in about ${spokenWait(wait)}, not before.`
+					: `Start a new generation ${wait ? `in about ${wait}s` : 'in a moment'} (with a new idempotency_key if you used one).`,
 			reason: 'busy',
 			retryAfter: wait,
 		});

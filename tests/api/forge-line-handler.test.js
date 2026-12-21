@@ -43,7 +43,8 @@ vi.mock('../../api/_lib/forge-lane-health.js', () => ({
 // way and the throttle reaches the line, as it did in production.
 vi.mock('../../api/_lib/provider-health.js', async (importActual) => ({
 	...(await importActual()),
-	providersInCooldown: vi.fn(async (keys) => new Map((keys || []).map((k) => [k, { reason: 'test' }]))),
+	// Not the paid account: the head of the line is served by it.
+	providersInCooldown: vi.fn(async (keys) => new Map((keys || []).filter((k) => k !== 'forge-replicate-paid').map((k) => [k, { reason: 'test' }]))),
 	markProviderCooldown: vi.fn(async () => {}),
 }));
 

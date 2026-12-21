@@ -197,6 +197,76 @@ describe('huggingface provider — failover chain', () => {
 		expect(decoded.fellBackFrom).toEqual([]);
 	});
 
+	// Gradio 4's /call route sends `data: null` for every failure, so the reason
+	// has to come from the queue route. Without it one crash read as an empty
+	// quota and switched the only working engine off for half an hour.
+	describe('an error event with no reason', () => {
+		const sse = (text) => new Response(text, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+		const nullErrors = (queueOutput, { success = false } = {}) => {
+			const seen = [];
+			globalThis.fetch = vi.fn(async (input, init) => {
+				const url = String(input);
+				seen.push({ url, auth: init?.headers?.authorization, body: init?.body ? JSON.parse(init.body) : null });
+				if (url.endsWith('/config')) return jsonResp({ version: '4.44.0', dependencies: [{ api_name: 'x' }, { api_name: 'generation_all' }] });
+				if (url.endsWith('/queue/join')) return jsonResp({ event_id: 'q' });
+				if (url.includes('/queue/data')) return sse(`data: ${JSON.stringify({ msg: 'process_completed', success, output: queueOutput })}\n\n`);
+				if (init?.method === 'POST') return jsonResp({ event_id: 'evt' });
+				return sse('event: error\ndata: null\n\n');
+			});
+			return seen;
+		};
+		const submit = async () => {
+			const { createRegenProvider } = await import('../../api/_providers/huggingface.js');
+			return createRegenProvider().submit({ mode: 'reconstruct', params: { images: ['https://img.test/a.png'] } }).catch((e) => e);
+		};
+
+		it('asks the queue route for the reason, with the same input and the same account', async () => {
+			process.env.HF_RECONSTRUCT_SPACES = 'foo/A';
+			const seen = nullErrors({ error: 'CUDA out of memory' });
+			const err = await submit();
+			expect(err.quotaExhausted).toBe(false);
+			expect(err.message).toMatch(/CUDA out of memory/);
+			const first = seen.find((c) => c.url.endsWith('/call/generation_all'));
+			const join = seen.find((c) => c.url.endsWith('/queue/join'));
+			expect(join.body.data).toEqual(first.body.data);
+			expect(join.body.fn_index).toBe(1);
+			expect(join.auth).toBe('Bearer hf_test_token');
+		});
+
+		it('reads the reset time out of a real quota refusal', async () => {
+			process.env.HF_RECONSTRUCT_SPACES = 'foo/A';
+			nullErrors({ error: 'You have exceeded your Pro ZeroGPU quota (60s requested vs. 4s left). Try again in 3:12:00.' });
+			const err = await submit();
+			expect(err.quotaExhausted).toBe(true);
+			expect(err.quotaResetSeconds).toBe(3 * 3600 + 12 * 60);
+		});
+
+		it('delivers the model when the second ask works', async () => {
+			process.env.HF_RECONSTRUCT_SPACES = 'foo/A';
+			nullErrors({ data: [{ url: 'https://files/second.glb' }] }, { success: true });
+			const out = await submit();
+			expect(JSON.parse(Buffer.from(out.extJobId, 'base64url').toString()).resultGlbUrl).toBe('https://files/second.glb');
+		});
+	});
+
+	it('has a second live Space behind Hunyuan3D-2, asked only after it fails', async () => {
+		const asked = [];
+		globalThis.fetch = vi.fn(async (input, init) => {
+			const url = String(input);
+			if (init?.method === 'POST') {
+				asked.push(url);
+				if (url.includes('tencent-hunyuan3d-2.hf.space')) return new Response('down', { status: 503 });
+				return jsonResp({ event_id: 'evt' });
+			}
+			return sseStream([{ url: 'https://files/turbo.glb' }]);
+		});
+		const { createRegenProvider } = await import('../../api/_providers/huggingface.js');
+		const out = await createRegenProvider().submit({ mode: 'reconstruct', params: { images: ['https://img.test/a.png'] } });
+		expect(asked[0]).toBe('https://tencent-hunyuan3d-2.hf.space/call/shape_generation');
+		expect(asked[1]).toBe('https://tencent-hunyuan3d-2mini-turbo.hf.space/call/shape_generation');
+		expect(JSON.parse(Buffer.from(out.extJobId, 'base64url').toString()).space).toBe('tencent/Hunyuan3D-2mini-Turbo');
+	});
+
 	it('legacy HF_RECONSTRUCT_SPACE env still works as a single-Space chain', async () => {
 		process.env.HF_RECONSTRUCT_SPACE = 'legacy/only';
 		const fetchMock = vi.fn(async (url) => {

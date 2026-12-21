@@ -2,6 +2,13 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-21",
+			"title": "3D generation: sketches work again, and a refusal tells you the real wait",
+			"summary": "A sketch is now built from your drawing even when the dedicated sketch engine is off, instead of failing in a second. When the free engine has used its GPU time for the day, Forge and the 3D Studio say so and tell you when it comes back, instead of asking you to try again in 10 seconds. Requests no longer lose up to 30 seconds waiting on an engine that cannot run, and there is a second free engine behind the first.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
 			"date": "2026-12-20",
 			"title": "Anatomy: Grok builds the machine live, then answers questions about it",
 			"summary": "Anatomy has a Grok option. Paste your own xAI key and Grok writes the cutaway in your browser: the first parts land on the stage in about 4 seconds and a full machine is done in under a minute, usually for a few cents. The saved machine is credited Built by Grok. Every machine, including the featured rocket cutaways, now has an Ask Grok button: ask why a part moves or what fails first, and the model turns to frame the parts Grok is talking about and fades the rest. Your key goes straight from your browser to xAI and three.ws never receives it.",

@@ -333,6 +333,9 @@ export async function startForge(base, { prompt, imageUrls, aspect, backend, pat
 	if (res.status === 401) throw signInFailure(data, base);
 	if (res.status === 503) throw unavailableFailure(data, '3D generation is not configured on this deployment');
 	if (res.status === 429) throw busyFailure(data);
+	// The chosen engine does not run on this deployment (a sketch with no sketch
+	// worker): coded, so a caller with another route takes it.
+	if (res.status === 501) throw failure('not_configured', data?.message || 'that 3D engine is not running on this deployment');
 	const completedSync = data?.status === 'done' && data?.glb_url;
 	if (!res.ok || !(data?.job_id || completedSync)) throw failure('provider_error', data?.message || `the 3D generator returned ${res.status}`);
 	return data;

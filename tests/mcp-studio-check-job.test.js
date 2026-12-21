@@ -52,6 +52,14 @@ describe('check_job', () => {
 		expect(result.structuredContent.prompt).toBe('a red ceramic teapot');
 	});
 
+	it('says so when a sketch was built as a picture', async () => {
+		const note = 'The sketch engine is not available, so your drawing was built as a picture.';
+		pollOnce.mockResolvedValueOnce({ status: 'done', glb_url: 'https://cdn.example.com/models/lamp.glb', prompt: 'a lamp', failover_note: note });
+		const result = await call('check_job', { job_id: 'job-abc124' });
+		expect(result.content[0].text).toContain(note);
+		expect(result.structuredContent.note).toBe(note);
+	});
+
 	it('returns a fresh pending envelope with live timing while still rendering', async () => {
 		pollOnce.mockResolvedValueOnce({
 			status: 'running',

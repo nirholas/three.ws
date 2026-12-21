@@ -61,7 +61,17 @@ describe('Hugging Face quota exhaustion cools the lane long', () => {
 	});
 
 	it('flags the failure and pauses the lane for the quota window when every Space is out of quota', async () => {
-		globalThis.fetch = gradio('null');
+		// /call says only `data: null`; the queue route carries the quota message.
+		const call = gradio('null');
+		globalThis.fetch = vi.fn(async (url, init) => {
+			const u = String(url);
+			if (u.endsWith('/config')) return new Response(JSON.stringify({ dependencies: [{ api_name: 'generation_all' }] }), { status: 200 });
+			if (u.includes('/queue/data')) {
+				const done = { msg: 'process_completed', success: false, output: { error: 'You have exceeded your ZeroGPU runs limit.' } };
+				return new Response(`data: ${JSON.stringify(done)}\n\n`, { status: 200 });
+			}
+			return call(url, init);
+		});
 		const err = await submit().catch((e) => e);
 		expect(err.code).toBe('all_providers_failed');
 		expect(err.quotaExhausted).toBe(true);
@@ -70,6 +80,14 @@ describe('Hugging Face quota exhaustion cools the lane long', () => {
 		const remaining = (until - Date.now()) / 1000;
 		expect(remaining).toBeGreaterThan(HF_LANE_COOLDOWN_SECONDS * 2);
 		expect(remaining).toBeLessThanOrEqual(HF_QUOTA_COOLDOWN_SECONDS);
+	});
+
+	it('does not call a failure quota when nothing said so', async () => {
+		globalThis.fetch = gradio('null');
+		const err = await submit().catch((e) => e);
+		expect(err.code).toBe('all_providers_failed');
+		expect(err.quotaExhausted).toBe(false);
+		expect(await hfLaneCooling()).toBe(false);
 	});
 
 	it('does not flag or pause for a failure that is not quota', async () => {

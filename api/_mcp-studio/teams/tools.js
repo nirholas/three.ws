@@ -60,6 +60,7 @@ import {
 import { refundDaily, withCpuSlot } from './quota.js';
 import { limits } from '../../_lib/rate-limit.js';
 import { getRedis } from '../../_lib/redis.js';
+import { spokenWait } from '../../_lib/forge-capacity.js';
 import { MAX_GLB_BYTES, MAX_INSTRUCTION, MAX_PHOTOS, MAX_PROMPT, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from './config.js';
 
 const log = logger('mcp-studio-teams');
@@ -221,7 +222,7 @@ async function guardGlb(args) {
  * preview image (MCP image content), a turntable and, for a photo job, the
  * photo clean-up report. Optional pieces fail soft into a note.
  */
-export async function deliverModel({ base, ws, glbUrl, title, account, photoJob = false, photoUrls = [], deadline, turntable = true, deps = {} }) {
+export async function deliverModel({ base, ws, glbUrl, title, account, photoJob = false, photoUrls = [], deadline, turntable = true, note = null, deps = {} }) {
 	const pack = modelPack(base, glbUrl, title);
 	const notes = [];
 	const extraContent = [];
@@ -262,7 +263,7 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		});
 	}
 
-	const lines = ['The 3D model is ready.', ...packLines(pack)];
+	const lines = ['The 3D model is ready.', ...(note ? [note] : []), ...packLines(pack)];
 	if (spin?.status === 'done') {
 		if (spin.mp4_url) lines.push(`Turntable video (MP4): ${spin.mp4_url}`);
 		lines.push(`Turntable (GIF): ${spin.gif_url}`);
@@ -290,6 +291,7 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 			stats: stats || null,
 			...(privacy ? { privacy } : {}),
 			...(notes.length ? { notes } : {}),
+			...(note ? { note } : {}),
 		},
 		extraContent,
 	);
@@ -308,10 +310,21 @@ function pendingResult({ ws, read, kind, extra, what }) {
 
 /** Did the generator answer that it is queued or saturated (nothing ran)? */
 export function isBusy(read) {
-	return read.reason === 'busy' || /in line|busy|saturated/i.test(read.text);
+	return read.reason === 'busy' || read.failureCode === 'busy' || /in line|busy|saturated/i.test(read.text);
 }
 
+// Past this a repeat of the call only collects the same refusal, so the wait
+// goes to the people in the thread instead of into a retry.
+const LONG_WAIT_S = 120;
+
 function studioFailure(read, what, { fromJob = false } = {}) {
+	if (isBusy(read) && read.retryAfter > LONG_WAIT_S) {
+		return failResult('busy', `The ${what} was not started: ${shortMessage(read.text)}`, {
+			retryable: true,
+			retryAfter: read.retryAfter,
+			next: `Tell the user the reason, and that it can be asked for again in about ${spokenWait(read.retryAfter)}, not before. Nothing was charged.`,
+		});
+	}
 	if (isBusy(read)) {
 		return failResult('busy', `The 3D generator is busy: ${shortMessage(read.text)}`, {
 			retryable: true,
@@ -336,7 +349,7 @@ async function finishGenerated(result, { base, ws, ctx, kind, what, title, photo
 	const ownUploads = photoJob ? photoUrls.filter((u) => ownUploadKeys([u], ctx.account?.userId).length) : [];
 	const read = readStudio(result);
 	if (read.status === 'done' && read.glbUrl) {
-		return deliverModel({ base, ws, glbUrl: read.glbUrl, title, account: ctx.account, photoJob, photoUrls: ownUploads, deadline: ctx.deadline });
+		return deliverModel({ base, ws, glbUrl: read.glbUrl, title, account: ctx.account, photoJob, photoUrls: ownUploads, deadline: ctx.deadline, note: read.structured.note });
 	}
 	if (read.status === 'pending' && read.jobId) {
 		return pendingResult({ ws, read, kind, what, extra: { ...extra, ...(ctx.bucket ? { b: ctx.bucket } : {}), ...(photoJob ? { ph: 1, p: ownUploads } : {}), ...(title ? { t: title.slice(0, 120) } : {}) } });
@@ -397,6 +410,7 @@ async function createModel(args, auth, req, ctx) {
 	if (read.status === 'failed' && laneOff(read)) {
 		const fallback = await STUDIO_TOOLS.forge_free.handler({ prompt: description }, auth, req, ctx);
 		const out = await finishGenerated(fallback, { ...shared, photoUrls: urls });
+		if (out.isError) return out;
 		const note = 'The sketch engine is offline today, so this model was made from the description alone.';
 		out.content[0].text = `${note}\n${out.content[0].text}`;
 		out.structuredContent.sketch_note = note;
@@ -488,7 +502,7 @@ async function getJob(args, auth, req, ctx) {
 						if (extra.g) await recordLineage(ctx.ws, read.glbUrl, extra.g);
 						return animateFreshRig({ base, ws: ctx.ws, riggedUrl: read.glbUrl, motion: extra.m, title: extra.t, ctx });
 					})()
-				: await deliverModel({ base, ws: ctx.ws, glbUrl: read.glbUrl, title: extra.t, account: ctx.account, photoJob, photoUrls, deadline: ctx.deadline });
+				: await deliverModel({ base, ws: ctx.ws, glbUrl: read.glbUrl, title: extra.t, account: ctx.account, photoJob, photoUrls, deadline: ctx.deadline, note: read.structured.note });
 		if (!result?.isError) rememberDelivered(args.job_id, result);
 		return result;
 	}

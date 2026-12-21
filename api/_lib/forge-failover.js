@@ -40,6 +40,7 @@ import { encodeJobToken } from './forge-job-token.js';
 import { laneAllowedInTerritory } from './forge-territory.js';
 import { providerSubmitAllowed } from './forge-scale.js';
 import { decideStalledPoll } from './forge-job-deadline.js';
+import { notePaidLaneFailure, paidLaneDown, freeLaneOutage, freeTimeUsedUpMessage, spokenWait } from './forge-capacity.js';
 
 const PREFIX = 'fr:successor:';
 // Outlive the polling window of a slow cold-start generation, with margin.
@@ -251,6 +252,12 @@ export async function bindJobSuccessor(originalHandle, { handle, backend, hop, a
 	}
 }
 
+// The paid lane while its account cannot run a job: asking it costs the caller up
+// to 30 s of throttle retries before the same refusal.
+async function withoutDeadPaidLane(ids) {
+	return ids.includes('trellis') && (await paidLaneDown()) ? ids.filter((id) => id !== 'trellis') : ids;
+}
+
 async function successorFor(handle, redis) {
 	try {
 		const raw = await redis.get(`${PREFIX}${handle}`);
@@ -291,13 +298,14 @@ export async function resolveLiveJob(originalHandle, { redis } = {}) {
  * taken their handover budget for the window (see handoverAdmitted).
  */
 export async function pickRedispatchLane({ attempted = [], country = null } = {}) {
-	const candidates = ASYNC_REDISPATCH_ORDER.filter(
+	const configured = ASYNC_REDISPATCH_ORDER.filter(
 		(id) =>
 			!attempted.includes(id) &&
 			BACKENDS[id] &&
 			backendIsConfigured(id) &&
 			laneAllowedInTerritory(id, country),
 	);
+	const candidates = await withoutDeadPaidLane(configured);
 	if (!candidates.length) return null;
 	let usable = candidates;
 	try {
@@ -338,6 +346,7 @@ export async function submitNextRedispatchLane({ attempted = [], country = null,
 			if (extJobId && handle) return { backend, extJobId, handle, attempted: tried.filter((id) => id !== backend) };
 		} catch (err) {
 			console.warn(`[forge] poll-time lane ${backend} refused the job: ${err?.message || err}`);
+			if (backend === 'trellis') await notePaidLaneFailure(err);
 		}
 		await markLaneUnhealthy(backend);
 	}
@@ -372,13 +381,14 @@ export const MAX_LAST_RESORT_SUBMITS = 3;
  */
 export async function submitLastResortLane({ attempted = [], country = null, imageUrl, prompt, tierId, path, asked = [] } = {}) {
 	if (!imageUrl) return null;
-	const candidates = ASYNC_REDISPATCH_ORDER.filter(
+	const configured = ASYNC_REDISPATCH_ORDER.filter(
 		(id) =>
 			!attempted.includes(id) &&
 			BACKENDS[id] &&
 			backendIsConfigured(id) &&
 			laneAllowedInTerritory(id, country),
 	);
+	const candidates = await withoutDeadPaidLane(configured);
 	if (!candidates.length) return null;
 	let down = new Set();
 	let cooled = new Set();
@@ -404,6 +414,7 @@ export async function submitLastResortLane({ attempted = [], country = null, ima
 			if (extJobId && handle) return { backend, extJobId, handle };
 		} catch (err) {
 			console.warn(`[forge] last-resort lane ${backend} refused the job: ${err?.message || err}`);
+			if (backend === 'trellis') await notePaidLaneFailure(err);
 			await markLaneUnhealthy(backend);
 		}
 	}
@@ -564,14 +575,20 @@ export async function allLanesFailedAnswer(err, { country = null, hasImage = tru
 	const until = await Promise.all(lanesTried.map((id) => providerCooldownUntil(laneCooldownKey(id)).catch(() => null)));
 	const soonest = until.filter((t) => Number.isFinite(t) && t > now).sort((a, b) => a - b)[0];
 	const wait = soonest ? Math.ceil((soonest - now) / 1000) : ALL_FAILED_DEFAULT_WAIT_S;
-	const retryAfter = Math.min(ALL_FAILED_MAX_WAIT_S, Math.max(ALL_FAILED_MIN_WAIT_S, wait));
+	// The free engine out of its daily GPU time, and nothing behind it but the paid
+	// account: only the clock helps, so the wait is the real one, however long.
+	const free = lanesTried.includes('huggingface') && lanesTried.every((id) => id === 'huggingface' || id === 'trellis') ? await freeLaneOutage(now) : null;
+	const retryAfter = free?.usedUp ? free.retryAfter : Math.min(ALL_FAILED_MAX_WAIT_S, Math.max(ALL_FAILED_MIN_WAIT_S, wait));
+	const message = free?.usedUp
+		? freeTimeUsedUpMessage(retryAfter)
+		: `Every 3D engine that could take this generation is busy or restarting. Try again in about ${spokenWait(retryAfter)}; your prompt and settings are kept.`;
 	return {
 		status: 503,
 		retryAfter,
 		body: {
 			error: 'generation_unavailable',
 			reason: ALL_LANES_FAILED,
-			message: `Every 3D engine that could take this generation is busy or restarting. Try again in about ${retryAfter} seconds; your prompt and settings are kept.`,
+			message,
 			lanes_tried: lanesTried,
 			retry_after: retryAfter,
 			retryable: true,

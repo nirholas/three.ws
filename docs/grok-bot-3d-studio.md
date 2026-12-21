@@ -81,7 +81,7 @@ Generation is not working in production yet, so the directory listings wait unti
 |---|---|
 | Text to 3D | down: no model within 8 minutes in the 2026-12-20 run; 0 of 42 requests in the hour to 04:35 UTC became a model, 11 of 1,251 in 24 h. The image step's paid rungs were out of credit or unconfigured, and the 3D step had no reconstruction lane it could use (the self-hosted TRELLIS worker is skipped because its key is not set on the production host; the free Hugging Face Spaces answered errors) |
 | Photo to 3D | down: no model within 8 minutes, same 3D-step lanes as text to 3D |
-| Sketch to 3D | sketch worker unconfigured; `create_model` makes the model from the description and says so |
+| Sketch to 3D | sketch worker unconfigured. The drawing is built as a picture on the free image engine; only when that cannot take it does `create_model` make the model from the description, and it says so |
 | Stylize (voxel, brick, voronoi) | worker unconfigured (503); answers `lane_unavailable` |
 | Game-ready worker | gated (402) by design; the in-process optimize and LOD steps work |
 | Auto-rig | worker unconfigured (501); a model that already has a skeleton is still animated |
