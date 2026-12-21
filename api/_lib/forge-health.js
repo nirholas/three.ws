@@ -92,6 +92,25 @@ async function probeFetch(url, options = {}) {
 // (confirmed: neither response contains a prediction id). So probing a real
 // model with empty input reaches the actual gate this health check exists to
 // verify, at zero cost either way.
+// Asking for a job that does not exist checks the key without starting anything.
+async function probePollinations() {
+	const id = 'pollinations';
+	const key = readEnv('POLLINATIONS_API_KEY');
+	if (!key) return result(id, 'unconfigured', 'POLLINATIONS_API_KEY is not set on this deployment.');
+	const started = Date.now();
+	const res = await probeFetch(`https://gen.pollinations.ai/v1/jobs/${'0'.repeat(64)}`, {
+		headers: { authorization: `Bearer ${key}` },
+	});
+	const latency = Date.now() - started;
+	if (!res) return result(id, 'down', 'Pollinations is unreachable.', { latency_ms: latency });
+	if (res.status === 401 || res.status === 403) {
+		return result(id, 'down', 'Pollinations rejected the platform key.', { http_status: res.status, latency_ms: latency });
+	}
+	if (res.status === 429) return result(id, 'degraded', 'Pollinations is limiting this key.', { http_status: res.status, latency_ms: latency });
+	if (res.status >= 500) return result(id, 'down', `Pollinations returned HTTP ${res.status}.`, { http_status: res.status, latency_ms: latency });
+	return result(id, 'ok', 'Pollinations accepted the key; about one model a minute.', { latency_ms: latency });
+}
+
 async function probeReplicate() {
 	const id = 'trellis';
 	const token = readEnv('REPLICATE_API_TOKEN');
@@ -305,6 +324,7 @@ const PROBES = {
 	nvidia: probeNvidia,
 	huggingface: probeHuggingFace,
 	trellis: probeReplicate,
+	pollinations: probePollinations,
 	hunyuan3d: gcpWorkerProbe('hunyuan3d', 'GCP_HUNYUAN3D_URL'),
 	triposg: gcpWorkerProbe('triposg', 'GCP_TRIPOSG_URL'),
 	// The self-hosted TRELLIS worker is the DEFAULT image backend for the draft and

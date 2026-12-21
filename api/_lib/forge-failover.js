@@ -65,7 +65,10 @@ export const MAX_FAILOVER_HOPS = 3;
 // TripoSG at the tail, ahead of it: the Modly worker repairs the mesh and
 // decimates it to the tier's budget, and it is a separate service, so it still
 // serves when the TripoSG sketch worker is the one that is down.
-const ASYNC_REDISPATCH_ORDER = ['trellis2', 'trellis_selfhost', 'hunyuan3d', 'trellis', 'modly', 'modly_hunyuan', 'triposg'];
+//
+// Pollinations (hosted, free, about one model a minute) comes after everything we
+// run ourselves; the handover budget below matches that limit.
+const ASYNC_REDISPATCH_ORDER = ['trellis2', 'trellis_selfhost', 'hunyuan3d', 'trellis', 'modly', 'modly_hunyuan', 'triposg', 'pollinations'];
 
 // Lanes a CLIENT can retry with a fresh POST, per input mode. A fresh POST may
 // ride blocking lanes too, so HuggingFace joins here; NVIDIA only serves text.
@@ -516,6 +519,12 @@ export async function submitFailoverJob({ backend, imageUrl, prompt, tierId, pat
 		});
 		// The paid default lane keeps Replicate's bare prediction id as its handle.
 		return { extJobId: job.extJobId, handle: job.extJobId };
+	}
+
+	if (backend === 'pollinations') {
+		const { createRegenProvider } = await import('../_providers/pollinations.js');
+		const job = await createRegenProvider().submit({ sourceUrl: imageUrl, params: { prompt } });
+		return { extJobId: job.extJobId, handle: encodeJobToken({ provider: 'pollinations', kind: null, taskId: job.extJobId }) };
 	}
 
 	throw new Error(`lane ${backend} cannot be redispatched from a poll`);

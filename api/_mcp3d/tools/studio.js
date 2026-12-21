@@ -408,6 +408,8 @@ const MCP_UNSELECTABLE_BACKENDS = new Set([
 	// than advertise a free engine that doesn't run here. Free text→3D over MCP is
 	// the separate forge_free tool, which targets the NVIDIA lane via /api/forge.
 	'huggingface',
+	// Never picked by name anywhere: the Forge's last resort only.
+	'pollinations',
 ]);
 
 // ── White-labeled engine taxonomy ────────────────────────────────────────────
@@ -437,6 +439,7 @@ const INTERNAL_TO_ENGINE = Object.freeze({
 	modly: 'three-image',
 	modly_hunyuan: 'three-image',
 	huggingface: 'three-image',
+	pollinations: 'three-image',
 	replicate_byok: 'three-image',
 	meshy: 'three-geometry',
 	tripo: 'three-geometry-pro',

@@ -3552,6 +3552,9 @@ async function pollJob(req, res, jobId) {
 				});
 			}
 			result = await pollNvidiaStatus({ nv, upstreamId, clientKey });
+		} else if (provider === 'pollinations') {
+			const { createRegenProvider: createPollinations } = await import('./_providers/pollinations.js');
+			result = await createPollinations().status(upstreamId);
 		} else if (provider === 'gcp') {
 			// Serves every self-host lane (Hunyuan3D, TripoSG sketch), the job
 			// envelope carries the worker URL it was submitted to.

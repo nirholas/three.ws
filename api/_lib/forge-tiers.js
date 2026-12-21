@@ -471,6 +471,24 @@ export const BACKENDS = Object.freeze({
 		credits: null,
 		blurb: 'Sketch→3D — draw it, name it, get geometry. Untextured mesh; retexture or stylize after.',
 	}),
+	pollinations: Object.freeze({
+		id: 'pollinations',
+		label: 'Pollinations (free)',
+		vendor: 'Sandflow · Pollinations',
+		// No path: nobody can pick it and nothing routes to it first. It only takes
+		// a photo job that every lane above it failed or refused (forge-failover.js),
+		// because its free limit is about one model a minute.
+		paths: Object.freeze([]),
+		byok: false,
+		provider: 'pollinations',
+		requiresEnv: Object.freeze(['POLLINATIONS_API_KEY']),
+		polyControl: false,
+		userImages: true,
+		baseEta: 60,
+		credits: null,
+		free: true,
+		blurb: 'Free hosted photo to 3D, used only when every other engine is unavailable.',
+	}),
 	stability: Object.freeze({
 		id: 'stability',
 		label: 'Stable Fast 3D',

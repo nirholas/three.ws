@@ -307,8 +307,9 @@ async function laneRequest(backend, extra = {}) {
 // ---------------------------------------------------------------- the record
 
 describe('the record covers every lane and every control', () => {
-	it('names every registered backend, and nothing that is not one', () => {
-		expect(Object.keys(LANE_CONTROLS).sort()).toEqual(Object.keys(BACKENDS).sort());
+	it('names every backend a person can choose, and nothing that is not one', () => {
+		const choosable = Object.values(BACKENDS).filter((b) => b.paths.length).map((b) => b.id);
+		expect(Object.keys(LANE_CONTROLS).sort()).toEqual(choosable.sort());
 	});
 
 	it.each(Object.entries(LANE_CONTROLS))('%s states every control with a known value', (_id, cells) => {

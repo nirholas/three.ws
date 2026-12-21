@@ -146,9 +146,10 @@ function controlCombinationErrors(b, { seed, fillOtherSides }, errors) {
 
 	let backend = null;
 	if (present(b.backend) && b.backend !== 'auto') {
-		const lane = typeof b.backend === 'string' ? BACKENDS[b.backend] : null;
+		// A lane with no path is a fallback of ours, not a choice.
+		const lane = typeof b.backend === 'string' && BACKENDS[b.backend]?.paths.length ? BACKENDS[b.backend] : null;
 		if (!lane) {
-			errors.push({ field: 'backend', message: `backend must be one of: ${Object.keys(BACKENDS).join(', ')}, or omitted for automatic routing.` });
+			errors.push({ field: 'backend', message: `backend must be one of: ${Object.values(BACKENDS).filter((l) => l.paths.length).map((l) => l.id).join(', ')}, or omitted for automatic routing.` });
 		} else if (!lane.paths.includes(path)) {
 			errors.push({ field: 'backend', message: `${lane.label} does not build from the ${path} path. It serves: ${lane.paths.join(', ')}.` });
 		} else {

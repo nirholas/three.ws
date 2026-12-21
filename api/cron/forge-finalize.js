@@ -50,6 +50,7 @@ import {
 import { notifyForgeComplete, notifyForgeFailed } from '../_lib/forge-notify.js';
 import { createRegenProvider as createGcpProvider } from '../_providers/gcp.js';
 import { createNvidiaProvider } from '../_providers/nvidia.js';
+import { createRegenProvider as createPollinationsProvider } from '../_providers/pollinations.js';
 import { decodeJobToken, encodeJobToken } from '../_lib/forge-job-token.js';
 import {
 	pickRedispatchLane,
@@ -157,6 +158,7 @@ export const LANE_TIME_LIMITS = Object.freeze({
 	huggingface: SYNC_LIMIT,
 	stability: SYNC_LIMIT,
 	trellis: KEYED_LIMIT,
+	pollinations: KEYED_LIMIT,
 	replicate_byok: KEYED_LIMIT,
 	meshy: KEYED_LIMIT,
 	tripo: KEYED_LIMIT,
@@ -464,6 +466,7 @@ export function jobHandleFor(row) {
 	if (row.backend === 'nvidia' && UUID_RE.test(id)) {
 		return encodeJobToken({ provider: 'nvidia', kind: 'text-to-3d', taskId: id });
 	}
+	if (row.backend === 'pollinations') return encodeJobToken({ provider: 'pollinations', kind: null, taskId: id });
 	if (row.backend === 'trellis') return id;
 	return null;
 }
@@ -576,7 +579,7 @@ export function byokKindsFor(provider, row) {
  *
  * @returns {Promise<null | { poll: () => Promise<object>, handle: string }>}
  */
-export async function thirdPartyPoller(row, { replicate = null, makeReplicate, byokFactories = {}, keyFor } = {}) {
+export async function thirdPartyPoller(row, { replicate = null, pollinations = null, makeReplicate, byokFactories = {}, keyFor } = {}) {
 	const taskId = row.replicate_job_id;
 	// trellis is the Replicate-hosted TRELLIS lane. A row with no backend is an
 	// auto-rig job (api/forge.js rerig) that ran on Replicate because the GPU
@@ -584,6 +587,9 @@ export async function thirdPartyPoller(row, { replicate = null, makeReplicate, b
 	// stores a worker envelope, which never reaches this function.
 	if (row.backend === 'trellis' || !row.backend) {
 		return replicate ? { poll: () => replicate.status(taskId), handle: taskId } : null;
+	}
+	if (row.backend === 'pollinations') {
+		return pollinations ? { poll: () => pollinations.status(taskId), handle: jobHandleFor(row) } : null;
 	}
 	const provider = BACKENDS[row.backend]?.byok;
 	if (!provider || !keyFor) return null;
@@ -715,8 +721,15 @@ export default wrapCron(async (req, res) => {
 	} catch {
 		// No platform Replicate token: Replicate-hosted TRELLIS rows wait for the reap.
 	}
+	let pollinations = null;
+	try {
+		pollinations = createPollinationsProvider();
+	} catch {
+		// No key on this deployment, so no row can belong to this lane.
+	}
 	const thirdParty = {
 		replicate,
+		pollinations,
 		makeReplicate: (apiToken) => createReplicateProvider({ apiToken }),
 		byokFactories: BYOK_PROVIDER_FACTORIES,
 		keyFor: resolveStoredProviderKey,
