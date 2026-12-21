@@ -39,6 +39,14 @@
 			<description>The paid Edit a part and Build a material graph tools now show an example result in the public tool catalog, so an agent can see what it will get back before paying. The Microsoft Teams connector answers a malformed request with a proper protocol error. The open source credits page now lists Recast Navigation, the library behind walkable scenes.</description>
 		</item>
 		<item>
+			<title>Links to a 3D model now preview that model</title>
+			<link>https://three.ws/viewer</link>
+			<guid isPermaLink="false">2026-12-21:Links to a 3D model now preview that model</guid>
+			<pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>When you make a model with Grok, Claude or ChatGPT and post its three.ws viewer link, the preview now shows your model and its name. Before, every one of these links showed the same generic viewer picture. The avatar and model embeds also load inside sites that sandbox their frames, where they used to stop with a loading error, and the model embed no longer brings our cookie banner into someone else's page.</description>
+		</item>
+		<item>
 			<title>Turn a photo into 3D on your own computer</title>
 			<link>https://three.ws/forge-local</link>
 			<guid isPermaLink="false">2026-12-21:Turn a photo into 3D on your own computer</guid>
