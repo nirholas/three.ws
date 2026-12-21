@@ -92,4 +92,5 @@ For a broader compatibility sweep of every hosted server (SDK client, SSE fallba
 
 1. Apply the migration: `npm run db:status`, then `npm run db:migrate` (it applies at once, no dry run).
 2. Deploy (`npm run deploy:gcp:full`). There is no per-cron Cloud Scheduler job to create: the single `three-ws-scheduler-tick` job reads `vercel.json` every minute and fires `mcp-probe` when it is due. The cron profile ([`api/_lib/cron-profile.js`](../../api/_lib/cron-profile.js)) runs only the essential crons by default, and `mcp-probe` is not one of them, so turn it on with `CRON_EXTRA=mcp-probe` (or `CRON_PROFILE=all`) using `gcloud run services update --update-env-vars`. Until then the healthz subsystem reads `held`.
+   On the Oracle server nothing calls the tick, so the probe last ran on 2026-12-07. Schedule it there with [`deploy/oracle/probe-cron.sh`](../../deploy/oracle/probe-cron.sh) (`--install`), after adding `mcp-probe` to the comma-separated `CRON_EXTRA` in app.env. Keep the names already in that list.
 3. Check: `curl -s https://three.ws/api/healthz | jq '.subsystems.subsystems[] | select(.name=="mcp_probe")'` and `curl -s https://three.ws/api/status/mcp | jq`.
