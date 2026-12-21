@@ -62,7 +62,7 @@ describe('pollinations provider', () => {
 
 	it('submits the photo as a background job on a free model', async () => {
 		serve({ '/3d/': reply({ id: JOB, status: 'pending' }, 202) });
-		const job = await createRegenProvider().submit({ sourceUrl: PHOTO, params: { prompt: 'a red/blue mug' } });
+		const job = await createRegenProvider({ settleMs: 0 }).submit({ sourceUrl: PHOTO, params: { prompt: 'a red/blue mug' } });
 		expect(job.extJobId).toBe(JOB);
 		expect(calls[0].url).toBe(`${API}/3d/a%20red%2Fblue%20mug`);
 		expect(calls[0].init.headers).toMatchObject({ prefer: 'respond-async', authorization: 'Bearer sk_test' });
@@ -71,22 +71,34 @@ describe('pollinations provider', () => {
 
 	it('asks the second free model when the first is at its limit, and reports a full lane', async () => {
 		serve({ '/3d/': (c) => (c.body.model === 'sandflow/dust-v1-9b' ? reply({ error: 'busy' }, 429) : reply({ id: JOB }, 202)) });
-		expect((await createRegenProvider().submit({ sourceUrl: PHOTO })).extJobId).toBe(JOB);
+		expect((await createRegenProvider({ settleMs: 0 }).submit({ sourceUrl: PHOTO })).extJobId).toBe(JOB);
 
 		serve({ '/3d/': () => reply({ error: 'busy' }, 429) });
-		await expect(createRegenProvider().submit({ sourceUrl: PHOTO })).rejects.toMatchObject({ code: 'rate_limited' });
+		await expect(createRegenProvider({ settleMs: 0 }).submit({ sourceUrl: PHOTO })).rejects.toMatchObject({ code: 'rate_limited' });
 		expect(calls).toHaveLength(2);
+	});
+
+	// Seen live 2026-12-21: a job was accepted with 202, then failed a second later
+	// with "Per-user limit of 1 RPM exceeded", so the submit alone looks fine.
+	it('moves to the second model when the limit only shows after the job was accepted', async () => {
+		const SECOND = JOB.replace(/^9/, 'a');
+		serve({
+			'/3d/': (c) => reply({ id: c.body.model === 'sandflow/dust-v1-9b' ? JOB : SECOND }, 202),
+			[`/v1/jobs/${JOB}`]: () => reply({ status: 'failed', error: { httpStatus: 429, message: 'Per-user limit of 1 RPM exceeded' } }),
+			[`/v1/jobs/${SECOND}`]: () => reply({ status: 'pending' }),
+		});
+		expect((await createRegenProvider({ settleMs: 0 }).submit({ sourceUrl: PHOTO })).extJobId).toBe(SECOND);
 	});
 
 	it('does not ask again after a refusal that a second model cannot fix', async () => {
 		serve({ '/3d/': () => reply({ error: 'no balance' }, 402) });
-		await expect(createRegenProvider().submit({ sourceUrl: PHOTO })).rejects.toThrow(/402/);
+		await expect(createRegenProvider({ settleMs: 0 }).submit({ sourceUrl: PHOTO })).rejects.toThrow(/402/);
 		expect(calls).toHaveLength(1);
 	});
 
 	it('keeps a finished model that came back at once', async () => {
 		serve({ '/3d/': reply(glb()) });
-		const provider = createRegenProvider();
+		const provider = createRegenProvider({ settleMs: 0 });
 		const { extJobId } = await provider.submit({ sourceUrl: PHOTO });
 		const key = putObject.mock.calls[0][0].key;
 		expect(await provider.status(extJobId)).toEqual({ status: 'done', resultGlbUrl: `https://cdn.example/${key}` });
@@ -95,7 +107,7 @@ describe('pollinations provider', () => {
 	it('polls, then stores the finished model under the job id', async () => {
 		let state = 'pending';
 		serve({ [`/v1/jobs/${JOB}/result`]: () => reply(glb()), [`/v1/jobs/${JOB}`]: () => reply({ id: JOB, status: state }) });
-		const provider = createRegenProvider();
+		const provider = createRegenProvider({ settleMs: 0 });
 		expect(await provider.status(JOB)).toEqual({ status: 'running' });
 		state = 'succeeded';
 		expect(await provider.status(JOB)).toEqual({ status: 'done', resultGlbUrl: `https://cdn.example/forge/pollinations/${JOB}.glb` });
@@ -103,17 +115,17 @@ describe('pollinations provider', () => {
 
 	it('fails a job that failed, vanished, or finished as something that is not a model', async () => {
 		serve({ [`/v1/jobs/${JOB}`]: reply({ status: 'failed' }) });
-		expect((await createRegenProvider().status(JOB)).status).toBe('failed');
+		expect((await createRegenProvider({ settleMs: 0 }).status(JOB)).status).toBe('failed');
 		serve({ [`/v1/jobs/${JOB}`]: reply({}, 404) });
-		expect((await createRegenProvider().status(JOB)).status).toBe('failed');
+		expect((await createRegenProvider({ settleMs: 0 }).status(JOB)).status).toBe('failed');
 		serve({ [`/v1/jobs/${JOB}/result`]: reply({ html: 'nope' }), [`/v1/jobs/${JOB}`]: reply({ status: 'succeeded' }) });
-		expect(await createRegenProvider().status(JOB)).toMatchObject({ status: 'failed', error: expect.stringMatching(/not a 3D model/) });
+		expect(await createRegenProvider({ settleMs: 0 }).status(JOB)).toMatchObject({ status: 'failed', error: expect.stringMatching(/not a 3D model/) });
 		expect(putObject).not.toHaveBeenCalled();
 	});
 
 	it('never sends an unexpected id to their API', async () => {
 		serve({});
-		expect((await createRegenProvider().status('../account')).status).toBe('failed');
+		expect((await createRegenProvider({ settleMs: 0 }).status('../account')).status).toBe('failed');
 		expect(calls).toHaveLength(0);
 	});
 });

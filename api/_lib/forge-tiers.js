@@ -484,7 +484,8 @@ export const BACKENDS = Object.freeze({
 		requiresEnv: Object.freeze(['POLLINATIONS_API_KEY']),
 		polyControl: false,
 		userImages: true,
-		baseEta: 60,
+		// 109 s and 110 s in the first live runs (2026-12-21).
+		baseEta: 110,
 		credits: null,
 		free: true,
 		blurb: 'Free hosted photo to 3D, used only when every other engine is unavailable.',

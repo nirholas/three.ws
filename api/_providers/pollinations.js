@@ -6,6 +6,10 @@
 // when it is finished, copies the GLB into our storage. Their result address needs
 // our key, so it can never be handed to a browser.
 //
+// Licence: Dust's weights are CC BY-NC 4.0 and Pollinations' terms say to verify a
+// model's licence before commercial use. Do not set the key in production until
+// Sandflow has confirmed commercial use in writing.
+//
 // Env: POLLINATIONS_API_KEY, a secret key (sk_...) from enter.pollinations.ai/keys.
 // Docs: https://github.com/pollinations/pollinations/blob/main/APIDOCS.md
 
@@ -17,6 +21,8 @@ const API = 'https://gen.pollinations.ai';
 const FREE_MODELS = ['sandflow/dust-v1-9b', 'sandflow/sand3d-instant-v1'];
 const SUBMIT_TIMEOUT_MS = 30_000;
 const POLL_TIMEOUT_MS = 15_000;
+// Their limit check runs after the job is accepted; a refused job fails within a second.
+const SETTLE_MS = 1500;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 const MAX_GLB_BYTES = 64 * 1024 * 1024;
 const JOB_ID = /^[0-9a-f]{64}$/;
@@ -24,6 +30,12 @@ const CACHED_ID = /^cached-[0-9a-f-]{36}$/;
 
 function fail(message, code, extra) {
 	return Object.assign(new Error(message), { code, status: 502, provider: 'pollinations', ...extra });
+}
+
+function refused(status, detail) {
+	return fail(`pollinations refused the job (${status}): ${String(detail || '').slice(0, 200)}`, status === 429 ? 'rate_limited' : 'provider_error', {
+		providerStatus: status,
+	});
 }
 
 async function storeGlb(res, name) {
@@ -37,7 +49,7 @@ async function storeGlb(res, name) {
 	return cdnUrl(key);
 }
 
-export function createRegenProvider({ apiKey = process.env.POLLINATIONS_API_KEY } = {}) {
+export function createRegenProvider({ apiKey = process.env.POLLINATIONS_API_KEY, settleMs = SETTLE_MS } = {}) {
 	if (!apiKey) {
 		throw Object.assign(new Error('POLLINATIONS_API_KEY is required for the pollinations provider'), {
 			code: 'provider_unconfigured',
@@ -45,6 +57,8 @@ export function createRegenProvider({ apiKey = process.env.POLLINATIONS_API_KEY 
 		});
 	}
 	const auth = { authorization: `Bearer ${apiKey}` };
+
+	const readJob = (id) => fetch(`${API}/v1/jobs/${id}`, { headers: auth, signal: AbortSignal.timeout(POLL_TIMEOUT_MS) });
 
 	async function submitModel(model, { sourceUrl, params }) {
 		const prompt = String(params?.prompt || '').trim().slice(0, 500) || 'the object in the image';
@@ -62,6 +76,9 @@ export function createRegenProvider({ apiKey = process.env.POLLINATIONS_API_KEY 
 		if (res.status === 202) {
 			const id = (await res.json().catch(() => null))?.id;
 			if (!JOB_ID.test(id || '')) throw fail('pollinations accepted the job without an id', 'provider_error');
+			await new Promise((resolve) => setTimeout(resolve, settleMs));
+			const job = await readJob(id).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+			if (job?.status === 'failed') throw refused(job.error?.httpStatus, job.error?.message);
 			return { extJobId: id };
 		}
 		// An answer they had cached comes back as the file itself. Asking again
@@ -72,9 +89,7 @@ export function createRegenProvider({ apiKey = process.env.POLLINATIONS_API_KEY 
 			return { extJobId: name };
 		}
 		const detail = (await res.text().catch(() => '')).slice(0, 200);
-		throw fail(`pollinations refused the job (${res.status}): ${detail}`, res.status === 429 ? 'rate_limited' : 'provider_error', {
-			providerStatus: res.status,
-		});
+		throw refused(res.status, detail);
 	}
 
 	return {
@@ -99,12 +114,15 @@ export function createRegenProvider({ apiKey = process.env.POLLINATIONS_API_KEY 
 			}
 			if (!JOB_ID.test(jobId || '')) return { status: 'failed', error: 'malformed pollinations job id' };
 			// A network error throws: every caller reads that as still running.
-			const res = await fetch(`${API}/v1/jobs/${jobId}`, { headers: auth, signal: AbortSignal.timeout(POLL_TIMEOUT_MS) });
+			const res = await readJob(jobId);
 			if (res.status === 404) return { status: 'failed', error: 'pollinations no longer has this job' };
 			if (res.status === 401 || res.status === 403) return { status: 'failed', error: 'pollinations rejected the API key' };
 			if (!res.ok) return { status: 'running' };
 			const job = await res.json();
-			if (job?.status === 'failed') return { status: 'failed', error: 'pollinations could not build this model' };
+			if (job?.status === 'failed') {
+				console.warn('[pollinations] job failed: %s', String(job.error?.message || 'no detail').slice(0, 200));
+				return { status: 'failed', error: 'pollinations could not build this model' };
+			}
 			if (job?.status !== 'succeeded') return { status: 'running' };
 
 			const file = await fetch(`${API}/v1/jobs/${jobId}/result`, { headers: auth, signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
