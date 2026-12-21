@@ -1,6 +1,6 @@
 # pump-fun-mcp: Cloudflare Workers edge deployment
 
-Mirror of the primary `/api/pump-fun-mcp` endpoint (served by the Cloud Run app in [`server/index.mjs`](../server/index.mjs)), deployable to Cloudflare Workers for sub-50 ms cold starts and region-local edge execution. It is not deployed by three.ws today (no Cloudflare account is wired up); the production endpoint is `https://three.ws/api/pump-fun-mcp`, and this worker is for running the read-only surface on your own Cloudflare account.
+Mirror of the primary `/api/pump-fun-mcp` endpoint (served by the main three.ws server in [`server/index.mjs`](../server/index.mjs)), deployable to Cloudflare Workers for sub-50 ms cold starts and region-local edge execution. It is not deployed by three.ws today (no Cloudflare account is wired up); the production endpoint is `https://three.ws/api/pump-fun-mcp`, and this worker is for running the read-only surface on your own Cloudflare account.
 
 ## Files
 
@@ -9,7 +9,7 @@ Mirror of the primary `/api/pump-fun-mcp` endpoint (served by the Cloud Run app 
 | `workers/pump-fun-mcp/worker.js` | CF Workers fetch handler implementing the MCP Streamable HTTP transport |
 | `workers/pump-fun-mcp/wrangler.toml` | Wrangler config (`name`, `main`, `compatibility_date`) |
 | `workers/pump-fun-mcp/README.md` | Full config table and the verified run, build, and deploy commands |
-| `src/pump/mcp-tools.js` | Shared tool registry imported by both the Cloud Run and Workers handlers |
+| `src/pump/mcp-tools.js` | Shared tool registry imported by both the main server and Workers handlers |
 | `tests/workers/pump-fun-mcp-worker.test.js` | Covers the worker's MCP surface (`npx vitest run tests/workers/pump-fun-mcp-worker.test.js`) |
 
 ## Deploy
@@ -48,11 +48,11 @@ curl -s http://localhost:8787 \
 
 ## Tool parity
 
-Both runtimes import the tool definitions and name aliases from `src/pump/mcp-tools.js`, so a tool's name, schema and description are identical wherever it is served. The worker serves only a subset of that catalog: the on-chain and indexer data tools (`get_bonding_curve`, `get_token_details`, `get_token_holders`, `search_tokens`, `get_token_trades`, `get_trending_tokens`, `get_new_tokens`, `get_graduated_tokens`, `get_king_of_the_hill`, `get_creator_profile`, `pumpfun_bot_status`), and its `tools/list` advertises exactly that subset. Indexer-backed tools are hidden until `PUMPFUN_BOT_URL` is set. The full catalog is served only by the Cloud Run handler. `tests/pump-mcp-tools.test.js` covers the shared registry and `tests/workers/pump-fun-mcp-worker.test.js` the worker subset.
+Both runtimes import the tool definitions and name aliases from `src/pump/mcp-tools.js`, so a tool's name, schema and description are identical wherever it is served. The worker serves only a subset of that catalog: the on-chain and indexer data tools (`get_bonding_curve`, `get_token_details`, `get_token_holders`, `search_tokens`, `get_token_trades`, `get_trending_tokens`, `get_new_tokens`, `get_graduated_tokens`, `get_king_of_the_hill`, `get_creator_profile`, `pumpfun_bot_status`), and its `tools/list` advertises exactly that subset. Indexer-backed tools are hidden until `PUMPFUN_BOT_URL` is set. The full catalog is served only by the main server's handler. `tests/pump-mcp-tools.test.js` covers the shared registry and `tests/workers/pump-fun-mcp-worker.test.js` the worker subset.
 
 ## Differences from the primary handler
 
 - No IP rate limiting (handled at the Cloudflare edge layer instead).
 - Env vars come from Workers secrets (`env` binding) rather than `process.env`.
-- Only the tool subset above. The `kol_*`, SNS, social, claims, vanity and other auth-gated tools depend on three.ws backend modules (bearer auth, x402 settlement, the per-tool enablement policy in `api/_mcp/policy.js`, per-client call tracking) that live in the Cloud Run deployment, so none of that plumbing exists in the worker.
-- `get_token_trades` is indexer-only here; the Cloud Run handler can also decode trades from chain (`api/_lib/pump-chain-trades.js`, up to 50 signatures per call).
+- Only the tool subset above. The `kol_*`, SNS, social, claims, vanity and other auth-gated tools depend on three.ws backend modules (bearer auth, x402 settlement, the per-tool enablement policy in `api/_mcp/policy.js`, per-client call tracking) that live in the main server, so none of that plumbing exists in the worker.
+- `get_token_trades` is indexer-only here; the main server's handler can also decode trades from chain (`api/_lib/pump-chain-trades.js`, up to 50 signatures per call).

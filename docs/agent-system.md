@@ -92,7 +92,7 @@ protocol.recent('speak', 5); // last 5 speak actions
    - `manifest.instructions` (the agent's persona and rules)
    - A `<memory>` block with relevant entries from the memory store, up to `manifest.memory.maxTokens` (default 8192) tokens
    - A skill context block listing available skills and their descriptions
-4. The provider (`AnthropicProvider`) streams an Anthropic-shape Messages request with the system prompt, conversation history, and available tools. It posts to `proxyURL` when one is set; otherwise, when the config carries an `agentId` and `apiOrigin` and no key, to `<apiOrigin>/api/llm/anthropic?agent=<id>`, the hosted proxy that routes free and paid models server-side (the default model is the free `google/gemma-4-31b-it:free`); and only with an explicit Anthropic `apiKey` does it call `https://api.anthropic.com/v1/messages` directly.
+4. The provider (`AnthropicProvider`) streams an Anthropic-shape Messages request with the system prompt, conversation history, and available tools. It posts to `proxyURL` when one is set; otherwise, when the config carries an `agentId` and `apiOrigin` and no key, to `<apiOrigin>/api/llm/anthropic?agent=<id>`, the hosted proxy that routes free and paid models server-side (the default model is the free `google/gemma-4-31b-it:free`); and only with an explicit Anthropic `apiKey` does it call `https://api.anthropic.com/v1/messages` directly. On the hosted proxy a paid model is charged to the agent's owner or to a visitor's Agent Tab, and a free model answers when neither can pay ([AI charges](./ai-charges.md)). A config can also pass `fetchImpl`, a fetch that pays per call ([pay per reply](./x402-batch-settlement.md#pay-per-reply-embedded-agents)), whose answer arrives whole instead of streamed.
 5. If Claude returns **tool calls**, each one is dispatched through `_dispatchTool()`. Skill-provided tools take priority over built-ins; unknown tool names throw.
 6. Tool results are appended to the conversation as a `user`-role `tool_result` message, and the loop iterates again.
 7. The loop runs for at most `MAX_TOOL_ITERATIONS = 8` iterations. If the model returns a plain text response with no tool calls, the loop ends.
@@ -381,6 +381,7 @@ For the full skill bundle format, see [SKILL_SPEC.md](../specs/SKILL_SPEC.md).
 | `browser` (default) | `BrowserTTS` | None | Uses `window.speechSynthesis`. Free, offline-capable, voice quality varies by OS. |
 | `neural` | `NeuralTTS` | None | In-browser Kokoro 82M via HeadTTS (WebGPU, WASM fallback), loaded lazily on first speak. Free, no audio leaves the device, and its phoneme timings drive lip-sync. |
 | `elevenlabs` | `ElevenLabsTTS` | `voiceId` required; `apiKey` or `proxyURL` | Streaming MP3 via MediaSource (with Safari buffered fallback). Higher quality, requires server-side key management via proxy. |
+| `grok` | `GrokTTS` | None in the embed; the server needs a Grok voice | Speech from `POST /api/tts/grok` with xAI's per-character timings, so lip sync is exact. When the server has no Grok voice it falls back to `BrowserTTS`. |
 | `none` | — | — | TTS disabled. |
 
 `BrowserTTS` picks a voice by name or falls back to the first voice matching the configured language prefix. `ElevenLabsTTS` maps the `rate` config (0.5–1.5) to ElevenLabs' `style` field because the API has no direct playback-rate control.
@@ -541,7 +542,7 @@ Quick reference for where each piece of the system lives:
 | `src/runtime/providers.js` | `AnthropicProvider`, `NullProvider` |
 | `src/runtime/scene.js` | `SceneController` — wraps Viewer with agent-facing API |
 | `src/runtime/tools.js` | `BUILTIN_TOOLS` definitions and handlers |
-| `src/runtime/speech.js` | `BrowserTTS`, `ElevenLabsTTS`, `BrowserSTT`, and the `createTTS` / `createSTT` factories (`NeuralTTS` lives in `neural-tts.js`, `WhisperSTT` in `whisper-stt.js`) |
+| `src/runtime/speech.js` | `BrowserTTS`, `ElevenLabsTTS`, `BrowserSTT`, and the `createTTS` / `createSTT` factories (`NeuralTTS` lives in `neural-tts.js`, `GrokTTS` in `grok-tts.js`, `WhisperSTT` in `whisper-stt.js`) |
 | `src/manifest.js` | Manifest loading and normalization |
 | `src/skills/index.js` | `SkillRegistry` with trust modes and dep resolution |
 | `src/memory/index.js` | File-based memory backend (frontmatter `.md` files) |

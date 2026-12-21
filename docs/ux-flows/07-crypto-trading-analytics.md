@@ -302,7 +302,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - **Entry point:** nav / direct URL.
 - **Prerequisites / gates:** None: public. WebGL required; degrades to DOM list fallback if unavailable.
 - **Steps (N):**
-  1. Arrive → theme/nav boot; WebGL capability check → build Three.js scene (camera fly-in, starfield, bloom, auto-rotating OrbitControls).
+  1. Arrive → theme/nav boot; WebGL capability check → build Three.js scene (camera fly-in, starfield, bloom, OrbitControls that auto-rotate unless the visitor prefers reduced motion).
   2. System: `GET /api/pump/trending?limit=50&rich=1` (+ `GET /api/pump/helius-stats` for SOL→USD) renders top-50 tokens as spheres on a Fibonacci sphere, sized by log market cap, colored by tier, with lazy artwork via `/api/img`; staggered pop-in.
   3. System: reveals mode tabs (Feed/Migrations/Trending), search, sort buttons, top-20 legend, color key, hint.
   4. (optional) Drag to orbit / scroll to zoom (OrbitControls).
@@ -342,7 +342,7 @@ coin-intel, pump-visualizer and pump-live: adding a coin on any surface shows up
 - **Entry point:** nav / direct URL.
 - **Prerequisites / gates:** The galaxy, its live stats and its semantic layout are public; the per-star Granite analysis needs a signed-in account (it runs on the platform's own model keys), so `GET /api/auth/me` is resolved once at boot and a signed-out visitor gets a sign-in / create-account notice in the panel instead of a doomed request. WebGL required (fatal overlay if absent, no fallback). IBM Granite (watsonx) optional: without it, tokens place by rank instead of semantic space.
 - **Steps (N):**
-  1. Arrive → boot WebGLRenderer + Three.js scene (camera, starfield, auto-rotate OrbitControls); fatal overlay if WebGL missing.
+  1. Arrive → boot WebGLRenderer + Three.js scene (camera, starfield, OrbitControls that auto-rotate unless the visitor prefers reduced motion); fatal overlay if WebGL missing.
   2. System: `GET /api/pump/trending?limit=64` → ≥3 valid tokens placed on a Fibonacci sphere (rank layout), colored by hue; loading overlay dismisses.
   3. System (optional/semantic): `POST /api/watsonx/embed` → 1024-d vectors → PCA to 3 axes → nodes lerp from rank positions into semantic clusters; the status names the model that actually produced the vectors: "Embedded by IBM Granite · model · 1024d", or a "Semantic layout live · <fallback embedder>" line when the embed endpoint fell through its failover chain, never a Granite credit for another model's output.
   4. (optional) Drag to orbit / scroll to zoom. On phones, where the 3D agent stacks across the top of the page, a vertical swipe that starts on it scrolls the page (`touch-action: pan-y` on the viewer canvas) and a horizontal drag still orbits.

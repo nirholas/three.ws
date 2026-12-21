@@ -21,15 +21,14 @@ Linked from the site footer and legal drawer, the Microsoft Marketplace activati
 
 ## Subprocessors
 
-`data/subprocessors.json` is the single source. Each entry has `name`, `group` (one of `groups[].id`), `purpose`, `data[]`, `region`, `evidence[]` (repo files that call the provider) and `terms` (the provider's DPA or data page). The list was built from the environment variable names on the `three-ws-api` Cloud Run service (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed.
+`data/subprocessors.json` is the single source. Each entry has `name`, `group` (one of `groups[].id`), `purpose`, `data[]`, `region`, `evidence[]` (repo files that call the provider) and `terms` (the provider's DPA or data page). The list was built from the environment variable names on the production server (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed.
 
 Providers that need no key (the keyless text and image fallbacks) have no variable to find, so they are read from the provider chains in [api/_lib/llm.js](../api/_lib/llm.js) and [api/_lib/ai-image-lanes.js](../api/_lib/ai-image-lanes.js) and listed when a production request path reaches them. Analytics providers sit in their own `analytics` group because they load only after a visitor accepts the cookie banner.
 
-Re-review whenever a provider key is added to or removed from the service, or a provider is added to or dropped from one of those chains, then bump `lastReviewed`:
+Re-review whenever a provider key is added to or removed from the production environment, or a provider is added to or dropped from one of those chains, then bump `lastReviewed`. The names, read on the server ([how to reach it](ops/oracle-production.md)):
 
 ```bash
-gcloud run services describe three-ws-api --region us-central1 \
-  --format='value(spec.template.spec.containers[0].env[].name)' | tr ';' '\n' | sort
+sudo grep -oE '^[A-Z0-9_]+=.' /opt/three-ws/app.env | cut -d= -f1 | sort
 ```
 
 ## security.txt

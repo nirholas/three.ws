@@ -15,15 +15,15 @@ tree and the live registry on 2026-08-19, so the plan starts from facts, not ass
 Oracle is the best thing we run and almost nobody can find it from an agent client.
 
 Its four MCP tools (`oracle_top_plays`, `oracle_coin`, `oracle_arm_watch`, `oracle_watch_status`)
-live inside the main `https://three.ws/api/mcp` server, buried among 170+ avatar, model, animation,
-sign-language, memory, and market tools (171 for the `mcp` server in `public/mcp-catalog.json` today). In the registry that server is listed as
+live inside the main `https://three.ws/api/mcp` server, buried among nearly 200 avatar, model, animation,
+sign-language, memory, and market tools (197 for the `mcp` server in `public/mcp-catalog.json` today). In the registry that server is listed as
 "3D avatars, embeds, glTF tools, agent memory, and on-chain agent identity". An agent looking for
 a conviction signal on a new launch has no way to find it, and a human browsing the registry has
 no reason to click.
 
 The same is true of the autonomous side. `oracle_arm_watch` is the single most interesting write
 tool on the platform (it arms an agent to trade a live conviction stream inside a spend leash), and
-it is discoverable only by reading a 171-tool list on an avatar server.
+it is discoverable only by reading a 197-tool list on an avatar server.
 
 The fix is not new capability. It is **packaging**: two focused servers, named for what they do,
 listed under their own registry entries.
@@ -47,11 +47,11 @@ listed under their own registry entries.
 
 | Surface | Location | Registry state |
 |---|---|---|
-| Sniper engine (library + CLI + MCP + x402 API) | `packages/agent-sniper`, `workers/agent-sniper` | `io.github.nirholas/agent-sniper` @ 0.1.7 in the registry, matching the tree |
-| Autopilot control plane | `packages/autopilot-mcp` | `io.github.nirholas/autopilot-mcp` @ 0.2.2 in the registry, matching the tree |
-| Copy-trade follows | `packages/copy-mcp` | registry @ 0.1.4, matching the tree |
-| Signal marketplace | `packages/signals-mcp` | registry @ 0.1.3, matching the tree |
-| Portfolio + PnL | `packages/portfolio-mcp` | registry @ 0.1.2, matching the tree |
+| Sniper engine (library + CLI + MCP + x402 API) | `packages/agent-sniper`, `workers/agent-sniper` | `io.github.nirholas/agent-sniper` @ 0.1.7 in the registry; the tree is at 0.1.8 |
+| Autopilot control plane | `packages/autopilot-mcp` | `io.github.nirholas/autopilot-mcp` @ 0.2.2 in the registry; the tree is at 0.3.0 |
+| Copy-trade follows | `packages/copy-mcp` | registry @ 0.1.4; the tree is at 0.1.5 |
+| Signal marketplace | `packages/signals-mcp` | registry @ 0.1.3; the tree is at 0.1.4 |
+| Portfolio + PnL | `packages/portfolio-mcp` | registry @ 0.1.2; the tree is at 0.1.3 |
 | Market intel | `packages/intel-mcp`, `packages/kol-mcp` | published |
 | Oracle-armed agent loop | `api/oracle/watch.js`, `api/oracle/action-stream.js`, `api/oracle/agent-stats.js`, `packages/agent-trader-mcp` | Dedicated server built 2026-11-04, not yet published (previously only the two tools inside `/api/mcp`) |
 
@@ -69,7 +69,7 @@ handles npm plus registry, idempotently, and skips anything already at the targe
 - `npm run smoke:mcp`: hits the hosted remotes for real. `npm run probe:mcp-clients`
   (`scripts/mcp-client-probe.mjs`) drives every hosted server the way a cloud connector does,
   OAuth discovery included.
-- `public/.well-known/mcp.json`: the hand-maintained hosted-server directory (10 entries today, including the unified `/mcp` endpoint and the Oracle remote).
+- `public/.well-known/mcp.json`: the hand-maintained hosted-server directory (11 entries today, including the unified `/mcp` endpoint and the Oracle remote).
 - `public/mcp-catalog.json` + `/mcp-tools` page: the human-facing catalog, built by
   `scripts/build-mcp-catalog.mjs`.
 
@@ -93,7 +93,7 @@ Registry name `io.github.nirholas/threews-oracle`, URL `https://three.ws/api/mcp
 
 Route the handler in `vercel.json` and add the entry to `public/.well-known/mcp.json`. Since
 2026-10-08 every hosted MCP server is its own OAuth resource (RFC 8707): add `/api/mcp-oracle` to
-`OAUTH_MCP_PATHS` (nine paths now: `/api/mcp`, `/mcp`, `/api/mcp-3d`, `/api/mcp-agent`, `/api/mcp-bazaar`, `/api/mcp-oracle`, `/api/ibm-mcp`, `/api/mcp-grok`, `/api/mcp-studio`) in `api/_lib/mcp-resources.js`, and pass `resourcePath` through the `api/_mcp/auth.js`
+`OAUTH_MCP_PATHS` (eleven paths now: `/api/mcp`, `/mcp`, `/api/mcp-3d`, `/api/mcp-agent`, `/api/mcp-bazaar`, `/api/mcp-oracle`, `/api/ibm-mcp`, `/api/mcp-grok`, `/api/mcp-studio`, `/api/mcp-chatgpt`, `/api/mcp-studio/teams`) in `api/_lib/mcp-resources.js`, and pass `resourcePath` through the `api/_mcp/auth.js`
 helpers as `api/mcp-3d.js` does. That alone makes its 401 point at
 `/.well-known/oauth-protected-resource/api/mcp-oracle` (already routed generically to `api/wk.js`, so
 no new `vercel.json` metadata route) with `resource` set to the server's own URL, which is what stock
@@ -199,11 +199,11 @@ npm run smoke:mcp            # hit the hosted remotes for real
 
 Also in this phase, because they are one-line fixes that are currently drifted:
 
-- Keep the registry in step with the tree: `autopilot-mcp` 0.2.2, `copy-mcp` 0.1.4, `signals-mcp` 0.1.3
-  and `portfolio-mcp` 0.1.2 are all published and match as of 2026-11-04. `npm run publish:mcp:dry`
+- Keep the registry in step with the tree. As of 2026-12-21 the published `autopilot-mcp` 0.2.2, `copy-mcp` 0.1.4,
+  `signals-mcp` 0.1.3 and `portfolio-mcp` 0.1.2 each trail the tree (0.3.0, 0.1.5, 0.1.4 and 0.1.3), so they go out in the same publish. `npm run publish:mcp:dry`
   reports any drift, and `scripts/publish-mcp-servers.mjs --stale` flags a published npm package
   that lags its source.
-- Done 2026-11-04: the Oracle remote is in `public/.well-known/mcp.json` (10 entries now). The agent-trader server is stdio only, so it has no remote entry.
+- Done 2026-11-04: the Oracle remote is in `public/.well-known/mcp.json` (11 entries now). The agent-trader server is stdio only, so it has no remote entry.
 - Done 2026-11-04: `oracle-mcp`, `agent-trader-mcp` and `remote-oracle` are in the `SERVERS` array in `scripts/publish-mcp-servers.mjs`. A server
   that is not in that array is invisible to the publisher, which is the single easiest way for
   this whole plan to silently ship nothing.

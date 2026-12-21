@@ -86,8 +86,9 @@ Related: [docs/forge.md](../forge.md) (the endpoint),
 - **Key:** `fc:inflight:<forgeRequestHash>`. The hash uses the same identity as
   the result key, plus a digest of any input images, and the requester: a
   request that did not ask for `public` visibility is keyed to its owner
-  (`user:<id>`, else the browser or IP), so a private job's handle is never
-  handed to another person. Only the first writer's handle is kept (SET NX).
+  (`user:<id>`, else the browser or IP; for a service account acting for X users,
+  each X user separately), so a private job's handle is never handed to another
+  person. Only the first writer's handle is kept (SET NX).
 - **Lifetime:** 360 seconds, about the longest a generation stays pollable.
 - **Writers:** both handlers, as soon as an asynchronous lane returns a job
   handle (`registerInFlight`).
@@ -145,7 +146,7 @@ and the rig action: a repeat of a finished call gets the stored answer with
 `Idempotent-Replayed: true`, a repeat of a running one gets `409
 idempotency_in_progress`, and a different body under the same key gets `422
 idempotency_key_reused`. The record lives 24 hours, scoped to the action and
-the caller. The tool endpoints (`forge-rembg`, `forge-remesh`, `forge-segment`,
+the caller (and, for a service account, the X user it acts for). The tool endpoints (`forge-rembg`, `forge-remesh`, `forge-segment`,
 `forge-stylize`, `forge-motion` and the others, scoped per tool) and the
 ChatGPT clone (`api/gpt-forge.js`, scopes `gpt-generate` and `gpt-rig`) apply
 the same rule, so a resent request returns the first job instead of starting a
@@ -196,7 +197,9 @@ writer, because only a finished model has a `glb_url` and a `creation_id`.
 A request that asked for `visibility: 'public'` shares entries with every
 other public request. Any other request is keyed to its requester (`u:<user
 id>`, else `c:<client key>`), so one account's unlisted or private model is
-never another account's hit.
+never another account's hit. A service account acting for X users is keyed
+per X user (`u:<user id>|x:<id>`), whatever visibility the request asked for, so
+one person's model never answers another person's identical prompt.
 
 Platform showcase seed jobs that name no visibility are born public, and they
 key as public. Every read also checks the row against the viewer
@@ -231,7 +234,8 @@ command, every cache function answers a miss or does nothing:
     a key;
   - prompt normalization;
   - every refused outcome;
-  - privacy across accounts;
+  - privacy across accounts (X users behind one service account are covered by
+    `tests/acting-for.test.js`);
   - removal and store outage.
 - `tests/forge-stampede.test.js` covers:
   - two (and ten) simultaneous identical requests making one job;

@@ -91,7 +91,7 @@ interactive work.
 | Docs drift | weekly | Cross-check `STRUCTURE.md`, `docs/`, and `data/pages.json` against the tree; fix stale rows in place. | `.claude/workflows/docs-drift.js`, `npm run audit:docs` |
 | Gate health | daily | Run the regression gate; on red, bisect and report. Never let the baseline rot. | `npm run gate` |
 | Production sweep | daily | Health, logs, TLS, fleet readiness, live pages, crons, migrations. | the `gcp-triage` skill, `npm run smoke:prod`; Evolve's `triage` lane also runs it unattended |
-| Changelog to community | on deploy | Nothing to run. `/api/cron/changelog-push` reads the feed baked into the running image and posts new entries on its own: every entry to the community Telegram channel, and every entry that passes `data/changelog-x-filter.json` as its own standalone post on @trythreews, ranked by `data/changelog-x-priority.json` and under a daily cap (X was retired on 2026-07-18, turned back on by the owner on 2026-09-24, and moved from a reply thread to standalone posts on 2026-12-08). **Do not run `npm run changelog:push`**: its file-based state is separate from the cron's DB state, so a manual push double-posts. The script survives for `--dry-run` previews and owner-directed backfills only. | Cloud Scheduler |
+| Changelog to community | on deploy | Nothing to run. `/api/cron/changelog-push` reads the feed baked into the running image and posts new entries on its own: every entry to the community Telegram channel, and every entry that passes `data/changelog-x-filter.json` as its own standalone post on @trythreews, ranked by `data/changelog-x-priority.json` and under a daily cap (X was retired on 2026-07-18, turned back on by the owner on 2026-09-24, and moved from a reply thread to standalone posts on 2026-12-08). **Do not run `npm run changelog:push`**: its file-based state is separate from the cron's DB state, so a manual push double-posts. The script survives for `--dry-run` previews and owner-directed backfills only. **Not running now:** production left Google Cloud on 2026-12-12 and nothing calls the scheduler tick on the new server yet, so no entry posts until a host cron is added ([oracle-production.md](../ops/oracle-production.md)). | `/api/cron/scheduler-tick`, once a host cron calls it |
 | Revenue readout | weekly | Split settled x402 volume into external, internal ring, and synthetic; report the external number. That is the only number that counts toward §4. | `npm run readout:revenue` |
 
 ---
@@ -150,10 +150,11 @@ Before building the next lane, instrument the ones that exist.
    or video to splat to embeddable scene (the video leg is still open), on the same monetization rails as Forge. All REUSE-MAP
    splatting picks in the allowed column are permissively licensed; the
    non-commercial rasterizers are a hard no regardless of demo quality.
-7. **WebGPU/TSL migration, flag-gated.** three.js ships a WebGPU renderer;
-   ours appears only inside the vendored scene-studio editor today. Put it behind
-   a query flag on the viewer, for the perf ceiling on splats, crowds and
-   post-processing, not for the headline.
+7. **WebGPU/TSL migration, flag-gated.** The flag is *shipped*: `?renderer=webgpu`
+   or `<agent-3d renderer="webgpu">` opts the viewer and embeds into WebGPU with an
+   automatic WebGL2 fallback (`src/renderer-factory.js`,
+   [docs/webgpu-renderer.md](../webgpu-renderer.md)). What is left is the payoff:
+   the perf ceiling on splats, crowds and post-processing, not the headline.
 8. **Text to playable microgame.** The diorama pipeline (`src/diorama/`,
    `packages/scene-mcp`) already goes sentence to explorable world. Add
    win-conditions, spawn rules, and the existing walk controller (`walk-sdk/`)
@@ -224,9 +225,11 @@ the numbers the platform reported about itself.
 - **The funnel is OSS and MCP, then the free lane, then paid x402, then B2B.**
   The MCP registry presence and the free TRELLIS lane are top of funnel. Do not
   paywall the top; do not give away the bottom.
-- **Solana settlement is live.** `X402_FEE_PAYER_SECRET_BASE58` resolves on the
-  Cloud Run service (`node scripts/read-service-env.mjs '^X402_FEE_PAYER' --names`
-  confirms it as a Secret Manager reference). The old note that Solana-side
+- **Solana settlement was live on Google Cloud.** `X402_FEE_PAYER_SECRET_BASE58`
+  resolved on the Cloud Run service as a Secret Manager reference. That service closed
+  on 2026-12-10 and production now reads `/opt/three-ws/app.env` on the Oracle server
+  ([oracle-production.md](../ops/oracle-production.md)), so confirm the key is set
+  there before repeating this. The old note that Solana-side
   revenue was structurally blocked on an owner action is obsolete: nothing
   external is blocking Solana revenue, which means the gap is demand, not
   plumbing.
@@ -257,12 +260,13 @@ of the map is already a dependency.
 1. **Distribution beats features from here.** The platform out-builds its
    awareness. `llms.txt`, the sitemap and the changelog rails exist; the missing
    piece is the loop that turns every artifact into a share. Wire sharing into
-   artifacts (§3.3, §3.4) rather than adding surfaces. X has two live lanes on
-   @trythreews. The changelog cron posts filtered release entries as standalone
+   artifacts (§3.3, §3.4) rather than adding surfaces. X has two lanes on
+   @trythreews, both cron-driven and so both paused since production moved servers on
+   2026-12-12 (nothing calls the scheduler tick there yet). The changelog cron posts filtered release entries as standalone
    posts (back on since 2026-09-24, standalone since 2026-12-08). The reviewed content queue
    (`/api/cron/x-content` every 15 minutes, [docs/x-content-pipeline.md](../x-content-pipeline.md))
-   publishes only `approved` items, and it is live: `X_CONTENT_AUTO_PUBLISH=true`
-   is set on the service, and `X_CONTENT_REMOTE_QUEUE=true` lets a post approved
+   publishes only `approved` items: `X_CONTENT_AUTO_PUBLISH=true` turns posting on,
+   and `X_CONTENT_REMOTE_QUEUE=true` lets a post approved
    after the last deploy ship as a signed bundle from object storage without
    another deploy. The old automation toolkit is no longer vendored here: it
    lives at `nirholas/XActions` and on npm (see `STRUCTURE.md`).

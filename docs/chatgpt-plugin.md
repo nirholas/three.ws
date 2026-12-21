@@ -13,6 +13,8 @@ The plugin answers questions about public crypto wallets, payments, markets and 
 
 `/api/mcp-chatgpt` is a different server. It makes 3D models for a signed-in account, and [three.ws/chatgpt](https://three.ws/chatgpt) tells people how to add it themselves. It is not what we submit.
 
+`/api/mcp-3d-library` is a third server, for the Claude directory ([claude-directory.md](claude-directory.md)). It serves only the eight 3D, guide and sign language tools below, and it shares this plugin's code: the tools in [`studio-tools.js`](../api/_mcp-plugin/studio-tools.js), the views in `widgets.js` and the protocol handling in [`server.js`](../api/_mcp-plugin/server.js). A change to any of those files changes both servers, so run `npm run library:preflight` as well after deploying one.
+
 ## What is in it
 
 31 tools, all read-only:

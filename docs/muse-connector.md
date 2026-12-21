@@ -65,39 +65,55 @@ it can catch a bad result and retry before the user sees it.
 
 ### Tool classification (guideline 3.2, annotations per 5.6)
 
-Meta counts a tool that both reads and writes as a Write. No tool is a
-Sensitive write: nothing spends money, sends a message, publishes publicly or
-deletes data.
+Meta counts a tool that both reads and writes as a Write. No tool spends
+money, sends a message or deletes data. One publishes publicly:
+`anatomy_publish` puts the machine it is given on a public page. The owner
+decides before submitting whether to declare it as a Sensitive write or leave
+it out of the listing.
 
 Read (no side effects):
 
 - `search_catalog`, `get_catalog_item`, `get_item_source`: catalog search and
   item details.
 - `search_docs`: three.ws documentation search.
-- `get_job`, `get_agent_persona`: read a job or a saved persona.
+- `anatomy_spec_guide`, `anatomy_get`, `anatomy_search`: how to write a machine
+  spec, and the published cutaways.
+- `get_agent_persona`: read a saved persona.
 - `look_at_model`: renders a model from fixed angles.
 - `pano_capture_status`, `pano_capture_list`, `pano_scene_status`: read 3D
   capture state.
+- `list_workflows`: the user's saved Forge workflows.
 
-Write (creates or saves something on the user's own account, unlisted):
+Write (creates or saves something on the user's own account, unlisted, except
+where noted):
 
 - `forge_free`, `text_to_avatar`, `mesh_forge`, `forge_avatar`: generate a
   model or avatar.
 - `rig_mesh`, `refine_model`: rig or refine a model and save the result.
+- `critique_model`: reviews a model; with `apply` or `fix` it saves corrected
+  versions.
+- `run_workflow`, `workflow_run_status`: start a saved workflow, and move its run
+  forward.
+- `anatomy_publish`: publishes an interactive machine cutaway at a **public**
+  link, with no sign-in.
 - `create_agent_persona`, `persona_say`: save a persona, and advance its
   conversation (turn count).
 - `pano_capture_start`, `pano_scene_create`: start a capture or build a scene.
-- `check_job`: reads job status, and can save a finished model or restart a
-  failed job, so it counts as a Write.
+- `check_job`, `get_job`: read job status, and save the model on the first look
+  at a finished job (`check_job` can also restart a failed one), so both count as
+  Writes.
 
 ### Read-only option (guideline 3.1)
 
 The three.ws consent screen shows two grant groups. "Read your avatars and
 profile" is required; "Create and update avatars" (`avatars:write`) can be
 unticked. A read-only grant is enforced on the server: every Read tool works,
-and every Write tool returns `insufficient_scope` with an
+and every Write tool that needs an account returns `insufficient_scope` with an
 `error="insufficient_scope"` challenge for `avatars:write`, without generating
-or billing anything. Code: `writeScopeMissing` in
+or billing anything (`critique_model` and `workflow_run_status` still read, and
+ask for the scope only to change something). `check_job`, `get_job`,
+`persona_say` and `anatomy_publish` need no account, so the grant does not limit
+them. Code: `writeScopeMissing` in
 [`api/_mcp/creator-gate.js`](../api/_mcp/creator-gate.js); test:
 [`tests/mcp-studio-oauth-write-scope.test.js`](../tests/mcp-studio-oauth-write-scope.test.js).
 
@@ -184,14 +200,16 @@ the compliance table at [three.ws/trust](https://three.ws/trust)).
    funding.
 3. Paste the answers above into the form.
 4. Copy the challenge token (and the file name, if Meta gives one) from the
-   verification step and set it on production. This is a config-only change:
+   verification step and set it on production ([the Oracle
+   server](ops/oracle-production.md)). This is a config-only change; the script
+   asks for each value and restarts the app on the last one:
 
    ```bash
-   gcloud run services update three-ws-api --region us-central1 \
-     --update-env-vars MUSE_CHALLENGE_TOKEN=<token>,MUSE_CHALLENGE_FILE=<file name>
+   sudo bash /opt/three-ws/set-env.sh MUSE_CHALLENGE_FILE --no-restart
+   sudo bash /opt/three-ws/set-env.sh MUSE_CHALLENGE_TOKEN
    ```
 
-   Leave out `MUSE_CHALLENGE_FILE` if Meta does not name a file. Then confirm
+   Skip `MUSE_CHALLENGE_FILE` if Meta does not name a file. Then confirm
    the verifier will see the token:
 
    ```bash
@@ -213,5 +231,8 @@ the compliance table at [three.ws/trust](https://three.ws/trust)).
 - A malformed JSON body sent to any MCP endpoint now gets a JSON-RPC `-32700`
   parse error instead of a REST `bad_request` body that no MCP client can read
   ([`server/body-parse-errors.mjs`](../server/body-parse-errors.mjs)).
-- A read-only OAuth grant now limits the studio to its Read tools, as described
+- A read-only OAuth grant now limits what the studio can make, as described
   above.
+- A signed-out call to a tool that needs an account answers with a sign-in page
+  (`https://three.ws/api/mcp-studio?connect`) and the steps for each app, and
+  tells the assistant to stop and hand the choice to the person.

@@ -77,7 +77,7 @@ Keys are `claude`, `chatgpt`, `cursor`, `vscode`, `grok-bot` and `ibm-bob`. Each
 
 There are two kinds. **Hosted remote servers** run over Streamable HTTP with nothing to install — add them by URL. **Install-and-run servers** are published on npm under the `@three-ws` scope and run locally over stdio — add them in one line with `npx`.
 
-**Nine hosted remote servers** (Streamable HTTP, no install):
+**Twelve hosted remote servers** (Streamable HTTP, no install):
 
 | Server | Endpoint | What it does |
 |--------|----------|--------------|
@@ -90,10 +90,13 @@ There are two kinds. **Hosted remote servers** run over Streamable HTTP with not
 | Oracle | `/api/mcp-oracle` | Free Oracle conviction signal: scores, wins, backtest and calibration reads with no key; `oracle_arm_watch` and `oracle_watch_status` need OAuth 2.1 |
 | pump.fun | `/api/pump-fun-mcp` | Free pump.fun + Solana token tools; `get_new_tokens` and `get_trending_tokens` read the live pump.fun feed with no indexer needed; `pumpfun_upload_metadata` needs a key |
 | IBM x402 | `/api/ibm-mcp` | Pay-per-use IBM Granite AI |
+| 3D Studio for ChatGPT | `/api/mcp-chatgpt` | The free studio's 3D tools, for the ChatGPT plugin directory |
+| 3D Studio for Teams | `/api/mcp-studio/teams` | The free studio for Microsoft Teams and Copilot ([guide](./microsoft-teams-forge.md)) |
+| Chat tools | `/api/chat/mcp` | The tools behind the three.ws chat |
 
 The free studio also has two client-tuned doors on the same tools and quota: `/api/mcp-chatgpt` for the ChatGPT plugin directory, and `/api/mcp-grok` for Grok Bot, Grok connectors and the xAI API, where no call hangs, the quota follows your MCP session and, with OAuth 2.1 or an API key (`/api/mcp-grok?auth=oauth`), the account's agent, memory, skill and avatar tools are added. It never lists a wallet or payment tool. See [three.ws for Grok](./grok.md) and the [Grok Bot connector reference](./grok-bot.md).
 
-**Forty-seven install-and-run servers** on npm under the `@three-ws` scope, each running over stdio with one command:
+**Forty-five install-and-run servers** on npm under the `@three-ws` scope, each running over stdio with one command:
 
 ```bash
 # 3D & avatars

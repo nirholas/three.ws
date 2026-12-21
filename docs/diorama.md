@@ -10,13 +10,15 @@ Forge makes one object at a time. But a world is a composition: a campfire and a
 
 ## How it works
 
+Looking at worlds and the gallery is open to everyone. Making one needs a free three.ws account: every `POST` action (compose, compose-photo, save, export, build) answers `401 sign_in_required` without one, before any model call, upload or forge.
+
 Diorama is a four-step pipeline (`api/diorama.js` plus `src/diorama/`), and each step is real.
 
 1. **Compose.** `POST /api/diorama {action:'compose', prompt}` sends your sentence to the platform's free-first LLM chain (`llmComplete`) with a 3D-set-designer system prompt. The model returns a strict JSON plan: a 2-to-4-word title, a mood (`dawn`/`day`/`dusk`/`night`), a ground type (`grass`/`sand`/`snow`/`stone`/`water`/`meadow`/`void`), an island shape (`round`/`craggy`/`plateau`), a color palette (sky gradient, ground, fog, accent), and a placed list of objects. Each object is exactly one physical thing (a single tree, a single tent, never a scene and never "and"), with a one-line forge prompt (subject plus dominant material and color), an `(x, 0, z)` position spread across the island with spacing enforced, a scale, and a Y rotation. Objects come back with `status:'pending'` and no meshes.
 
 2. **Forge each object.** The browser walks the plan and calls `/api/forge` for every object, on the free lane, watching each one turn from `pending` to `forging` to `ready` (or `failed`, with an in-place retry). The renderer (`src/diorama/renderer.js`) materializes each mesh into the scene the moment it arrives, so the world assembles progressively in front of you rather than appearing all at once.
 
-3. **Save and share.** `POST /api/diorama {action:'save', diorama}` persists a fully-forged world, returns an `{id, url}` permalink, opens the share sheet, refreshes the gallery, and rewrites the page URL to the new permalink. A signed-in creator's world links to their public portfolio; anonymous saves fall back to a plain handle.
+3. **Save and share.** `POST /api/diorama {action:'save', diorama}` persists a fully-forged world, returns an `{id, url}` permalink, opens the share sheet, refreshes the gallery, and rewrites the page URL to the new permalink. The creator's world links to their public portfolio.
 
 4. **Export.** `POST /api/diorama {action:'export', diorama}` merges the world's objects, ground, and lights into one GLB (`api/_lib/scene-graph-compose.js`) with named, selectable nodes, uploads it, and hands back a `glbUrl` plus a `sceneStudioUrl` so it opens directly in Scene Studio ([/scene](https://three.ws/scene)) or any glTF viewer.
 
@@ -30,18 +32,19 @@ There are no mocks: if the LLM chain is unreachable, the compose route returns a
 
 Diorama can also rebuild a scene you photographed. Click **From a photo** next to the prompt box, or drop or paste an image onto the page. The pipeline is the same four steps, with a vision reader in place of the sentence composer:
 
-1. **Read the photo.** The browser downscales the photo to 1600 px on its longest side, uploads it to object storage (`/api/forge-upload`), and calls `POST /api/diorama {action:'compose-photo', imageUrl}`. When storage is unavailable it sends the photo inline instead (`imageBase64`, capped at 700 KB decoded). The server (`api/_lib/diorama-photo.js`) asks the vision chain in `api/_lib/vision.js` to read the photo as a set designer would. For each separable object it returns a label, a forge prompt, a tight bounding box, its distance and real size, what it rests on, and whether it is occluded. The free OpenRouter vision routes lead for this caller, then the NIM lane, Vertex Gemini, and the paid backstop. `src/diorama/photo-layout.js` turns that report into a placed plan: horizontal position comes from the box centre and distance, scale from the real size, and stacked objects (a laptop on a desk) keep a `supportId`.
+1. **Read the photo.** The browser downscales the photo to 1600 px on its longest side, uploads it to object storage (`/api/forge-upload`), and calls `POST /api/diorama {action:'compose-photo', imageUrl}`. When storage is unavailable it sends the photo inline instead (`imageBase64`, capped at 700 KB decoded). The server (`api/_lib/diorama-photo.js`) asks the vision chain in `api/_lib/vision.js` to read the photo as a set designer would. For each separable object it returns a label, a forge prompt, a tight bounding box, its distance and real size, what it rests on, and whether it is occluded. NVIDIA NIM's `nemotron-3.5-super-vl` leads for this caller (`VISION_TASK_LEAD.diorama`), then the rest of the NIM lane, the free OpenRouter routes, Vertex Gemini, and the paid backstop. The reply names the `provider` and `model` that read the photo. `src/diorama/photo-layout.js` turns that report into a placed plan: horizontal position comes from the box centre and distance, scale from the real size, and stacked objects (a laptop on a desk) keep a `supportId`.
 
 2. **Forge from the crops.** Every fully visible object is forged image to 3D from its own crop of the photo, so the mesh keeps the real thing's shape and colour. Occluded or tiny objects, and any crop the image lane rejects, fall back to the text lane with the object's prompt. Each chip shows a small picture glyph when its mesh came from the photo. The hover hint says whether the piece was forged from its crop or from its description.
 
 3. **Assemble.** A photo inset sits in the corner with a live box per object (dashed while forging, solid when ready, red when failed). Hovering or focusing a chip highlights its box, and the reverse works too. An object resting on another is seated on the supporter's mesh top once both have forged. The camera frames the forged objects rather than the whole island, so the scene reads at the size it had in the photo.
 
-4. **Save and share.** A photo world saves like any other. It keeps a link to its photo (`sourceImage`) and to each crop (`refImage`), but only when they live on this deployment's own storage. Links to third-party images are stripped on save, so a public world never republishes an arbitrary URL. A deep link to a saved photo world shows the photo inset again.
+4. **Save and share.** A photo world saves like any other. It keeps a link to its photo (`sourceImage`) and to each crop (`refImage`), but only when they live on this deployment's own storage (its `/cdn/` address, or the raw bucket domain older worlds carry). Links to third-party images are stripped on save, so a public world never republishes an arbitrary URL. A deep link to a saved photo world shows the photo inset again.
 
 Errors are typed: `400 invalid_image` for a bad URL or payload, `422 photo_unreadable` when no separate objects stand out (the page asks for a clearer shot with a few distinct things in view), and `503 composer_unavailable` when no vision lane answers.
 
 ```bash
 curl -s -X POST https://three.ws/api/diorama \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"action":"compose-photo","imageUrl":"https://example.com/my-desk.jpg"}'
 ```
@@ -57,16 +60,18 @@ curl -s -X POST https://three.ws/api/diorama \
 
 ## Examples
 
-Compose a plan, then drive the forge yourself, or let the server build the whole thing.
+Compose a plan, then drive the forge yourself, or let the server build the whole thing. From a script, send an API key from [/dashboard/api-keys](https://three.ws/dashboard/api-keys) as a bearer; the two reads need no key.
 
 ```bash
 # 1) Compose: sentence -> placed plan of single-object forge prompts.
 curl -X POST 'https://three.ws/api/diorama' \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"action":"compose","prompt":"a lighthouse on a rocky islet at dusk"}'
 
 # 2) Headless one-shot: compose + forge every object + export a merged GLB.
 curl -X POST 'https://three.ws/api/diorama' \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"action":"build","prompt":"a cozy campsite in a pine clearing"}'
 

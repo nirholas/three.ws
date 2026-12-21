@@ -1,7 +1,7 @@
 # three.ws Desktop
 
-> The homepage `/` is now the [model archive](front-page.md). This desktop
-> lives at `/desktop`, with its campus at `/desktop?world=1` and the
+> The homepage `/` is the landing page, and the [model archive](front-page.md)
+> is at `/archive`. This desktop lives at `/desktop`, with its campus at `/desktop?world=1` and the
 > [Field](field.md) map at `/desktop?view=field`. Old desktop links on `/`
 > (`?view`, `?world`, `?go`, `?boot`, `?app`, `?source=pwa`, `#world`,
 > `#app=`) are forwarded here with their query and hash intact.

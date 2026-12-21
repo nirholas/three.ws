@@ -131,7 +131,9 @@ Three cooperating pieces:
 
    - a key belongs to one account (the signed-in user, or the network address
      for an anonymous caller). The same key from another account is its own
-     request.
+     request. A service account acting for X users
+     ([Acting for X users](./3d-api.md#acting-for-x-users-service-credentials))
+     gets one key space per X user.
    - the same key with a different body is refused with `422
      idempotency_key_reused`, never answered with the other request's job.
    - two sends with one key at the same instant start one job and charge the
@@ -172,8 +174,12 @@ Three cooperating pieces:
      the key of the attempt it repeats.
 
 2. **Server-side finalizer** ([api/cron/forge-finalize.js](../api/cron/forge-finalize.js),
-   every minute via Cloud Scheduler's `scheduler-tick`): the only thing that
-   finishes a job nobody is watching. The next section follows one such job
+   every minute, scheduled in `vercel.json` and fired by
+   `/api/cron/scheduler-tick`): the only thing that finishes a job nobody is
+   watching. It runs only where something calls that tick. The current production
+   server does not call it yet (see Open items in
+   [ops/oracle-production.md](./ops/oracle-production.md)), so until it does, an
+   unwatched job settles when its creator comes back and the page polls it. The next section follows one such job
    from start to finish; the short version is that every lane that can leave a
    job in progress is polled through its own status call, a finished job is
    completed exactly as the creator's own poll would have completed it, a

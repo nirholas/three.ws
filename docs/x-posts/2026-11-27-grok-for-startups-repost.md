@@ -155,7 +155,7 @@ https://github.com/nirholas/three.ws/tree/main/satellites/grok-3d-starter
 
 **Four Grok Bot tasks, timed on production** [image: `article-templates.png`]
 
-Paste one into Grok Bot as it stands. `npx three-ws setup --client grok-bot` fills in the connector fields, copies the URL and runs a live check.
+Paste one into Grok Bot as it stands. `npx @three-ws/cli setup --client grok-bot` fills in the connector fields, copies the URL and runs a live check.
 
 - Home-office scene kit: catalog only, nothing generated. 3.0 seconds.
 - Game-jam prop pack, every Monday: three props from the catalog and one generated. 194.0 seconds.
@@ -220,14 +220,14 @@ Ask Grok for anything in 3D and see what comes back.
 
 ## Held back until the production xAI key is on
 
-These are built and wired but run only on a platform xAI key, which the owner is holding on purpose. None of them appears in the thread or the article. Each gets its own post once it runs on production:
+These need an xAI key, and the owner is holding the platform key on purpose. None of them appears in the thread or the article. Each gets its own post once it runs on production:
 
-- Grok Voice speech to speech with a 3D avatar at `/voice/grok` (today it falls back to the standard voice chain).
-- Grok narration of the cutaway tours (today the page reads the written step text).
+- Grok Voice speech to speech with a 3D avatar at `/voice/grok`: it now runs on the visitor's own saved xAI key, and without one it falls back to the standard voice chain.
+- Grok narration and the Grok Voice guide on the cutaway tours: they run on a separate Anatomy key (`ANATOMY_XAI_KEY`) or, for the guide, the visitor's own key ([docs/anatomy.md](../anatomy.md)). Without either, another voice reads the written step text.
 - Hero clips through Grok Imagine Video, and Grok Imagine as a Forge reference-image step.
 - The @-mention reply bot on X.
 
-Also left out on purpose: the read-only Solana market tools on the Grok Bot connector (graduations, token intel, the market brief), because this thread never touches trading or tokens; and the `threejs-craft` Grok Build skill pack, which has no README or public install path yet.
+Also left out on purpose: the read-only Solana market tools, which are no longer on the Grok connector at all (removed 2026-12-20, `4210ffbcd`), because this thread never touches trading or tokens; and the `threejs-craft` Grok Build skill pack, which has no README or public install path yet.
 
 ## Media
 

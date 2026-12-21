@@ -597,7 +597,7 @@ A `buy` or `snipe` swaps through Jupiter, and the quote request is built from va
 
 Body: `{ "text": "…", "history": [{ "role": "user" | "assistant", "content": "…" }] }`. Only the last four history turns are used, and each is truncated. An empty `text` is `400 validation_error`; text over 1000 characters is rejected by the compiler.
 
-The provider chain is tried in order: the caller's own Anthropic key, then Grok, then OpenRouter, each read from the user's stored provider keys and falling back to the deployment's environment. Three outcomes:
+The provider chain is tried in order: Anthropic, then Grok, then OpenRouter. Each key is read from the user's stored provider keys; Anthropic and OpenRouter fall back to the deployment's environment, while Grok runs only on the user's own xAI key (the platform's key is open to the three.ws team alone, on its own machine). Three outcomes:
 
 - **Compiled.** `200` with `ok: true`, the structured `intent`, its `readback`, a concrete `simulation`, and the `provider` that answered.
 - **Needs one more detail.** `200` with `ok: false`, `error: "clarify"`, and a `clarify` question. This is a `200` on purpose so a conversational client can keep the turn going.

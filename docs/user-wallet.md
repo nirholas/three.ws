@@ -22,7 +22,7 @@ Page code: `pages/wallet.html`, `src/master-wallet.js` (controller), `src/wallet
 
 ## New accounts connect their own wallet
 
-A master wallet is platform-held, so only accounts opened before 2 December 2026 can have one. For a newer account `POST /api/user/wallet` answers HTTP 451 (`product_closed`, product `platform_custody`) and inserts nothing, and `GET /api/user/wallet` returns `{ "wallet": null, "custody_available": false }`. The `/wallet` page then shows "Connect your own wallet" with a link to `/legal/closed-products` instead of the create button. An existing master wallet keeps working and can always send.
+A master wallet is platform-held, so only accounts opened before 2 December 2026 can have one. For a newer account `POST /api/user/wallet` answers HTTP 451 (`product_closed`, product `platform_custody`) and inserts nothing, and `GET /api/user/wallet` returns `{ "wallet": null, "custody_available": false }`. The `/wallet` page then shows "Connect your own wallet" with a link to `/legal/closed-products` instead of the create button. An existing master wallet stays open to its owner and is never blocked from sending by this cutoff. If its key was sealed under a hardware key service (Cloud KMS), a send needs that service to answer: while it is unreachable the route returns `503` and nothing is signed.
 
 ## Master wallet vs agent wallet
 

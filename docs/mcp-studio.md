@@ -35,9 +35,9 @@ generation quota:
 
 | URL | Serves | Use it for |
 |---|---|---|
-| `https://three.ws/api/mcp-studio` | all twenty-five tools (the 3D tools, the asset catalog, docs search, the persona tools, the 360-degree capture tools), both widgets | any MCP host, including a ChatGPT developer-mode connector |
+| `https://three.ws/api/mcp-studio` | all twenty-nine tools (the 3D tools, the asset catalog, docs search, the anatomy tools, the persona tools, the 360-degree capture tools, saved workflows), both widgets | any MCP host, including a ChatGPT developer-mode connector |
 | `https://three.ws/api/mcp-chatgpt` | the eight 3D tools and the model viewer | adding three.ws to your own ChatGPT (step-by-step at [three.ws/chatgpt](https://three.ws/chatgpt)), and the ChatGPT plugin directory listing |
-| `https://three.ws/api/mcp-grok` | all twenty-five tools, every call answered within 40 s, quota per MCP session; signed in, also the account's agent tools | Grok Bot, Grok connectors and the xAI Responses API ([guide](./grok.md)) |
+| `https://three.ws/api/mcp-grok` | all twenty-nine tools, every call answered within 40 s, quota per MCP session; signed in, also the account's agent tools | Grok Bot, Grok connectors and the xAI Responses API ([guide](./grok.md)) |
 
 The ChatGPT surface leaves out the three catalog tools and `search_docs`, which keeps that listing's reviewed tool set unchanged, and the three persona tools, because their widget
 frames the hosted embodiment page, which needs `frameDomains`. OpenAI's app
@@ -164,7 +164,7 @@ launcher, living avatars, link unfurls) is documented end to end in
 
 ## Tools
 
-`tools/list` on the studio door returns **twenty-five** tools on the full surface (sixteen on the ChatGPT surface), and they split ten ways:
+`tools/list` on the studio door returns **twenty-nine** tools on the full surface (eight on the ChatGPT surface), and they split eleven ways:
 
 - **Six generation tools** (`forge_free`, `text_to_avatar`, `mesh_forge`,
   `rig_mesh`, `forge_avatar`, `refine_model`), in the table below. Each takes an
@@ -176,6 +176,9 @@ launcher, living avatars, link unfurls) is documented end to end in
 - **Three asset catalog reads** (`search_catalog`, `get_catalog_item`,
   `get_item_source`), in **Ready-made assets** below.
 - **One documentation search** (`search_docs`), in **Documentation search** below.
+- **Four anatomy tools** (`anatomy_spec_guide`, `anatomy_publish`, `anatomy_get`,
+  `anatomy_search`) write, publish and read an interactive machine cutaway
+  ([Anatomy](./anatomy.md)). Full and Grok surfaces only.
 - **Three persona/embodiment tools** (`create_agent_persona`,
   `get_agent_persona`, `persona_say`), in the **Embodiment** section further down.
 - **Five 360 capture tools** (`pano_capture_start`, `pano_capture_status`,
@@ -186,7 +189,7 @@ launcher, living avatars, link unfurls) is documented end to end in
   one call ([Run from MCP](./forge-workflows.md#run-from-mcp)). Full and Grok
   surfaces only, signed-in callers only.
 
-All twenty-five are free of charge (a workflow run's steps count against the
+All twenty-nine are free of charge (a workflow run's steps count against the
 account's own allowance, as on the page). The six generation tools, `look_at_model`,
 `critique_model`, `create_agent_persona` and the workflow tools need a signed-in account (see **Auth** above); the rest
 need no key. `/api/mcp-chatgpt` lists eight of them: the

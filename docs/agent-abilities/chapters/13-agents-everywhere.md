@@ -108,11 +108,11 @@ A custom GPT in the OpenAI GPT Store generates textured 3D models from plain tex
 
 **Why it matters:** Anyone in ChatGPT can make and inspect real 3D assets without ever leaving the conversation.
 
-## 50 MCP servers: every capability one command from any AI assistant
+## 57 MCP servers: every capability one command from any AI assistant
 
 The entire platform is exposed through 50 Model Context Protocol servers, all listed in the official MCP registry: eight hosted servers you add by URL with nothing to install (including a completely free 3D Studio with no auth and no payment), and forty-two npm packages that run locally with a single npx command. Claude, Cursor, and any MCP-compatible client can generate 3D models, drive avatars, pay for services, read market intel, and more through natural language.
 
-**How it works:** Streamable-HTTP remote servers (e.g. /api/mcp, /api/mcp-studio, /api/mcp-agent) plus 35 stdio servers published under the @three-ws npm scope, registered on registry.modelcontextprotocol.io; paid tools quote USDC prices and settle via x402 in-band.
+**How it works:** Streamable-HTTP remote servers (e.g. /api/mcp, /api/mcp-studio, /api/mcp-agent) plus 45 stdio servers published under the @three-ws npm scope, registered on registry.modelcontextprotocol.io; paid tools quote USDC prices and settle via x402 in-band.
 
 **Why it matters:** Whatever AI assistant you already use becomes a full three.ws client in one line of config.
 

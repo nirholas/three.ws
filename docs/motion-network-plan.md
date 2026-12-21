@@ -21,7 +21,7 @@ its own repo, not in the copy (see its `MIRROR.md`).
 |---|---|---|
 | Hosted video to motion, as a remote MCP server (9 tools, signed 24 h file links, preview page) | `motion.three.ws`, `integrations/grok/three-ws-video-to-motion/src/v2m/service/` | Live. Tested from Claude Code on 2026-12-19: one plain request, 51 s, valid GLB and BVH |
 | Put a motion on any humanoid GLB or VRM | `retarget_motion` tool (`avatar_url`), `src/v2m/rigs/retarget.py` | Live on motion.three.ws |
-| In-browser video to motion, 1 to 4 people, GLB/BVH/FBX/MP4 export | `pages/video-to-motion.html`, `src/video-to-motion.js`, `src/group-mocap/` | Live |
+| In-browser video to motion, 1 to 4 people, GLB/BVH/FBX/MP4 export | `pages/video-to-motion.html`, `src/video-to-motion.js`, `src/group-mocap/` | Live. Since 2026-12-21 it also films a described move with Grok on the visitor's own xAI key and shows the result in AR (`src/video-to-motion-grok.js`, `src/video-to-motion-ar.js`) |
 | Server capture and avatar composited into the footage | `api/motion-swap.js`, `workers/model-video2motion/` | Live |
 | Text to animation | `/motion`, `api/motion`, `packages/motion` | Live |
 | Animation Studio: pose, keyframe, save, sell | `/pose`, `src/pose-studio.js` and `src/pose-*.js` | Live |
@@ -36,12 +36,12 @@ its own repo, not in the copy (see its `MIRROR.md`).
 
 ## Gaps found
 
-1. **motion.three.ws is an island.** Nothing in `src/`, `pages/`, `api/` or `vercel.json` links to it, and it
+1. **motion.three.ws is an island.** Only the tool list on `/grok/3d` (`pages/grok-3d.html`) links to it, and it
    has no link to three.ws accounts. A capture there can only be downloaded, and it is deleted after 24 h.
 2. **Its preview page does not look like three.ws.** It ships its own palette (orange accent, gradient logo
    square, blue links, system font) in `src/v2m/service/static/preview.css`. It reads as generic.
 3. **Saved /video-to-motion captures never reach the gallery.** `saveToLibrary()`
-   (`src/video-to-motion.js:837-882`) uploads the GLB and appends it to an agent's `meta.animations`, but
+   (`src/video-to-motion.js`) uploads the GLB and appends it to an agent's `meta.animations`, but
    creates no `animation_clips` row. [video-to-motion.md](video-to-motion.md) says saved captures land in
    `/animations`, which is not true yet.
 4. **Animations have no forks or lineage.** `animation_clips` has no parent, source or fork count. The
@@ -57,11 +57,12 @@ its own repo, not in the copy (see its `MIRROR.md`).
    conversion before it looks right on a three.ws avatar.
 9. **No video to likeness.** Video is used only for motion. The person in the clip is never turned into an
    avatar.
-10. **Getting it into Claude is undocumented.** The README "Connect" section names Grok and Cursor only.
-    On the second Claude Code session of the day the server failed to connect with `429 Too many new
+10. **Getting it into Claude is only partly documented.** The README "Connect" section now has the Claude
+    Code command, but no Claude Desktop or claude.ai steps. On 2026-12-19 the second Claude Code session of
+    the day failed to connect with `429 Too many new
     sessions from your network`. The default is 60 new sessions per IP per minute
     (`V2M_SESSIONS_PER_IP_PER_MIN`, `config.py:90`), and one machine running several Claude sessions, each
-    with a health check, can reach it.
+    with a health check, could reach it. Since then only `initialize` requests count toward the limit.
 
 ## Workstreams
 
@@ -173,8 +174,8 @@ through the agent API without the user confirming on three.ws.
 
 ### H. Agents and Claude
 
-- README and landing page: add Claude Code
-  (`claude mcp add --transport http video-to-motion https://motion.three.ws/mcp`), Claude Desktop and
+- README and landing page: Claude Code is in the README
+  (`claude mcp add --transport http video-to-motion https://motion.three.ws/mcp`); add Claude Desktop and
   claude.ai custom-connector steps next to Grok and Cursor.
 - Raise or reshape the new-session limit (gap 10) so one machine with several Claude sessions does not get
   refused, for example a larger burst per IP with the per-minute budget kept for sustained rates.

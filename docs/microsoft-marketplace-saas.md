@@ -2,7 +2,7 @@
 
 How three.ws sells its plans through Microsoft Marketplace: a buyer purchases on Microsoft's invoice, lands on three.ws, and signs in with Microsoft Entra ID. That links the purchase to a three.ws account and grants the plan. Microsoft then drives plan changes, renewals, suspension and cancellation through a webhook, and three.ws reports metered usage back every hour. This is item #1 of the [Microsoft distribution plan](./microsoft-marketplace-offer-plan.md), whose owner checklist (steps 4 to 13) covers the Partner Center side.
 
-Production stays on Google Cloud. The offer uses Microsoft's SaaS Fulfillment API v2 and Metering API, which work from any host.
+Production runs on Oracle Cloud ([runbook](./ops/oracle-production.md)), not Azure. The offer uses Microsoft's SaaS Fulfillment API v2 and Metering API, which work from any host.
 
 ## Pieces
 
@@ -10,7 +10,7 @@ Production stays on Google Cloud. The offer uses Microsoft's SaaS Fulfillment AP
 |---|---|
 | Fulfillment and Metering client, Entra sign-in, entitlement rules | [`api/_lib/microsoft-marketplace.js`](../api/_lib/microsoft-marketplace.js) |
 | Landing page API, sign-in and webhook | [`api/microsoft-marketplace/[action].js`](../api/microsoft-marketplace/[action].js) |
-| Hourly metering cron | [`api/cron/microsoft-metering.js`](../api/cron/microsoft-metering.js) (`7 * * * *` in `vercel.json`, synced to Cloud Scheduler) |
+| Hourly metering cron | [`api/cron/microsoft-metering.js`](../api/cron/microsoft-metering.js) (`7 * * * *` in `vercel.json`, run by the host's scheduler). Since the move to Oracle on 2026-12-12 the server does not schedule it yet (see [Open items](./ops/oracle-production.md)), so no usage is reported until it does |
 | Landing page | `/microsoft/activate`: [`pages/microsoft-activate.html`](../pages/microsoft-activate.html), [`src/microsoft-activate.js`](../src/microsoft-activate.js) |
 | Offer id, plan map, metered dimensions | [`data/microsoft-marketplace.json`](../data/microsoft-marketplace.json) |
 | Tables | [`api/_lib/migrations/20261104180000_microsoft_marketplace_saas.sql`](../api/_lib/migrations/20261104180000_microsoft_marketplace_saas.sql): `microsoft_saas_subscriptions`, `microsoft_saas_operations`, `microsoft_saas_usage_events` |
@@ -21,7 +21,7 @@ Production stays on Google Cloud. The offer uses Microsoft's SaaS Fulfillment AP
 
 ## Configuration
 
-| Env var (Cloud Run) | What it is |
+| Env var | What it is |
 |---|---|
 | `MS_MARKETPLACE_TENANT_ID` | The publisher's Entra tenant id |
 | `MS_MARKETPLACE_CLIENT_ID` | The single-tenant publisher app entered in Partner Center technical configuration. It calls the Fulfillment and Metering APIs |
@@ -29,7 +29,7 @@ Production stays on Google Cloud. The offer uses Microsoft's SaaS Fulfillment AP
 | `MS_ENTRA_SSO_CLIENT_ID` | The multitenant app buyers sign in with. Redirect URI `https://three.ws/api/microsoft-marketplace/sso/callback` |
 | `MS_ENTRA_SSO_CLIENT_SECRET` | That app's client secret |
 
-`GET /api/microsoft-marketplace/status` returns `{ ready, sso, missing }`, and `missing` names the variables a deployment still lacks. Until all five are set, the landing page explains that purchases are not switched on and stay unbilled, and the metering cron skips. Set them with `gcloud run services update three-ws-api --region us-central1 --update-env-vars ...`.
+`GET /api/microsoft-marketplace/status` returns `{ ready, sso, missing }`, and `missing` names the variables a deployment still lacks. Until all five are set, the landing page explains that purchases are not switched on and stay unbilled, and the metering cron skips. Set them in the server's environment file and restart the app ([oracle-production.md](./ops/oracle-production.md)).
 
 Plans and dimensions live in `data/microsoft-marketplace.json`:
 
@@ -56,7 +56,7 @@ Microsoft sign-in on `/login` uses the same Entra app (`MS_ENTRA_SSO_*`), throug
 
 ## Entitlement
 
-`users.plan` is the highest plan across every active entitlement the account holds: on-chain subscriptions that are `active` and unexpired, and Microsoft subscriptions in status `Subscribed`. A flat-rate Microsoft plan grants the account that activated it. A per-user plan (Microsoft sends a seat quantity) grants only the people holding a seat on it, see [Seats](#seats). A suspended or cancelled Microsoft subscription stops counting, and the plan falls back to whatever else the account holds, else `free`. Nothing about quotas forks for this channel.
+`users.plan` is the highest plan across every active entitlement the account holds: on-chain subscriptions that are `active` and unexpired, Google Cloud Marketplace entitlements that grant a plan, and Microsoft subscriptions in status `Subscribed`. A flat-rate Microsoft plan grants the account that activated it. A per-user plan (Microsoft sends a seat quantity) grants only the people holding a seat on it, see [Seats](#seats). A suspended or cancelled Microsoft subscription stops counting, and the plan falls back to whatever else the account holds, else `free`. Nothing about quotas forks for this channel.
 
 ## Webhook
 

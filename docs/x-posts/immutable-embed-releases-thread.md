@@ -10,6 +10,16 @@ The thread stands on its own; it does not depend on the article being live. Post
 owner-gated per [`CLAUDE.md`](../../CLAUDE.md) (posting to external channels needs explicit
 approval). Do not post post 9 before checking the deploy note in the "do not claim" list below.
 
+**Hold: do not post this thread as written.** On 2026-12-18 the ledger dropped 1.5.2 (commit
+`6c27bf109`). Its only archive was the Google Cloud Storage bucket, which stopped answering when the
+Google Cloud account closed, no other copy of the bytes exists, and `/agent-3d/1.5.2/` now answers
+404. The only released version is 1.5.3, archived as the GitHub Release `agent-3d-v1.5.3`. So the
+1.5.2 URLs, hashes and byte counts below no longer check out, and posts 5 (the bucket), 7 ("live
+embeds kept working"), 8 (the three commands), 10 ("once we cut 1.5.3") and 11 ("It will not change
+again") are false today. The claims table and "do not claim" list record 2026-10-08, not today.
+Before it can run, the thread has to be rewritten on 1.5.3 and has to say that a pinned release was
+lost, because that is the promise it is about.
+
 **Thesis:** a versioned URL is a promise to people you will never talk to, so a release has to be a
 record that deploys read from, never something a deploy produces. Nothing else. No coin, no
 payments, no roadmap.

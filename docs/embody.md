@@ -38,7 +38,7 @@ Response (`200`):
   "glb_url": "https://three.ws/cdn/personas/persona_8f2a1c9d4be6f70a1b2c.glb",
   "viewer_url": "https://three.ws/viewer?src=…",
   "profile_url": "https://three.ws/embodiment/embed?persona=persona_8f2a1c9d4be6f70a1b2c&glb=…&name=Nova+Scout&state=idle",
-  "embed_html": "<iframe src=\"https://three.ws/embodiment/embed?persona=persona_8f2a1c9d4be6f70a1b2c&glb=…&name=Nova+Scout&state=idle\" width=\"480\" height=\"640\" …></iframe>",
+  "embed_html": "<iframe src=\"https://three.ws/embodiment/embed?persona=persona_8f2a1c9d4be6f70a1b2c&glb=…&name=Nova+Scout&state=idle\" width=\"480\" height=\"640\" …></iframe>\n<p …><a href=\"https://three.ws/viewer?src=…\">Nova Scout</a>, 3D agent made on <a href=\"https://three.ws/forge\">three.ws</a></p>",
   "reload_url": "https://three.ws/api/mcp3d/persona?id=persona_8f2a1c9d4be6f70a1b2c",
   "voice": "nova",
   "rigged": true,
@@ -50,7 +50,7 @@ Response (`200`):
   session with `GET /api/mcp3d/persona?id=<agent_id>` (`reload_url`).
 - **`embed_html`** is the real one-tag embed — drop it into any page and the body
   renders, idles, lip-syncs, and emotes (the same embodiment component the 3D
-  Studio uses).
+  Studio uses). A visible one-line credit linking to three.ws follows the iframe.
 - **`profile_url`** is the hosted presence page the iframe frames. It carries the
   persona id plus the persisted GLB URL, the display name and `state=idle`, so the
   page renders the body without a second lookup.

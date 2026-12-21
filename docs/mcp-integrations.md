@@ -20,8 +20,9 @@ Page: [/mcp-integrations](https://three.ws/mcp-integrations)
      plus Wikidata): connects at once.
    - **OAuth**: you sign in at the vendor and approve access. Servers that support
      dynamic client registration work everywhere; servers that need a platform
-     client (GitHub) work when the deployment has `MCP_OAUTH_<VENDOR>_CLIENT_ID`
-     and `_CLIENT_SECRET` set. Without them the page offers the token path.
+     client (GitHub, PagerDuty, Asana, Box, Slack, HubSpot) work when the deployment
+     has `MCP_OAUTH_<VENDOR>_CLIENT_ID` and `_CLIENT_SECRET` set. Without them the
+     page offers the token path, on the servers that take one (GitHub, PagerDuty).
    - **Access token**: paste a personal access token. Many OAuth servers also
      accept one. When a catalog entry marks the token optional (Context7, Hugging
      Face and Exa: a key only raises rate limits), the server connects at once

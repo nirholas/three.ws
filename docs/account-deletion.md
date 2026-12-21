@@ -177,12 +177,12 @@ rather than guessing, and a nullable one is unlinked as `SET NULL` would.
   walks cascading edges, so drift there silently dropped agents from the file.
   Run the read-only `previewPurge` against production after changing any
   foreign key below `users` to confirm the plan still has no blocking guard.
-- PostHog credentials, set on `three-ws-api`: `POSTHOG_PERSONAL_API_KEY` (a
+- PostHog credentials, set in the app environment: `POSTHOG_PERSONAL_API_KEY` (a
   personal API key with the `person:write` scope, `phx_...`) and
   `POSTHOG_PROJECT_ID` (numeric). `POSTHOG_API_HOST` defaults to
-  `https://us.posthog.com`. Use
-  `gcloud run services update three-ws-api --region us-central1 --update-env-vars ...`
-  (never `--set-env-vars`, which replaces the whole set). Until both are set,
+  `https://us.posthog.com`. On the server, run
+  `sudo bash /opt/three-ws/set-env.sh <NAME>` for each one: it asks for the
+  value, then restarts the app with it. Until both are set,
   requests stay queued, nothing is lost, the cron response reports
   `processors.posthog.pending`, and a deduplicated ops alert names the missing
   variables.

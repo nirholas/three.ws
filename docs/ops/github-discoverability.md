@@ -54,8 +54,10 @@ Grounded in primary sources. The research notes and links are below the log.
 
 **Deliberately skipped (no evidence it helps)**
 
-- **llms.txt in a repo root that has no site.** github.com serves no URL that crawlers fetch for
-  it. llms.txt goes on real domains instead.
+- **llms.txt in a repo root, as a ranking signal.** github.com serves no URL that crawlers fetch
+  for it. Since 2026-12-15 the exporters still write one into every exported repo (`8eb3d69bb7`:
+  Home Assistant, the plugin repos and the skill repos), as an index for an agent that has cloned
+  the repo. Search visibility comes from the llms.txt on real domains.
 - **FAQPage schema.** Google removed FAQ rich results on 2026-05-07. Visible FAQ text still
   helps.
 - **Badge walls, keyword meta tags, and topic stuffing.**
@@ -131,16 +133,23 @@ token-naming-mcp, tty-avatar, viewer-presets.
 
 **Not updated, and why:**
 
-- **x402-fetch.** The mirror and npm 1.0.4 lack the pinned-USDC check that
-  `packages/x402-fetch/src/parse-challenge.js` has here. In 1.0.4 the price is computed from the
-  decimals the server declares, so a hostile 402 can understate the price against
-  `maxPaymentUsd`. The README here describes the fixed behaviour, so the mirror keeps its old
-  README until 1.0.5 is released and the mirror is synced. This is the one security-relevant
-  release in the list.
+- **x402-fetch.** npm still serves 1.0.4 (checked 2026-12-21), which lacks the pinned-USDC check
+  that `packages/x402-fetch/src/parse-challenge.js` has here (1.0.5, unreleased). In 1.0.4 the
+  price is computed from the decimals the server declares, so a hostile 402 can understate the
+  price against `maxPaymentUsd`. This is the one security-relevant release in the list. The
+  mirror itself has moved on: since 2026-12-18 it is the source of truth, rebuilt for x402 v2 at
+  2.0.0 with its own README, and the copy here is only a reference (see the next point).
+- **Ten x402 repos are now the source, not mirrors.** Since `57d60f0c3b` (2026-12-18)
+  `data/standalone-mirrors.json` marks agent-payments-sdk, x402-bridge, 3d-agent-mcp,
+  solana-sniper-mcp, onchain-agent-wallets, solana-vanity-mcp, vscode-x402, x402-fetch,
+  x402-payments-mcp and x402-server as `"direction": "in"`. `scripts/sync-standalone-repos.mjs`
+  leaves them alone, so a README change made here no longer reaches them: edit the standalone
+  repo.
 - **Eleven mirrors whose code is behind this monorepo or was edited by hand** keep their previous
   README: 3d-agent-mcp, 3d-avatar-companion, 3D-AR-Studio, 3d-scene-mcp, alerts-mcp,
   autopilot-mcp, image-analysis-mcp, intel-mcp, solana-sniper-mcp, x402-bridge, and the launchpad
-  MCP mirror. They need a full sync (`scripts/sync-standalone-repos.mjs`, owner step) first.
+  MCP mirror. They need a full sync (`scripts/sync-standalone-repos.mjs`, owner step) first,
+  except 3d-agent-mcp, solana-sniper-mcp and x402-bridge, which the sync now skips (above).
 - **Six package READMEs are edited but not committed**, because their new lines name a
   third-party project and that needs the owner's approval under the commit gate.
 - **Mirrors that are a release behind.** The monorepo is one version ahead of npm and the mirrors

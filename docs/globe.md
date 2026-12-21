@@ -166,7 +166,10 @@ cannot take a payment.
 
 The cron is authenticated like every other scheduled handler on the platform
 (`CRON_SECRET`, see [`api/_lib/cron-auth.js`](../api/_lib/cron-auth.js)) and runs
-on Cloud Scheduler from the `crons` array in `vercel.json`.
+from the `crons` array in `vercel.json` wherever the scheduler tick is called. The
+current production server does not call it yet (see Open items in
+[ops/oracle-production.md](ops/oracle-production.md)), so the stored window there
+stops growing, and a range with no stored rows left falls back to the `live` path.
 
 ## Geometry
 

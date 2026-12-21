@@ -100,6 +100,13 @@ One public JSON array of Garment Manifest v1 documents:
 https://storage.googleapis.com/three-ws-garments/garments/catalog.json
 ```
 
+That bucket belonged to the Google Cloud account that closed on 2026-12-10 (see
+[ops/oracle-production.md](ops/oracle-production.md)). Until the catalog is copied
+to our own storage and the URL is changed in
+[`src/garment-catalog.js`](../src/garment-catalog.js) and
+[`api/_lib/bake-garments.js`](../api/_lib/bake-garments.js), expect the behavior
+described under Failure posture for an unreachable catalog.
+
 Assets live under `garments/<slot>/<id>/v<version>/` in the same bucket, one
 immutable directory per version. Every manifest pins its GLB's `sha256`; both
 the client and the baker verify the bytes before attaching, so a swapped or

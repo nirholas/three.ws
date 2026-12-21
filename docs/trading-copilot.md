@@ -129,7 +129,12 @@ and the agent message API all honor an agent's chosen model, including a Grok br
 runs on the owner's saved xAI key when they have one. Because the copilot is a tool
 loop, an override without tool calling is refused (`400 model_lacks_tools`), as is an
 unknown id (`400 unknown_model`); an agent *default* without tool calling is skipped and
-the turn runs on the platform chain instead. A free open model draws on the owner's
+the turn runs on the platform chain instead. A paid model (Claude, GPT, Grok) is charged to
+the owner's credits by the rules in [AI charges](./ai-charges.md) and draws no free message.
+One named for this message that the credits cannot cover is refused
+(`402 insufficient_credits`); an agent default that cannot be paid for gives way to the
+platform chain. Turns the owner's own saved key answers cost no credits; if that key is
+refused, the platform key behind it is charged like any other turn. A free open model draws on the owner's
 daily free-tier allowance and answers `429 free_tier_exhausted` with a `Retry-After`
 header once it is spent; the error body carries a paid route, and resending with
 `paid_fallback: true` skips the free tier, gates on the owner's credits, and bills each

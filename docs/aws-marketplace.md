@@ -11,7 +11,7 @@ This is the flow once the listing is public.
 1. Find the three.ws listing on [AWS Marketplace](https://aws.amazon.com/marketplace).
 2. Choose **Subscribe** — the AWS Marketplace subscription is free.
 3. Choose **Set up your account**. AWS POSTs a short-lived registration token to `https://three.ws/api/aws-marketplace/register`, which exchanges it for your license and redirects you to `https://three.ws/aws-marketplace/welcome`.
-4. If you already have a three.ws account, sign in and your AWS subscription is linked automatically.
+4. Sign in, or create a three.ws account, in the same browser within 7 days, and your AWS subscription is linked automatically. On another device, open **Set up your account** from AWS Marketplace again there.
 5. Once linked, the welcome page issues your x402 access key so you can start calling `/api/x402/*` immediately.
 
 ## Billing
@@ -28,7 +28,7 @@ The record in `aws_marketplace_customers` therefore carries all of `license_arn`
 
 ## AWS account
 
-The AWS Marketplace seller account for three.ws is `155407237916` (`us-east-1`), which hosts the Marketplace integration: the IAM user for the metering APIs, the EventBridge relay for lifecycle events, and the EULA. The platform's own production runtime runs on Google Cloud Run (service `three-ws-api`, region `us-central1`); see [ops/gcp-production.md](./ops/gcp-production.md) for the hosting runbook.
+The AWS Marketplace seller account for three.ws is `155407237916` (`us-east-1`), which hosts the Marketplace integration: the IAM user for the metering APIs, the EventBridge relay for lifecycle events, and the EULA. The platform's own production runtime runs on an Oracle Cloud server; see [ops/oracle-production.md](./ops/oracle-production.md) for the hosting runbook.
 
 ## For developers: Marketplace integration endpoints
 
@@ -43,13 +43,14 @@ If you are integrating three.ws programmatically after subscribing via AWS Marke
 
 `register` and `subscription` are called by AWS during and after the subscription flow; you do not call them directly. `link` and `issue-key` are called by the welcome page on your behalf once you sign in.
 
-`issue-key` binds a not-yet-claimed subscription row to the signed-in account before it mints, so presenting a row id never hands a key to someone other than the account that claims it. The new key is linked to the subscription with a compare-and-swap: if two calls race, the losing key is revoked and the loser receives the winner's key prefix with no plaintext token (`alreadyIssued`), so a cancellation always revokes the one live key.
+`register` also sets a signed, HttpOnly cookie in the buyer's browser, valid for 7 days. A subscription nobody has claimed yet can be claimed, by `link` or `issue-key`, only from a browser that holds that cookie, so knowing the row id from the welcome URL is not enough. `issue-key` binds the row to the signed-in account before it mints. The new key is linked to the subscription with a compare-and-swap: if two calls race, the losing key is revoked and the loser receives the winner's key prefix with no plaintext token (`alreadyIssued`), so a cancellation always revokes the one live key.
 
 Both `link` and `issue-key` require an active session and refuse a subscription that belongs to someone else, so a given AWS subscription can only ever be attached to one three.ws account:
 
 | Status | Meaning |
 |---|---|
 | `401 unauthenticated` | No valid session cookie. Sign in, then retry. |
+| `403 claim_proof_required` | The subscription is unclaimed and this browser did not start the setup. Open **Set up your account** from AWS Marketplace in this browser, then retry. |
 | `403 customer_linked_to_other_account` | This AWS subscription is already attached to a different three.ws account. |
 | `404 customer_not_found` | The subscription record is unknown. Re-open the setup link from AWS Marketplace. |
 | `429` | Too many requests from your IP on `register`, `link` or `issue-key`. These endpoints share the per-IP auth limit (50 requests per 10 minutes); wait for `Retry-After` and retry. |

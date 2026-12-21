@@ -4,11 +4,13 @@ Gap analysis of the xAI developer docs against what three.ws already ships on Gr
 
 For what the wider open-source ecosystem builds on other models that we can bring to Grok (Vertex-hosted Grok, SIP phone agents, render-look-fix forge loops, cited X intelligence, a multi-agent research council), see [grok-ecosystem-opportunities.md](grok-ecosystem-opportunities.md).
 
-The local reference copy of the docs lives in `docs/vendor/xai-docs/`. It is gitignored because the text is xAI's copyright. Refresh it with `npm run sync:xai-docs`. Agents can also query the docs live through the `xai-docs` MCP server in `.mcp.json`. Routes below are docs.x.ai paths, and each one is also a file under that folder.
+The local reference copy of the docs lives in `docs/vendor/xai-docs/`. It is gitignored because the text is xAI's copyright. Refresh it with `npm run sync:xai-docs`. Routes below are docs.x.ai paths, and each one is also a file under that folder.
 
 ## The key waits for this plan
 
 The owner is holding the production `GROK_API_KEY` back on purpose until this plan is settled, so the credits are not burned early (decision of 2026-11-21, recorded in CLAUDE.md). Until then every Grok lane falls back to another provider, and that is intended. Features are built and proven key-ready, so turning them on later is one command per feature.
+
+Since 2026-12-19 a second rule applies: no account outside the team spends the platform key until every Grok feature has passed internal testing ([ops/grok-internal-testing.md](ops/grok-internal-testing.md)). The API server ignores `GROK_API_KEY` and `XAI_API_KEY` (`api/_lib/xai-key-gate.js`) and opens only `XAI_INTERNAL_KEY`, for an admin on the same machine. Users run Grok on their own saved xAI key. The Anatomy tour is the one exception, on a separate key (`ANATOMY_XAI_KEY`).
 
 Before the key goes in, settle these:
 
@@ -16,7 +18,7 @@ Before the key goes in, settle these:
 2. **A daily cap.** Set `XAI_DAILY_SPEND_CAP_USD` on Cloud Run so healthz fails before a runaway lane drains the grant ([ops/xai-credits.md](ops/xai-credits.md)).
 3. **Per-lane budgets.** Check the lane split in `npm run grok:usage` against the plan in the first week.
 
-When the plan is settled, the owner creates the key at console.x.ai on the three.ws team and runs `npm run setup:xai-key`.
+When the plan is settled and internal testing is done, the owner creates the key at console.x.ai on the three.ws team and runs `npm run setup:xai-key`. That command installs `GROK_API_KEY`, which the server ignores today, so opening Grok to users also needs a change in `api/_lib/xai-key-gate.js`.
 
 ## Already in place
 
@@ -27,8 +29,9 @@ When the plan is settled, the owner creates the key at console.x.ai on the three
 | Model drift and end-of-life check against `/developers/models` and release notes | `npm run check:xai-models` |
 | `x_search` over the Responses API | `api/_lib/x-search.js` |
 | Remote MCP from the Responses API, proven end to end | `npm run e2e:xai-mcp` |
-| Image and video generation | `api/_lib/xai-image.js`, `api/_lib/xai-video.js` |
-| Speech-to-speech voice avatars | `/voice/grok`, `api/_lib/grok-voice.js` |
+| Image generation and editing, video generation | `api/_lib/xai-image.js` (`generateXaiImage`, `editXaiImage`), `api/_lib/xai-video.js` |
+| Speech-to-speech voice avatars, with function tools and X or web search in world sessions | `/voice/grok`, `/voice/grok/world`, `api/_lib/grok-voice.js` |
+| Text to speech with per-character timings for lip sync | `POST /api/tts/grok`, `api/_lib/xai-tts.js` |
 | Credit ledger with runway and expiry warnings | `xai_usage`, `/api/healthz` |
 
 ## Ranked opportunities
@@ -53,7 +56,7 @@ Docs: `/developers/model-capabilities/audio/custom-voices`. Clone a voice from a
 
 ### 5. Edit, not regenerate (image editing with up to five references)
 
-Docs: `/developers/model-capabilities/images/editing`, `/developers/model-capabilities/images/multi-image-editing`. Restyle an avatar's reference image, or merge several references into one concept sheet before it goes to the 3D forge. This feeds the forge directly: a better reference image produces a better mesh. Wiring: add an edit mode to `api/_lib/xai-image.js`, then expose it on the forge reference step.
+Docs: `/developers/model-capabilities/images/editing`, `/developers/model-capabilities/images/multi-image-editing`. Restyle an avatar's reference image, or merge several references into one concept sheet before it goes to the 3D forge. This feeds the forge directly: a better reference image produces a better mesh. The edit call exists (`editXaiImage` in `api/_lib/xai-image.js`) and already paints the Forge turnaround views and the Edit a part drawer, on the caller's own xAI key or for internal accounts. Still open: restyling or merging references on the forge reference step.
 
 ### 6. Safety controls per agent and per embed
 
@@ -76,7 +79,7 @@ Docs: `/developers/rest-api-reference/inference/responses`. The Responses API ke
 
 ## How to start one
 
-1. Read the route in `docs/vendor/xai-docs/` (or ask the `xai-docs` MCP server) for the exact request shape.
+1. Read the route in `docs/vendor/xai-docs/` for the exact request shape.
 2. Add the call through the existing helpers so it is priced and recorded: `recordXaiUsage` with a lane, `withGrokConvId` on the headers.
 3. Prove it against the real API with a script in `scripts/` in the style of `xai-mcp-e2e.mjs` (it has a `--dry-run` mode that needs no key).
 4. Run `npm run check:xai-models` so a model the feature depends on cannot retire without warning.

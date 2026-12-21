@@ -31,7 +31,7 @@ Edit `docs/engine-store-listings/{unity,godot,unreal,blender}.json`. They carry 
 
 ## Submission checklist
 
-All four: be signed in to the owner's publisher account; run `npm run package:engine-stores`; confirm every line says PASS; take 3 to 5 real screenshots of the editor window generating a model.
+All four: be signed in to the owner's publisher account; run `npm run package:engine-stores`; confirm every line says PASS; paste a three.ws API key from [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys) into the bridge's key box, because generating needs a free account and answers 401 without one; take 3 to 5 real screenshots of the editor window generating a model.
 
 - [ ] **Unity Asset Store.** Create a Publisher Portal product (Package). In a Unity 2021.3 project containing `packages/unity-bridge`, run Asset Store Tools > Package Upload, validate, upload. Fill the page from `unity/listing.json`. Media: icon 160x160, card 420x280, cover 1950x1300, rendered into `unity/artwork`.
 - [ ] **Godot Asset Library.** Create a GitHub release attaching `godot/three-ws-forge-bridge-godot-<version>.zip`. Asset Library > Submit Asset: provider Custom, download URL the release asset, Godot version 4.3, icon URL from `godot/artwork/icon.png` (or the committed `packages/godot-bridge/media/icon.png` on raw.githubusercontent.com), text from `godot/listing.json`.

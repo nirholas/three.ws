@@ -49,7 +49,7 @@ at the end, which also records what each later pass actually checked.
 | `/demos/login` | `public/demos/login.html` | Auth / sign-in flow demo. |
 | `/demos/login-2` | `public/demos/login-2.html` | Alternate sign-in UI variant. |
 | `/demos/lipsync-mic` | `public/demos/lipsync-mic.html` | Audio-driven lipsync from microphone. |
-| `/demos/lipsync-tts` | `public/demos/lipsync-tts.html` | TTS-driven lipsync. |
+| `/demos/lipsync-tts` | `public/demos/lipsync-tts.html` | TTS-driven lipsync. Pick **Grok (exact timing)** and the mouth follows the time xAI reports for each character; the standard voices are timed in the browser by `wawa-lipsync`. Where the Grok voice is unavailable the page says so and speaks on a standard voice. |
 | `/demos/livepeer-inference` | `public/demos/livepeer-inference.html` | Decentralized inference via Livepeer. |
 | `/demos/memory-seed` | `public/demos/memory-seed.html` | Agent memory seeding flow. |
 | `/demos/multilingual-avatar` | `public/demos/multilingual-avatar.html` | One typed line spoken in nine languages: each translation is checked by back-translation and voiced by an NVIDIA Magpie voice of that language while the mouth follows the audio. Not linked from the `/demos/` index card grid. |

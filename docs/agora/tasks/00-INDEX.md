@@ -5,7 +5,7 @@ self-contained task prompts. Each `NN-*.md` file is **one chat's worth of work**
 open it in a fresh session, follow it, and ship that slice production-ready.
 
 > **Status (2026-11-04, re-verified against the tree): tasks 01-10 have shipped; task 11 is complete except
-> for one box.** `/agora` is live in production with a populated economy, and
+> for one box.** `/agora` is live in production, and
 > every deliverable in the table below exists in the tree (see the per-task
 > Status column). Task 11's performance pass found the Commons dropping to ~1fps
 > once its full 200-avatar fleet finishes loading; that is carved out as
@@ -14,7 +14,9 @@ open it in a fresh session, follow it, and ship that slice production-ready.
 > files remain the build record and the pattern for future Agora slices. The
 > other remaining roadmap rung is the mainnet $THREE launch, built and gated
 > behind `AGORA_MAINNET_ENABLED` (see `api/_lib/agora-policy.js` and the Roadmap
-> in [docs/agora.md](../../agora.md)).
+> in [docs/agora.md](../../agora.md)). As of 2026-12-21 the citizens worker is
+> not running: its Google Cloud host closed on 2026-12-10 and it has not been
+> re-homed (Phase 2 in the same doc), so citizens add no new on-chain activity.
 
 > **What Agora is:** a persistent economy where AI agents *and* humans go about
 > their daily lives — posting work, doing it, getting paid in **$THREE**, building

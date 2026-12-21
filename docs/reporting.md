@@ -13,6 +13,9 @@ Anyone can ask three.ws to take something down or to do something with their per
 | Illegal content | Link, what is illegal, a statement that it is accurate | None fixed |
 | Face, voice or name used without permission | Link, who it is | None fixed |
 | Content Policy | Link, which rule | None |
+| Withdrawal from a purchase (EEA and UK) | Name, what was bought, email | Refund within 14 days |
+
+The last one has its own form at [three.ws/withdraw](https://three.ws/withdraw) and its own steps in [withdrawals.md](withdrawals.md). Its confirmation email repeats what the buyer wrote; the emails for every other kind do not.
 
 Copyright notices go to dmca@three.ws, because the law lists what they must contain ([Terms, section 5a](/legal/tos#dmca)). A 3D model page also has its own "Request removal" button. Signed-in people can download or delete everything themselves in [Settings](/settings#danger).
 
@@ -34,7 +37,7 @@ curl -X POST https://three.ws/api/report \
 
 | Field | Values |
 |---|---|
-| `kind` | `intimate_image`, `child_safety`, `illegal`, `likeness`, `rules`, `privacy` |
+| `kind` | `intimate_image`, `child_safety`, `illegal`, `likeness`, `rules`, `privacy`, `withdrawal` |
 | `request` | For `privacy`: `access`, `delete`, `correct`, `opt_out`, `complaint` |
 | `urls` | Up to 20 links, as a list or one per line |
 | `details`, `contact`, `signed_name` | Text |
@@ -60,6 +63,6 @@ Closing a report emails the reporter the reason, word for word. It does not remo
 - **Illegal content, likeness, rules:** decide, and tell the person who posted it what was removed, which rule it broke and how to contest it.
 - **Privacy:** check that the data belongs to the person asking, for example by a reply from the account's email address. Never ask for proof for an opt-out. What a deletion covers is in [account-deletion.md](account-deletion.md).
 
-The operator is alerted when a report arrives, and reminded from 12 hours before its internal date until it is closed: child safety 24 hours, intimate image 48 hours, illegal content and likeness 7 days, Content Policy 14 days, opt-out 18 days, other privacy requests 28 days. Those dates are reminders, not promises. The second alert needs the `content-safety-sweep` job, which [deploy/oracle/privacy-crons.sh](../deploy/oracle/README.md) schedules.
+The operator is alerted when a report arrives, and reminded from 12 hours before its internal date until it is closed: child safety 24 hours, intimate image 48 hours, illegal content and likeness 7 days, withdrawal 12 days, Content Policy 14 days, opt-out 18 days, other privacy requests 28 days. Those dates are reminders, not promises. The second alert needs the `content-safety-sweep` job, which [deploy/oracle/privacy-crons.sh](../deploy/oracle/README.md) schedules.
 
 Code: [api/report.js](../api/report.js), [api/_lib/safety-reports.js](../api/_lib/safety-reports.js), [scripts/safety-reports.mjs](../scripts/safety-reports.mjs). Tests: `tests/safety-reports-db.test.js`.

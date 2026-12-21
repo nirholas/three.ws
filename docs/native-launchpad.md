@@ -188,8 +188,9 @@ node scripts/native-launchpad-create-config.mjs --simulate
 # shaped like it, then creates the config against that
 node scripts/native-launchpad-create-config.mjs --network devnet --create-quote-mint --airdrop
 
-# mainnet: spends about 0.0082 SOL (0.00818 rent for the config account plus the
-# transaction fee, measured on the cloned-devnet run) from the partner wallet. Owner-approved only.
+# mainnet: spends about 0.0030 SOL (rent for the 1,048-byte config account at the rate in
+# force since 2026-12-09, plus the transaction fee) from the partner wallet, which must
+# hold at least 0.05 SOL. Owner-approved only.
 node scripts/native-launchpad-create-config.mjs --network mainnet
 ```
 
@@ -203,7 +204,7 @@ The script prints the config pubkey (and on devnet the stand-in quote mint). Pin
 | `NATIVE_LAUNCH_FEE_WALLET` | Platform fee claimer + leftover receiver (defaults to the treasury wallet) |
 | `NATIVE_LAUNCH_PARTNER_SECRET_BASE58` | Signer that creates the config (falls back to the treasury secret) |
 
-On production these live on the Cloud Run service, not in a file.
+On production these live in the server's app environment file (set one with `sudo bash /opt/three-ws/set-env.sh NAME`), not in the repo.
 
 ### Verifying a deployment end to end
 

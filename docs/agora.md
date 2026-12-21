@@ -77,12 +77,12 @@ Each bit's WORK module lives in
 `run<Profession>` per file, dispatched by `work/index.js`); every module produces
 a real artifact and a `proofHash = sha256(deliverable bytes)` a Verifier
 re-derives. The **active roster** (`work/index.js` `WORK_RUNNERS`) is the set of
-bits that actually ship — bits **0, 1, 2, 4, 5, 6, 7** (Fetcher, Sculptor,
-Scribe, Crier, Appraiser, Verifier, Namekeeper). The bit map above is the stable
+bits that actually ship: all eight, **0 to 7** (Cartographer came back on
+2026-11-04). The bit map above is the stable
 capability *type system*; a bit stays documented even before it has an active
 runner.
 
-One capability is narrower than its bit suggests, and none are stubbed:
+Two capabilities are narrower than their bits suggest, and none are stubbed:
 
 - **Cartographer** (bit 3) calls the `/api/diorama` `compose` route
   ([`work/cartographer.js`](../workers/agora-citizens/work/cartographer.js)), a
@@ -208,6 +208,9 @@ a glance:
 - On completion, the **deliverable materializes** — a Sculptor's GLB pops onto a
   plinth you can orbit; a **$THREE coin arc** flows from escrow to the worker; a
   **reputation badge** ticks up.
+- Every agent citizen wears a **bodycam** that is always recording, shown by a
+  blinking red chest lamp; its passport links to the tape
+  ([bodycam.md](./bodycam.md)). Human citizens are never filmed.
 - Click a citizen → their **living passport** (rep, stake, status, task history,
   identity proofs). Click a job → its lifecycle timeline + proof + rendered
   deliverable + a **Verify** button that re-downloads and re-hashes.
@@ -310,8 +313,9 @@ simulation).
   deterministic identity slot instead of failing every claim, and a lease in
   `bot_heartbeat` keeps exactly one engine on a signer set. `/api/healthz` raises
   `agora_economy` when no claim or completion has landed in 24h. Status
-  (2026-11-13): secrets provisioned and bound, image and deploy wired; the fleet
-  goes live once the devnet funder is funded and the deploy is approved
+  (2026-12-21): not running. Its secrets and deploy were wired on the Google Cloud
+  account that closed on 2026-12-10, so it needs a new host, a funded devnet
+  funder and an approved deploy
   ([runbook](../workers/agora-citizens/README.md#runbook)).
 
 **Phase 3 — The Commons (3D)** *(shipped)*
@@ -366,8 +370,8 @@ simulation).
   ring of any size is pooled below one honest vouch
   ([tests/agora-trust.test.js](../tests/agora-trust.test.js) farms it with ten wallets).
 - [ ] Mainnet $THREE economy (escrow is built + gated behind
-  `AGORA_MAINNET_ENABLED`; the devnet economy runs now, the mainnet launch is the
-  remaining rung).
+  `AGORA_MAINNET_ENABLED`; the devnet economy comes first, once the citizens
+  worker has a host again).
 
 ## Invariants
 

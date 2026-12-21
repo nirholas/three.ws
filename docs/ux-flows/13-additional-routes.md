@@ -2,7 +2,7 @@
 
 UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that clusters 01 to 12 did not cite, chosen by atlas weight: the trading hub, Mission Control, the Agora world, credits, payment sessions, the prompt library, agent wallets, the master wallet, the airdrop scanner, event markets, the labor market and the MCP connect page. Route to source mapping is resolved through `vercel.json` `routes[]`. `npm run audit:ux-flows` checks that every route in a heading below resolves and that every file cited here exists.
 
-Two things apply across these routes. Since 2026-12-02 the platform refuses new entry into a set of closed money products with HTTP 451 and `product_closed` (`api/_lib/closed-products.js`), while every way out stays open. The public list and the withdrawal paths live at `/legal/closed-products`. Separately, analytics starts only after the visitor accepts the cookie banner (`src/shared/cookie-consent.js`), and Global Privacy Control or Do Not Track count as a reject.
+Two things apply across these routes. Since 2026-12-02 the platform refuses new entry into a set of closed money products with HTTP 451 and `product_closed` (`api/_lib/closed-products.js`), while every way out stays open. The public list and the withdrawal paths live at `/legal/closed-products`. Separately, analytics starts only after the visitor accepts the cookie banner (`src/shared/cookie-consent.js`), and Do Not Track counts as a reject until the visitor chooses. While Global Privacy Control is on, analytics never starts, whatever choice is stored.
 
 ---
 
@@ -63,19 +63,19 @@ Two things apply across these routes. Since 2026-12-02 the platform refuses new 
 ---
 
 ### Credits: `/credits`
-- **Source:** `pages/credits.html`, `src/credits.js`
+- **Source:** `pages/credits.html`, `src/credits.js`, `src/credit-autorefill-card.js`
 - **Entry point:** Account menu, the `/payments` insufficient credits link, and `/login?next=/credits`.
-- **Prerequisites / gates:** A signed-in account. A Solana wallet to deposit.
+- **Prerequisites / gates:** A signed-in account. A Solana wallet to deposit, unless Coinbase checkout is configured.
 - **Steps (7):**
-  1. The page shows a loading state, then `GET /api/credits` returns balance, lifetime totals, the deposit address, accepted assets (SOL, USDC and $THREE with a bonus percent), a holder tier, buy presets and the first ledger page.
+  1. The page shows a loading state, then `GET /api/credits` returns balance, lifetime totals, the deposit address, accepted assets (SOL, USDC and $THREE with a bonus percent), a holder tier, buy presets and the first ledger page. `/credits?amount=10` prefills a dollar amount.
   2. Choose an asset and an amount, or a preset. A best effort live USD estimate comes from the price chain in `usd-price.js`.
-  3. Press Deposit. The platform Solana adapter connects the wallet.
+  3. Press Deposit. An EU or UK buyer is first asked to agree to start within the 14 day withdrawal period (`src/shared/early-start.js`); declining stops here. The platform Solana adapter connects the wallet.
   4. `doDeposit` builds a SOL or SPL transfer to the deposit wallet, loading web3.js on demand and using the `/api/solana-rpc` proxy.
   5. Sign in the wallet. The transaction is broadcast.
   6. `POST /api/credits/deposit` with `{asset, tx_signature, network}` verifies it. A `pending` reply polls until finalized. A `replay` reply says "Already credited".
   7. The status line reads "Added $X ... plus a $Y bonus. New balance ...".
-- **Decision points / branches:** Connected wallet flow or the manual path of pasting a signature and pressing Verify. Copy address is available for either. The ledger pages with `?cursor=` behind a "load more" button.
-- **External calls / dependencies:** `GET /api/credits`, `POST /api/credits/deposit`, the Solana RPC proxy and the wallet adapter.
+- **Decision points / branches:** Connected wallet flow or the manual path of pasting a signature and pressing Verify. Copy address is available for either. When the server has a Coinbase key, the asset picker also offers Coinbase: Continue to Coinbase opens a hosted checkout through `POST /api/credits/coinbase`, and on return the page polls it for up to 2 minutes until the payment is credited. When Coinbase Mandates are configured, a Refill automatically card (`/api/credits/autorefill`) tops the balance up within limits the person approves once. Both stay hidden until configured ([Coinbase Business](../coinbase-business.md)). The ledger pages with `?cursor=` behind a "load more" button.
+- **External calls / dependencies:** `GET /api/credits`, `POST /api/credits/deposit`, `/api/credits/coinbase`, `/api/credits/autorefill`, `/api/legal/early-start`, the Solana RPC proxy and the wallet adapter.
 - **Success state:** An updated balance and a new ledger row.
 - **Empty / error states:** A 401 shows the sign in state linking `/login?next=/credits`. A load failure shows a retry button and a status link. No wallet shows "No Solana wallet detected. Install Phantom to deposit." Offline and unreachable are separate messages. A 429 says "Too many requests". A failed "load more" shows an inline error with retry.
 - **Step count:** 7 on the wallet path, 3 on the manual path.

@@ -6,6 +6,14 @@ the project's GCP credits. These self-host lanes are the resilient default for
 money and carries no BYOK dependency. This runbook covers what is deployed, the
 env that wires it in, how routing picks a lane, and how to (re)start a worker.
 
+> **State since 2026-12-10:** the Google Cloud billing account closed and every
+> worker below went with it (production now runs on Oracle, see
+> [oracle-production.md](./oracle-production.md)). The self-host lanes stay out of
+> routing until the workers run on a GPU host again. Until then the hosted
+> lanes carry the load: free Hugging Face Spaces first, NVIDIA for text prompts
+> after it (see [forge.md](../forge.md)). The deploy and restart commands here
+> need a funded project first.
+
 > Scope: routing + operations for the **forge** generation lanes. The avatar
 > reconstruction pipeline (controller + the `model-rig` auto-rigger) is documented in
 > `workers/deploy/README.md`; only its shared bearer secret overlaps here.
@@ -25,7 +33,7 @@ result_* }` — and authenticate with one shared bearer secret.
 | `trellis_selfhost`  | `workers/model-trellis`  | `model-trellis`  | `image`  | Native single-hop image→3D (Microsoft TRELLIS). Accepts user photos and the FLUX-synthesized view for text prompts. Textured GLB. |
 | `hunyuan3d`         | `workers/model-hunyuan3d`| `model-hunyuan3d`| `image`  | High-poly image-conditioned reconstruction (Tencent Hunyuan3D). Poly-budget aware. |
 | `modly`             | `workers/modly`          | `model-modly`    | `image`  | TripoSG through Modly's headless backend (MIT). Single photo to untextured GLB, repaired and decimated to the tier's face budget. Weights staged by `workers/modly/stage_weights.sh`. |
-| `modly_hunyuan`     | `workers/modly`          | `model-modly`    | `image`  | Hunyuan3D 2 Mini Turbo on the same worker. Untextured. A Tencent lane: never routed to a restricted or unknown territory (`api/_lib/forge-territory.js`); `GET /api/forge?territory` reports which engines the caller's region excludes so the composer can disable them. The visitor's territory is carried through the API's own self-calls as a signed two-hour `x-forge-territory` relay (HMAC under `JWT_SECRET`), so the gate holds on follow-up calls. With the optional `EDGE_PROOF_SECRET` set, geo headers count only beside the load balancer's `X-Edge-Proof` header (setup in `gcp-production.md`). |
+| `modly_hunyuan`     | `workers/modly`          | `model-modly`    | `image`  | Hunyuan3D 2 Mini Turbo on the same worker. Untextured. A Tencent lane: never routed to a restricted or unknown territory (`api/_lib/forge-territory.js`); `GET /api/forge?territory` reports which engines the caller's region excludes so the composer can disable them. The visitor's territory is carried through the API's own self-calls as a signed two-hour `x-forge-territory` relay (HMAC under `JWT_SECRET`), so the gate holds on follow-up calls. Behind the Cloudflare Tunnel (`GEO_EDGE=cloudflare`, set by `deploy/oracle/up.sh`) the country comes from `cf-ipcountry` and nothing else. Behind the Google load balancer, with the optional `EDGE_PROOF_SECRET` set, geo headers count only beside the load balancer's `X-Edge-Proof` header (setup in `gcp-production.md`). |
 | `triposg`           | `workers/model-triposg`  | `model-triposg`  | `sketch` | Sketch→3D (TripoSG-scribble): a drawing + a prompt naming it → untextured geometry. |
 | `pixal3d`           | `workers/model-pixal3d`  | `model-pixal3d`  | `image`  | Opt-in "Match my photo" lane: 1 to 4 labeled photos fused pixel-aligned into one PBR GLB (TencentARC Pixal3D on the TRELLIS.2 backbone). Weights staged by `workers/model-pixal3d/stage_weights.sh`. |
 | `anigen`            | `workers/model-anigen`   | `model-anigen`   | `image`  | Opt-in pre-rigged lane: mesh, skeleton and skin weights in one pass from one photo (VAST-AI-Research AniGen). |
@@ -247,7 +255,8 @@ backend, `/api/forge` builds the ordered list of free lanes that can serve the
    or HuggingFace Spaces (photos + high tier) when no self-host lane is healthy.
 3. **Only then the paid default.** The standing Replicate TRELLIS lane is the
    last resort, used solely when **every** free lane is confirmed down or none is
-   configured. BYOK vendors (Meshy/Tripo/Rodin) are never auto-selected — they
+   configured, and skipped for 5 minutes after its account refuses for lack of
+   credit (`api/_lib/forge-capacity.js`). BYOK vendors (Meshy/Tripo/Rodin) are never auto-selected: they
    stay explicitly selectable in the catalog.
 
 Liveness combines two signals, both fail-open (missing telemetry never blocks a
@@ -268,7 +277,12 @@ chosen self-host worker still errors or times out at submit (cold, restarting,
 throttled), the handler cools that lane and transparently retries the next
 configured lane for the path — `trellis_selfhost` → `hunyuan3d` → HuggingFace →
 paid Replicate — before surfacing any error. The `sketch` path has a single lane,
-so a TripoSG failure returns a designed, retryable `503` rather than a dead error.
+so when TripoSG is down or not deployed the drawing is built as a picture: the
+self-host image lanes first, then HuggingFace, then paid Replicate, with
+`failover_note` in the response. If none takes it, the answer is a designed,
+retryable `503`, or `501 backend_unconfigured` where no sketch worker exists. When
+the only lane left is one the caller's region may not use, the answer is
+`403 no_engine_in_region` (`retryable: false`).
 Every response reports the `backend` that actually served it, so a failover is
 never silent.
 
@@ -318,6 +332,8 @@ Everything below runs on GCP credits; no third-party API is involved.
 3. **Turnaround views.** For the fusing self-host TRELLIS lane at standard/high
    tier, `synthesizeTurnaroundViews()` rotates the reference into side + back
    views via the Vertex Gemini edit lane (identity-preserving instructions).
+   Without Vertex, Grok paints them only for an account with its own saved xAI key
+   (or an internal account on the platform key); other jobs keep one view.
    Best-effort: a failed view means fewer views, never a failed job.
 4. **Multi-view fusion.** `workers/model-trellis` fuses all supplied views of
    one subject (`TrellisImageTo3DPipeline.run_multi_image`) so unseen sides

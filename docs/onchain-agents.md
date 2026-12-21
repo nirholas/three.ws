@@ -75,12 +75,12 @@ Every agent is minted **into** a single Metaplex Core *collection* account, "thr
 `deployAgentOnce()` resolves the asset **owner** like this:
 
 1. **Agent already has a wallet** (`meta.solana_address`) → mint to it. The agent owns its identity directly.
-2. **No wallet + `JWT_SECRET` present** (i.e. on production) → generate a per-agent custodial Solana wallet, encrypt the secret with the platform key, store it, and mint to it. The agent owns its identity; three.ws can recover the key.
-3. **No wallet + no `JWT_SECRET`** (e.g. a local CLI run) → mint to the **collection authority** as custodian (`custody: true`). Transferable to the agent/user later via a claim flow.
+2. **No wallet + `JWT_SECRET` present** (i.e. on production) + **an account opened before 2 December 2026** → generate a per-agent custodial Solana wallet, encrypt the secret with the platform key, store it, and mint to it. The agent owns its identity; three.ws can recover the key.
+3. **No wallet + a newer account, or no `JWT_SECRET`** (e.g. a local CLI run) → mint to the **collection authority** as custodian (`custody: true`). Newer accounts never get a platform-held key (`custodyAllowedForAgent`). Transferable to the agent/user later via a claim flow.
 
 The owner of a Core asset does **not** sign the mint, so **agent wallets never need SOL**. Only the authority/funder wallet spends.
 
-> Run the full fleet where `JWT_SECRET` lives (production) if you want per-agent ownership for agents that don't yet have a wallet. A local run will custody those under the authority instead.
+> Run the full fleet where `JWT_SECRET` lives (production) if you want per-agent ownership for agents that don't yet have a wallet and whose account predates 2 December 2026. A local run will custody those under the authority instead.
 
 ---
 
@@ -90,7 +90,7 @@ One funded wallet does everything — it is the **collection authority**, the **
 
 | Action | Approx cost |
 |---|---|
-| Deploy the collection (once) | ~0.003 SOL |
+| Deploy the collection (once) | ~0.0012 SOL (the runner asks for ~0.005 SOL before it starts) |
 | Mint one agent asset | ~0.004 SOL (rent + fee) |
 | Register its Agent Identity PDA | ~0.003 SOL (rent + fee) |
 
@@ -237,7 +237,8 @@ node --env-file=.env scripts/deploy-agents-onchain.mjs --limit 500 --confirm
 `--limit` is clamped to 500 per run, so a larger fleet is several runs of the
 same command; already-deployed agents are skipped, so re-running is safe and
 costs nothing extra. Run on **production** if you want per-agent ownership for
-wallet-less agents (see [Custody model](#custody-model)).
+wallet-less agents on accounts opened before 2 December 2026 (see
+[Custody model](#custody-model)).
 
 ---
 

@@ -1,7 +1,9 @@
 # Usage control and spend: dollar caps, token ceilings, the spend page, top-ups and the way out of the free tier
 
-Every model call an agent makes on three.ws is paid from the owner's prepaid
-credits, and every agent can carry two kinds of cap on that spend: a **dollar
+A paid model call an agent makes on three.ws is charged to the owner's prepaid
+credits ([AI charges](./ai-charges.md) has the exceptions: free models, the
+owner's own key, and visitors who pay with an [Agent Tab](./agent-tab.md)), and
+every agent can carry two kinds of cap on that spend: a **dollar
 budget** (per day and per month) and **token ceilings** (per hour, per day and
 per run). Both are checked before the model is called, so a capped agent never
 runs a call it cannot pay for. When an agent hits a ceiling it pauses, its
@@ -164,7 +166,10 @@ month-to-date spend, a card per agent with its dollar caps and token ceilings
 (use, percent, extension, pause with **Resume** and **Extend once** buttons,
 and inline cap editing), usage by day, by model and by tool for the chosen
 range, the month-end projection, and the alert list. `?agent=<id>` focuses one
-agent, which is where every pause notification links.
+agent, which is where every pause notification links. Each card also sets the
+markup a visitor paying with an Agent Tab adds for the owner, and the EVM
+address it is paid to (`PATCH /api/agents/:id` with `tabMarkup`; see
+[Agent Tab](./agent-tab.md)); the read model carries it as `tab` on each agent.
 
 `GET /api/me/spend?days=30&agent=<id>` returns what the page renders. A browser
 session or a bearer key with `inference`, `wallet:read`, `wallet:write` or
@@ -243,6 +248,11 @@ page renders that list rather than its own copy:
 answers with `credited_usd`, `bonus_usd`, `bonus_bps` and the new balance. The
 full contract, pending and error cases are in
 [payment-sessions.md](./payment-sessions.md#post-apicreditsdeposit).
+
+Two more ways to pay appear on `/credits` when they are configured: a
+[Coinbase payment page](./coinbase-business.md), and
+[automatic refills](./coinbase-business.md#automatic-refills) under a Coinbase
+approval. `GET /api/credits` answers `autorefill: null` while refills are off.
 
 ## When the free tier runs out
 

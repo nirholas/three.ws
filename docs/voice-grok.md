@@ -300,7 +300,8 @@ the server has no xAI key. It never returns fake audio. Rate limits are the
   the browser voice for the session, sets `data-voice-lane="browser"` and fires
   `voice:lane` with the reason. See [docs/web-component.md](web-component.md).
 - **The voice registry:** Grok is a provider row in `/api/tts/catalog` (billing
-  rung `xai`: platform xAI credits, free to the caller) and is reported in
+  rung `byok`: the caller's own xAI key, billed by xAI; `xai`, the platform's credits,
+  shows for internal accounts only) and is reported in
   `/api/tts/voices` `providers`; both say unavailable without a key.
 
 ### Prove it live without a key

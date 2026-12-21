@@ -172,7 +172,12 @@ CDP/x402 team. Not ERC-8004-based. Burden: none beyond section 2.
   example is also what a buyer replays after settling, so it has to resolve:
   the `/api/mcp` sample body (`bazaarExtension()` in `api/_lib/x402-spec.js`)
   points `validate_model` at `https://three.ws/avatars/cesium-man.glb`, the
-  same GLB the agent card advertises, not an example.com placeholder.
+  same GLB the agent card advertises, not an example.com placeholder. On
+  `/api/mcp-3d` (since 2026-12-20) an unpaid `tools/call` of one priced tool gets
+  that tool's own entry (`type: "mcp"`, `toolName`, its `inputSchema`, an example),
+  from `api/_mcp3d/tool-discovery.js`; an oversized header mirror drops the entry's
+  prose first and never its tool name or schema. `npm run x402:cdp-validate` asks
+  CDP's public validator about the endpoint.
 - **/.well-known conventions:** there is no ratified `.well-known/x402` in the
   core spec — the v2 Discovery extension (facilitator-crawled metadata) is the
   official direction (<https://www.x402.org/writing/x402-v2-launch>). In the
@@ -205,7 +210,7 @@ CDP/x402 team. Not ERC-8004-based. Burden: none beyond section 2.
 
 ## 6. The datapoint fabric: seeding settlements on ~4.4k granular URLs
 
-Most of our payable surface is not the 109 named endpoints in `ring-catalog.js`. It
+Most of our payable surface is not the 110 named endpoints in `ring-catalog.js`. It
 is the **datapoint fabric**: one route (`api/x402/d/[...path].js`) that fans out a
 per-metric paid URL for every entity in every family defined in
 `api/_lib/market-data/datapoints.js`, at $0.0005 a call. `/.well-known/x402.json`
@@ -262,15 +267,15 @@ x402scan's per-server transaction and volume numbers are NOT crawled from chain
 generically: its sync service only attributes transactions to the facilitator
 fee-payer addresses hardcoded in the open-source registry
 (`packages/external/facilitators/src/facilitators/*.ts` in
-[Merit-Systems/x402scan](https://github.com/Merit-Systems/x402scan)). Our
-self-hosted facilitator is not in that registry, so none of our Solana
-settlements count, no matter how many settle. Resource registration (above)
-only gets endpoints *listed*; it does not feed the counters.
+[Merit-Systems/x402scan](https://github.com/Merit-Systems/x402scan)). Until
+2026-08-11 our self-hosted facilitator was not in that registry, so none of our
+Solana settlements counted, no matter how many settled. Resource registration
+(above) only gets endpoints *listed*; it does not feed the counters.
 
 The path to being counted, all Solana, no Base required:
 
 1. **One attributable fee payer.** Run the ring in sponsor mode
-   (`X402_RING_SELF_PAY=false` on the Cloud Run service) so one facilitator
+   (`X402_RING_SELF_PAY=false` in the production environment) so one facilitator
    sponsor address co-signs and pays the fee on every settle (2 signatures,
    ~10k lamports each). In self-pay mode every buyer is its own fee payer and
    there is nothing stable to index. Flipped live 2026-07-16 (revision 00143);
@@ -284,7 +289,9 @@ The path to being counted, all Solana, no Base required:
    transfer sync maps `deprecated` to `enabled: false`
    (`sync/transfers/trigger/lib/facilitators.ts`) and skips the address
    entirely, so flagging it would drop that history instead of preserving it.
-   Sponsor SOL floor 0.03 (treasury-topup cron).
+   Sponsor SOL floor 0.03 (treasury-topup cron). Since 2026-12-15 the sponsor
+   also stops paying fees after 1 SOL in 24 hours, failed settles included
+   (`X402_SELF_FAC_FEE_BUDGET_LAMPORTS`, 0 turns it off).
 2. **PR the facilitator into x402scan.** Add
    `packages/external/facilitators/src/facilitators/threews.ts` (config url
    `https://three.ws/api/x402-facilitator`, both sponsor addresses above,

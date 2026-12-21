@@ -1837,15 +1837,16 @@ GET /api/tts/catalog
 ```
 
 Every voice the platform can synthesize, across every provider, in one shape.
-Auth is optional: anonymous callers see the keyless lanes (Microsoft Edge,
-Gemini, NVIDIA), a session adds the metered ones (OpenAI, ElevenLabs), and an
-`x-eleven-key` header adds that account's ElevenLabs voices.
+Auth is optional: anonymous callers see the keyless lanes (Gemini,
+NVIDIA), a session adds the metered ones (OpenAI, ElevenLabs) and Grok when the
+account has saved its own xAI key, and an `x-eleven-key` header adds that
+account's ElevenLabs voices.
 
 **Query**
 
 | Param | Meaning |
 | --- | --- |
-| `provider` | `edge`, `gemini`, `nvidia`, `openai`, `elevenlabs`. Omit for all. Anything else is a `400 validation_error` listing the lanes that exist. |
+| `provider` | `gemini`, `nvidia`, `openai`, `elevenlabs`, `grok` (`edge` is an old name for `gemini`). Omit for all. Anything else is a `400 validation_error` listing the lanes that exist. |
 | `q` | Substring match over name, id, locale, and labels. |
 | `language` | Primary subtag or full locale, e.g. `ja`, `en-GB`. |
 | `limit` | Max voices returned (default 400, max 2000). |
@@ -1856,39 +1857,40 @@ Gemini, NVIDIA), a session adds the metered ones (OpenAI, ElevenLabs), and an
 {
 	"providers": [
 		{
-			"id": "edge",
-			"label": "Microsoft Edge",
-			"billing": "free",
+			"id": "gemini",
+			"label": "Google Gemini",
+			"billing": "gcp",
 			"usdPer1k": 0,
 			"byok": false,
 			"clone": false,
-			"direction": false,
+			"direction": true,
 			"available": true,
 			"reason": null,
-			"models": [],
-			"defaultVoice": "en-US-AriaNeural"
+			"models": [{ "id": "gemini-2.5-flash-preview-tts", "label": "Gemini 2.5 Flash TTS" }],
+			"defaultVoice": "Kore"
 		}
 	],
 	"voices": [
 		{
-			"id": "en-GB-SoniaNeural",
-			"name": "Sonia",
-			"provider": "edge",
-			"gender": "female",
-			"locale": "en-GB",
-			"language": "en",
-			"labels": { "categories": ["News"], "personalities": ["Authentic"] },
+			"id": "Zephyr",
+			"name": "Zephyr",
+			"provider": "gemini",
+			"gender": null,
+			"locale": null,
+			"language": "multi",
+			"labels": { "description": "Bright", "use_case": "conversational" },
 			"preview_url": null
 		}
 	],
-	"counts": { "edge": 316 },
-	"total": 316,
+	"counts": { "gemini": 30 },
+	"total": 30,
 	"truncated": false
 }
 ```
 
 `billing` is `free` (no vendor cost), `gcp` (platform Google credits, also free
-to you), or `credits` (metered per 1,000 characters at `usdPer1k`). A lane that
+to you), `byok` (your own xAI key, billed by xAI), or `credits` (metered per
+1,000 characters at `usdPer1k`). A lane that
 cannot serve is still listed, with `available: false` and a `reason`.
 
 ### Speak on any provider
@@ -1928,7 +1930,7 @@ upstream verdict rather than being pre-checked here.
 
 **Response**
 
-Audio binary in the lane's container (`audio/mpeg` for Edge and ElevenLabs,
+Audio binary in the lane's container (`audio/mpeg` for ElevenLabs and Grok,
 `audio/wav` for Gemini and NVIDIA, caller-chosen for OpenAI). Response headers:
 `x-tts-provider`, `x-tts-voice`, `x-tts-model`, `x-tts-format`,
 `x-tts-cache` (`hit`/`miss`), `x-tts-billing` (`free` | `gcp` | `byok` |

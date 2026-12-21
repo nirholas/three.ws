@@ -84,7 +84,7 @@ the host cursor over a real session. It reports the interaction; it never stands
 for the click ring.
 
 **The voice is the platform's own.** Narration is synthesized through the site's own TTS lane, so
-three.ws narrates three.ws. The default is `/api/tts/edge` (Microsoft Edge Neural voices, proxied
+three.ws narrates three.ws. The default is `/api/tts/edge` (a legacy path name: Google Gemini voices since 2026-11-26, served
 and cached in R2 by the platform), because it allows 20 lines a minute for a signed-in caller and a
 full film has close to three hundred of them. `--narrator=speak` switches to `/api/tts/speak`, which
 is better suited to a handful of lines: it allows 40 an hour, and its free NVIDIA Magpie lane falls

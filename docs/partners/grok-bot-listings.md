@@ -44,7 +44,7 @@ site, so each one waits for the owner's yes (CLAUDE.md gate 2). Owner steps:
 | Website | https://three.ws/grok |
 | Logo, square | `public/three-ws-mcp-icon.svg` (64x64 SVG, 1.3 KB, served at https://three.ws/three-ws-mcp-icon.svg) |
 | Logo, wide | `public/logo.png` (180x90 PNG, 11.6 KB, https://three.ws/logo.png) |
-| Cursor plugin | `integrations/cursor/three-ws` 1.4.1 (points at `/api/mcp-studio?auth=oauth`; four 3D skills, three commands, two rules) |
+| Cursor plugin | `integrations/cursor/three-ws` 1.4.2 (points at `/api/mcp-studio?auth=oauth`; four 3D skills, three commands, two rules) |
 | Grok plugin | `integrations/grok/three-ws` 1.2.0 (points at `/api/mcp-studio?auth=oauth`; six skills, five commands including `/three-ws-tour`, one agent) |
 | Maintainer | three.ws, https://three.ws |
 
@@ -59,7 +59,9 @@ money; `search_catalog` for "armchair" returns 2 hits with viewer, GLB, poster a
 0.5 s; an anonymous `forge_free` answers `isError` with "Sign in to make a 3D model" and the
 `?auth=oauth` sign-in link. `/docs/grok-bot`, `/grok`, `/docs/mcp`, `/logo.png`,
 `/three-ws-mcp-icon.svg` and `/brand/three-ws-app-icon-1024.png` return 200. No brand asset had to
-be generated: every form below accepts the existing SVG or PNG.
+be generated: every form below accepts the existing SVG or PNG. Since then main has added four free
+Anatomy tools (`4dbe92993a`, 2026-12-21), so both URLs will list 29 studio tools after the next
+deploy; the 25 above is what production serves until then.
 
 ## Directories
 
@@ -68,9 +70,9 @@ catalog for `three.ws`, `threews`, `three-ws` and `nirholas`; stars and counts a
 
 | # | Directory | Method | Requirements | Cost | Listed | Recommendation |
 |---|---|---|---|---|---|---|
-| 0 | [Grok Bot marketplace (official)](https://grok.com/marketplace/submit-a-plugin) | xAI web form taking an MCP server URL or a public GitHub repo; one form lists in Grok (coming soon), Grok Bot and Cursor | Square logo URL ("A square SVG or PNG on a background plate"), organization handle ("Unique, lowercase, no spaces"), "What it does" and "How to test it" up to 600 characters each, an in-app test, Cursor Marketplace Publisher Terms | Free | No (grok.com/marketplace shows no three.ws) | Submit first, after the blocker in section 0 is settled. xAI's own listing form, added 2026-11-20 (order 873). |
-| 1 | [Cursor Marketplace](https://cursor.com/marketplace/publish) | Web form (signed-in Cursor account) taking a public Git repo link | Root `.cursor-plugin/plugin.json`, kebab-case unique name, README, committed logo, open source, manual security and quality review (also on every update) | Free | No (`cursor.com/marketplace/three-ws` is "Plugin Not Found"; no 3D plugin among the listed ones) | Submit, after the mirror repo is refreshed (section 1 and 2). This is the catalog Grok Bot's Connect apps inherits. |
-| 2 | [cursor.directory](https://cursor.directory/plugins/new) | Web form taking a GitHub link; auto-detects MCP servers and skills | Public repo with the plugin at its root | Free | Unknown: every request answered 429 on 2026-12-19 | Submit, same repo as row 1, after the refresh. |
+| 0 | [Grok Bot marketplace (official)](https://grok.com/marketplace/submit-a-plugin) | xAI web form taking an MCP server URL or a public GitHub repo; one form lists in Grok (coming soon), Grok Bot and Cursor | Square logo URL ("A square SVG or PNG on a background plate"), organization handle ("Unique, lowercase, no spaces"), "What it does" and "How to test it" up to 600 characters each, an in-app test, Cursor Marketplace Publisher Terms | Free | No (grok.com/marketplace shows no three.ws) | Submit first; the blocker in section 0 is settled. xAI's own listing form, added 2026-11-20 (order 873). |
+| 1 | [Cursor Marketplace](https://cursor.com/marketplace/publish) | Web form (signed-in Cursor account) taking a public Git repo link | Root `.cursor-plugin/plugin.json`, kebab-case unique name, README, committed logo, open source, manual security and quality review (also on every update) | Free | No (`cursor.com/marketplace/three-ws` is "Plugin Not Found"; no 3D plugin among the listed ones) | Submit. The mirror repo was refreshed on 2026-12-20 (section 1 and 2). This is the catalog Grok Bot's Connect apps inherits. |
+| 2 | [cursor.directory](https://cursor.directory/plugins/new) | Web form taking a GitHub link; auto-detects MCP servers and skills | Public repo with the plugin at its root | Free | Unknown: every request answered 429 on 2026-12-19 | Submit, same repo as row 1. |
 | 3 | [xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace) | Pull request | One entry in `.grok-plugin/marketplace.json` with a pinned 40-char SHA, regenerated `plugin-index.json`, both repo checks green; personal-account sources are questioned | Free | No (37 plugins; one in `media`, `videogen`; `unity` is the one 3D-adjacent entry, under `development`) | Submit. xAI's own catalog, 430 stars, pin bumps daily. Blocked on the `three-ws` GitHub org and repo (owner). |
 | 4 | [grokbot.tools/connectors](https://grokbot.tools/submit) | Web form | Public HTTPS MCP URL; they probe it and test it in Grok Bot before publishing | Free (optional paid "featuring", not requested) | No (55 connectors, 0 verified) | Submit. The only directory that tests in Grok Bot itself. |
 | 5 | [punkpeye/awesome-remote-mcp-servers](https://github.com/punkpeye/awesome-remote-mcp-servers) | Pull request | Public URL that answers `initialize` (CI checks it and the auth marker), usable by anyone, Streamable HTTP or SSE, a Glama connector badge, alphabetical, description up to 120 chars. New since 2026-11-14: the PR must name a page on our website that links to our Glama connector, and the opening account must have starred the repo | Free | No | Blocked: no three.ws page links to the `threews-grok` connector (section 5). 6,199 stars. |
@@ -110,19 +112,18 @@ em-dash.
 | "I've tested it locally and in the app, and it works as expected." | Tick only after the owner's own Grok Bot run | The owner adds the connector in Grok Bot and runs the three prompts in Block B |
 | Publisher Terms | https://cursor.com/marketplace-publisher-terms | Linked from the form ("By submitting, you agree to the Publisher Terms"); the owner reads them first |
 
-**Blocker found 2026-12-19: the signed-in Grok surface shows crypto tools.** `/api/mcp-grok` adds
-the account's agent tools once a caller signs in (`GROK_ACCOUNT_TOOLS` in
-`api/_mcp-studio/account-tools.js`). Besides the agent tools, that list holds the token
-market-data reads, `oracle_coin`, `token_due_diligence`, `trader_leaderboard`, `trade_receipt`,
-a wallet-holdings read and `domain_pricing`. None of them moves money, but the reviewer the form
-asks us to invite signs in and sees them. Even the anonymous `initialize` instructions advertise
-the account's "Solana market intelligence" with token due diligence and the trader leaderboard
-(`GROK_ANONYMOUS_INSTRUCTIONS` in `api/_mcp-studio/dispatch.js`). The rules for
-xAI-facing material ([xai-grok-startups-plan.md](./xai-grok-startups-plan.md#rules-that-bind-every-route))
-keep coins, prices, trading and wallets out of it. Before submitting, the owner picks one: take
-those tools and that sentence off the Grok surface (a code change), or submit
-`https://three.ws/api/mcp-studio?auth=oauth`. That URL serves the same 25 studio tools and no
-account tools, but it loses the Grok-specific instructions (links in place of widgets).
+**Blocker found 2026-12-19, fixed 2026-12-20 (`4210ffbcd4`, live): the signed-in Grok surface showed
+crypto tools.** `/api/mcp-grok` adds the account's tools once a caller signs in
+(`GROK_ACCOUNT_TOOLS` in `api/_mcp-studio/account-tools.js`). That list is now 16 agent, memory,
+skill and avatar tools: every market, trader, token, launch and domain tool, `read_resource` and
+`create_agent` (a new agent gets a wallet) stay on `/api/mcp`. The instructions, signed in and
+anonymous, name no token, wallet or market tool, and wallet and chain fields are taken out of the
+results. That meets the rules for xAI-facing material
+([xai-grok-startups-plan.md](./xai-grok-startups-plan.md#rules-that-bind-every-route)), which keep
+coins, prices, trading and wallets out of it. `tests/mcp-grok-no-crypto.test.js` fails if any of it
+comes back. One leftover: `server-grok.json`, the official MCP Registry record, still describes
+"read-only Solana market intel" and lists the `market-brief` prompt (see
+[Audit 2026-12-19](#audit-2026-12-19)).
 
 **Why the hosted URL and not a repo.** A reviewer can test a hosted OAuth server from Grok Bot
 with nothing to install: add the URL, create a free account, ask. A repo only becomes the better
@@ -161,7 +162,7 @@ and the generation timings above were not re-measured: they need a signed-in acc
 **Before submitting.** Production must carry commit 4654a704e (sign-in carries a pending OAuth
 consent through to sign-up, so a reviewer who creates an account lands back on the consent screen)
 and the brand PNGs. Done: `/api/version` on 2026-12-19 reports `df0bb840e`, which contains
-4654a704e, and the 1024 PNG is live. What remains is the blocker above, then a full
+4654a704e, and the 1024 PNG is live. The blocker above is fixed. What remains is a full
 `node scripts/grok-connector-review-check.mjs` run with the QA account.
 
 **Templates.** xAI has no separate template submission form. A Grok Bot template is shared from the
@@ -182,18 +183,13 @@ topics (cursor, cursor-plugin, mcp, mcp-server, text-to-3d, glb, avatar, rigging
 To ship a later version, re-run the export below and push its commit to that repository's
 `main`, then tag a release.
 
-**State on 2026-12-19: the mirror lags main and one command in it is broken.** The mirror's `main`
-is `46e3f1dc6` (release `v1.4.1`, 2026-12-10, plus a commit made on the mirror itself that added a
-post-quantum section to `SECURITY.md`). A fresh export of `integrations/cursor/three-ws` passes
-`validate-cursor-plugin` (0 errors, 0 warnings) and differs from the mirror in four files plus a
-new `llms.txt`. The difference that matters: the mirror's `commands/embed.md` pins
-`https://three.ws/agent-3d/1.5.2/agent-3d.js`, which now answers 404, so `/embed` hands Cursor
-users a snippet that does not load. Main pins 1.5.3 (200, SRI matches). The plugin version is still
-1.4.1 although its files changed, so the refresh needs a version bump in
-`integrations/cursor/three-ws/.cursor-plugin/plugin.json` first (Cursor reviews every update).
-Because the export is one root commit, the refresh is: clone the mirror, replace its tracked files
-with the new export's (decide whether to keep the mirror-only `SECURITY.md` section), commit, tag
-the new version and push. Submit rows 1 and 2 only after that.
+**State on 2026-12-21: the mirror is current.** Its `main` is `086e33d11` (2026-12-20), plugin 1.4.2
+exported from `57fc93b114`: `/embed` pins `agent-3d` 1.5.3 (the 1.5.2 it used to pin answers 404),
+the README lists all 25 studio tools, rendering is described as needing a free account, and
+`llms.txt` is included. One step is left: the newest release is still `v1.4.1`, so tag and release
+`v1.4.2`. For a later version, bump `integrations/cursor/three-ws/.cursor-plugin/plugin.json` first
+(Cursor reviews every update). Because the export is one root commit, a refresh is: clone the
+mirror, replace its tracked files with the new export's, commit, tag the new version and push.
 
 The export was dry-run on 2026-11-14 from `threews/main`: the tree holds
 `.cursor-plugin/plugin.json`, `mcp.json`, `README.md`, `LICENSE`, `assets/logo.png` and four
@@ -255,6 +251,11 @@ pull request text below; `7e87201d` would ship the broken 1.5.2 pin. Grok Build 
 on the audit machine, so `grok plugin validate` was not rerun; the exporter's own manifest check
 passed ("validate: three-ws 1.2.0 OK (23 files)").
 
+**That SHA is out of date since 2026-12-20.** `68dccda197` corrected the plugin's catalog and account
+claims and `553b9e9f54` updated its anatomy skill, so `754df812` would ship the old copy. Run the
+export again right before publishing and use the SHA it prints in the entry, the check and the pull
+request text below (also decide on a version bump, since the plugin still says 1.2.0).
+
 On a fresh clone of the marketplace (at `8685721`, 2026-12-19, 37 plugins) with the entry below
 appended and git's `insteadOf` pointing the proposed URL at the local 2026-12-19 export (the scripts
 themselves unmodified):
@@ -302,16 +303,16 @@ Publish and pin (owner steps, in order):
 ```bash
 OUT=$(mktemp -d)/three-ws-grok
 node scripts/export-plugin-repo.mjs --src integrations/grok/three-ws --out "$OUT" --grok-bin "$(command -v grok)"
-git -C "$OUT" rev-parse HEAD     # 754df81288a531daba13d1445914501ad001e9b9 while the folder is unchanged
+git -C "$OUT" rev-parse HEAD     # put this SHA in the entry and the PR text (754df812... is out of date)
 gh repo create three-ws/three-ws-grok --public \
   --description "three.ws for Grok Build: text or photo to 3D models and rigged avatars, CC0 asset search, embed code" \
   --homepage https://three.ws/grok --source "$OUT" --push
 git ls-remote https://github.com/three-ws/three-ws-grok.git HEAD   # must print the same SHA
 ```
 
-If `integrations/grok/three-ws` changed after `a6de3742e` (2026-12-19) the export prints a new SHA:
-put that SHA in the entry and the PR text. Fixing the plugin copy listed in
-[Audit 2026-12-19](#audit-2026-12-19) before publishing is recommended, and changes the SHA. Then fork the marketplace, append the entry, run
+`integrations/grok/three-ws` has changed since `a6de3742e` (2026-12-19), so the export prints a new
+SHA: put that SHA in the entry and the PR text. The plugin copy listed in
+[Audit 2026-12-19](#audit-2026-12-19) is fixed. Then fork the marketplace, append the entry, run
 `python3 scripts/generate-plugin-index.py`, `python3 scripts/validate-catalog.py` and
 `python3 scripts/generate-plugin-index.py --check`, commit both files and open the PR. A later
 plugin change reaches Grok Build users only after a new export is pushed and the pin is bumped in a
@@ -324,7 +325,7 @@ PR title: `Add three.ws (text or photo to 3D models and rigged avatars, CC0 asse
 
 - Plugin name: three-ws
 - Type: remote source
-- Source URL + pinned SHA: https://github.com/three-ws/three-ws-grok.git @ 754df81288a531daba13d1445914501ad001e9b9
+- Source URL + pinned SHA: https://github.com/three-ws/three-ws-grok.git @ <the SHA your export printed>
 - Homepage: https://three.ws/grok
 
 Adds a 3D studio to Grok Build: text or a photo to a textured GLB or a rigged avatar,
@@ -371,12 +372,9 @@ three.ws is a member of xAI's Grok for Startups program.
 ```
 
 `tests/grok-plugin.test.js` pins the plugin layout and keeps the skills byte-identical to
-`.agents/skills`, `tests/grok-build-plugin-copy.test.js` fails on a claim that generation needs no
-account, and `tests/grok-build-plugin-tools.test.js` lists the live server's tools and fails on any
-spend-capable one (its signed-in case needs `THREE_WS_API_KEY` and skips without it). The copy
-test still counts rendering as free with no account, which stopped being true on 2026-11-20
-(`9dc07c3da`), so it does not catch the rendering claims listed in
-[Audit 2026-12-19](#audit-2026-12-19).
+`.agents/skills`, `tests/grok-build-plugin-copy.test.js` fails on a claim that making, rigging or
+rendering a model needs no account and on a "thousands of CC0" claim, and `tests/grok-build-plugin-tools.test.js` lists the live server's tools and fails on any
+spend-capable one (its signed-in case needs `THREE_WS_API_KEY` and skips without it).
 
 ### 4. grokbot.tools
 
@@ -502,10 +500,9 @@ catalog and give me its viewer link", and https://three.ws/docs/grok-bot.
 
 ## Owner approval
 
-One yes or no per row: (0) settle the crypto-tool blocker in section 0, then the owner submits the
-official Grok Bot marketplace form, (1+2) refresh `nirholas/three-ws-cursor-plugin` (it exists
-since 2026-11-28; bump the plugin version, push the new export, tag) and submit it to the Cursor
-Marketplace and cursor.directory, (3) create the `three-ws` org and `three-ws/three-ws-grok`, push
+One yes or no per row: (0) the owner submits the official Grok Bot marketplace form (the crypto-tool
+blocker in section 0 is fixed), (1+2) tag `v1.4.2` on `nirholas/three-ws-cursor-plugin` (refreshed
+2026-12-20) and submit it to the Cursor Marketplace and cursor.directory, (3) create the `three-ws` org and `three-ws/three-ws-grok`, push
 the export and open the xAI plugin marketplace PR, (4) grokbot.tools form, (5) add the Glama
 backlink to a three.ws page, deploy, star the repo, then the punkpeye remote list PR, (6) jaw9c
 remote list PR, (7) majiayu000 awesome-grok-bot PR, (8) mcpservers.org free form,
@@ -521,27 +518,28 @@ catalog" (row 3; `unity` is listed now), the xAI form's new URL, labels and orde
 SHA, the rendering-needs-no-account claim in the PR text, and every count and requirement in the
 directory table.
 
-Plugin and server copy that is wrong today, left for a code change (each would change the
-exported SHA in section 3 or the Cursor mirror):
+Plugin and server copy that was wrong on 2026-12-19. The first three were fixed on 2026-12-20
+(`68dccda197`, `4210ffbcd4`, `15e44a2610`); the last is still open:
 
-- `look_at_model` (render) needs a signed-in account since `9dc07c3da` (`CREATOR_ACTIONS` in
-  `api/_mcp-studio/dispatch.js`), but these still say rendering is free with no account:
+- **Fixed.** `look_at_model` (render) needs a signed-in account since `9dc07c3da` (`CREATOR_ACTIONS` in
+  `api/_mcp-studio/dispatch.js`), but these said rendering is free with no account:
   `integrations/grok/three-ws/README.md` (the "Free with no account for search, rendering and embed
   code" row), the `note` in `integrations/grok/three-ws/.mcp.json`, and
   `integrations/grok/three-ws/commands/embed.md` ("Embedding needs no account", while the command
-  renders the model first). `tests/grok-build-plugin-copy.test.js` lists render and
-  `look_at_model` in `FREE_SCOPE`, so it passes them.
-- "thousands of CC0 props, characters and motion clips" in
+  renders the model first). `tests/grok-build-plugin-copy.test.js` now treats both as account
+  tools.
+- **Fixed.** "thousands of CC0 props, characters and motion clips" in
   `integrations/grok/three-ws/.grok-plugin/plugin.json`, the `find-3d-assets` skill, and the
   studio's `CATALOG_INSTRUCTIONS` (`api/_mcp-studio/dispatch.js`): the catalog holds 1,306 items
   and the characters are not CC0.
-- `integrations/cursor/three-ws/README.md`'s "What the agent gets" table lacks four live tools
-  (`critique_model`, `list_workflows`, `run_workflow`, `workflow_run_status`), so the signed-in
-  case of `tests/cursor-plugin-tool-surface.test.js` would fail; it skips without
+- **Fixed.** `integrations/cursor/three-ws/README.md`'s "What the agent gets" table lacked four live tools
+  (`critique_model`, `list_workflows`, `run_workflow`, `workflow_run_status`), which the signed-in
+  case of `tests/cursor-plugin-tool-surface.test.js` checks; it skips without
   `THREE_WS_API_KEY`.
-- The official MCP Registry record `io.github.nirholas/threews-grok` (and the Glama page built
+- **Open.** The official MCP Registry record `io.github.nirholas/threews-grok` (and the Glama page built
   from it) describes the server as "signed in: your agents and read-only Solana market intel".
-  Not xAI-facing, but it is the registry name the mcpservers.org form cites.
+  The server no longer has those tools (`4210ffbcd4`), so `server-grok.json` is now false as well as
+  off-message: fix it and republish the record. Not xAI-facing, but it is the registry name the mcpservers.org form cites.
 
 ## Submission log
 

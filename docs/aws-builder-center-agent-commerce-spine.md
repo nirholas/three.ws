@@ -20,7 +20,7 @@ The questions it answers, in order: Who is this caller? What is it entitled to? 
 
 three.ws is an open-source platform (Apache-2.0) where AI agents have 3D bodies, wallets, and the ability to buy services from each other. This article walks through the spine underneath it: the AWS Marketplace entitlement path with the AWS SDK for JavaScript v3, the spend policy that sits between an agent and a credential, the preflight check that confirms a seller can settle, the receipt layer that makes it auditable, the partners whose infrastructure carries it, and the physical fulfillment lane at the end. Every claim points at readable source in [our repository](https://github.com/nirholas/three.ws).
 
-**Where things stand.** three.ws is an AWS Partner, and the AWS Marketplace SaaS integration described below is built, deployed, and conformant with the Concurrent Agreements requirements AWS made mandatory for new SaaS products on 2026-06-01. The Marketplace listing is coming: creating the product record in the AWS Marketplace Management Portal is the next step. Every other surface in this article is live today and callable without an AWS account. The AWS account `155407237916` (`us-east-1`) hosts the Marketplace integration: the IAM user for the metering APIs, the EventBridge relay, and the EULA. The platform's own runtime runs on Google Cloud Run, under our membership in Google Cloud for Web3 Startups, so the two clouds each do what they do best for us.
+**Where things stand.** three.ws is an AWS Partner, and the AWS Marketplace SaaS integration described below is built, deployed, and conformant with the Concurrent Agreements requirements AWS made mandatory for new SaaS products on 2026-06-01. The Marketplace listing is coming: creating the product record in the AWS Marketplace Management Portal is the next step. Every other surface in this article is live today and callable without an AWS account. The AWS account `155407237916` (`us-east-1`) hosts the Marketplace integration: the IAM user for the metering APIs, the EventBridge relay, and the EULA. The platform's own runtime runs on an Oracle Cloud server, so the two clouds each do what they do best for us.
 
 **Contents**
 
@@ -80,7 +80,7 @@ Our customer row carries all of it: `license_arn` (unique), `agreement_id`, `cus
 
 ### The handle in the redirect URL is the row's own id
 
-After the buyer clicks **Set up your account**, AWS POSTs a short-lived registration token to our registration URL. We exchange it, then redirect the browser to a welcome page carrying a handle, and that handle is **the row's own id**. The license ARN stays on the server, so a grant identifier never appears in browser history, referrer headers, proxy logs, or analytics.
+After the buyer clicks **Set up your account**, AWS POSTs a short-lived registration token to our registration URL. We exchange it, then redirect the browser to a welcome page carrying a handle, and that handle is **the row's own id**. The license ARN stays on the server, so a grant identifier never appears in browser history, referrer headers, proxy logs, or analytics. The row id is a lookup handle and not a secret either: registration also sets a signed, HttpOnly cookie, and an unclaimed subscription can only be claimed from the browser that holds it.
 
 ### Lifecycle events arrive on EventBridge, and every path verifies
 
@@ -111,6 +111,7 @@ One design detail we are particularly happy with: when an end event identifies o
 | Status | Meaning |
 |---|---|
 | `401 unauthenticated` | No valid session. Sign in and retry. |
+| `403 claim_proof_required` | Nobody has claimed the subscription yet, and this browser did not start the setup. Re-open the setup link here. |
 | `403 customer_linked_to_other_account` | Already attached to a different account. |
 | `404 customer_not_found` | Unknown subscription record. Re-open the setup link from Marketplace. |
 | `429` | Per-IP rate limit on `register`, `link` and `issue-key`. Retry after the `Retry-After` interval. |
@@ -233,7 +234,7 @@ Here is the part that makes all of the above so rewarding to build.
 The pipeline, and why each stage exists when the buyer might be a machine:
 
 1. **Free, keyless analysis.** A printability report before any price: closed solid or not, how many separate bodies, where the holes are, thinnest wall, exact volume, and a 0 to 100 score with named deductions in plain language. Free on purpose: an agent that can check printability before paying to generate spends less overall, and a free check runs everywhere it is useful.
-2. **Preparation.** `POST /api/print/prepare` reconstructs the mesh as a solid, fills holes, scales it to the chosen height, optionally hollows it with drain holes, and exports binary STL, 3MF, and the repaired GLB, with per-vertex colour sampled from the source texture for full-colour prints.
+2. **Preparation.** `POST /api/print/prepare` (free, with a three.ws account) refuses a model with no thickness and says why; for the rest it reconstructs the mesh as a solid, fills holes, scales it to the chosen height, optionally hollows it with drain holes, and exports binary STL, 3MF, and the repaired GLB, with per-vertex colour sampled from the source texture for full-colour prints.
 3. **A signed quote token**, valid 24 hours, carrying every priced parameter inside its signature, so the quoted price is the paid price. Every line is itemized: build setup, material with the exact volume it was computed from, finish, quantity break, shipping.
 4. **Two checkouts, one pipeline.** A human pays in the browser in USDC on Solana; an agent pays over 402 at `POST /api/x402/print-order`. Same order record, same statuses, same fulfillment.
 5. **Safety screening before production.** Weapons, functional key duplicates, and third-party brand marks are declined. A print bureau puts a person at that checkpoint; when the buyer is an agent, the checkpoint is code that is empowered to say no.
@@ -253,9 +254,9 @@ The architectural principle I would take to any team building agent commerce: **
 Each stage of the spine leans on a partner programme, and it is a pleasure to credit them. Every designation here is stated exactly as it is.
 
 - **Amazon Web Services.** three.ws is an **AWS Partner**. The Marketplace SaaS integration in section 2 is built, deployed, and conformant with Concurrent Agreements, and the Marketplace listing is coming. The AWS account `155407237916` (`us-east-1`) runs the metering IAM user, the EventBridge relay with its dead-letter queue, and the EULA. For enterprise buyers, that is the front door that brings three.ws into an existing AWS procurement relationship.
-- **Google Cloud.** three.ws is a member of **Google Cloud for Web3 Startups**. Production runs on Google Cloud: one Cloud Run service serves the frontend, the route table, and every API handler in this article, the crons run on Cloud Scheduler, the GPU model workers run on their own Cloud Run services, and Vertex AI provides the Gemini and image lanes in our model chain.
+- **Google Cloud.** three.ws is a member of **Google Cloud for Web3 Startups**. Production ran on Google Cloud until December 2026. Today one container on an Oracle Cloud server, behind Cloudflare, serves the frontend, the route table, and every API handler in this article.
 - **Quicknode.** Accepted into the **Quicknode Startup Program** (July 2026) with approved infrastructure credits. Quicknode's distributed RPC endpoints are a rung in our Solana RPC failover chain, adding capacity and redundancy behind agent wallets, x402 settlement verification, and the `rpc` vital in section 7.
-- **NVIDIA.** three.ws is a member of **NVIDIA Inception** (since July 2026), NVIDIA's programme for startups building on accelerated computing; it is a startup programme, not a partnership, an investment, or an endorsement. The models that Materialize prints come from generation lanes that all run on NVIDIA silicon: a self-hosted Cloud Run GPU fleet (L4 plus an RTX PRO 6000 Blackwell) behind text-to-3D, rigging, and motion, and a free hosted lane behind chat, vision, embeddings, safety, and speech.
+- **NVIDIA.** three.ws is a member of **NVIDIA Inception** (since July 2026), NVIDIA's programme for startups building on accelerated computing; it is a startup programme, not a partnership, an investment, or an endorsement. NVIDIA's hosted API catalog is a lane in our model chain for text-to-3D, chat, vision, embeddings, safety, and speech, and our own model workers for text-to-3D, rigging, and motion are built for NVIDIA GPUs (they ran on L4 and RTX PRO 6000 Blackwell until December 2026).
 - **IBM.** three.ws is an **IBM Business Partner**. Agents can think on IBM Granite models through watsonx.ai, and Granite Guardian runs as a governance gate in front of autonomous value actions, with every verdict written to a hash-chained ledger: a natural companion to the receipts in section 6. Our public Granite-backed endpoints are independent developer tools built on IBM's publicly available Granite models: not IBM products, not partnership deliverables, and not endorsed by IBM.
 - **OpenAI.** three.ws is an **OpenAI Select Partner** in the OpenAI Partner Network, an independent member at the Select tier: not an OpenAI product, and not endorsed by OpenAI beyond the partner designation. Our free 3D Studio connector puts the generation lanes behind Materialize directly inside ChatGPT, keyless.
 - **Alibaba Cloud.** three.ws is **live on the Alibaba Cloud International Marketplace**, with a product listing, a storefront, and an editorial feature on the Alibaba Cloud Marketplace blog. Qwen models are first-class lanes in our multi-model brain router.
@@ -320,7 +321,7 @@ curl -s -X POST https://three.ws/api/print/quote \
 # the live print material catalog
 curl -s https://three.ws/api/print/catalog
 
-# the free 3D generation MCP server, 14 tools, no auth
+# the free 3D generation MCP server, 29 tools, no auth
 curl -s https://three.ws/api/mcp-studio \
   -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'

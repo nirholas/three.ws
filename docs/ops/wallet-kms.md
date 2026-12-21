@@ -1,5 +1,7 @@
 # Custodial wallet keys under Cloud KMS
 
+> **Down since the Google Cloud billing account closed (2026-12-10).** Production now runs on an Oracle server ([oracle-production.md](oracle-production.md)), Cloud KMS sealing went with the old account, and the sniper is not running. The server also has no metadata server, so `getRuntimeAccessToken` fails there and no `kms1:` row can be opened or written, even if the key returns, until secret-box is given an identity it can use off Google Cloud. The 2,178 values re-sealed on 2026-12-09 (step 6), and any an owner sealed since, are intact but cannot be opened, so those wallets cannot sign; their backup copies are sealed under the same key. Keys on `WALLET_ENCRYPTION_KEY` are unaffected. The `gcloud run` commands below apply to the old host. Keep the key and its project: deleting either makes those wallets unrecoverable.
+
 Every custodial secret the platform holds goes through one primitive,
 [api/_lib/secret-box.js](../../api/_lib/secret-box.js). Examples: agent wallets on every chain, master wallets, x402 ring and fresh wallets, vaults, IRL drops, signers, launch intents, MCP connection credentials, and home satellites.
 

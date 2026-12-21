@@ -4,7 +4,7 @@ three.ws is experimental technology, and agent wallets are custodial software,
 not bank accounts. Before anyone uses real money on the platform, they sign
 three agreements in one step:
 
-- the [Terms of Service](https://three.ws/legal/tos) (version 4),
+- the [Terms of Service](https://three.ws/legal/tos) (version 5),
 - the [Risk Disclosure](https://three.ws/legal/risk) (version 2),
 - the [Agent Wallet Agreement](https://three.ws/legal/agent-wallet) (version 1).
 
@@ -73,7 +73,7 @@ where to go:
   "version": 2,
   "sign_url": "https://three.ws/legal/agreements",
   "documents": [
-    { "key": "tos", "title": "Terms of Service", "version": 4, "url": "https://three.ws/legal/tos" },
+    { "key": "tos", "title": "Terms of Service", "version": 5, "url": "https://three.ws/legal/tos" },
     { "key": "risk", "title": "Risk Disclosure", "version": 2, "url": "https://three.ws/legal/risk" },
     { "key": "agentWallet", "title": "Agent Wallet Agreement", "version": 1, "url": "https://three.ws/legal/agent-wallet" }
   ]
@@ -251,9 +251,12 @@ const res = await fetchWithRiskAck('/api/agents/abc/solana/withdraw', {
 ## Changing a document
 
 1. Edit the page under `public/legal/` and update its version and effective date.
-2. Bump that document's `version` in `AGREEMENT_DOCUMENTS` and bump
-   `RISK_ACK_VERSION` in [`public/risk-ack.js`](../public/risk-ack.js).
-3. Deploy. Every signature below the new bundle version stops counting on the
+2. Bump that document's `version` in `AGREEMENT_DOCUMENTS` and, when the change is
+   material to these agreements, bump `RISK_ACK_VERSION` in
+   [`public/risk-ack.js`](../public/risk-ack.js). Terms version 5 (2026-12-16, the
+   EU and UK right of withdrawal) left the bundle at version 2, so signatures made
+   under Terms version 4 still count.
+3. Deploy. If the bundle version was bumped, every signature below the new bundle version stops counting on the
    client and the server, and everyone signs again before their next real-funds
    action. People who do not accept can ask support to return their agent wallet
    balance (Agent Wallet Agreement, section 15).

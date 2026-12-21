@@ -87,13 +87,16 @@ That call is a v1 call, so a key asking about its own quota spends one call of i
 
 ## Upgrade, downgrade, cancel
 
-Plan changes are made from the dashboard with a signed-in session and a CSRF token; an API key can read its plan but cannot use these routes to buy one (the one exception is the agent x402 path below). Three payment assets are accepted:
+Plan changes are made from the dashboard with a signed-in session and a CSRF token; an API key can read its plan but cannot use these routes to buy one (the one exception is the agent x402 path below). The checkout route accepts three payment assets, and the dashboard adds Coinbase when it is configured:
 
 | Asset | How it settles |
 | --- | --- |
 | Credits | Debited from your prepaid balance in the same request. The receipt comes back immediately, and the plan renews from credits each period while the balance covers it. |
 | USDC on Solana | The server builds an unsigned transfer to the platform treasury for the quoted amount. Your own wallet signs and sends it after showing you the recipient, amount, asset and chain. The server never holds or signs with a user key. |
 | `$THREE` on Solana | Same flow as USDC, priced at the listed price less the configured discount (published in `three_discount_bps` on the catalog). |
+| Coinbase | Offered in the dashboard only when a [Coinbase Business key](./coinbase-business.md) is set. You pay on Coinbase's page (at least $1), the payment becomes credits, and the plan is bought with them, so it also renews from credits. It goes through `POST /api/purchases`, not the checkout route. |
+
+**EU and UK buyers** are asked before paying whether the plan should start now, because they can [withdraw within 14 days](./withdrawals.md).
 
 **Proration.** An upgrade mid-period charges only for the days left in the period (`remaining_fraction` on the quote), and the new plan's full quota applies at once. Renewing the current plan buys the next period at the full price. A quote is held for ten minutes; a transfer signed after that is refused with `checkout_expired`, and no funds move because nothing was signed.
 

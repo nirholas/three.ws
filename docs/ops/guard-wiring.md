@@ -29,7 +29,8 @@ console.log(guards.length+' guards, '+unwired.length+' unwired'); unwired.forEac
 
 Measured 2026-09-04: 73 guards, 39 unwired. Measured 2026-09-08 after this pass: 80 guards,
 35 unwired, and every one of the 35 has a row below. Re-run 2026-10-25: 107 guards, 42 unwired,
-and all 42 still have a row. Re-run 2026-11-06: 112 guards, 46 unwired, every one with a row (the registry in `data/guards.json` has grown with the new gate
+and all 42 still have a row. Re-run 2026-12-21: 130 guards, 59 unwired;
+`audit:privacy` and `check:xai-gate` had no row and gained one that day. Re-run 2026-11-06: 112 guards, 46 unwired, every one with a row (the registry in `data/guards.json` has grown with the new gate
 guards, for example `check:mcp-counts` and `check:site-builder-embeds`, which are wired, not unwired).
 [tests/guard-wiring.test.js](../../tests/guard-wiring.test.js) fails if a guard drops off
 `gate` or off the deploy path, and fails if a newly unwired guard has no row here.
@@ -118,7 +119,10 @@ this machine; the browser sweeps were capped where noted.
 ### Measures live production, not the repo
 
 These fail whenever work has landed but not yet deployed, so they can never gate a commit.
-They belong to an operator, or to a post-deploy check.
+They belong to an operator, or to a post-deploy check. The two that read Google Cloud through
+`gcloud` (`check:worker-drift`, `check:cron-drift`) have had nothing live to compare against since
+production moved to the Oracle server on 2026-12-12 ([oracle-production.md](oracle-production.md)):
+the Cloud Run workers and Cloud Scheduler went with the closed billing account.
 
 | Guard | What it checks | Exit | Runtime | Verdict |
 |---|---|---|---|---|
@@ -181,6 +185,7 @@ viewports. They are pre-event, pre-release and incident tools.
 | `audit:play-failures` | /play under deliberate failure injection (dead GLB, 500 on nonce, hostile query strings) | capped | >240s | **manual.** |
 | `audit:meetup` | The /play live-event layer end to end | capped | >240s | **manual (pre-event).** Needs `npm run dev` **and** `npm run dev:walk-all`, per its header. |
 | `audit:csp` | Every CSP violation in a real browser | 2 | 6.0s | **manual (post-build).** Defaults to `127.0.0.1:8099`; it reported "25 of 25 pages never loaded, so this run proves nothing", which is the honest answer with nothing serving a built `dist/` there. Run it as `npm run audit:csp -- --base https://three.ws`. |
+| `audit:privacy` | Nothing tracks a visitor before they choose, after Reject, or while Global Privacy Control is on, and a live GPC signal beats an Accept stored earlier; checks requests and storage on six key pages, with an accepted run as the control | not run | n/a | **manual (post-deploy).** Drives real Chromium against production by default (`--base http://localhost:3000` for a local server), so it cannot sit in `gate` (rule 2). Exit 1 means something tracked; exit 2 means no page could be checked. Run it after adding or moving any analytics, tag or consent code. |
 | `check:home-voice` | The hands-free voice loop: wake word, barge-in, self-trigger, confirmation guards | 2 | 11.2s | **manual.** Starts its own server and drives real speech lanes. |
 | `audit:garments` | Every wardrobe garment: manifest validation, GLB hash, attach, walk-gait deviation | 1 | 133s | **manual.** Real finding: 1 hard failure and 4 review flags out of 59. Owned by [fix-queue](../../prompts/finish/_context/fix-queue-00-INDEX.md). |
 | `check:glb:payload` | The mobile payload budget for a high-resolution GLB, loaded under WebKit and Android Chrome | 1 | 17.4s | **manual.** Needs `npm run dev` serving `/avatar-embed`, one or more GLB paths as arguments, and Playwright's WebKit and Chromium. It stages derived files under the gitignored `public/_payload-check/` and exits 1 when either engine fails to render the finished GLB. The measured run predates the script being committed and died on `ENOENT` writing that directory. |
@@ -199,6 +204,7 @@ viewports. They are pre-event, pre-release and incident tools.
 | `audit:dead-code` | knip at a pinned version over the entry points in `knip.json`: unused files, exports and dependencies across the monorepo, written to the gitignored `reports/dead-code.json` | 0 | ~2 min | **manual (deletion planning).** Advisory by design: it always exits 0 (2 only when knip cannot run) because page strings, dynamic `import()` and worker entry points produce false positives that need a human read before anything is deleted. Measured 2026-11-10: 86 unused files, 240 unused exports, 15 unused dependencies. See `docs/ops/dead-code.md`. |
 | `audit:secrets-history` | gitleaks 8.30.1 (pinned SHA-256) over every commit on every ref, with the allowlist in `.gitleaks.toml` | 1 | ~45 min | **manual (history audit).** Far too slow for any stage, and a key found in history is remedied by rotating it at the provider, not by blocking a build; `check:secrets` already guards what each push adds. Measured 2026-11-10: exits 1 on purpose while the triaged live-key finding in `docs/ops/secrets-history-audit.md` awaits the owner. |
 | `check:rapidapi` | `distributions/rapidapi` against what `scripts/build-rapidapi.mjs` generates from the service catalog | 0 | 0.8s | **manual (contributor convenience).** Measured 2026-12-08: exit 0, up to date. Already enforced under `npm test` by [tests/rapidapi-distribution.test.js](../../tests/rapidapi-distribution.test.js), so a drift fails the suite without a second gate entry. |
+| `check:xai-gate` | Lists every file under `api/` and `server/` that can spend the platform xAI key and whether it decides the caller first (`xaiKeyFor`, `hostXaiAllowed` or a helper built on them) | 0 | 0.8s | **manual (readout).** Measured 2026-12-21: 22 files can spend the key, 12 gated and 10 not, and it exits 0 either way; `-- --strict` exits 1 while any file is ungated. The request-level hold in `api/_lib/xai-key-gate.js` protects the ungated ones today, so the list is work to do before Grok opens to users, not a break to block on. Tests: [tests/check-xai-gate.test.js](../../tests/check-xai-gate.test.js). See [grok-internal-testing.md](grok-internal-testing.md). |
 | `check:forge-perf` | The built `/forge` page's first-load script weight against `FORGE_FIRST_LOAD_BUDGET_GZ` (240 KB gzipped), counting its script tags, modulepreloads and their static imports | 1 | 0.9s | **manual (after a build).** Measured 2026-12-08: exits 1 with "no forge.html in dist" because it reads `dist/`, a gitignored artifact, so it is not deterministic on a bare worktree (rule 4). Run it after `npm run build`; `--url` measures a live deployment. See [docs/forge.md](../forge.md). |
 
 ### Wired, but not through another npm script
@@ -208,7 +214,7 @@ viewports. They are pre-event, pre-release and incident tools.
 | `check:rules` | The pre-push hook, as `--base <remote sha> --head <local sha>` per pushed ref (`scripts/setup-git-hooks.mjs:66`). Push-scoped is the point: it judges the commits leaving the machine, never the shared working tree, and it also lints each pushed commit subject. The bare npm script (17.5s) scans the whole worktree and would fail on other agents' in-flight work. |
 | `check:secrets` | The same hook, the same push-scoped mode, one line later, so no credential material leaves the machine. |
 | `check:community-skills` | `prebuild`, by path: `node scripts/build-community-registry.mjs --check` runs in the parallel group of every `npm run build`, and `build:pages` runs the same script in write mode. Measured 2026-10-08: exit 0 in 0.5s, 12 skills valid and `community-skills/registry.json` up to date. The npm entry point is the one a contributor runs before opening a pull request. |
-| `check:sri-pins` | `build:gcp`, through `check:dist`, which imports the same `checkPins()` from `scripts/lib/agent-3d-releases.mjs` and fails the deploy build on a stale pin, and [tests/agent-3d-releases.test.js](../../tests/agent-3d-releases.test.js) runs it under `npm test`. Measured 2026-10-08: exit 0 in 0.4s, 6 documented pins match `data/agent-3d-releases.json`. The npm entry point is the one to run while editing docs, and `-- --fix` rewrites stale hashes from the ledger. |
+| `check:sri-pins` | `build:gcp`, through `check:dist`, which imports the same `checkPins()` from `scripts/lib/agent-3d-releases.mjs` and fails the deploy build on a stale pin, and [tests/agent-3d-releases.test.js](../../tests/agent-3d-releases.test.js) runs it under `npm test`. Measured 2026-12-21: exit 0 in 0.8s, 12 documented pins match `data/agent-3d-releases.json` (1.5.3 is the only release left in the ledger; 1.5.2 was retired on 2026-12-18 when its archive was lost). The npm entry point is the one to run while editing docs, and `-- --fix` rewrites stale hashes from the ledger. |
 
 ## Nothing was deleted
 

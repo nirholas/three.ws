@@ -222,8 +222,10 @@ lane that ran.
    the GLB. Skipped while the lane reports `down` or is not configured.
 3. **HuggingFace Spaces reconstruct** (`huggingface`). Free. Synthesizes a
    reference view, reconstructs it, and the result is copied into three.ws
-   storage so the url outlives the Space's ephemeral files. Preference is
-   controlled by `FORGE_PREFER_FREE`.
+   storage so the url outlives the Space's ephemeral files. Skipped for
+   requests from the EU, the UK, South Korea or an unknown country, because the
+   Hunyuan3D licence excludes them. Preference is controlled by
+   `FORGE_PREFER_FREE`.
 4. **FLUX→TRELLIS on Replicate** (`trellis`). The paid platform backstop.
 
 **Image→3D** skips step 1 (NVIDIA's hosted preview is text-only) and runs the
@@ -330,8 +332,10 @@ header. Anonymous agents always pay.
 Every settled generation becomes a real row in the community gallery, stamped
 with the paying wallet, the settle signature, and the price, and rendered with a
 Solscan-linked "x402" provenance badge. Inline-done lanes publish immediately;
-async lanes are completed server-side by `api/cron/forge-finalize`, so the
-artifact lands even if you never poll. Recording happens after your response is
+async lanes are completed server-side by `api/cron/forge-finalize`, which runs
+only where the cron scheduler is called. The current production server does not
+call it yet, and your poll does not complete the gallery row, so poll until
+`status` is `done` and keep the GLB yourself. Recording happens after your response is
 sent and never affects your result. See
 [x402 endpoints](../x402-endpoints.md) and
 [the autonomous economy](../autonomous-x402.md).

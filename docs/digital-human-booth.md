@@ -72,8 +72,10 @@ digital human is the only avatar on the screen
 ([the start screen after that fix](digital-human-booth/kiosk-start.png)).
 
 The digital human asks `/api/chat` with `speech_only: true`: the model gets
-the page's persona and a spoken-reply rule, and none of the 3D agent
-platform's pitch or action tools, which the booth page cannot run. A visitor
+the page's persona, a spoken-reply rule and the platform's AI honesty rule (it
+says plainly that it is an AI when someone sincerely asks), and none of the 3D
+agent platform's pitch or action tools, which the booth page cannot run. A
+message about self-harm is always answered with a crisis line first. A visitor
 asking "what can you do?" hears about the demo, not about wallet features.
 
 Noisy hall: the microphone runs with echo cancellation, noise suppression and
@@ -122,8 +124,11 @@ comparing.
 ## The hourly monitor
 
 [api/cron/digital-human-monitor.js](../api/cron/digital-human-monitor.js)
-(schedule `41 * * * *`) holds one real spoken conversation with production
-every hour: the recorded question in
+(schedule `41 * * * *` in `vercel.json`) holds one real spoken conversation with
+production every hour. It runs only while something calls the cron scheduler: the
+current server does not yet run the site's crons (see Open items in
+[ops/oracle-production.md](ops/oracle-production.md)), so before a show check that
+the monitor is firing, or run it by hand with the command below. Each run: the recorded question in
 [data/digital-human/question-16k.wav](../data/digital-human/question-16k.wav)
 goes through ASR, the pinned model and the Magpie plus Audio2Face stream, over
 the public origin, exactly as a visitor's browser does. When

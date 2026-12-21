@@ -38,10 +38,14 @@ payload directly (see `_decode_image` in
 [workers/model-trellis/main.py](../../workers/model-trellis/main.py), and the
 same contract in `model-hunyuan3d` and `model-triposg`).
 
-So `persistImageBytes` no longer throws on a storage fault. Since the GCS
+So `persistImageBytes` no longer throws on a storage fault. Since the
 fallback bucket landed (`STORAGE_FALLBACK_BUCKET`,
 [api/_lib/storage-fallback.js](../../api/_lib/storage-fallback.js)) there are two
-rungs below R2: `putObject` itself writes to the fallback bucket under the same
+rungs below R2. The bucket is on Google Cloud Storage unless
+`STORAGE_FALLBACK_S3_ENDPOINT` and its keys point it at any S3-compatible store;
+production uses a private Oracle bucket set up by
+[deploy/oracle/storage.sh](../../deploy/oracle/storage.sh), since the Google Cloud
+account closed on 2026-12-10. The rungs are: `putObject` itself writes to the fallback bucket under the same
 key when R2 refuses the credential or cannot be reached, and only when that write
 fails too does `persistImageBytes` return the view inline as a `data:` URI:
 
@@ -58,10 +62,17 @@ cooling-down window and goes straight to the fallback bucket. Objects served
 through that degraded path carry a 60 second cache lifetime instead of the usual
 day, so the CDN picks the R2 copy back up soon after the credential is restored.
 
+Reads have one more rung. When neither the bucket nor the fallback holds a key,
+`fallbackFetch` tries the public domain of a retired bucket named by
+`STORAGE_LEGACY_PUBLIC_DOMAIN`, so files written before the 2026-12-18 move to a
+new R2 account keep loading. It is read-only: writes, deletes and listings never
+touch it, and unset means off.
+
 A fallback call that GCS refuses with 401 (a lapsed cached Google token) drops
 that token and is sent once more with a fresh one; a second 401 still fails, and
 a streamed upload body is not retried (`signedFetch` in
-[api/_lib/storage-fallback.js](../../api/_lib/storage-fallback.js)).
+[api/_lib/storage-fallback.js](../../api/_lib/storage-fallback.js)). An
+S3-compatible fallback signs with its own key, so this does not apply there.
 
 "Storage infrastructure fault" is `isStorageInfrastructureError` in
 [api/_lib/r2.js](../../api/_lib/r2.js): a rejected or revoked credential, a
@@ -120,7 +131,7 @@ host, which expires within hours. `materializeCreation` in
 our own storage:
 
 - The copy is written with `putObject({ verify: true })`: the body's MD5 travels
-  as `Content-MD5`, and R2 and the GCS fallback bucket both recompute it and
+  as `Content-MD5`, and R2 and the fallback bucket both recompute it and
   refuse a mismatch, so a write that resolves is a checked write.
 - `glb_url` on a done row is always our own `/cdn/` URL. If the mesh copy fails,
   the row is not marked done.

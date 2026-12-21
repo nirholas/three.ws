@@ -102,7 +102,9 @@ A run can die mid-job (an instance is recycled, a deploy rolls), and a card
 refresh only happens when someone looks at the card. The cron
 `/api/cron/teams-forge-sweep` (every 2 minutes, `CRON_SECRET`; one of the
 essential crons in `api/_lib/cron-profile.js`, so it runs under the default
-`CRON_PROFILE` without a `CRON_EXTRA` entry) walks the index
+`CRON_PROFILE` without a `CRON_EXTRA` entry; it needs the cron scheduler, which
+the current server does not run yet, see Open items in
+[ops/oracle-production.md](ops/oracle-production.md)) walks the index
 of unfinished jobs (`teams-forge:active`) and, for each one whose run has
 stopped beating:
 
@@ -204,7 +206,10 @@ agent for 7 days (`chat stop` ends it). Each turn is dispatched to
 forge run, and answered by
 [`api/_lib/teams-agent-chat.js`](../api/_lib/teams-agent-chat.js): the agent's
 persona, its knowledge documents (`retrieveForChat`), and the agent's model
-chain with failover before the first token. Passages are numbered in the
+chain with failover before the first token. The agent's owner pays for a paid
+model in credits, whoever is chatting; when that charge cannot be covered, the
+platform's free models answer instead ([AI charges](ai-charges.md)). Passages are
+numbered in the
 prompt; the reply's `[n]` markers become `citation` claims on the AI entity,
 each naming the document and linking back to the agent's page on three.ws.
 Cited document ids are recorded in `teams_ai_messages.cited_docs`.

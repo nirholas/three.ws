@@ -109,7 +109,7 @@ Two things make it safe rather than clever:
 
 PostHog's stock snippet calls `posthog.init(...)` inline in `<head>`, and `init()` is the function that injects the `<script src=".../static/array.js">` tag. That put the analytics library into the page-load window of every route on the site. A desktop trace of `/` measured **1,110ms of script evaluation and a 907ms long task** for `array.js`; `/create` paid **837ms of its 5,400ms total blocking time** for the same file. Nothing a visitor can see depends on it.
 
-The snippet in [vite.config.js](../vite.config.js) is now the stock loader with one change: the trailing `init()` call is wrapped in a `requestIdleCallback` with a 2s timeout, falling back to a plain timer where the API is missing.
+The snippet in [vite.config.js](../vite.config.js) is now the stock loader with one change: the trailing `init()` call is wrapped in a `requestIdleCallback` with a 2s timeout, falling back to a plain timer where the API is missing. That call no longer runs on load at all. It lives in `window.__threewsStartAnalytics`, which [src/shared/cookie-consent.js](../src/shared/cookie-consent.js) calls only once the visitor has accepted, and it never runs while Global Privacy Control is on. A visitor who has not accepted downloads no analytics library.
 
 Nothing is dropped by moving it. The snippet's IIFE still runs synchronously, so `window.posthog` and every capture method exist from the first line of `<head>`; calls made before the real library arrives queue on the stub array and replay when it loads. That queueing is the entire purpose of PostHog's stub, and the init arguments ride along in `posthog._i`.
 
@@ -135,7 +135,7 @@ Measure the right file. `dist-lib/` also holds `agent-3d.umd.cjs`, which is natu
 
 **Invariant: a heavy section is loaded by an `IntersectionObserver` on the section itself, not by a tag in `<head>`.**
 
-The homepage is 14,825px tall. Three of its sections are expensive enough that loading them eagerly dominated the whole page:
+The homepage was 14,825px tall when the table below was measured. Three of its sections are expensive enough that loading them eagerly dominated the whole page:
 
 | Section | Offset | Cost when loaded eagerly |
 |---|---|---|
@@ -266,11 +266,13 @@ Verified against the live featured list: the old code took a 3.71 MB model, the 
 
 **Invariant: a feature deferred for performance reasons resumes when the thread is actually free. `requestIdleCallback(fn, { timeout })` is a deadline, and it fires whether or not the thread ever went idle.**
 
-The walk companion auto-summons for a first-time visitor: it loads Three.js core and addons (616 KiB), an avatar GLB, the shared clip library (`idle.json` alone is 421 KiB) and starts a WebGL render loop. It was scheduled `setTimeout(2000)` after `load`, then `requestIdleCallback(summon, { timeout: 4000 })`. The timeout is the bug. On a page that is still executing its own long tasks the callback fires anyway, so the companion's boot does not run *instead* of the page's work, it runs *on top of* it and both get slower. A Lighthouse desktop trace attributed **25,468ms of bootup on `/forge`** to `walk-companion.js`, the single largest entry on that page, and the same page measured with the companion off scored **71 against 43**.
+The walk companion used to auto-summon for a first-time visitor (it is opt-in since 2026-12-19, see below): it loads Three.js core and addons (616 KiB), an avatar GLB, the shared clip library (`idle.json` alone is 421 KiB) and starts a WebGL render loop. It was scheduled `setTimeout(2000)` after `load`, then `requestIdleCallback(summon, { timeout: 4000 })`. The timeout is the bug. On a page that is still executing its own long tasks the callback fires anyway, so the companion's boot does not run *instead* of the page's work, it runs *on top of* it and both get slower. A Lighthouse desktop trace attributed **25,468ms of bootup on `/forge`** to `walk-companion.js`, the single largest entry on that page, and the same page measured with the companion off scored **71 against 43**.
 
-[public/nav.js](../public/nav.js) now waits for real quiet: a `PerformanceObserver` on `longtask` entries, and the summon runs on the first idle callback after 1.2s with no long task. If the page never goes quiet within 20s the companion is simply not summoned there, and that is the intended outcome rather than a failure. The visitor's choice stays unrecorded, so the next page they open (or the nav's Walk button) summons it then. The promise is that their agent turns up on its own, not that it turns up while the page is still loading. Browsers without the `longtask` entry type (Safari) keep the old single deferred callback, because there is no way for them to tell busy from idle.
+The fix in [public/nav.js](../public/nav.js) was to wait for real quiet: a `PerformanceObserver` on `longtask` entries, and the summon ran on the first idle callback after 1.2s with no long task. If the page never went quiet within 20s the companion was simply not summoned there, and that was the intended outcome rather than a failure. Browsers without the `longtask` entry type (Safari) kept a single deferred callback, because there is no way for them to tell busy from idle.
 
-Verified in a browser against the dev server: `/create` and `/forge` still auto-summon (`walk:companion:enabled` becomes `1`, `walk-companion.js` is fetched, `window.__walkCompanion` exists), and a measurement of the same pages puts the first 1.2s quiet gap at **1,386ms after `load` on `/forge`**, so the wait costs a healthy page almost nothing and only bites the pages that were being hurt.
+Measured on `/forge`, the first 1.2s quiet gap came **1,386ms after `load`**, so the wait cost a healthy page almost nothing and only bit the pages that were being hurt.
+
+Since 2026-12-19 the companion does not summon itself at all, so a first visit pays nothing for it. It boots only from the nav's Walk toggle or `?walk=1`, and `retireCompanionAutoStart()` in the same file switches it off once in browsers the old auto-start had turned on. The rule stays for the next feature that wants to start on its own: wait for quiet, and first ask whether it should start without being asked.
 
 **The same shape is worth auditing wherever it appears.** Rule 2's PostHog snippet uses a 2s deadline for the same reason, and it is a defensible trade there: analytics has a blind spot to cap, and 89 KiB is an order of magnitude less than a 3D engine. The rule is not "never use a timeout", it is "know which one you are writing, and size the deadline against what fires when it expires."
 

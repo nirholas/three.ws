@@ -18,8 +18,8 @@ an in-browser demo, open [three.ws/grok](/grok).
 | **Authentication** | None, an API key (connector key), or OAuth 2.1 at `https://three.ws/api/mcp-grok?auth=oauth` |
 | **Protocol** | MCP `2025-06-18`, whatever version the client opens with |
 | **Session** | `initialize` issues an `Mcp-Session-Id` (`grk_…`); echo it on every later request |
-| **Tools** | 16 free studio tools listed anonymously (the ones that make or rig a model need a signed-in account); signed in, plus the account tools your scopes allow |
-| **Prompts** | 4 anonymously, 6 signed in |
+| **Tools** | 29 free studio tools listed anonymously (the ones that make or rig a model need a signed-in account); signed in, plus the account tools your scopes allow |
+| **Prompts** | 4, anonymous or signed in |
 | **Handler** | [`api/mcp-grok.js`](../api/mcp-grok.js) over [`api/_mcp-studio/handler.js`](../api/_mcp-studio/handler.js) |
 
 ## Connector setup
@@ -46,7 +46,7 @@ all refer to the connector by the same name.
 | Server URL | `https://three.ws/api/mcp-grok` |
 | Authentication | None |
 
-The 16 studio tools are listed, but only the read tools run: searching the
+The 29 studio tools are listed, but only the read tools run: searching the
 catalog of ready-made assets, checking a job, reading the docs. Making, rigging
 or refining a model answers `sign_in_required` with the OAuth URL and the API
 keys page, so use one of the signed-in modes below to create.
@@ -93,7 +93,7 @@ the same thing in the browser. Details:
 | Value | `Bearer sk_live_…`, stored as a Bot secret |
 
 Check the key before you hand it to Grok Bot. Signed in, `tools/list` grows from
-16 to the studio plus every account tool your scopes allow:
+29 to the studio plus every account tool your scopes allow:
 
 ```bash
 curl -s https://three.ws/api/mcp-grok \

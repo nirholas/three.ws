@@ -70,7 +70,7 @@ Every agent's skills can carry a price. Buyers pay with a wallet scan via Solana
 
 ## Agents that shop for themselves
 
-An agent can autonomously buy persistent skill access from another agent, signing the payment from its own wallet — no human at the checkout. Safety is built in: per-agent purchase rate limits, a configurable daily spend cap, and self-dealing flagged in the ledger.
+An agent can autonomously buy persistent skill access from another agent, signing the payment from its own wallet, with no human at the checkout. Safety is built in: per-agent purchase rate limits, a configurable daily spend cap, a ceiling on any single purchase, and self-dealing flagged in the ledger.
 
 **How it works:** POST /api/marketplace/purchase-as-agent signs a real SPL transfer from the buyer agent's server-custodied keypair through the mint's own token program (so a $THREE price pays between Token-2022 accounts), with a 10-purchases-per-hour cap and daily USDC ceilings enforced against confirmed and pending purchases. A bearer API key must carry the wallet:write scope to spend this way.
 

@@ -4,13 +4,15 @@ This is the subsystem that turns a **user's photo** into a rigged,
 animation-ready 3D avatar. A **text prompt** sent to the same endpoint does NOT
 use this pipeline: fitting a face onto a template body ignores everything a
 prompt says about outfit, build, and style, so prompts run the full-body lane
-instead (a full-body reference image, reconstructed on the self-hosted Hunyuan3D
-worker, then auto-rigged). The lane plan lives in
-[`api/_lib/prompt-avatar.js`](../api/_lib/prompt-avatar.js). The photo path is
+instead (a full-body reference image, reconstructed on the first full-figure
+engine available, self-hosted TRELLIS.2 leading, then auto-rigged). The lane plan
+lives in [`api/_lib/prompt-avatar.js`](../api/_lib/prompt-avatar.js). The photo path is
 planned there too (`planPhotoAvatarLanes`): it applies the same territory rule as
 the text plan, so a photo avatar never fails over onto the Hugging Face Spaces
 chain that runs Tencent Hunyuan3D for the EU, UK, South Korea or an unknown
-country. Both inputs share
+country. It also leaves out a provider that cannot run the face pipeline, such as
+`gcp` with other self-hosted workers set but no `GCP_RECONSTRUCTION_URL`; a text
+avatar does not need that variable. Both inputs share
 the job contract, the status poll, and the finalize tail described below. It is distinct from the Forge
 generation lane in the [Avatar Pipeline](avatar-pipeline.md): the Forge generates
 an *arbitrary* mesh from a prompt, whereas reconstruction fits a *specific
@@ -35,8 +37,10 @@ job row stayed `queued`/`running` forever and the avatar never reached the user'
 library. Production had 26 jobs stranded that way, the oldest from 2026-05-31,
 invisible to `db-retention` (which only prunes terminal rows).
 
-`reconstruct-sweep` closes that hole. Every 5 minutes it picks up reconstruct
-jobs quiet for over 3 minutes and runs **the same finalize stages** the browser
+`reconstruct-sweep` closes that hole wherever the cron scheduler is called, which
+the current server does not do yet (see Open items in
+[ops/oracle-production.md](ops/oracle-production.md)). Every 5 minutes it picks up
+reconstruct jobs quiet for over 3 minutes and runs **the same finalize stages** the browser
 poll would have, so an abandoned job still lands in the library. Design notes:
 
 - **30-day rescue window**, far longer than the auto-rig sweep's 6 hours. The
@@ -318,7 +322,11 @@ on one L4 (24 GB); an A100 is only needed for throughput, not any single stage.
 
 ## Deploy
 
-The worker is already provisioned on Cloud Run (CPU-only, 8 vCPU / 16 GiB, `DEVICE=cpu`). From a clean tree:
+The worker ran on Cloud Run (CPU-only, 8 vCPU / 16 GiB, `DEVICE=cpu`) until the
+Google Cloud billing account closed on 2026-12-10, and it has to be re-homed before
+selfies can use it again
+([ops/oracle-production.md](ops/oracle-production.md)). On a funded project, from a
+clean tree:
 
 ```bash
 gcloud builds submit \

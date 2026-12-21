@@ -26,7 +26,7 @@ The one exception is the browser voice panel, which runs the turn inside the req
 - Removing the app from the workspace (or revoking its tokens) erases its stored bot token at once.
 - The Home tab updates when you pair: it names the agent your DM talks to and lists the commands.
 
-**For operators.** The app is defined in [integrations/slack/manifest.json](../integrations/slack/manifest.json). One command creates it and wires production:
+**For operators.** The app is defined in [integrations/slack/manifest.json](../integrations/slack/manifest.json). One command was built to create it and wire production:
 
 ```bash
 npm run slack:app            # paste a Slack app configuration token when asked (never on argv)
@@ -34,7 +34,7 @@ npm run slack:app -- --dry-run
 npm run slack:app -- --app-id A0123ABCD   # re-apply the manifest to an existing app
 ```
 
-It creates the app without events, stores the client id, client secret and signing secret in Secret Manager, attaches them to `three-ws-api` with `--update-secrets`, proves the live receiver holds the signing secret with a signed `url_verification`, then applies the full manifest (which turns events on) and probes the install link. The agent-gateway worker mirrors the API's env on its next deploy. Marketplace listing copy, scope answers and the submission checklist live in [integrations/slack/SUBMITTING.md](../integrations/slack/SUBMITTING.md).
+The script still wires the old Google Cloud service, so it cannot finish against today's server: `--dry-run` prints its plan, and the variables below are set by hand instead (see [Environment variables](#environment-variables)). On Google Cloud it creates the app without events, stores the client id, client secret and signing secret in Secret Manager, attaches them to `three-ws-api` with `--update-secrets`, proves the live receiver holds the signing secret with a signed `url_verification`, then applies the full manifest (which turns events on) and probes the install link. The agent-gateway worker mirrors the API's env on its next deploy. Marketplace listing copy, scope answers and the submission checklist live in [integrations/slack/SUBMITTING.md](../integrations/slack/SUBMITTING.md).
 
 The manifest sets:
 
@@ -93,7 +93,7 @@ Every Twilio leg is checked against `X-Twilio-Signature` (HMAC-SHA1 over the pub
 
 ## Environment variables
 
-Set these on `three-ws-api` (receivers and the Connections page) and on the `agent-gateway` worker (replies). Use `gcloud run services update <service> --update-env-vars`, never `--set-env-vars`, which replaces the whole set.
+Set these on the three.ws server (receivers and the Connections page) with `sudo bash /opt/three-ws/set-env.sh <NAME>`, which asks for the value and restarts the app, and in the environment of the `agent-gateway` worker (replies). The worker's deploy script targets Google Cloud, whose account closed in December 2026, so chat replies wait until it is running on a new host; the browser voice leg runs in the server and does not need it.
 
 | Variable | Where | Purpose |
 |---|---|---|
