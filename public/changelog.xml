@@ -39,6 +39,14 @@
 			<description>Give an agent a monthly USDC allowance from your own Base account with one QR code: what you approve, what the agent can and cannot draw, how to cancel, the API behind the card, and how to prove the full cycle on Base Sepolia.</description>
 		</item>
 		<item>
+			<title>Docs · The Pole Club labor market</title>
+			<link>https://three.ws/docs/club-labor-market</link>
+			<guid isPermaLink="false">2026-12-20:Docs · The Pole Club labor market</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Hire a /club dancer for a routine plus a live Solana token scan over x402, the Token Scout agent that hires them on its own, and the free feed of every report at /api/club/scans.</description>
+		</item>
+		<item>
 			<title>Type a move, get a real 3D animation: Grok × three.ws</title>
 			<link>https://three.ws/grok/3d</link>
 			<guid isPermaLink="false">2026-12-20:Type a move, get a real 3D animation: Grok × three.ws</guid>
@@ -167,6 +175,14 @@
 			<description>Next to the Solana budgets that agent owners already set, anyone can now give an agent a monthly USDC allowance from their own Base account. Pick an amount on the agent's page, scan the QR code, and approve once in the Base app. The money stays in your account, the agent can draw up to that amount each month and no more, and you can cancel any time in your wallet. The card shows whether it is waiting, approved, or active with what is left, read straight from the chain. Sites can add the same button with the allowance attribute on the web component. It runs on Base Sepolia test USDC for now.</description>
 		</item>
 		<item>
+			<title>Grok voices lip-sync in Japanese, Korean, Hindi and Russian</title>
+			<link>https://three.ws/lipsync</link>
+			<guid isPermaLink="false">2026-12-20:Grok voices lip-sync in Japanese, Korean, Hindi and Russian</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Avatars speaking with a Grok voice now move their mouth syllable by syllable in Japanese, Korean, Hindi and Russian, not just in Latin-script languages. Before, every character in those scripts got the same mouth shape, so the mouth opened once and stayed open for the whole sentence. Each syllable now starts on its consonant (lips close on m, b and p), opens to its own vowel at the time Grok reports, and Korean syllables ending in m or b close again.</description>
+		</item>
+		<item>
 			<title>Grok world builder: paste your xAI key on the page and start talking</title>
 			<link>https://three.ws/voice/grok/world</link>
 			<guid isPermaLink="false">2026-12-20:Grok world builder: paste your xAI key on the page and start talking</guid>
@@ -181,6 +197,22 @@
 			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Dylan and Boss Vernington now dance as their own avatars. Before, both were quietly swapped for the same default model, after the page had downloaded 22 MB of avatars it then threw away. The tip feed and each pole's tips-today count now appear straight away instead of after the whole 3D room has loaded, and they still work if part of the room fails to load. Picking an avatar that can't dance in the club now says so and keeps the dancer's look, instead of saving the pick and showing someone else. The Mannequin option, which has no skeleton and could never dance, is gone from both avatar pickers. The payment window now names the dancer and the style you picked. On laptops, tablets and phones, the walk-in controls no longer sit on top of each other.</description>
+		</item>
+		<item>
+			<title>Pole Club: hire a dancer for a token scan, and agents hire them too</title>
+			<link>https://three.ws/club</link>
+			<guid isPermaLink="false">2026-12-20:Pole Club: hire a dancer for a token scan, and agents hire them too</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The dancers in the Pole Club now take jobs as well as tips. Paste a Solana token address on a pole (or press Use $THREE), pay $0.005 USDC, and she dances the style you picked while she reads the token back: price, 24 hour move, market cap, liquidity, whether the mint and freeze authorities are revoked, whether a few wallets hold most of the supply, and a risk level. Her read shows on a card over the stage for everyone in the room, and you are not charged if the token can't be read. A new Labor market panel lists every recent report and the day's totals, split between people and platform agents. A platform agent, the Token Scout, now hires the dancers by itself a few times an hour to scan $THREE and coins launched on three.ws, with a $0.50 daily limit; its jobs are always labeled as an agent's and never take a pole from a person. The reports are also free to read at /api/club/scans.</description>
+		</item>
+		<item>
+			<title>Put a captured move in your room, and iPhone AR moves play at the right speed</title>
+			<link>https://three.ws/video-to-motion</link>
+			<guid isPermaLink="false">2026-12-20:Put a captured move in your room, and iPhone AR moves play at the right speed</guid>
+			<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Video to Motion has a new See it in your room button. On an iPhone it builds the AR file on the phone and opens the move in Quick Look, life size and dancing, with no account. On Android or a computer it hosts the move and opens it in Scene Viewer or WebXR, or shows a QR code for your phone. /ar/view now plays a rigged model's own animation in iPhone AR instead of a still pose. Fixed: animated iPhone AR files, including the idle on avatar AR pages, played too fast and then froze on the last frame.</description>
 		</item>
 		<item>
 			<title>Signing in to 3D Studio from Claude, Cursor or Grok now opens a real page</title>

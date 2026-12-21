@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-20T12:37:41.947Z",
+	"generated_at": "2026-12-21T04:47:59.974Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -11985,6 +11985,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/club-labor-market",
+					"title": "Docs · The Pole Club labor market",
+					"description": "Hire a /club dancer for a routine plus a live Solana token scan over x402, the Token Scout agent that hires them on its own, and the free feed of every report at /api/club/scans.",
+					"added": "2026-12-20",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
 					"path": "/docs/x402-ring-economy",
 					"title": "Docs · The closed-loop x402 ring economy",
 					"description": "A self-contained agent-to-agent payment loop where platform-controlled wallets pay the platform's own paid endpoints in real stablecoin, settled by the platform's own facilitator. No user funds are involved.",
@@ -12373,6 +12385,18 @@
 					"title": "Add three.ws to ChatGPT: free 3D models and avatars inside your chats",
 					"description": "Add the free three.ws 3D Studio to your own ChatGPT in about a minute: the exact settings to paste, a live check of the server from your browser, prompts to try and fixes for every setup snag. Text and photos become interactive 3D models and rigged avatars inline in the conversation. Free: sign in with a free three.ws account when ChatGPT asks.",
 					"added": "2026-11-04",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": null
+				},
+				{
+					"path": "/grok/3d",
+					"title": "Type a move, get a real 3D animation: Grok × three.ws",
+					"description": "Type a move. Grok plans the shot, Grok Imagine films a person doing it, and three.ws captures the motion and puts it on your avatar as a real 3D animation. A real run side by side, its cost and Grok's own grade, and the same flow on your own xAI key.",
+					"added": "2026-12-20",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

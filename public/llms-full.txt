@@ -6037,6 +6037,12 @@ URL: https://three.ws/docs/x402-settlement-pending
 
 Broadcasting a Solana payment and confirming it are separate events, so a settle has three outcomes, not two. What settlement_pending means for a buyer, how our facilitator guarantees one authorization never produces two transactions, and the reconciler that closes the books.
 
+### Docs · The Pole Club labor market
+
+URL: https://three.ws/docs/club-labor-market
+
+Hire a /club dancer for a routine plus a live Solana token scan over x402, the Token Scout agent that hires them on its own, and the free feed of every report at /api/club/scans.
+
 ### Docs · The closed-loop x402 ring economy
 
 URL: https://three.ws/docs/x402-ring-economy
