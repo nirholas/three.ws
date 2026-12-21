@@ -119,6 +119,9 @@ function unpackExtJobId(extJobId) {
 	}
 }
 
+// Gradio 5 moved every API route under this prefix; Gradio 4 serves them at the root.
+const GRADIO_5_PREFIX = '/gradio_api';
+
 function spaceBaseUrl(slug) {
 	// HF subdomain: lowercase, all non-alphanumeric chars → hyphens.
 	// e.g. tencent/Hunyuan3D-2.1 → tencent-hunyuan3d-2-1.hf.space
@@ -159,7 +162,7 @@ function withTimeout(promise, ms, message) {
 // from `path` with the canonical /file= route (Gradio ≤4) is the proven-good
 // form, so it goes first; the reported url and the Gradio 5 /gradio_api/file=
 // route follow as fallbacks.
-function extractFirstGlbCandidates(data, spaceUrl) {
+function extractFirstGlbCandidates(data, spaceUrl, prefix = '') {
 	const fromFileData = (node) => {
 		const path = typeof node.path === 'string' && /\.glb($|\?)/i.test(node.path) ? node.path : null;
 		const url = typeof node.url === 'string' && /\.glb($|\?)/i.test(node.url) ? node.url : null;
@@ -169,7 +172,8 @@ function extractFirstGlbCandidates(data, spaceUrl) {
 			if (/^https?:\/\//i.test(path)) candidates.push(path);
 			else {
 				const rel = path.startsWith('/') ? path : `/${path}`;
-				candidates.push(`${spaceUrl}/file=${rel}`, `${spaceUrl}/gradio_api/file=${rel}`);
+				const routes = prefix ? [prefix, ''] : ['', GRADIO_5_PREFIX];
+				candidates.push(...routes.map((route) => `${spaceUrl}${route}/file=${rel}`));
 			}
 		}
 		if (url && /^https?:\/\//i.test(url)) candidates.push(url);
@@ -368,11 +372,14 @@ function resolveChain() {
 
 // Pick the payload builder for an env-supplied "owner/name[:api]" entry from its
 // Gradio api_name. /generation_all and /shape_generation are Hunyuan3D's 13-arg
-// shape; /generate is TripoSR's [image, mc_resolution]; anything else
+// shape; /generate is TripoSR's [image, mc_resolution]; /generate_glb is
+// microsoft/TRELLIS.2, which asks for 360 s of GPU and so needs an HF PRO token
+// (add it with HF_RECONSTRUCT_SPACES); anything else
 // (single-image endpoints) gets the bare one-file payload.
 function builderForApi(api) {
 	if (!api || api === 'generation_all' || api === 'shape_generation') return 'hunyuan';
 	if (api === 'generate') return 'triposr';
+	if (api === 'generate_glb') return 'trellis2';
 	return 'single';
 }
 
@@ -393,11 +400,28 @@ const BUILDERS = {
 	hunyuanTurbo: ({ photos, params }) => buildHunyuanPayload({ photos, params: { ...params, steps: params?.steps ?? 5 } }),
 	hunyuan21: ({ photos, params }) => buildHunyuanPayload({ photos, params }).slice(1),
 	single: ({ photos }) => [toFileData(photos[0])],
-	// stabilityai/TripoSR /generate: (image filepath, marching-cubes resolution
-	// float) → [OBJ, GLB]. We pass the reference view straight through — the forge
-	// image lane already supplies a clean subject view — and take the GLB output;
-	// extractFirstGlbCandidates skips the OBJ and returns the .glb.
+	// stabilityai/TripoSR /generate: (prepared image, marching-cubes resolution)
+	// → [OBJ, GLB]. PREPARE below supplies the prepared image.
 	triposr: ({ photos, params }) => [toFileData(photos[0]), Number(params?.mc_resolution ?? 256)],
+	// The Space's own defaults (its /info, 2026-12-21): resolution, three sampler
+	// stages of [guidance, rescale, steps, rescale_t], triangle target, texture size.
+	trellis2: ({ photos, params }) => [
+		toFileData(photos[0]),
+		Number.isInteger(params?.seed) && params.seed >= 0 ? foldSeed(params.seed, TRELLIS2_SPACE_SEED_MAX) : 0,
+		'1024',
+		7.5, 0.7, 12, 5,
+		7.5, 0.5, 12, 3,
+		1, 0, 12, 3,
+		300000,
+		2048,
+	],
+};
+const TRELLIS2_SPACE_SEED_MAX = 2147483647;
+
+// A Space step that must run on the photo before the build. TripoSR only reads
+// an object cut out and centred on grey; a raw photo comes back as a mangled mesh.
+const PREPARE = {
+	triposr: { api: 'preprocess', payload: (photo) => [toFileData(photo), true, 0.85] },
 };
 
 // Object storage is configured only when every S3 var the bucket helpers read is
@@ -537,14 +561,16 @@ async function askQueueForReason({ token, target, photos, params }) {
 	const headers = { ...spaceAuthHeaders(token), 'content-type': 'application/json' };
 	const once = { attempts: 1, okWhen: () => true };
 	let done = null;
+	let prefix = '';
 	try {
 		const config = await (await fetchUpstream(`${spaceUrl}/config`, { headers: spaceAuthHeaders(token) }, { ...once, timeoutMs: 15_000 })).json();
 		const deps = Array.isArray(config?.dependencies) ? config.dependencies : [];
 		const at = deps.findIndex((d) => d?.api_name === api);
 		if (at < 0) return {};
-		const prefix = typeof config.api_prefix === 'string' ? config.api_prefix : '';
+		prefix = typeof config.api_prefix === 'string' ? config.api_prefix : '';
 		const session = randomUUID().replace(/-/g, '').slice(0, 12);
-		const data = (BUILDERS[builder] || BUILDERS.single)({ photos, params });
+		const images = await preparePhotos({ spaceUrl, builder, photos, token });
+		const data = (BUILDERS[builder] || BUILDERS.single)({ photos: images, params });
 		const joined = await fetchUpstream(
 			`${spaceUrl}${prefix}/queue/join`,
 			{ method: 'POST', headers, body: JSON.stringify({ data, fn_index: deps[at].id ?? at, session_hash: session, event_data: null, trigger_id: null }) },
@@ -564,7 +590,7 @@ async function askQueueForReason({ token, target, photos, params }) {
 	if (!done) return {};
 	if (done.success) {
 		try {
-			return { result: await deliverOutput({ output: done.output?.data, spaceUrl, space, api, token }) };
+			return { result: await deliverOutput({ output: done.output?.data, spaceUrl, space, api, token, prefix }) };
 		} catch (err) {
 			return { err };
 		}
@@ -605,73 +631,85 @@ async function readQueueCompletion(stream) {
 	return null;
 }
 
-async function attemptOnSpace({ token, target, photos, params }) {
-	const { space, api, builder } = target;
-	const spaceUrl = spaceBaseUrl(space);
-	const payloadBuilder = BUILDERS[builder] || BUILDERS.single;
-	const payload = payloadBuilder({ photos, params });
-
-	const tag = (err) => Object.assign(err, { spaceSlug: space, apiName: api });
-
-	// Step 1 — POST /call/<api> to enqueue. Returns event_id.
-	let queueRes;
+async function enqueueOnSpace({ url, payload, token }) {
 	try {
-		queueRes = await fetchUpstream(`${spaceUrl}/call/${api}`, {
+		return await fetchUpstream(url, {
 			method: 'POST',
 			headers: { ...spaceAuthHeaders(token), 'content-type': 'application/json' },
 			body: JSON.stringify({ data: payload }),
 		}, { timeoutMs: HF_ENQUEUE_TIMEOUT_MS, attempts: 1, okWhen: () => true });
 	} catch (err) {
-		throw tag(Object.assign(new Error(`enqueue failed: ${err?.message}`), {
-			code: 'provider_unreachable',
-			status: 502,
-		}));
+		throw Object.assign(new Error(`enqueue failed: ${err?.message}`), { code: 'provider_unreachable', status: 502 });
+	}
+}
+
+// One Gradio API call: POST to enqueue, then read its SSE until it completes.
+// Returns the output and the route prefix this Space's Gradio version uses.
+async function callSpace({ spaceUrl, api, payload, token }) {
+	let prefix = '';
+	let queueRes = await enqueueOnSpace({ url: `${spaceUrl}/call/${api}`, payload, token });
+	if (queueRes.status === 404) {
+		prefix = GRADIO_5_PREFIX;
+		queueRes = await enqueueOnSpace({ url: `${spaceUrl}${prefix}/call/${api}`, payload, token });
 	}
 	if (!queueRes.ok) {
 		const body = await queueRes.text().catch(() => '');
-		throw tag(Object.assign(
-			new Error(`enqueue ${queueRes.status}: ${body.slice(0, 200)}`),
-			{
-				code: 'provider_error',
-				status: 502,
-				providerStatus: queueRes.status,
-				// 402 is credits used up and 429 a drained ZeroGPU quota or a rate
-				// limit. Neither recovers within minutes, and the anonymous retry in
-				// runOnSpace can still succeed on per-IP quota.
-				quotaLike: queueRes.status === 402 || queueRes.status === 429,
-			},
-		));
+		throw Object.assign(new Error(`enqueue ${queueRes.status}: ${body.slice(0, 200)}`), {
+			code: 'provider_error',
+			status: 502,
+			providerStatus: queueRes.status,
+			// 402 is credits used up and 429 a drained ZeroGPU quota or a rate
+			// limit. Neither recovers within minutes, and the anonymous retry in
+			// runOnSpace can still succeed on per-IP quota.
+			quotaLike: queueRes.status === 402 || queueRes.status === 429,
+		});
 	}
-	const queueBody = await queueRes.json().catch(() => ({}));
-	const eventId = queueBody?.event_id;
-	if (!eventId) {
-		throw tag(Object.assign(new Error('no event_id returned'), { code: 'provider_error', status: 502 }));
-	}
+	const eventId = (await queueRes.json().catch(() => ({})))?.event_id;
+	if (!eventId) throw Object.assign(new Error('no event_id returned'), { code: 'provider_error', status: 502 });
 
-	// Step 2 — GET /call/<api>/<event_id> SSE; block until complete.
 	let streamRes;
 	try {
-		streamRes = await fetchUpstream(`${spaceUrl}/call/${api}/${eventId}`, {
+		streamRes = await fetchUpstream(`${spaceUrl}${prefix}/call/${api}/${eventId}`, {
 			headers: { ...spaceAuthHeaders(token), accept: 'text/event-stream' },
 		}, { timeoutMs: HF_SSE_TIMEOUT_MS, attempts: 1, okWhen: () => true });
 	} catch (err) {
-		throw tag(Object.assign(new Error(`SSE GET failed: ${err?.message}`), {
-			code: 'provider_unreachable',
-			status: 502,
-		}));
+		throw Object.assign(new Error(`SSE GET failed: ${err?.message}`), { code: 'provider_unreachable', status: 502 });
 	}
+	return { output: await consumeSseUntilComplete(streamRes), prefix };
+}
 
-	const output = await consumeSseUntilComplete(streamRes).catch((err) => {
+// Run the Space's own preparation step on the photo when its build needs one.
+async function preparePhotos({ spaceUrl, builder, photos, token }) {
+	const prepare = PREPARE[builder];
+	if (!prepare) return photos;
+	const { output } = await callSpace({ spaceUrl, api: prepare.api, payload: prepare.payload(photos[0]), token });
+	const path = output?.[0]?.path;
+	if (!path) throw Object.assign(new Error('photo preparation returned no image'), { code: 'provider_error', status: 502 });
+	// Its reported url is wrong behind HF's router; the path is what Gradio reads.
+	return [path];
+}
+
+async function attemptOnSpace({ token, target, photos, params }) {
+	const { space, api, builder } = target;
+	const spaceUrl = spaceBaseUrl(space);
+	const tag = (err) => Object.assign(err, { spaceSlug: space, apiName: api });
+
+	const images = await preparePhotos({ spaceUrl, builder, photos, token }).catch((err) => {
 		throw tag(err);
 	});
 
-	return deliverOutput({ output, spaceUrl, space, api, token });
+	const payload = (BUILDERS[builder] || BUILDERS.single)({ photos: images, params });
+	const { output, prefix } = await callSpace({ spaceUrl, api, payload, token }).catch((err) => {
+		throw tag(err);
+	});
+
+	return deliverOutput({ output, spaceUrl, space, api, token, prefix });
 }
 
 // Turn a finished Space output into a URL that lasts.
-async function deliverOutput({ output, spaceUrl, space, api, token }) {
+async function deliverOutput({ output, spaceUrl, space, api, token, prefix = '' }) {
 	const tag = (err) => Object.assign(err, { spaceSlug: space, apiName: api });
-	const glbCandidates = extractFirstGlbCandidates(output, spaceUrl);
+	const glbCandidates = extractFirstGlbCandidates(output, spaceUrl, prefix);
 	if (!glbCandidates) {
 		throw tag(Object.assign(new Error('no GLB in output'), { code: 'provider_error', status: 502 }));
 	}
