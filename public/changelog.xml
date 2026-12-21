@@ -39,6 +39,14 @@
 			<description>A new page builds a coloured 3D model from one photo right inside your browser, using your own graphics card. It is free, there is no queue or sign-in, and your photo is never uploaded. The 3D engine downloads once (485 MB) and stays in your browser until you remove it. It needs a laptop or desktop with a graphics card and a current version of Chrome or Edge.</description>
 		</item>
 		<item>
+			<title>Your Grok voices show up in the Voice Lab</title>
+			<link>https://three.ws/voice</link>
+			<guid isPermaLink="false">2026-12-21:Your Grok voices show up in the Voice Lab</guid>
+			<pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>If you saved your own xAI key, the Voice Lab now lists your Grok voices instead of an empty list, and says plainly that xAI bills your key. The page also describes the voices it really has today: Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok.</description>
+		</item>
+		<item>
 			<title>Agent Tab demo</title>
 			<link>https://three.ws/agent-tab</link>
 			<guid isPermaLink="false">2026-12-20:Agent Tab demo</guid>
@@ -40332,7 +40340,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-06-05:Voice Lab</guid>
 			<pubDate>Fri, 05 Jun 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Browse hundreds of voices across Microsoft Edge, Gemini, NVIDIA, OpenAI and ElevenLabs, preview any of them, or clone your own from a short recording, then give it to your agent.</description>
+			<description>Browse dozens of voices across Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok, preview any of them, or clone your own from a short recording, then give it to your agent.</description>
 		</item>
 		<item>
 			<title>Walk: 3D Avatar AR</title>

@@ -1228,7 +1228,7 @@ Talk to your house without finding a phone: a wake word matched on your own devi
 
 URL: https://three.ws/voice
 
-Browse hundreds of voices across Microsoft Edge, Gemini, NVIDIA, OpenAI and ElevenLabs, preview any of them, or clone your own from a short recording, then give it to your agent.
+Browse dozens of voices across Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok, preview any of them, or clone your own from a short recording, then give it to your agent.
 
 ### Make Dad a 3D Avatar
 

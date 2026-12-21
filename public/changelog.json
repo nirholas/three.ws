@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-21T07:31:41.864Z",
+	"generated_at": "2026-12-21T07:48:28.596Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -44,6 +44,16 @@
 			"link": "/forge-local",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "update",
+			"title": "Your Grok voices show up in the Voice Lab",
+			"summary": "If you saved your own xAI key, the Voice Lab now lists your Grok voices instead of an empty list, and says plainly that xAI bills your key. The page also describes the voices it really has today: Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok.",
+			"link": "/voice",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -52661,7 +52671,7 @@
 			"date": "2026-06-05",
 			"type": "launch",
 			"title": "Voice Lab",
-			"summary": "Browse hundreds of voices across Microsoft Edge, Gemini, NVIDIA, OpenAI and ElevenLabs, preview any of them, or clone your own from a short recording, then give it to your agent.",
+			"summary": "Browse dozens of voices across Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok, preview any of them, or clone your own from a short recording, then give it to your agent.",
 			"link": "/voice",
 			"tags": [
 				"launch"

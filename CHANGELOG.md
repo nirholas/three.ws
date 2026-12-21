@@ -10,6 +10,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 - **Photo to 3D on your own computer** (`/forge-local`): Turn a photo into a coloured 3D model inside your browser, on your own graphics card. Free, no sign-in, no queue, and the photo is never uploaded.
 - **3D generation: sketches work again, and a refusal tells you the real wait**: A sketch is now built from your drawing even when the dedicated sketch engine is off, instead of failing in a second. When the free engine has used its GPU time for the day, Forge and the 3D Studio say so and tell you when it comes back, instead of asking you to try again in 10 seconds. Requests no longer lose up to 30 seconds waiting on an engine that cannot run, and there is a second free engine behind the first. If the free engine is not licensed for your region (the EU, the UK and South Korea), you are now told so plainly instead of being asked to try again. (`/forge`) `[fix]`
 - **Turn a photo into 3D on your own computer**: A new page builds a coloured 3D model from one photo right inside your browser, using your own graphics card. It is free, there is no queue or sign-in, and your photo is never uploaded. The 3D engine downloads once (485 MB) and stays in your browser until you remove it. It needs a laptop or desktop with a graphics card and a current version of Chrome or Edge. (`/forge-local`) `[feature]`
+- **Your Grok voices show up in the Voice Lab**: If you saved your own xAI key, the Voice Lab now lists your Grok voices instead of an empty list, and says plainly that xAI bills your key. The page also describes the voices it really has today: Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok. (`/voice`) `[fix]`
 
 ## 2026-12-20
 
@@ -5542,7 +5543,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 - **Pole Club** (`/club`): A 3D club where dancers only perform when you send a micro-tip. Pay $0.001 per routine, settled on-chain via x402 on Solana.
 - **Scan: Selfie to 3D Avatar** (`/features/scan`): Point your camera at your face, hold still, and walk away with a rigged 3D avatar in 60 seconds. Free, in your browser.
 - **Studio: Embeddable AI Widget Builder** (`/features/studio`): Configure avatar, voice, and knowledge base in the Widget Studio, then copy one script tag to embed a 3D AI agent anywhere.
-- **Voice Lab** (`/voice`): Browse hundreds of voices across Microsoft Edge, Gemini, NVIDIA, OpenAI and ElevenLabs, preview any of them, or clone your own from a short recording, then give it to your agent.
+- **Voice Lab** (`/voice`): Browse dozens of voices across Google Gemini, NVIDIA, OpenAI, ElevenLabs and Grok, preview any of them, or clone your own from a short recording, then give it to your agent.
 - **Walk: 3D Avatar AR** (`/features/walk`): Drive your AI agent's 3D avatar with WASD or joystick. Toggle AR mode and it walks on your real floor through your phone camera.
 - **What is three.ws?** (`/what-is`): Plain-English introduction to three.ws: what a 3D AI agent is, real use-cases, and where to begin.
 - **Cosmetics economy in the game world**: A cosmetics shop inside the 3D game world, buy avatar customizations via x402, trade them peer-to-peer, and earn from cosmetics usage. `[feature]`
