@@ -78,6 +78,29 @@ describe('TripoSR Space', () => {
 		const join = fetchMock.mock.calls.find((c) => c[0] === `${base}/queue/join`);
 		expect(dataOf(join)[0]).toMatchObject({ path: prepared.path });
 	});
+
+	it('asks about the preparation step when that is what was refused, then builds', async () => {
+		process.env.HF_RECONSTRUCT_SPACES = 'stabilityai/TripoSR:generate';
+		const base = 'https://stabilityai-triposr.hf.space';
+		let prepares = 0;
+		const fetchMock = vi.fn(async (url) => {
+			if (url === `${base}/call/preprocess`) return json({ event_id: `p${++prepares}` });
+			if (url === `${base}/call/preprocess/p1`) return new Response('event: error\ndata: null\n\n', { status: 200 });
+			if (url === `${base}/call/preprocess/p2`) return sse([{ path: '/tmp/cut.png' }]);
+			if (url === `${base}/call/generate`) return json({ event_id: 'g1' });
+			if (url === `${base}/call/generate/g1`) return sse([{ path: '/tmp/m.glb' }]);
+			if (url === `${base}/config`) return json({ dependencies: [{ api_name: 'preprocess' }, { api_name: 'generate' }] });
+			if (url === `${base}/queue/join`) return json({ event_id: 'q1' });
+			if (url.startsWith(`${base}/queue/data`)) return new Response(`data: ${JSON.stringify({ msg: 'process_completed', success: true, output: { data: [{ path: '/tmp/cut.png' }] } })}\n\n`, { status: 200 });
+			throw new Error(`unexpected url ${url}`);
+		});
+		globalThis.fetch = fetchMock;
+
+		expect(await submit()).toBe(`${base}/file=/tmp/m.glb`);
+		const join = JSON.parse(fetchMock.mock.calls.find((c) => c[0] === `${base}/queue/join`)[1].body);
+		expect(join.fn_index).toBe(0);
+		expect(join.data[0]).toMatchObject({ path: PHOTO });
+	});
 });
 
 describe('Gradio 5 Spaces', () => {

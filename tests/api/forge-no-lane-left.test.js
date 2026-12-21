@@ -89,7 +89,7 @@ beforeEach(async () => {
 		if (url.includes('api.replicate.com')) return reply({ detail: 'You have insufficient credit to run this model.' }, 402);
 		if (!url.includes('.hf.space')) return reply({}, 404);
 		if (url.endsWith('/config')) {
-			return reply({ version: '4.44.0', dependencies: [{ id: 0, api_name: 'other' }, { id: 7, api_name: 'shape_generation' }, { id: 8, api_name: 'generate' }] });
+			return reply({ version: '4.44.0', dependencies: [{ id: 0, api_name: 'other' }, { id: 7, api_name: 'shape_generation' }, { id: 8, api_name: 'generate' }, { id: 9, api_name: 'preprocess' }] });
 		}
 		if (url.endsWith('/queue/join')) return reply({ event_id: 'q-1' });
 		if (url.includes('/queue/data')) return sse(`data: ${JSON.stringify({ msg: 'process_completed', success: false, output: { error: QUOTA } })}\n\n`);

@@ -538,7 +538,7 @@ async function runOnSpace({ token, target, photos, params }) {
 	}
 	if (refusal.noDetail) {
 		if (Date.now() - started > FAST_REFUSAL_MS) throw refusal;
-		const second = await askQueueForReason({ token, target, photos, params });
+		const second = await askQueueForReason({ token, target, photos, params, step: refusal.step });
 		if (second.result) return second.result;
 		if (second.err) refusal = second.err;
 	}
@@ -553,12 +553,15 @@ async function runOnSpace({ token, target, photos, params }) {
 	}
 }
 
-// Same input, same account, over Gradio's queue route: POST /queue/join, then
+// The refused step (`step`: its api name and exact input), same account, over
+// Gradio's queue route: POST /queue/join, then
 // the /queue/data stream, whose process_completed message carries the error text
 // /call drops. Resolves { result } or { err }; both null when the route itself
 // could not be used, so the caller keeps the refusal it already has.
-async function askQueueForReason({ token, target, photos, params }) {
-	const { space, api, builder } = target;
+async function askQueueForReason({ token, target, photos, params, step }) {
+	const { space } = target;
+	if (!step) return {};
+	const { api, payload } = step;
 	const spaceUrl = spaceBaseUrl(space);
 	const headers = { ...spaceAuthHeaders(token), 'content-type': 'application/json' };
 	const once = { attempts: 1, okWhen: () => true };
@@ -571,11 +574,9 @@ async function askQueueForReason({ token, target, photos, params }) {
 		if (at < 0) return {};
 		prefix = typeof config.api_prefix === 'string' ? config.api_prefix : '';
 		const session = randomUUID().replace(/-/g, '').slice(0, 12);
-		const images = await preparePhotos({ spaceUrl, builder, photos, token });
-		const data = (BUILDERS[builder] || BUILDERS.single)({ photos: images, params });
 		const joined = await fetchUpstream(
 			`${spaceUrl}${prefix}/queue/join`,
-			{ method: 'POST', headers, body: JSON.stringify({ data, fn_index: deps[at].id ?? at, session_hash: session, event_data: null, trigger_id: null }) },
+			{ method: 'POST', headers, body: JSON.stringify({ data: payload, fn_index: deps[at].id ?? at, session_hash: session, event_data: null, trigger_id: null }) },
 			{ ...once, timeoutMs: HF_ENQUEUE_TIMEOUT_MS },
 		);
 		if (!joined.ok) return {};
@@ -592,6 +593,8 @@ async function askQueueForReason({ token, target, photos, params }) {
 	if (!done) return {};
 	if (done.success) {
 		try {
+			// Only the preparation was refused, and it works now: run the build.
+			if (api !== target.api) return { result: await attemptOnSpace({ token, target, photos, params }) };
 			return { result: await deliverOutput({ output: done.output?.data, spaceUrl, space, api, token, prefix }) };
 		} catch (err) {
 			return { err };
@@ -677,7 +680,10 @@ async function callSpace({ spaceUrl, api, payload, token }) {
 	} catch (err) {
 		throw Object.assign(new Error(`SSE GET failed: ${err?.message}`), { code: 'provider_unreachable', status: 502 });
 	}
-	return { output: await consumeSseUntilComplete(streamRes), prefix };
+	const output = await consumeSseUntilComplete(streamRes).catch((err) => {
+		throw Object.assign(err, { step: { api, payload } });
+	});
+	return { output, prefix };
 }
 
 // Run the Space's own preparation step on the photo when its build needs one.
