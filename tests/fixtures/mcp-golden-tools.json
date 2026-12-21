@@ -372,6 +372,45 @@
 			"schemaHash": "a5ae268bcb2d"
 		}
 	],
+	"api/_mcp/tools/anatomy.js": [
+		{
+			"name": "anatomy_get",
+			"title": "Get an Anatomy machine",
+			"descHead": "FREE, no account or payment. Use this to read one Anatomy machine by id:",
+			"descHash": "625669f1556d",
+			"annotations": "ref:READ",
+			"schemaHash": "a530ec8463c0"
+		},
+		{
+			"name": "anatomy_publish",
+			"title": "Publish an Anatomy machine",
+			"descHead": "FREE, no account or payment. Use this to turn a machine spec you wrote (",
+			"descHash": "675ba3a0be80",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "7cb682261bc1"
+		},
+		{
+			"name": "anatomy_search",
+			"title": "Search Anatomy machines",
+			"descHead": "FREE, no account or payment. Use this to find interactive 3D machine cut",
+			"descHash": "8b51dfa7af5a",
+			"annotations": "ref:READ",
+			"schemaHash": "af12a7f4147b"
+		},
+		{
+			"name": "anatomy_spec_guide",
+			"title": "Anatomy spec guide",
+			"descHead": "FREE, no account or payment. Use this before building an interactive 3D ",
+			"descHash": "8479abe35a82",
+			"annotations": "ref:READ",
+			"schemaHash": "b3761fba59a0"
+		}
+	],
 	"api/_mcp/tools/animations.js": [
 		{
 			"name": "animation_signature",

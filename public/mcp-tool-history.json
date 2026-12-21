@@ -1492,6 +1492,35 @@
 				"removed": 0,
 				"total": 895
 			}
+		},
+		{
+			"date": "2026-12-21",
+			"added": {
+				"mcp-grok": [
+					"anatomy_get",
+					"anatomy_publish",
+					"anatomy_search",
+					"anatomy_spec_guide"
+				],
+				"mcp-studio": [
+					"anatomy_get",
+					"anatomy_publish",
+					"anatomy_search",
+					"anatomy_spec_guide"
+				],
+				"mcp": [
+					"anatomy_get",
+					"anatomy_publish",
+					"anatomy_search",
+					"anatomy_spec_guide"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 12,
+				"removed": 0,
+				"total": 907
+			}
 		}
 	]
 }
