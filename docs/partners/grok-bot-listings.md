@@ -70,7 +70,7 @@ catalog for `three.ws`, `threews`, `three-ws` and `nirholas`; stars and counts a
 
 | # | Directory | Method | Requirements | Cost | Listed | Recommendation |
 |---|---|---|---|---|---|---|
-| 0 | [Grok Bot marketplace (official)](https://grok.com/marketplace/submit-a-plugin) | xAI web form taking an MCP server URL or a public GitHub repo; one form lists in Grok (coming soon), Grok Bot and Cursor | Square logo URL ("A square SVG or PNG on a background plate"), organization handle ("Unique, lowercase, no spaces"), "What it does" and "How to test it" up to 600 characters each, an in-app test, Cursor Marketplace Publisher Terms | Free | No (grok.com/marketplace shows no three.ws) | Submit first; the blocker in section 0 is settled. xAI's own listing form, added 2026-11-20 (order 873). |
+| 0 | [Grok Bot marketplace (official)](https://grok.com/marketplace/submit-a-plugin) | xAI web form taking an MCP server URL or a public GitHub repo; one form lists in Grok (coming soon), Grok Bot and Cursor | Square logo URL ("A square SVG or PNG on a background plate"), organization handle ("Unique, lowercase, no spaces"), "What it does" and "How to test it" up to 600 characters each, an in-app test, Cursor Marketplace Publisher Terms | Free | Submitted 2026-12-22, in review | Done: submitted 2026-12-22 (see the [submission log](#submission-log)). Wait for xAI's email. xAI's own listing form, added 2026-11-20 (order 873). |
 | 1 | [Cursor Marketplace](https://cursor.com/marketplace/publish) | Web form (signed-in Cursor account) taking a public Git repo link | Root `.cursor-plugin/plugin.json`, kebab-case unique name, README, committed logo, open source, manual security and quality review (also on every update) | Free | No (`cursor.com/marketplace/three-ws` is "Plugin Not Found"; no 3D plugin among the listed ones) | Submit. The mirror repo was refreshed on 2026-12-20 (section 1 and 2). This is the catalog Grok Bot's Connect apps inherits. |
 | 2 | [cursor.directory](https://cursor.directory/plugins/new) | Web form taking a GitHub link; auto-detects MCP servers and skills | Public repo with the plugin at its root | Free | Unknown: every request answered 429 on 2026-12-19 | Submit, same repo as row 1. |
 | 3 | [xai-org/plugin-marketplace](https://github.com/xai-org/plugin-marketplace) | Pull request | One entry in `.grok-plugin/marketplace.json` with a pinned 40-char SHA, regenerated `plugin-index.json`, both repo checks green; personal-account sources are questioned | Free | No (37 plugins; one in `media`, `videogen`; `unity` is the one 3D-adjacent entry, under `development`) | Submit. xAI's own catalog, 430 stars, pin bumps daily. Blocked on the `three-ws` GitHub org and repo (owner). |
@@ -85,9 +85,35 @@ catalog for `three.ws`, `threews`, `three-ws` and `nirholas`; stars and counts a
 | 12 | [punkpeye/awesome-mcp-servers](https://github.com/punkpeye/awesome-mcp-servers) | Pull request | A public repo you install and run locally; hosted-only servers belong in row 5 | Free | No | Skip: Grok Bot connects remote servers, and the maintainers route hosted servers to row 5. |
 | 13 | [workinsiders.com](https://workinsiders.com/grok-bot-plugins-skills-mcp-servers/) and [grok-bots.com](https://grok-bots.com/grok-bot-connectors) | No Grok-list submission route (workinsiders rebuilds its page from the community GitHub list; grok-bots.com has no form) | n/a | n/a | No | Nothing to submit. Rows 7 and 9 feed workinsiders. |
 
-## Prepared submissions (none opened)
+## Prepared submissions
 
 ### 0. Grok Bot marketplace (official)
+
+**Submitted 2026-12-22 by the owner; status "In review".** The form answered "Thanks for
+submitting your plugin. We'll review it and follow up by email." What was sent, where it differs
+from the plan below:
+
+- Source: `https://three.ws/api/mcp-grok?auth=oauth`, the hosted server, as planned. The plugin
+  repository `nirholas/three-ws-cursor-plugin` was weighed and kept for a later, separate
+  submission: its `mcp.json` points at `/api/mcp-studio`, which "How to test it" does not describe,
+  and the monorepo was ruled out because a manual security review would see its trading and wallet
+  code.
+- Organization handle `three.ws` (planned `three-ws`; Grok Build plugin names allow periods).
+- Logo `https://three.ws/three.svg` (planned the 1024 PNG); website `https://three.ws` (planned
+  `/grok`).
+- Listed in: Grok (coming soon), Grok Bot and Cursor. "What it does" and "How to test it" are
+  Blocks A and B below, unchanged.
+
+Checked against production just before submitting (2026-12-22, no key): the `?auth=oauth` URL
+answers 401 with a `WWW-Authenticate` pointing at the protected-resource metadata, that metadata
+and the authorization-server metadata (dynamic registration, S256) answer, and an anonymous
+`tools/list` on `/api/mcp-grok` returns 25 tools with no token, wallet, trade or market tool. The
+generation path was not re-measured that day.
+
+Seen on 2026-12-22: Cursor's plugin docs now publish as Grok Build
+(`docs.grok.com/build/agents-window/plugins`), still with `.cursor-plugin/plugin.json`, and the
+marketplace already lists crypto trading and on-chain analytics plugins, so the Cursor box on this
+form is the Cursor route.
 
 Form: https://grok.com/marketplace/submit-a-plugin (the x.ai URL redirects there), fetched
 2026-12-19. Its intro reads "Distribute your plugin or MCP server to people on Grok (coming soon),
@@ -500,8 +526,7 @@ catalog and give me its viewer link", and https://three.ws/docs/grok-bot.
 
 ## Owner approval
 
-One yes or no per row: (0) the owner submits the official Grok Bot marketplace form (the crypto-tool
-blocker in section 0 is fixed), (1+2) tag `v1.4.2` on `nirholas/three-ws-cursor-plugin` (refreshed
+One yes or no per row: (0) done, submitted 2026-12-22 and in review, (1+2) tag `v1.4.2` on `nirholas/three-ws-cursor-plugin` (refreshed
 2026-12-20) and submit it to the Cursor Marketplace and cursor.directory, (3) create the `three-ws` org and `three-ws/three-ws-grok`, push
 the export and open the xAI plugin marketplace PR, (4) grokbot.tools form, (5) add the Glama
 backlink to a three.ws page, deploy, star the repo, then the punkpeye remote list PR, (6) jaw9c
@@ -547,5 +572,6 @@ Record each submission's URL here after it is made, then retire order 929.
 
 | # | Submitted | URL | Outcome |
 |---|---|---|---|
+| 0 | 2026-12-22 | https://grok.com/marketplace/submit-a-plugin (form, no listing URL until approved) | In review. Hosted URL `https://three.ws/api/mcp-grok?auth=oauth`, listed in Grok, Grok Bot and Cursor; xAI replies by email to the owner. Add the listing link here when approved, then the 873 post in [xai-comarketing-kit.md](./xai-comarketing-kit.md) can go out. |
 | 6 | 2026-12-22 | https://github.com/jaw9c/awesome-remote-mcp-servers/pull/4781 | Open. Body adds a support line (their CONTRIBUTING asks for support channels). An earlier PR, #969 (2026-09-30), was closed by our own account before review. |
 | 9 | 2026-12-22 | https://github.com/ZeroPointRepo/awesome-grok-bot/pull/80 | Open. Line uses the list's em dash, as their CONTRIBUTING format requires. |
