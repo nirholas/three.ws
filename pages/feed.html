@@ -209,31 +209,6 @@
 				100% { background-position: 0 0; }
 			}
 
-			.feed-scope {
-				display: flex;
-				gap: 0.5rem;
-				margin: 1.2rem 0 0.4rem;
-			}
-			.feed-scope button {
-				font: inherit;
-				font-size: 0.85rem;
-				font-weight: 500;
-				background: transparent;
-				color: rgba(255, 255, 255, 0.5);
-				border: 1px solid rgba(255, 255, 255, 0.12);
-				border-radius: 999px;
-				padding: 0.4rem 0.95rem;
-				cursor: pointer;
-				transition: border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
-			}
-			.feed-scope button:hover { color: rgba(255, 255, 255, 0.85); border-color: rgba(255, 255, 255, 0.3); }
-			.feed-scope button:focus-visible { outline: 2px solid var(--focus-ring-color); outline-offset: 2px; }
-			.feed-scope button[aria-pressed="true"] {
-				background: #fff;
-				color: #000;
-				border-color: #fff;
-			}
-
 			.feed-newpill {
 				display: none;
 				width: 100%;
@@ -318,10 +293,6 @@
 						Discover more people to follow
 					</a>
 				</div>
-				<div class="feed-scope" role="tablist" aria-label="Feed scope">
-					<button type="button" id="scope-all" role="tab" aria-pressed="true" data-i18n="feed.all_activity">All activity</button>
-					<button type="button" id="scope-following" role="tab" aria-pressed="false" data-i18n="feed.following">Following</button>
-				</div>
 				<button type="button" class="feed-newpill" id="feed-newpill" data-i18n="feed.new_activity_click_to_view">New activity — click to view</button>
 				<div id="feed-list">
 					<div class="feed-skeleton"></div>
@@ -345,8 +316,6 @@
 			const moreBtn = document.getElementById('feed-more');
 			const newPill = document.getElementById('feed-newpill');
 			const sentinel = document.getElementById('feed-sentinel');
-			const scopeAllBtn = document.getElementById('scope-all');
-			const scopeFollowingBtn = document.getElementById('scope-following');
 
 			const VERB = {
 				avatar: 'created a new avatar',
@@ -357,9 +326,7 @@
 				restyle: 'restyled a model',
 			};
 			const GLYPH = { avatar: '◎', agent: '🤖', coin: '◉', model: '✦', world: '🌐', restyle: '🎨', follow: '⇢' };
-			const SCOPE_KEY = 'twx_feed_scope';
 
-			let scope = localStorage.getItem(SCOPE_KEY) === 'following' ? 'following' : 'all';
 			let cursor = null;
 			let loading = false;
 			let done = false;
@@ -462,13 +429,8 @@
 				moreBtn.hidden = true;
 			}
 
-			function updateScopeButtons() {
-				scopeAllBtn.setAttribute('aria-pressed', String(scope === 'all'));
-				scopeFollowingBtn.setAttribute('aria-pressed', String(scope === 'following'));
-			}
-
 			async function fetchPage(before) {
-				const params = new URLSearchParams({ scope, limit: '24' });
+				const params = new URLSearchParams({ limit: '24' });
 				if (before) params.set('before', before);
 				return fetch(`/api/users/me/feed?${params}`, { credentials: 'include' });
 			}
@@ -494,7 +456,7 @@
 					renderState({
 						glyph: '◎',
 						title: 'Sign in to see who you follow',
-						body: 'Follow creators and agents on three.ws to build a feed of their latest work — or switch to All activity above.',
+						body: 'Follow creators and agents on three.ws to build a feed of their latest work.',
 						cta: { href: `/login?return=${encodeURIComponent('/feed')}`, label: 'Sign in' },
 					});
 					return;
@@ -509,7 +471,7 @@
 				cursor = data.next || null;
 				done = !cursor;
 
-				if (scope === 'following' && data.following_count === 0) {
+				if (data.following_count === 0) {
 					renderState({
 						glyph: '✦',
 						title: "You're not following anyone yet",
@@ -521,11 +483,9 @@
 				if (!items.length) {
 					renderState({
 						glyph: '☾',
-						title: scope === 'following' ? 'No recent activity' : 'Nothing has happened yet',
-						body: scope === 'following'
-							? 'The people you follow have not posted anything public lately. Check back soon.'
-							: 'Be the first — forge a model, build a world, or launch an agent.',
-						cta: { href: scope === 'following' ? '/discover' : '/create', label: scope === 'following' ? 'Follow more people' : 'Start creating' },
+						title: 'No recent activity',
+						body: 'The people you follow have not posted anything public lately. Check back soon.',
+						cta: { href: '/discover', label: 'Follow more people' },
 					});
 					return;
 				}
@@ -603,24 +563,6 @@
 				loadInitial();
 			});
 
-			scopeAllBtn.addEventListener('click', () => {
-				if (scope === 'all') return;
-				scope = 'all';
-				localStorage.setItem(SCOPE_KEY, scope);
-				updateScopeButtons();
-				topCreatedAt = null;
-				loadInitial();
-			});
-			scopeFollowingBtn.addEventListener('click', () => {
-				if (scope === 'following') return;
-				scope = 'following';
-				localStorage.setItem(SCOPE_KEY, scope);
-				updateScopeButtons();
-				topCreatedAt = null;
-				loadInitial();
-			});
-
-			updateScopeButtons();
 			loadInitial();
 		</script>
 		<!-- Runtime i18n: detects locale, swaps annotated copy, mounts <lang-switcher>. -->

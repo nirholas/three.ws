@@ -5634,13 +5634,13 @@ The endpoints behind the platform's social layer: the activity feed, the follow 
 GET /api/users/me/feed
 ```
 
-Reverse-chronological creation events (avatars, agents, coins, forged models, saved worlds) plus follow activity. Powers `/feed` and `/community`.
+Reverse-chronological creation events (avatars, agents, coins, forged models, saved worlds) plus follow activity from the accounts the signed-in viewer follows. Powers `/feed` and `/community`.
 
 **Query parameters**
 
 | Parameter | Type    | Description                                                                 |
 | --------- | ------- | --------------------------------------------------------------------------- |
-| `scope`   | string  | `following` (default; requires session, anonymous → 401) or `all` (public)  |
+| `scope`   | string  | Accepted for compatibility; always `following`. Requires a session (anonymous → 401) |
 | `limit`   | integer | 1..50 (default: 30)                                                          |
 | `before`  | string  | ISO timestamp cursor; pass the last item's `created_at` for the next page   |
 

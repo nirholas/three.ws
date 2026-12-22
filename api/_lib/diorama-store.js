@@ -186,8 +186,7 @@ export async function bumpViews(id) {
 /**
  * List dioramas for the public gallery — index columns only, no full plans.
  * scope: 'recent' (default) | 'featured'. Returns lightweight cards.
- * `before` (recent scope only) cursors by created_at for infinite scroll —
- * used by the platform-wide activity feed (api/users/me/feed.js, scope=all).
+ * `before` (recent scope only) cursors by created_at for infinite scroll.
  * `q` (optional, recent scope only) does a case-insensitive substring match on
  * title/prompt — powers the cross-entity search endpoint (api/search.js);
  * additive and backward-compatible, ignored when scope='featured'.

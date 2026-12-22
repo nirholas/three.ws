@@ -2451,8 +2451,7 @@ export async function removeVote({ creationId, voterKey }) {
 }
 
 // Newest durable creations across ALL clients, WITH creator attribution when
-// the creator was signed in — powers the platform-wide activity feed
-// (api/users/me/feed.js, scope=all) and /community. Same public-artifact bar
+// the creator was signed in. Same public-artifact bar
 // as listShowcase (finished rows with a stored GLB, nothing rejected by its
 // own maker), but left-joins users so a signed-in creator's forge shows up
 // with a real profile link while an anonymous one (the majority) still

@@ -1,14 +1,12 @@
-// Unit tests for the merge/render logic of GET /api/users/me/feed, covering
-// both the scope=all (platform-wide, no-auth) path and the scope=following
-// (personal, auth-required) path added by the user-value campaign, work order 02
-// (activity feed; retired, see git history),
+// Unit tests for the merge/render logic of GET /api/users/me/feed (the
+// personal, auth-required feed added by the user-value campaign, work order 02;
+// retired, see git history), plus a guard that the retired platform-wide
+// scope=all no longer serves anyone's activity,
 // across every event kind the endpoint emits: avatar, agent, coin, model,
 // world, restyle, follow (see tests/api/users-follow.test.js for the
 // follow-graph-specific contract this file deliberately leaves alone).
 //
-// Mocks: sql (raw avatar/agent/coin/restyle/follow queries), forge-store's
-// listRecentCreations, diorama-store's listDioramas, material-restyle-store's
-// listRecentRestyles. All offline, no DATABASE_URL or Redis needed.
+// Mocks: sql (every per-kind query). All offline, no DATABASE_URL or Redis needed.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -59,15 +57,6 @@ vi.mock('../../api/_lib/r2.js', () => ({
 	thumbnailUrl: (k) => (k ? `https://r2.example/thumb/${k}` : null),
 }));
 
-const listRecentCreations = vi.fn(async () => []);
-vi.mock('../../api/_lib/forge-store.js', () => ({ listRecentCreations: (...a) => listRecentCreations(...a) }));
-
-const listDioramas = vi.fn(async () => []);
-vi.mock('../../api/_lib/diorama-store.js', () => ({ listDioramas: (...a) => listDioramas(...a) }));
-
-const listRecentRestyles = vi.fn(async () => []);
-vi.mock('../../api/_lib/material-restyle-store.js', () => ({ listRecentRestyles: (...a) => listRecentRestyles(...a) }));
-
 const { default: meFeedHandler } = await import('../../api/users/me/feed.js');
 
 function makeReq(query = {}) {
@@ -95,167 +84,47 @@ beforeEach(() => {
 	sqlQueue.length = 0;
 	authState.session = null;
 	rlState.success = true;
-	listRecentCreations.mockReset().mockResolvedValue([]);
-	listDioramas.mockReset().mockResolvedValue([]);
-	listRecentRestyles.mockReset().mockResolvedValue([]);
 });
 
 const VIEWER = { id: '00000000-0000-0000-0000-000000000001', username: 'viewer' };
 
-describe('GET /api/users/me/feed?scope=all', () => {
-	it('requires no session', async () => {
-		sqlQueue.push([]); // avatars
-		sqlQueue.push([]); // agents
-		sqlQueue.push([]); // coins
-		sqlQueue.push([]); // follows
-		const { res } = await call({ scope: 'all' });
-		expect(res.statusCode).toBe(200);
+// There is no platform-wide feed. `?scope=all` used to serve every account's
+// recent creations, Material Studio prompts and follows to anyone, signed in or
+// not. It must now behave exactly like the personal feed: 401 without a
+// session, and only follow-graph-constrained queries with one.
+describe('GET /api/users/me/feed?scope=all (no platform-wide feed)', () => {
+	it('rejects an anonymous caller with 401 before any query runs', async () => {
+		sqlQueue.push([{ sentinel: true }]);
+		const { res, body } = await call({ scope: 'all' });
+		expect(res.statusCode).toBe(401);
+		expect(body.error).toBe('unauthorized');
+		expect(sqlQueue.length).toBe(1);
 	});
 
-	it('merges avatar/agent/coin/model/world/restyle/follow rows into one reverse-chronological feed', async () => {
-		sqlQueue.push([
-			{ id: 'av1', name: 'Cool Avatar', thumbnail_key: 'thumb1', created_at: '2026-07-12T10:00:00Z', username: 'alice', display_name: 'Alice', avatar_url: null },
-		]);
-		sqlQueue.push([
-			{ id: 'ag1', name: 'Helper Bot', description: 'helps', profile_image_url: null, avatar_url: null, created_at: '2026-07-12T08:00:00Z', username: 'bob', display_name: 'Bob', actor_avatar: null },
-		]);
-		sqlQueue.push([
-			{ agent_id: 'ag2', agent_name: 'Coin Bot', profile_image_url: null, avatar_url: null, token: { mint: 'MintAddr123', name: 'CoinName', symbol: 'CN', launched_at: '2026-07-12T12:00:00Z' }, created_at: '2026-07-12T09:00:00Z', username: 'carol', display_name: 'Carol', actor_avatar: null },
-		]);
-		sqlQueue.push([
-			{ created_at: '2026-07-12T11:00:00Z', follower_username: 'dave', follower_display: 'Dave', follower_avatar: null, target_username: 'erin', target_display: 'Erin', target_avatar: null },
-		]);
-		listRecentCreations.mockResolvedValue([
-			{ id: 'm1', type: 'model', prompt: 'a red robot', glbUrl: 'https://cdn/x.glb', previewImageUrl: null, category: 'other', isRemix: false, createdAt: '2026-07-12T13:00:00Z', username: null, displayName: null, avatarUrl: null },
-			{ id: 'm2', type: 'model', prompt: 'remixed sword', glbUrl: 'https://cdn/y.glb', previewImageUrl: null, category: 'item', isRemix: true, createdAt: '2026-07-12T07:00:00Z', username: 'frank', displayName: 'Frank', avatarUrl: null },
-		]);
-		listDioramas.mockResolvedValue([
-			{ id: 'w1', title: 'A cozy world', prompt: 'p', mood: 'cozy', ground: 'grass', palette: null, author: null, creatorUsername: 'gwen', creatorDisplayName: 'Gwen', creatorAvatarUrl: null, thumbnailGlb: 'https://cdn/w.glb', objectCount: 3, views: 0, featured: false, createdAt: '2026-07-12T06:00:00Z' },
-		]);
-		listRecentRestyles.mockResolvedValue([
-			{ id: 'r1', type: 'restyle', action: 'restyle', label: null, glbUrl: 'https://cdn/r1.glb', prompt: 'brushed copper', category: 'AI restyle', createdAt: '2026-07-12T09:00:00Z', username: 'hana', displayName: 'Hana', avatarUrl: null },
-		]);
+	it('serves a signed-in caller only activity from accounts they follow', async () => {
+		authState.session = VIEWER;
+		const { sql } = await import('../../api/_lib/db.js');
+		sql.mockClear();
+		sqlQueue.push([{ following_count: 2 }]);
+		for (let i = 0; i < 7; i++) sqlQueue.push([]);
 
-		const { res, body } = await call({ scope: 'all', limit: '10' });
-		expect(res.statusCode).toBe(200);
-		expect(body.scope).toBe('all');
-
-		// m1 13:00 > coin (launched_at 12:00) > follow 11:00 > avatar 10:00 >
-		// restyle 09:00 > agent 08:00 > m2 07:00 > world 06:00.
-		const kinds = body.items.map((it) => it.kind);
-		expect(kinds).toEqual(['model', 'coin', 'follow', 'avatar', 'restyle', 'agent', 'model', 'world']);
-
-		// Newest-first ordering across all merged kinds.
-		const times = body.items.map((it) => new Date(it.created_at).getTime());
-		expect(times).toEqual([...times].sort((a, b) => b - a));
-
-		// A model made while signed out carries no attributable actor.
-		const anon = body.items.find((it) => it.id === 'm1');
-		expect(anon.actor.username).toBeNull();
-
-		// A remixed model is flagged so the client can render "remixed" not "forged".
-		const remix = body.items.find((it) => it.id === 'm2');
-		expect(remix.isRemix).toBe(true);
-
-		// A world links to the diorama viewer and carries real creator attribution.
-		const world = body.items.find((it) => it.kind === 'world');
-		expect(world.href).toBe('https://three.ws/diorama?id=w1');
-		expect(world.actor.username).toBe('gwen');
-
-		// A follow event carries both actor (follower) and target (followee).
-		const follow = body.items.find((it) => it.kind === 'follow');
-		expect(follow.actor.username).toBe('dave');
-		expect(follow.target.username).toBe('erin');
-		expect(follow.href).toBe('/u/erin');
-
-		// A coin launch resolves mint/name/symbol from the agent's token metadata.
-		const coin = body.items.find((it) => it.kind === 'coin');
-		expect(coin.id).toBe('MintAddr123');
-		expect(coin.subtitle).toBe('$CN');
-
-		// A Material Studio restyle links to the GLB viewer, carries the creator,
-		// and renders the kind glyph rather than a broken <img> (result is a GLB).
-		const restyle = body.items.find((it) => it.kind === 'restyle');
-		expect(restyle.id).toBe('r1');
-		expect(restyle.title).toBe('brushed copper');
-		expect(restyle.subtitle).toBe('AI restyle');
-		expect(restyle.href).toBe(`https://three.ws/viewer?src=${encodeURIComponent('https://cdn/r1.glb')}`);
-		expect(restyle.image).toBeNull();
-		expect(restyle.isVariant).toBe(false);
-		expect(restyle.actor.username).toBe('hana');
-	});
-
-	it('flags a seeded colorway fan-out as a variant and titles an unprompted restyle', async () => {
-		sqlQueue.push([]); // avatars
-		sqlQueue.push([]); // agents
-		sqlQueue.push([]); // coins
-		sqlQueue.push([]); // follows
-		listRecentRestyles.mockResolvedValue([
-			{ id: 'r2', type: 'restyle', action: 'variants', label: null, glbUrl: 'https://cdn/r2.glb', prompt: null, category: 'colorway variant', createdAt: '2026-07-12T05:00:00Z', username: null, displayName: null, avatarUrl: null },
-		]);
-
-		const { body } = await call({ scope: 'all' });
-		const [restyle] = body.items;
-		expect(restyle.kind).toBe('restyle');
-		expect(restyle.isVariant).toBe(true);
-		expect(restyle.title).toBe('Colorway variant');
-		// Anonymous restyle: no profile link is invented for it.
-		expect(restyle.actor.username).toBeNull();
-	});
-
-	it('passes the before cursor down to every creation source and echoes the next cursor', async () => {
-		sqlQueue.push([]); // avatars
-		sqlQueue.push([]); // agents
-		sqlQueue.push([]); // coins
-		sqlQueue.push([]); // follows
-		listRecentCreations.mockResolvedValue([
-			{ id: 'm9', type: 'model', prompt: 'older robot', glbUrl: 'https://cdn/m9.glb', previewImageUrl: null, category: 'other', isRemix: false, createdAt: '2026-07-11T10:00:00Z', username: 'ivy', displayName: 'Ivy', avatarUrl: null },
-		]);
-		listRecentRestyles.mockResolvedValue([
-			{ id: 'r9', type: 'restyle', action: 'restyle', label: null, glbUrl: 'https://cdn/r9.glb', prompt: 'matte black', category: 'AI restyle', createdAt: '2026-07-11T09:00:00Z', username: 'ivy', displayName: 'Ivy', avatarUrl: null },
-		]);
-
-		const before = '2026-07-12T00:00:00Z';
-		const { body } = await call({ scope: 'all', limit: '2', before });
-
-		// The handler canonicalizes the cursor (new Date(before).toISOString())
-		// before fanning it out, so every source sees the normalized form.
-		const normalizedBefore = new Date(before).toISOString();
-		for (const fn of [listRecentCreations, listDioramas, listRecentRestyles]) {
-			expect(fn).toHaveBeenCalledWith(expect.objectContaining({ before: normalizedBefore }));
-		}
-		// A full page hands back the oldest item's timestamp as the next cursor.
-		expect(body.items.map((it) => it.kind)).toEqual(['model', 'restyle']);
-		expect(body.next).toBe('2026-07-11T09:00:00Z');
-	});
-
-	it('rejects a cursor that is not a timestamp with a 400, before any query runs', async () => {
-		const { res, body } = await call({ scope: 'all', before: "';--" });
-		expect(res.statusCode).toBe(400);
-		expect(body.error).toBe('validation_error');
-		// The cursor is interpolated into a timestamptz comparison, so an
-		// uncastable value used to abort the whole fan-out as a 500. Nothing may
-		// reach the stores now.
-		expect(listRecentCreations).not.toHaveBeenCalled();
-		expect(listDioramas).not.toHaveBeenCalled();
-		expect(listRecentRestyles).not.toHaveBeenCalled();
-	});
-
-	it('returns a well-formed empty feed when nothing has happened, never 500s', async () => {
-		sqlQueue.push([]); // avatars
-		sqlQueue.push([]); // agents
-		sqlQueue.push([]); // coins
-		sqlQueue.push([]); // follows
 		const { res, body } = await call({ scope: 'all' });
 		expect(res.statusCode).toBe(200);
-		expect(body.items).toEqual([]);
-		expect(body.next).toBeNull();
+		expect(body.scope).toBe('following');
+		expect(res.getHeader('cache-control')).toBe('private, no-store');
+
+		// Every real query (fragments excluded) is scoped to the viewer's id.
+		const queries = sql.mock.calls.filter(([strings, ...values]) => !isFragment(strings, values));
+		expect(queries.length).toBe(8);
+		for (const [, ...values] of queries) {
+			expect(values).toContain(VIEWER.id);
+		}
 	});
 });
 
 // scope=following runs its own follow-joined query per kind (the stores are
 // bypassed entirely, since every source has to be constrained by the follow edge),
-// so the kind coverage has to be asserted separately from scope=all. Queue
+// so kind coverage is asserted against the raw rows. Queue
 // order matches the handler: following_count, then avatars, agents, coins,
 // models, worlds, restyles, follows.
 describe('GET /api/users/me/feed?scope=following', () => {

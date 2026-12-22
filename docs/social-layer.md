@@ -39,17 +39,17 @@ How they interconnect:
 
 ## Activity feed: `/feed` and `/community`
 
-`/feed` is your personal feed (accounts you follow). `/community` leads with
-the same API in platform-wide mode, so it doubles as the feed for first-time
-visitors with no follows yet.
+`/feed` is your personal feed (accounts you follow), and the Live activity
+box on `/community` shows the latest of the same feed. There is no
+platform-wide view: a visitor only ever sees activity from accounts they follow.
 
 ```
-GET /api/users/me/feed?scope=following|all&limit=30&before=<iso>
+GET /api/users/me/feed?limit=30&before=<iso>
 ```
 
-- `scope=following` (default) needs a session; anonymous callers get a 401 so
-  the client can route to sign-in.
-- `scope=all` is public: platform-wide recent activity.
+- A session is required; anonymous callers get a 401 so the client can route
+  to sign-in. A `scope` param is accepted for compatibility and always
+  resolves to `following`.
 - `limit` is 1..50 (default 30); `before` is an ISO-timestamp cursor (pass the
   last item's `created_at` back for infinite scroll).
 

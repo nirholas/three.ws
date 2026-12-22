@@ -104,11 +104,30 @@ test.describe('/community', () => {
 	});
 
 	test('an empty feed says what to do next instead of showing a blank box', async ({ page }) => {
-		await serveFeed(page, { items: [] });
+		await serveFeed(page, { items: [], following_count: 4 });
 
 		await page.goto(COMMUNITY);
 		await page.waitForSelector('.activity-empty', { timeout: SLOW });
-		await expect(page.locator('.activity-empty a')).toHaveAttribute('href', '/create');
+		await expect(page.locator('.activity-empty a')).toHaveAttribute('href', '/discover');
+	});
+
+	test('a viewer who follows nobody is pointed at people to follow', async ({ page }) => {
+		await serveFeed(page, { items: [], following_count: 0 });
+
+		await page.goto(COMMUNITY);
+		await page.waitForSelector('.activity-empty', { timeout: SLOW });
+		await expect(page.locator('.activity-empty')).toContainText("not following anyone");
+		await expect(page.locator('.activity-empty a')).toHaveAttribute('href', '/discover');
+	});
+
+	test('a signed-out visitor is asked to sign in, not shown anyone else\'s activity', async ({ page }) => {
+		await serveFeed(page, { error: 'unauthorized' }, 401);
+
+		await page.goto(COMMUNITY);
+		await page.waitForSelector('.activity-empty', { timeout: SLOW });
+		await expect(page.locator('.activity-empty a')).toHaveAttribute('href', '/login?return=%2Fcommunity');
+		expect(await page.locator('.activity-row').count()).toBe(0);
+		expect(await page.locator('.activity-retry').count()).toBe(0);
 	});
 
 	test('the newsletter signup validates locally and posts to the real endpoint', async ({ page }) => {

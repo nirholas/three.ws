@@ -578,12 +578,23 @@
 				showSkeleton();
 				el.setAttribute('aria-busy', 'true');
 				try {
-					const res = await fetch('/api/users/me/feed?scope=all&limit=10', { headers: { accept: 'application/json' } });
+					const res = await fetch('/api/users/me/feed?limit=10', {
+						headers: { accept: 'application/json' },
+						credentials: 'include',
+					});
+					if (res.status === 401) {
+						el.innerHTML = `<div class="activity-empty"><a href="/login?return=${encodeURIComponent('/community')}">Sign in</a> to see what the people you follow are making.</div>`;
+						return;
+					}
 					if (!res.ok) throw new Error(`feed responded ${res.status}`);
 					const data = await res.json();
 					const items = Array.isArray(data.items) ? data.items : [];
+					if (data.following_count === 0) {
+						el.innerHTML = `<div class="activity-empty">You're not following anyone yet. <a href="/discover">Discover creators</a> to fill this with their latest work.</div>`;
+						return;
+					}
 					if (!items.length) {
-						el.innerHTML = `<div class="activity-empty">No activity yet. Be the first to <a href="/create">create something</a>.</div>`;
+						el.innerHTML = `<div class="activity-empty">The people you follow haven't posted anything lately. <a href="/discover">Follow more people</a>.</div>`;
 						return;
 					}
 					el.innerHTML = items.map(rowEl).join('');
