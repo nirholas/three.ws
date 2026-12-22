@@ -1,4 +1,5 @@
 ---
+title: Search the catalog before generating
 description: Before generating a 3D model, prop, character or animation with three.ws, search the free three.ws catalog first and reuse a match.
 alwaysApply: false
 globs:

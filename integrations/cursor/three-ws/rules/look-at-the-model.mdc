@@ -1,4 +1,5 @@
 ---
+title: Look at the model before handing it over
 description: After generating, refining or rigging a 3D model with three.ws, render it with look_at_model and check it before telling the user it is done.
 alwaysApply: false
 ---

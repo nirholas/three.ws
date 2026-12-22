@@ -1,7 +1,7 @@
 {
   "name": "three-ws",
   "displayName": "three.ws",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Generate textured 3D models and rigged avatars, auto-rig a GLB, and search a free catalog of ready-made props, characters and motion clips.",
   "author": {
     "name": "three.ws"
