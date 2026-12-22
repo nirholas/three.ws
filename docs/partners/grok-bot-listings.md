@@ -547,3 +547,5 @@ Record each submission's URL here after it is made, then retire order 929.
 
 | # | Submitted | URL | Outcome |
 |---|---|---|---|
+| 6 | 2026-12-22 | https://github.com/jaw9c/awesome-remote-mcp-servers/pull/4781 | Open. Body adds a support line (their CONTRIBUTING asks for support channels). An earlier PR, #969 (2026-09-30), was closed by our own account before review. |
+| 9 | 2026-12-22 | https://github.com/ZeroPointRepo/awesome-grok-bot/pull/80 | Open. Line uses the list's em dash, as their CONTRIBUTING format requires. |
