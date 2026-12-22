@@ -661,11 +661,13 @@ async function start(canvasEl) {
 		const agent = await openAgentPicker({
 			title: 'Choose your 3D agent',
 			ctaLabel: 'Walk in as this agent',
+			avatarOnly: true,
 		});
 		if (!agent) return;
 		const url = agent.avatar_model_url || '';
 		if (!url) {
 			log.warn('[club-entrance] picked agent has no wearable avatar', agent.id);
+			flashHint("Couldn't load that agent's avatar. Keeping your current one.");
 			return;
 		}
 		// Register the pick in the quick-switch dropdown (deduped) so it can be

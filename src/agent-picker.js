@@ -61,6 +61,7 @@ export class AgentPicker {
 	 * @param {string}  [opts.title='Choose a 3D agent']
 	 * @param {string}  [opts.selectedId] Pre-selected agent ID
 	 * @param {boolean} [opts.onchainOnly=false] Start filtered to on-chain agents
+	 * @param {boolean} [opts.avatarOnly=false] List only agents with a publicly readable avatar GLB
 	 * @param {'popular'|'newest'|'name'} [opts.sort='popular']
 	 * @param {string}  [opts.ctaLabel='Select agent']
 	 * @param {Function} [opts.onSelect] Callback with the selected agent object
@@ -71,6 +72,7 @@ export class AgentPicker {
 			title: opts.title || 'Choose a 3D agent',
 			selectedId: opts.selectedId || '',
 			onchainOnly: !!opts.onchainOnly,
+			avatarOnly: !!opts.avatarOnly,
 			sort: SORTS.some((s) => s.key === opts.sort) ? opts.sort : 'popular',
 			ctaLabel: opts.ctaLabel || 'Select agent',
 			onSelect: opts.onSelect || (() => {}),
@@ -336,6 +338,7 @@ export class AgentPicker {
 		if (this._state.skill) params.set('skill', this._state.skill);
 		if (this._state.sort) params.set('sort', this._state.sort);
 		if (this._state.onchainOnly) params.set('onchain', '1');
+		if (this.opts.avatarOnly) params.set('avatar', '1');
 		if (this._state.cursor) params.set('before', this._state.cursor);
 		params.set('limit', String(PAGE_SIZE));
 

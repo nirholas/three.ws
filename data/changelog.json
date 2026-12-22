@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-21",
+			"title": "Pole Club: Browse opens the full character list again",
+			"summary": "On the walk in to the Pole Club, the Browse button next to the agent dropdown opened its window behind the 3D scene, so it looked like nothing happened. It now opens on top, so you can search the public agents on three.ws and walk in as the one you pick. The list only shows agents with an avatar you can wear, and if one fails to load the page tells you.",
+			"tags": ["fix"],
+			"link": "/club"
+		},
+		{
+			"date": "2026-12-21",
 			"title": "A quieter corner on every page",
 			"summary": "The walking companion and the Getting started button no longer appear on their own. If your browser had the companion saved as on, it has been switched off once; turn it back on any time with the Walk button in the menu. The checklist still tracks your progress, and you can open it from search (Cmd or Ctrl + K) with Getting started checklist.",
 			"tags": ["improvement"]

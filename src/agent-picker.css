@@ -12,7 +12,8 @@
 .apk-overlay {
 	position: fixed;
 	inset: 0;
-	z-index: 1000;
+	/* A page with its own full-screen layers raises this (see pages/club.html). */
+	z-index: var(--agent-picker-z, 1000);
 	background: rgba(0, 0, 0, 0.72);
 	backdrop-filter: blur(8px);
 	-webkit-backdrop-filter: blur(8px);
