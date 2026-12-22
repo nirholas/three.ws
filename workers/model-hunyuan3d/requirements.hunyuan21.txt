@@ -43,7 +43,7 @@ pybind11==2.13.4
 # basicsr 1.4.2 is the newest release and has no fix for its advisory (shell
 # injection through SLURM_NODELIST in its distributed-training init); the paint
 # pass only imports its RRDBNet arch for RealESRGAN inference.
-transformers==5.11.0
+transformers==5.25.0
 diffusers==0.38.0
 accelerate==1.15.0
 pytorch-lightning==2.6.6
