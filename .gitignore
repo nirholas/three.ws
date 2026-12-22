@@ -783,3 +783,4 @@ chatgpt-plugin/dist/
 
 # Playwright output from tests/e2e/microsoft-teams-store.spec.js; nothing reads it.
 integrations/microsoft/copilot-teams/validation/screenshots/
+claude-chats.tgz
