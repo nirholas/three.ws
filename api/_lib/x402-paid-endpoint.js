@@ -522,7 +522,10 @@ export function paidEndpoint(spec) {
 		batch,
 		// Optional post-settlement accrual hook (Roadmap phase 3: per-call
 		// royalties). Called fire-and-forget AFTER settlement succeeds, with
-		// { payer, network, txHash, amountAtomics, asset, resourceUrl }. Use it
+		// { payer, network, txHash, amountAtomics, asset, resourceUrl, status,
+		// result }: `status` is 'success' or 'pending' (broadcast, confirmation
+		// still owed to the reconcile cron) and `result` is what the handler
+		// returned (undefined when the handler streamed its own body). Use it
 		// for ledger writes that must not delay or fail the settled response,
 		// e.g. /api/x402/skill-call recording the author's royalty accrual. Any
 		// throw is logged and swallowed; the payment already settled.
@@ -1715,7 +1718,7 @@ export function paidEndpoint(spec) {
 		// /api/cron/x402-settlement-reconcile confirms the signature, and telemetry
 		// that called it settled would overstate revenue by exactly the payments
 		// still in flight.
-		function recordSettledSuccess(settled) {
+		function recordSettledSuccess(settled, result) {
 			const pending = settled.status === 'pending';
 			logPaymentEvent({
 				eventType: 'payment_settled',
@@ -1757,6 +1760,8 @@ export function paidEndpoint(spec) {
 							amountAtomics: verified.requirement?.amount || null,
 							asset: verified.requirement?.asset || null,
 							resourceUrl,
+							status: pending ? 'pending' : 'success',
+							result,
 						}),
 					)
 					.catch((err) => console.error(`paidEndpoint(${route}): onSettled hook failed`, err));
@@ -1814,7 +1819,7 @@ export function paidEndpoint(spec) {
 				res.end(typeof result === 'string' ? result : JSON.stringify(result));
 			}
 			await markDelivered(spentKey);
-			recordSettledSuccess(settled);
+			recordSettledSuccess(settled, result);
 			return;
 		}
 
@@ -1976,7 +1981,7 @@ export function paidEndpoint(spec) {
 		res.setHeader('content-type', contentType);
 		res.end(body);
 
-		recordSettledSuccess(settled);
+		recordSettledSuccess(settled, result);
 
 		if (paymentId) {
 			await storeResponse({
