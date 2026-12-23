@@ -30,11 +30,7 @@ click==8.5.1
     #   uvicorn
 cryptography==50.0.2
     # via google-auth
-cuda-bindings==12.9.10
-    # via torch
-cuda-pathfinder==1.9.0
-    # via cuda-bindings
-cuda-toolkit==12.9.1
+cuda-toolkit[cudart,cufft,cufile,cupti,cusparse,nvjitlink,nvrtc,nvtx]==13.2.2
     # via torch
 diffusers @ git+https://github.com/huggingface/diffusers.git@1dabc292d8413638cf0666cca6d7a6c2c765befa
     # via -r requirements.in
@@ -92,6 +88,7 @@ huggingface-hub==2.4.0
     #   -r requirements.in
     #   accelerate
     #   diffusers
+    #   kernels
     #   tokenizers
     #   transformers
 idna==3.20
@@ -108,8 +105,8 @@ importlib-metadata==10.2.0
     # via diffusers
 jinja2==3.1.6
     # via torch
-lazy-importer==0.1.0
-    # via importlib-metadata
+kernels==0.19.3
+    # via transformers
 markdown-it-py==4.3.0
     # via rich
 markupsafe==3.0.4
@@ -128,44 +125,46 @@ numpy==2.5.5
     #   opencv-python-headless
     #   torchvision
     #   transformers
-nvidia-cublas-cu12==12.9.1.4
+nvidia-cublas==13.4.3.11
+    # via
+    #   nvidia-cudnn-cu13
+    #   nvidia-cusolver
+    #   torch
+nvidia-cuda-cccl==13.3.5.0.6
+    # via nvidia-nvshmem-cu13
+nvidia-cuda-cupti==13.2.86
+    # via cuda-toolkit
+nvidia-cuda-nvrtc==13.2.86
     # via
     #   cuda-toolkit
-    #   nvidia-cudnn-cu12
-    #   nvidia-cusolver-cu12
-nvidia-cuda-cupti-cu12==12.9.79
+    #   nvidia-cublas
+nvidia-cuda-runtime==13.2.86
     # via cuda-toolkit
-nvidia-cuda-nvrtc-cu12==12.9.86
-    # via cuda-toolkit
-nvidia-cuda-runtime-cu12==12.9.79
-    # via cuda-toolkit
-nvidia-cudnn-cu12==9.20.0.48
+nvidia-cudnn-cu13==9.28.1.4
     # via torch
-nvidia-cufft-cu12==11.4.1.4
+nvidia-cufft==12.2.0.57
     # via cuda-toolkit
-nvidia-cufile-cu12==1.14.1.1
+nvidia-cufile==1.17.1.22
     # via cuda-toolkit
-nvidia-curand-cu12==10.3.10.19
-    # via cuda-toolkit
-nvidia-cusolver-cu12==11.7.5.82
-    # via cuda-toolkit
-nvidia-cusparse-cu12==12.5.10.65
+nvidia-cusolver==12.2.0.11
+    # via torch
+nvidia-cusparse==12.7.10.12
     # via
     #   cuda-toolkit
-    #   nvidia-cusolver-cu12
-nvidia-cusparselt-cu12==0.8.1
+    #   nvidia-cusolver
+nvidia-cusparselt-cu13==0.8.1.post1
     # via torch
-nvidia-nccl-cu12==2.29.7
+nvidia-nccl-cu13==2.32.3
     # via torch
-nvidia-nvjitlink-cu12==12.9.86
+nvidia-nvjitlink==13.5.79
     # via
     #   cuda-toolkit
-    #   nvidia-cufft-cu12
-    #   nvidia-cusolver-cu12
-    #   nvidia-cusparse-cu12
-nvidia-nvshmem-cu12==3.4.5
+    #   nvidia-cufft
+    #   nvidia-cusolver
+    #   nvidia-cusparse
+nvidia-nvshmem-cu13==3.8.0
     # via torch
-nvidia-nvtx-cu12==12.9.79
+nvidia-nvtx==13.2.86
     # via cuda-toolkit
 opencv-python-headless==5.0.0.93
     # via -r requirements.in
@@ -177,6 +176,7 @@ packaging==26.3
     # via
     #   accelerate
     #   huggingface-hub
+    #   kernels
     #   transformers
 pillow==13.0.0
     # via
@@ -213,6 +213,7 @@ pyyaml==6.0.3
     # via
     #   accelerate
     #   huggingface-hub
+    #   kernels
     #   transformers
     #   uvicorn
 regex==2026.11.15
@@ -231,8 +232,6 @@ safetensors==0.8.0
     #   accelerate
     #   diffusers
     #   transformers
-setuptools==84.2.1
-    # via torch
 shellingham==1.5.4
     # via typer
 starlette==1.10.0
@@ -241,20 +240,22 @@ sympy==1.14.0
     # via torch
 tokenizers==0.23.3
     # via transformers
-torch==2.13.0+cu129
+tomlkit==0.15.3
+    # via kernels
+torch==2.16.0
     # via
     #   -r requirements.in
     #   accelerate
     #   torchvision
-torchvision==0.28.0+cu129
+torchvision==0.29.2
     # via -r requirements.in
 tqdm==4.70.1
     # via
     #   huggingface-hub
     #   transformers
-transformers==5.23.0
+transformers==5.25.0
     # via -r requirements.in
-triton==3.7.1
+triton==3.9.0
     # via torch
 truststore==0.10.5
     # via
@@ -264,14 +265,11 @@ typer==0.29.1
     # via transformers
 typing-extensions==4.16.0
     # via
-    #   anyio
     #   fastapi
-    #   httpx2
     #   huggingface-hub
     #   opentelemetry-api
     #   pydantic
     #   pydantic-core
-    #   starlette
     #   torch
     #   typing-inspection
 typing-inspection==0.4.5
@@ -280,7 +278,7 @@ typing-inspection==0.4.5
     #   pydantic
 urllib3==2.8.0
     # via requests
-uvicorn==0.54.0
+uvicorn[standard]==0.54.0
     # via -r requirements.in
 uvloop==0.23.0
     # via uvicorn
