@@ -838,7 +838,7 @@
 		"@jaames/iro": "^5.5.2",
 		"@jup-ag/api": "^6.0.48",
 		"@kamino-finance/klend-sdk": "^14.1.1",
-		"@kamino-finance/scope-sdk": "^14.0.0",
+		"@kamino-finance/scope-sdk": "^14.1.0",
 		"@kninnug/constrainautor": "^4.1.0",
 		"@leeoniya/ufuzzy": "^1.0.19",
 		"@mediapipe/tasks-vision": "^1.3.0",
