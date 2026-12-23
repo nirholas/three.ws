@@ -1,17 +1,17 @@
 {
   "name": "three-ws",
   "displayName": "three.ws",
-  "version": "1.4.3",
-  "description": "Generate textured 3D models and rigged avatars, auto-rig a GLB, and search a free catalog of ready-made props, characters and motion clips.",
+  "version": "2.0.0",
+  "description": "The whole three.ws 3D suite for Cursor: generate models, avatars, CAD parts, materials and scenes; retexture, remesh, segment, rig and animate them; render, inspect, print-check and export to AR or OpenUSD; and search a free asset catalog.",
   "author": {
     "name": "three.ws"
   },
   "publisher": "three.ws",
-  "homepage": "https://three.ws/docs/mcp",
+  "homepage": "https://three.ws/docs/mcp#3d-suite",
   "repository": "https://github.com/nirholas/three.ws",
   "license": "Apache-2.0",
   "logo": "assets/logo.png",
-  "keywords": ["3d", "text-to-3d", "glb", "gltf", "avatar", "rigging", "three.js", "gaussian-splat", "cc0", "mcp"],
+  "keywords": ["3d", "text-to-3d", "image-to-3d", "glb", "gltf", "avatar", "rigging", "animation", "texturing", "remesh", "cad", "openusd", "ar", "3d-printing", "three.js", "gaussian-splat", "cc0", "mcp"],
   "category": "integrations",
   "tags": ["3d", "design", "game-dev", "mcp"],
   "mcpServers": "./mcp.json"

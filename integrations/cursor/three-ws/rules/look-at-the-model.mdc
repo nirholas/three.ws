@@ -1,14 +1,15 @@
 ---
 title: Look at the model before handing it over
-description: After generating, refining or rigging a 3D model with three.ws, render it with look_at_model and check it before telling the user it is done.
+description: After generating, refining, retexturing, remeshing or rigging a 3D model with three.ws, render it with look_at_model and check it before telling the user it is done.
 alwaysApply: false
 ---
 
 # Look at the model before you hand it over
 
 A generation that returned a GLB URL has not necessarily produced the right model.
-After `forge_free`, `mesh_forge`, `text_to_avatar`, `forge_avatar`, `refine_model` or
-`rig_mesh` returns a model:
+After `forge_free`, `mesh_forge`, `text_to_avatar`, `forge_avatar`, `refine_model`,
+`rig_mesh`, `text_to_3d`, `image_to_3d`, `retexture_model`, `retexture_region`,
+`regenerate_region`, `remesh_model`, `stylize_model` or `auto_rig_model` returns a model:
 
 1. Call `look_at_model` with the returned `glb_url`. It renders the model from several
    angles and returns the frames as images you can see.
@@ -16,10 +17,13 @@ After `forge_free`, `mesh_forge`, `text_to_avatar`, `forge_avatar`, `refine_mode
    colors and materials, nothing missing or fused, a humanoid standing upright when a
    rigged character was requested.
 3. If it is wrong, say what is wrong and fix it with `refine_model` ("make the handle
-   longer", "brass, not silver"), then look again. Do not claim a model matches the
-   request without having rendered it.
+   longer", "brass, not silver"), `regenerate_region` for one broken part, or
+   `retexture_model` for a bad surface, then look again. `critique_model` reviews a model
+   from six angles and can apply its own fixes. Do not claim a model matches the request
+   without having rendered it.
 4. Hand over the GLB URL and the viewer link together with one sentence on what the
    render shows.
 
-If a generation answered `pending`, collect it with `check_job` (or `get_job`) first;
-only a finished job has a GLB to look at.
+If a generation answered `pending`, collect it first: `check_job` (or `get_job`) for the
+free studio's tools, `generation_status` for the others. Only a finished job has a GLB to
+look at.

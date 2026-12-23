@@ -67,6 +67,22 @@ export function spendSurfaceHits(tools) {
 	return hits;
 }
 
+/** Tool names in the first column of a plugin README's "What the agent gets" table. */
+export function readmeToolTable(markdown) {
+	const section = markdown.split(/^## What the agent gets$/m)[1]?.split(/^## /m)[0] || '';
+	const names = [];
+	for (const line of section.split('\n')) {
+		const cell = line.match(/^\|([^|]+)\|/)?.[1];
+		if (cell) for (const m of cell.matchAll(/`([a-z][a-z0-9_]*)`/g)) names.push(m[1]);
+	}
+	return names;
+}
+
+/** Tool names a rule or command tells the agent to call ("Call `x`", "call the three-ws `x` tool"). */
+export function calledTools(markdown) {
+	return [...markdown.matchAll(/\b[Cc]all (?:the three-ws )?`([a-z][a-z0-9_]*)`/g)].map((m) => m[1]);
+}
+
 /**
  * Open an authenticated MCP session with a three.ws API key as the bearer.
  * @returns {Promise<{ client: Client, close: () => Promise<void> }>}

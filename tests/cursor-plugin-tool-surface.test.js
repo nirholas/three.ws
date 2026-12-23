@@ -14,29 +14,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { openSession, pluginMcpConfig, readMcpServers, spendSurfaceHits } from '../scripts/lib/plugin-mcp.mjs';
+import { calledTools, openSession, pluginMcpConfig, readMcpServers, readmeToolTable, spendSurfaceHits } from '../scripts/lib/plugin-mcp.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PLUGINS = ['integrations/cursor/three-ws', 'integrations/grok/three-ws', 'integrations/gemini/three-ws'];
 const KEY = process.env.THREE_WS_API_KEY;
 const CURSOR = join(ROOT, 'integrations/cursor/three-ws');
 const GEMINI = join(ROOT, 'integrations/gemini/three-ws');
-
-/** Tool names in the first column of the README's "What the agent gets" table. */
-export function readmeToolTable(markdown) {
-	const section = markdown.split(/^## What the agent gets$/m)[1]?.split(/^## /m)[0] || '';
-	const names = [];
-	for (const line of section.split('\n')) {
-		const cell = line.match(/^\|([^|]+)\|/)?.[1];
-		if (cell) for (const m of cell.matchAll(/`([a-z_]+)`/g)) names.push(m[1]);
-	}
-	return names;
-}
-
-/** Tool names a rule or command tells the agent to call ("Call `x`", "call the three-ws `x` tool"). */
-export function calledTools(markdown) {
-	return [...markdown.matchAll(/\b[Cc]all (?:the three-ws )?`([a-z_]+)`/g)].map((m) => m[1]);
-}
+const GROK = join(ROOT, 'integrations/grok/three-ws');
 
 const cursorDocs = ['rules', 'commands'].flatMap((dir) =>
 	readdirSync(join(CURSOR, dir)).map((f) => ({ file: `${dir}/${f}`, text: readFileSync(join(CURSOR, dir, f), 'utf8') })),
@@ -47,10 +32,15 @@ const geminiDocs = [
 	...readdirSync(join(GEMINI, 'commands')).map((f) => ({ file: `commands/${f}`, text: readFileSync(join(GEMINI, 'commands', f), 'utf8') })),
 ];
 
+const grokDocs = ['commands', 'agents'].flatMap((dir) =>
+	readdirSync(join(GROK, dir)).map((f) => ({ file: `${dir}/${f}`, text: readFileSync(join(GROK, dir, f), 'utf8') })),
+);
+
 // Plugins whose README carries a "What the agent gets" table and whose rules or
 // commands name tools: both must match the live server.
 const DOCUMENTED = [
 	{ name: 'Cursor', dir: CURSOR, docs: cursorDocs },
+	{ name: 'Grok Build', dir: GROK, docs: grokDocs },
 	{ name: 'Gemini CLI', dir: GEMINI, docs: geminiDocs },
 ];
 
@@ -86,7 +76,7 @@ describe('spend-surface matcher', () => {
 
 describe('plugin text parsers', () => {
 	it('reads the README tool table and the tools a command calls', () => {
-		expect(readmeToolTable('## What the agent gets\n\n| Tool | x |\n| --- | --- |\n| `a_b`, `c_d` | y |\n\n## Rules\n| `not_a_tool` | z |')).toEqual(['a_b', 'c_d']);
+		expect(readmeToolTable('## What the agent gets\n\n| Tool | x |\n| --- | --- |\n| `a_b`, `c_d` | y |\n| Make: `text_to_3d` | z |\n\n## Rules\n| `not_a_tool` | z |')).toEqual(['a_b', 'c_d', 'text_to_3d']);
 		expect(calledTools('1. Call `search_catalog` first. Then call the three-ws `look_at_model` tool. Print `embed_html`.')).toEqual(['search_catalog', 'look_at_model']);
 	});
 

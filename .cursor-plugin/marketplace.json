@@ -2,13 +2,13 @@
   "name": "three-ws",
   "owner": { "name": "three.ws", "email": "nich@three.ws" },
   "metadata": {
-    "description": "Official three.ws plugin for Cursor: free text-to-3D, rigged avatars, auto-rigging and a CC0 asset catalog through the hosted three.ws studio MCP server."
+    "description": "Official three.ws plugin for Cursor: the whole three.ws 3D suite through one hosted MCP server, from text, image and CAD generation to retexturing, remeshing, rigging, animation, renders, print checks, AR and OpenUSD export, and a CC0 asset catalog."
   },
   "plugins": [
     {
       "name": "three-ws",
       "source": "integrations/cursor/three-ws",
-      "description": "Free text-to-3D for Cursor: textured GLB models, rigged avatars, auto-rigging, model renders the agent can see, and a CC0 asset catalog. Signs in with OAuth."
+      "description": "The whole 3D suite for Cursor: generate models, avatars, CAD parts and scenes; retexture, remesh, rig and animate them; render, validate, print-check and export to AR or OpenUSD; and search a free catalog. Free account, OAuth sign-in, no payments."
     }
   ]
 }

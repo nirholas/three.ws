@@ -1,0 +1,43 @@
+---
+title: Pick the right 3D tool for the job
+description: When a task involves making, changing, checking, animating, rendering, printing or exporting a 3D model with three.ws, pick the three.ws tool that fits the job instead of always generating from text.
+alwaysApply: false
+---
+
+# Pick the right three.ws tool
+
+The three.ws server carries the whole 3D suite, so most jobs have a tool made for them.
+Use this map before reaching for a text-to-3D generation.
+
+| The user wants | Call |
+| --- | --- |
+| Something ready-made | `search_catalog`, then `get_item_source` for the file and embed code |
+| An object from a sentence | `forge_free` (free studio) or `text_to_3d` (pick a `tier`) |
+| An object from photos | `image_to_3d` (2 to 4 views beat one), after `remove_background` for busy photos |
+| A rigged character | `forge_avatar`, or `rig_mesh` / `auto_rig_model` for a GLB they have |
+| A part with real dimensions | `cad_generate` (STEP, STL, GLB); `cad_rebuild` after hand edits |
+| A room, diorama, toy or small game | `scene_forge_generate`; `three_live_validate` and `three_live_render` for a script |
+| A new surface | `retexture_model`; `retexture_region` for one masked area |
+| A material or texture for their own engine | `generate_material` (glTF PBR), `generate_tileable_texture`, `build_material_graph` |
+| One broken part fixed | `regenerate_region`; `segment_model` to split a model into parts |
+| A different look | `stylize_model`; `refine_model` for a described change |
+| Fewer triangles, holes fixed, another format | `remesh_model` (`simplify`, `repair`, `convert`; FBX keeps a rig) |
+| A motion on a character | `list_animations` and `apply_animation`; `text_to_animation` for a new motion |
+| A pose | `pose_model` |
+| Clothes for an avatar | `list_garment_catalog`, `generate_garment` |
+| To know if a file is valid or heavy | `validate_model`, `inspect_model`, `optimize_model`, `diff_models` |
+| To see a model | `look_at_model`; `critique_model` for a review with fixes |
+| A video or still to share | `render_model_video`; `product_shot` for an ad image of a product |
+| AR on a phone | `export_ar` |
+| A simulation or robotics asset | `export_openusd`, `inspect_openusd`, `grade_sim_readiness` |
+| A 3D print | `print_analyze`, `remesh_model` to repair and convert to STL, `prepare_color_print` for multi-filament |
+| A walkable scene from 360 footage or a video | `pano_capture_start`, `pano_scene_create`, `capture_scene` |
+| A talking character that persists | `create_agent_persona`, `persona_say` |
+| A saved pipeline run headless | `list_workflows`, `run_workflow` |
+| Embed code | `get_embed_code`, or `/embed` for a GLB URL |
+
+Every tool takes public `https://` URLs, not local paths. A model that lives only in the
+project has to be hosted first, or regenerated here.
+
+Jobs that answer `pending` are collected with `check_job` or `get_job` (free studio tools)
+or `generation_status` (the rest). Nothing on this server costs money.

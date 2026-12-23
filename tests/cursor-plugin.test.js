@@ -1,8 +1,9 @@
 // integrations/cursor/three-ws is the Open Plugins package listed on
 // cursor.directory. It is mirrored to a standalone repository because the
 // directory reads a whole repo from its root, so a skill copy that drifts from
-// its source, or a server URL that points anywhere but the free studio, would
-// ship to every Cursor install at the next mirror sync.
+// its source, or a server URL that points anywhere but the 3D suite (/mcp/3d,
+// sign-in only, no payments), would ship to every Cursor install at the next
+// mirror sync.
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,9 +28,9 @@ describe('Cursor plugin package', () => {
 		expect(read(join(PLUGIN, 'LICENSE'))).toBe(read(join(ROOT, 'LICENSE')));
 	});
 
-	it('points only at the free studio server, asking the client to sign in', () => {
+	it('points only at the 3D suite server, which takes a sign-in and never a payment', () => {
 		const m = JSON.parse(read(join(PLUGIN, 'mcp.json')));
-		expect(m.mcpServers).toEqual({ 'three-ws': { type: 'http', url: 'https://three.ws/api/mcp-studio?auth=oauth' } });
+		expect(m.mcpServers).toEqual({ 'three-ws': { type: 'http', url: 'https://three.ws/mcp/3d' } });
 	});
 
 	it('bundles skills byte-identical to the .agents/skills sources', () => {

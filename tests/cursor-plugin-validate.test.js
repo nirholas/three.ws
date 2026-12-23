@@ -86,7 +86,7 @@ describe('validate-cursor-plugin on the real plugin', () => {
 		expect(res.manifest.name).toBe('three-ws');
 		expect(res.components.skills).toHaveLength(4);
 		expect(res.components.rules.length).toBeGreaterThan(0);
-		expect(res.mcpServers).toEqual([{ name: 'three-ws', url: 'https://three.ws/api/mcp-studio?auth=oauth' }]);
+		expect(res.mcpServers).toEqual([{ name: 'three-ws', url: 'https://three.ws/mcp/3d' }]);
 	});
 
 	it('exits 0 from the command line', () => {
@@ -242,7 +242,7 @@ describe('validateCursorMarketplace', () => {
 		expect(res.errors).toEqual([]);
 		expect(res.ok).toBe(true);
 		expect(res.plugins.map((p) => ({ name: p.name, source: p.source }))).toEqual([{ name: 'three-ws', source: 'integrations/cursor/three-ws' }]);
-		expect(res.plugins[0].mcpServers).toEqual([{ name: 'three-ws', url: 'https://three.ws/api/mcp-studio?auth=oauth' }]);
+		expect(res.plugins[0].mcpServers).toEqual([{ name: 'three-ws', url: 'https://three.ws/mcp/3d' }]);
 	});
 
 	it('fails an entry whose source directory holds no plugin', () => {
