@@ -92,6 +92,9 @@ const RESOURCE_SCOPES = Object.freeze({
 	// 3D Studio for teams: models only, never a wallet scope (no consent-screen
 	// spend box for a Grok Bot connector to tick).
 	'/api/mcp-studio/teams': Object.freeze(['avatars:read', 'avatars:write', 'profile', 'offline_access']),
+	// The 3D suite view of the unified server (api/_mcpall/views.js): every 3D
+	// tool and nothing that moves value, so models only, never a wallet scope.
+	'/mcp/3d': Object.freeze(['avatars:read', 'avatars:write', 'profile', 'offline_access']),
 });
 
 /**

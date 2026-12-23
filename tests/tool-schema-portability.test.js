@@ -225,8 +225,11 @@ describe('published catalogs', () => {
 		const paths = new Set(servers.filter((s) => s.endpoint?.startsWith('/')).map((s) => s.endpoint));
 		for (const s of wellKnown.servers) {
 			const path = new URL(s.endpoint || s.url).pathname;
-			// /mcp is the unified alias of /api/mcp (vercel.json routes it there).
-			expect(paths.has(path === '/mcp' ? '/api/mcp' : path), `${s.name} ${path} not swept`).toBe(true);
+			// /mcp (the unified registry) and /mcp/3d (its 3D suite view,
+			// api/_mcpall/views.js) serve the source servers' own tool
+			// definitions, which this sweep loads from those servers.
+			const swept = path === '/mcp' || path === '/mcp/3d' ? '/api/mcp' : path;
+			expect(paths.has(swept), `${s.name} ${path} not swept`).toBe(true);
 		}
 		for (const id of ['mcp-chatgpt', 'mcp-grok', 'mcp-studio', 'blender-mcp', 'threews-avatar-mcp']) {
 			expect(servers.some((s) => s.id === id), id).toBe(true);

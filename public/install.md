@@ -112,6 +112,7 @@ Add sign-in later for making and rigging 3D models as your free three.ws account
 |---|---|---|
 | three.ws | https://three.ws/api/mcp | OAuth 2.1 (end-user), API key (server-to-server), or x402 pay-per-call |
 | three.ws (unified) | https://three.ws/mcp | OAuth 2.1 (one sign-in for every tool), API key (server-to-server), or x402 pay-per-call |
+| three.ws 3D suite | https://three.ws/mcp/3d | a free three.ws account: OAuth 2.1 (one sign-in) or an API key. Catalog search, docs search and job status also answer without one. No payment is ever taken |
 | 3D Studio | https://three.ws/api/mcp-3d | OAuth 2.1 or x402 pay-per-call |
 | 3D Studio (free) | https://three.ws/api/mcp-studio | none to connect, search the catalog and check jobs; a free three.ws account (OAuth 2.1 or an API key) to make or rig a model |
 | Grok | https://three.ws/api/mcp-grok | none to connect and search the catalog; a free three.ws account (OAuth 2.1 or a connector API key) to make or rig a model and for the account's agent tools |

@@ -68,6 +68,16 @@ export function costFact(name) {
 	return 'Cost: free.';
 }
 
+// The cost sentence for a caller signed in to a three.ws account, which runs
+// every tool at no charge inside the shared hourly cap. Surfaces that take an
+// account only (the 3D suite at /mcp/3d, api/_mcpall/views.js) show this in
+// place of costFact, which quotes the x402 price an anonymous caller pays.
+export function accountCostFact(name) {
+	if (UNCAPPED.has(name)) return 'Free with a three.ws account.';
+	if (!studioX402Amount(name, {}) && name !== 'text_to_3d' && name !== 'image_to_3d') return 'Cost: free.';
+	return `Free with a three.ws account, up to ${JOB_CALLS_PER_HOUR} calls an hour across the studio's GPU tools.`;
+}
+
 // The description with its cost and time sentences, once. A tool missing from
 // the timing table keeps its own wording and gains only the cost.
 export function withFacts(name, description) {

@@ -14,6 +14,18 @@ This document covers the MCP server's tools, authentication, client configuratio
 
 For a stdio client, `npx -y @three-ws/mcp` proxies to the same endpoint using `THREE_WS_API_KEY` ([packages/mcp](../packages/mcp)). The live tool and group list is on [/mcp-tools](/mcp-tools).
 
+## 3D suite
+
+`https://three.ws/mcp/3d` serves every 3D tool from that same registry and nothing else. It covers text, image and CAD generation, avatars and garments, materials and tileable textures, retexture and region edits, remesh, segment and stylize, rigging, animation and posing, renders and turntable videos, inspection, validation and optimization, print checks, AR and OpenUSD export, interactive scenes, 360 captures and the asset catalog, plus embed code and the docs search. It leaves out the financial tier, the three tools that write to or read from a chain (`mint_3d_asset`, `anchor_provenance`, `get_3d_asset_onchain`), and the two that lead to a purchase (`generate_synthetic_dataset` past its free preview, and `print_quote`, which prices a paid print order). The selection is `THREE_D_VIEW` in [api/_mcpall/views.js](../api/_mcpall/views.js), so a 3D tool added to any hosted server appears here on the next deploy.
+
+It differs from `/mcp` in three ways:
+
+- **Short names.** Each tool keeps its own server's name (`forge_free`, `retexture_model`, `rig_mesh`) instead of the `assets_` prefix. Calling the unified name also works.
+- **Sign-in only.** An MCP client with no token gets a 401 and the OAuth challenge for `https://three.ws/mcp/3d`, which asks for `avatars:read`, `avatars:write`, `profile` and `offline_access`, never a wallet scope. The endpoint never quotes a price, never answers 402 and ignores a payment header. A signed-in account runs every tool at no charge, inside the same per-account rate limits and generation quotas as `/mcp`. Without an account, the catalog search, the docs search and job status still answer.
+- **Tools only.** No `three://` resources and no prompts.
+
+The [Cursor plugin](../integrations/cursor/three-ws) connects to this endpoint.
+
 ---
 
 ## What is MCP?

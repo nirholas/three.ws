@@ -194,6 +194,14 @@
 			"documentation": "https://three.ws/docs/mcp"
 		},
 		{
+			"name": "three.ws 3D suite",
+			"endpoint": "https://three.ws/mcp/3d",
+			"transport": "streamable-http",
+			"auth": "a free three.ws account: OAuth 2.1 (one sign-in) or an API key. Catalog search, docs search and job status also answer without one. No payment is ever taken",
+			"description": "Every three.ws 3D tool on one endpoint: text, image and CAD generation, avatars, retexture, remesh, segment, rig, animate, pose, render, inspect, print-check, AR and OpenUSD export, interactive scenes and the asset catalog. Free with an account.",
+			"documentation": "https://three.ws/docs/mcp#3d-suite"
+		},
+		{
 			"name": "3D Studio",
 			"endpoint": "https://three.ws/api/mcp-3d",
 			"transport": "streamable-http",

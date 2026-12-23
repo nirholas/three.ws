@@ -872,6 +872,10 @@
 			"dest": "/api/wk?name=oauth-protected-resource&path=$1"
 		},
 		{
+			"src": "/\\.well-known/oauth-protected-resource(/mcp/3d)",
+			"dest": "/api/wk?name=oauth-protected-resource&path=$1"
+		},
+		{
 			"src": "/\\.well-known/oauth-protected-resource(/mcp)",
 			"dest": "/api/wk?name=oauth-protected-resource&path=$1"
 		},
@@ -883,6 +887,10 @@
 		{
 			"src": "/mcp/?",
 			"dest": "/api/mcp/all"
+		},
+		{
+			"src": "/mcp/3d/?",
+			"dest": "/api/mcp/3d"
 		},
 		{
 			"src": "/a/sol/([^/]+)/\\.well-known/agent-card\\.json",

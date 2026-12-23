@@ -26,6 +26,7 @@ import { handlePromptMethod, PROMPT_CAPABILITIES } from '../_mcp/prompts.js';
 import { PROTOCOL_VERSION, ok, rpcError } from '../_mcp/dispatch.js';
 import { buildRegistry, bootProblems, makeRenamer, renameResult, UNIFIED_SERVER, UNIFIED_RESOURCE_SERVER, UNIFIED_ENDPOINT } from './registry.js';
 import { makeOwnTools } from './own-tools.js';
+import { buildView } from './views.js';
 import { creatorChallenge } from '../_mcp/creator-gate.js';
 
 export { PROTOCOL_VERSION };
@@ -61,8 +62,35 @@ export function unified() {
 		seen.add(name);
 		promptCatalog.push({ ...t.def, name });
 	}
-	state = { registry, policy, rename, promptCatalog };
+	state = { registry, policy, rename, promptCatalog, views: new Map() };
 	return state;
+}
+
+/** A view's tools and names over the unified registry (api/_mcpall/views.js), built once per process. */
+export function viewOf(view) {
+	const s = unified();
+	if (!s.views.has(view.id)) {
+		const built = buildView(s.registry, view);
+		if (built.problems.length) throw new Error(`MCP view ${view.id} failed to build:\n  ${built.problems.join('\n  ')}`);
+		s.views.set(view.id, built);
+	}
+	return s.views.get(view.id);
+}
+
+/** Resolve a name called on a view: a name the view publishes, or the unified name of a tool in it. */
+function resolveViewTool(view, name) {
+	if (typeof name !== 'string') return null;
+	const v = viewOf(view);
+	return v.byPublished.get(name) || v.byUnified.get(name) || null;
+}
+
+/** A tool result with the unified names a view does not publish put back to the ones it does. */
+function publishResult(result, v) {
+	if (!result || typeof result !== 'object' || !Array.isArray(result.content)) return result;
+	return {
+		...result,
+		content: result.content.map((b) => (b && b.type === 'text' && typeof b.text === 'string' ? { ...b, text: v.toPublished(b.text) } : b)),
+	};
 }
 
 /** Test hook: drop the cached registry. */
@@ -97,16 +125,28 @@ function toolEntry(t) {
 	};
 }
 
-/** tools/list for one request. */
-export async function listTools(auth, req) {
+/** tools/list for one request, over the whole registry or one view of it. */
+export async function listTools(auth, req, view = null) {
 	const { registry, policy } = unified();
 	const anonymous = auth?.source === 'free';
-	const visible = registry.tools.filter((t) => (anonymous ? t.isPublic : true));
+	const v = view ? viewOf(view) : null;
+	const visible = (v ? v.tools : registry.tools).filter((t) => (anonymous ? t.isPublic : true));
 	const listed = await policy.listTools(
 		visible.map((t) => t.def),
 		await enablementFor(req, auth),
 	);
 	const kept = auth?.connector ? listed.filter((d) => !movesValue(UNIFIED_SERVER, d.name) && !movesToolRow(registry, d.name)) : listed;
+	if (v) {
+		// A view takes no payment, so its entries carry no price or x402
+		// discovery block, and each tool goes out under the name its own server
+		// gives it, described the way the view words it.
+		return kept.map((d) => {
+			const t = registry.byName.get(d.name);
+			const { pricing: _pricing, extensions: _extensions, ...entry } = d;
+			const description = typeof d.description === 'string' ? v.toPublished(t ? view.describe(t, d.description) : d.description) : d.description;
+			return { ...entry, name: t ? v.publishedName(t) : d.name, ...(description !== undefined ? { description } : {}) };
+		});
+	}
 	return kept.map((d) => {
 		const t = registry.byName.get(d.name);
 		const entry = t ? toolEntry(t) : d;
@@ -129,8 +169,19 @@ function errorResult(text, structured) {
 	return { content: [{ type: 'text', text }], ...(structured ? { structuredContent: structured } : {}), isError: true };
 }
 
-/** tools/call for one request. */
-export async function callTool(params, auth, req) {
+/** tools/call for one request, over the whole registry or one view of it. */
+export async function callTool(params, auth, req, view = null) {
+	const { name: called } = params || {};
+	if (!view) return callUnified(params, auth, req);
+	const t = resolveViewTool(view, called);
+	// A view serves only its own tools: a name from the rest of the registry is
+	// as unknown here as a name that exists nowhere.
+	if (!t) throw rpcError(-32602, `unknown tool: ${called}`);
+	const v = viewOf(view);
+	return publishResult(await callUnified({ ...params, name: t.name }, auth, req, { displayName: v.publishedName(t), resourcePath: view.path }), v);
+}
+
+async function callUnified(params, auth, req, { displayName = null, resourcePath = '/mcp' } = {}) {
 	const started = Date.now();
 	const { registry, policy, rename } = unified();
 	const { name: called, arguments: rawArgs = {} } = params || {};
@@ -140,6 +191,7 @@ export async function callTool(params, auth, req) {
 		throw rpcError(-32602, hint?.length > 1 ? `ambiguous tool name: ${called} (use one of ${hint.join(', ')})` : `unknown tool: ${called}`);
 	}
 	const name = t.name;
+	const shown = displayName || name;
 	if (auth?.connector && (movesToolRow(registry, name) || movesValue(UNIFIED_SERVER, name))) throw connectorSpendError(name);
 
 	const sentArgs = rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? { ...rawArgs } : {};
@@ -158,14 +210,14 @@ export async function callTool(params, auth, req) {
 		// "Connect your account", run OAuth for /mcp and retry the call.
 		return {
 			...errorResult(
-				`${name} needs a three.ws account. Sign in through your MCP client (OAuth) or send an API key as a Bearer token. Create one at https://three.ws/settings/api-keys.`,
-				{ ok: false, reason: 'auth_required', tool: name },
+				`${shown} needs a three.ws account. Sign in through your MCP client (OAuth) or send an API key as a Bearer token. Create one at https://three.ws/settings/api-keys.`,
+				{ ok: false, reason: 'auth_required', tool: shown },
 			),
-			_meta: { 'mcp/www_authenticate': [creatorChallenge(req, { resourcePath: '/mcp', action: `use ${name}` })] },
+			_meta: { 'mcp/www_authenticate': [creatorChallenge(req, { resourcePath, action: `use ${shown}` })] },
 		};
 	}
 	if (t.requiresPrincipal && !auth?.userId && auth?.source !== 'x402') {
-		return errorResult(`${name} needs a signed-in account.`, { ok: false, reason: 'auth_required', tool: name });
+		return errorResult(`${shown} needs a signed-in account.`, { ok: false, reason: 'auth_required', tool: shown });
 	}
 	if (t.before) {
 		const refused = await t.before({ req, auth });
@@ -202,7 +254,20 @@ export async function callTool(params, auth, req) {
 	}
 }
 
-async function initialize(auth) {
+async function initialize(auth, view) {
+	if (view) {
+		return {
+			protocolVersion: PROTOCOL_VERSION,
+			serverInfo: view.serverInfo,
+			capabilities: { tools: { listChanged: false }, logging: {} },
+			instructions: [
+				view.instructions,
+				auth?.source === 'free' ? `Sign in to make, edit or render models: ${view.endpoint} supports OAuth and API keys.` : '',
+			]
+				.filter(Boolean)
+				.join(' '),
+		};
+	}
 	const { registry } = unified();
 	return {
 		protocolVersion: PROTOCOL_VERSION,
@@ -225,24 +290,28 @@ async function initialize(auth) {
 	};
 }
 
-/** Dispatch one JSON-RPC message. Returns the response object, or null for a notification. */
-export async function dispatch(msg, auth, req) {
+/**
+ * Dispatch one JSON-RPC message. Returns the response object, or null for a
+ * notification. A view (api/_mcpall/views.js) serves tools only: the
+ * resources and prompts are account and agent views it does not carry.
+ */
+export async function dispatch(msg, auth, req, view = null) {
 	const id = msg?.id;
 	const isNotification = id === undefined;
 	try {
 		if (!msg || typeof msg !== 'object' || Array.isArray(msg)) throw rpcError(-32600, 'invalid Request');
 		if (msg.jsonrpc != null && msg.jsonrpc !== '2.0') throw rpcError(-32600, 'invalid Request');
 		const method = msg.method;
-		if (method === 'initialize') return ok(id, await initialize(auth));
+		if (method === 'initialize') return ok(id, await initialize(auth, view));
 		if (method === 'ping') return ok(id, {});
 		if (typeof method === 'string' && method.startsWith('notifications/')) return null;
-		if (method === 'tools/list') return ok(id, { tools: await listTools(auth, req) });
-		if (method === 'tools/call') return ok(id, await callTool(msg.params, auth, req));
-		if (typeof method === 'string' && method.startsWith('resources/')) {
+		if (method === 'tools/list') return ok(id, { tools: await listTools(auth, req, view) });
+		if (method === 'tools/call') return ok(id, await callTool(msg.params, auth, req, view));
+		if (!view && typeof method === 'string' && method.startsWith('resources/')) {
 			const result = await handleResourceMethod(UNIFIED_RESOURCE_SERVER, method, msg.params, auth, req);
 			if (result !== undefined) return ok(id, result);
 		}
-		if (typeof method === 'string' && method.startsWith('prompts/')) {
+		if (!view && typeof method === 'string' && method.startsWith('prompts/')) {
 			const { promptCatalog, rename } = unified();
 			const result = handlePromptMethod('mcp', promptCatalog, method, msg.params);
 			if (result !== undefined) return ok(id, JSON.parse(JSON.stringify(result), (_k, v) => (typeof v === 'string' ? rename(v) : v)));
@@ -256,8 +325,18 @@ export async function dispatch(msg, auth, req) {
 	}
 }
 
-/** The registry-based price of a batch, for the HTTP layer. */
-export function priceOptions() {
+/**
+ * The registry-based price of a batch, for the HTTP layer. A view takes no
+ * payment: nothing in it has a price, and a name is free when the view
+ * serves it to an anonymous caller.
+ */
+export function priceOptions(view = null) {
+	if (view) {
+		return {
+			priceForTool: () => null,
+			isFreeName: (name) => Boolean(resolveViewTool(view, name)?.isPublic),
+		};
+	}
 	return {
 		priceForTool: (name, args) => {
 			const t = resolveTool(unified().registry, name);

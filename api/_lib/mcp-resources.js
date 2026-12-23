@@ -24,6 +24,7 @@ import { env } from './env.js';
 export const OAUTH_MCP_PATHS = Object.freeze([
 	'/api/mcp',
 	'/mcp',
+	'/mcp/3d',
 	'/api/mcp-3d',
 	'/api/mcp-agent',
 	'/api/mcp-bazaar',
@@ -39,8 +40,9 @@ const PLATFORM_PATH = '/api/mcp';
 
 // The unified server is one resource, https://three.ws/mcp. Its route target
 // (api/mcp/all.js) answers to the same resource, so a request that reaches it by
-// either path is for the same audience.
-const PATH_ALIASES = Object.freeze({ '/api/mcp/all': '/mcp' });
+// either path is for the same audience. The 3D suite view (api/mcp/3d.js) is its
+// own resource, https://three.ws/mcp/3d, the same way.
+const PATH_ALIASES = Object.freeze({ '/api/mcp/all': '/mcp', '/api/mcp/3d': '/mcp/3d' });
 const PRM_ROOT = '/.well-known/oauth-protected-resource';
 
 function trimPath(p) {
