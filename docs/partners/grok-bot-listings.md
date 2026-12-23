@@ -44,8 +44,8 @@ site, so each one waits for the owner's yes (CLAUDE.md gate 2). Owner steps:
 | Website | https://three.ws/grok |
 | Logo, square | `public/three-ws-mcp-icon.svg` (64x64 SVG, 1.3 KB, served at https://three.ws/three-ws-mcp-icon.svg) |
 | Logo, wide | `public/logo.png` (180x90 PNG, 11.6 KB, https://three.ws/logo.png) |
-| Cursor plugin | `integrations/cursor/three-ws` 1.4.2 (points at `/api/mcp-studio?auth=oauth`; four 3D skills, three commands, two rules) |
-| Grok plugin | `integrations/grok/three-ws` 1.2.0 (points at `/api/mcp-studio?auth=oauth`; six skills, five commands including `/three-ws-tour`, one agent) |
+| Cursor plugin | `integrations/cursor/three-ws` 2.0.0 (points at the whole 3D suite, `/mcp/3d`; four 3D skills, 13 commands, three rules) |
+| Grok plugin | `integrations/grok/three-ws` 2.0.0 (points at the whole 3D suite, `/mcp/3d`; six skills, five commands including `/three-ws-tour`, one agent) |
 | Maintainer | three.ws, https://three.ws |
 
 The catalog count is the live one: `GET https://three.ws/api/catalog?limit=1` answered `total`
@@ -280,7 +280,9 @@ passed ("validate: three-ws 1.2.0 OK (23 files)").
 **That SHA is out of date since 2026-12-20.** `68dccda197` corrected the plugin's catalog and account
 claims and `553b9e9f54` updated its anatomy skill, so `754df812` would ship the old copy. Run the
 export again right before publishing and use the SHA it prints in the entry, the check and the pull
-request text below (also decide on a version bump, since the plugin still says 1.2.0).
+request text below. The plugin is now version 2.0.0 and connects the whole 3D suite at
+`https://three.ws/mcp/3d` (it connected the studio server through 1.2.0), and the entry and pull
+request text below describe 2.0.0.
 
 On a fresh clone of the marketplace (at `8685721`, 2026-12-19, 37 plugins) with the entry below
 appended and git's `insteadOf` pointing the proposed URL at the local 2026-12-19 export (the scripts
@@ -311,7 +313,7 @@ two-space style:
 ```json
 {
   "name": "three-ws",
-  "description": "Turn a sentence or a photo into a textured 3D model (GLB) or a rigged, animation-ready avatar, auto-rig a GLB, render a model to check it, search more than 1,300 ready-made props (CC0), rigged characters and motion clips, and embed a model on a site. Catalog search and embed code need no account; making, rigging or rendering a model needs a free three.ws account.",
+  "description": "The whole three.ws 3D suite: text or a photo to a textured 3D model (GLB), a rigged avatar, a CAD part or a scene; retexture, remesh, rig and animate it; render, validate and print-check it; export to AR or OpenUSD; embed it on a site; and search more than 1,300 ready-made props (CC0), rigged characters and motion clips. Needs a free three.ws account; Grok Build signs you in on first connect.",
   "category": "media",
   "source": {
     "source": "url",
@@ -344,7 +346,7 @@ SHA: put that SHA in the entry and the PR text. The plugin copy listed in
 plugin change reaches Grok Build users only after a new export is pushed and the pin is bumped in a
 follow-up PR.
 
-PR title: `Add three.ws (text or photo to 3D models and rigged avatars, CC0 asset search)`
+PR title: `Add three.ws (the three.ws 3D suite: generate, edit, rig, animate, render and export 3D models)`
 
 ```markdown
 ## What this PR does
@@ -354,11 +356,14 @@ PR title: `Add three.ws (text or photo to 3D models and rigged avatars, CC0 asse
 - Source URL + pinned SHA: https://github.com/three-ws/three-ws-grok.git @ <the SHA your export printed>
 - Homepage: https://three.ws/grok
 
-Adds a 3D studio to Grok Build: text or a photo to a textured GLB or a rigged avatar,
-auto-rigging, a searchable catalog of CC0 props, rigged characters and motion clips, render checks
-so Grok can see what it made, and embed code. One hosted MCP server, five commands (`/make-3d`,
-`/rig`, `/embed`, `/three-ws-init`, `/three-ws-tour`), one agent (`three-ws:3d-art-director`,
-limited to the three-ws server and to two iterations) and six skills.
+Adds the whole three.ws 3D suite to Grok Build: text or a photo to a textured GLB, a rigged
+avatar, a parametric CAD part or an interactive scene; retexturing, remeshing, segmentation,
+rigging and animation; render checks so Grok can see what it made, glTF validation and 3D-print
+checks; AR and OpenUSD export; a searchable catalog of CC0 props, rigged characters and motion
+clips; and embed code. One hosted MCP server, five commands (`/make-3d`, `/rig`, `/embed`,
+`/three-ws-init`, `/three-ws-tour`), one agent (`three-ws:3d-art-director`, limited to the
+three-ws server and to two iterations) and six skills. The server's tool list is read at connect
+time, so tools three.ws adds to the suite later reach users without a change to this entry.
 
 ## Ownership
 
@@ -380,12 +385,12 @@ limited to the three-ws server and to two iterations) and six skills.
 - [x] No `curl | bash`, remote-code download/exec, or `postinstall` RCE.
 - [x] No reading/exfiltration of secrets, tokens, `.env`, or env vars.
 - [x] Hooks and MCP scope are least-privilege: no hooks at all, one HTTP MCP server.
-- Network endpoints: `https://three.ws/api/mcp-studio?auth=oauth` (the MCP server), the OAuth 2.1
+- Network endpoints: `https://three.ws/mcp/3d` (the MCP server), the OAuth 2.1
   endpoints it advertises (`/oauth/authorize`, `/api/oauth/token`, `/api/oauth/register` on
   three.ws), and the `https://three.ws` links its tools return (GLB downloads, viewer, pose
   studio). Nothing else.
-- Credentials: catalog search, docs search and embed code need none. Making, rigging or rendering
-  a model needs a free three.ws account: Grok Build runs the OAuth sign-in from `/mcps` and keeps the token, or the
+- Credentials: every tool needs a free three.ws account: Grok Build runs the OAuth sign-in from
+  `/mcps` and keeps the token, or the
   user adds their own API key with `grok mcp add` (documented in the README). The plugin configures
   no headers and reads no environment variables or files. No tool on the server moves money.
 

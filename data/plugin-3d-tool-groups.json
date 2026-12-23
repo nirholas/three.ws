@@ -1,0 +1,216 @@
+{
+	"$comment": "The rows of the tool table in the three.ws Cursor and Grok Build plugin READMEs, which both connect https://three.ws/mcp/3d. npm run build:plugin-tools renders the table from these rows and the server's tool registry (api/_mcpall/views.js THREE_D_VIEW): a tool named here that the server no longer serves is left out, and a tool the server serves that no row names gets a row of its own from its description, so the table always matches the server. To give a new tool a curated home, add its name to a row here and rebuild.",
+	"groups": [
+		{
+			"label": "Generate a model",
+			"tools": [
+				"forge_free",
+				"text_to_3d",
+				"mesh_forge",
+				"image_to_3d",
+				"direct_prompt",
+				"remove_background"
+			],
+			"what": "Text or one to four photos to a textured GLB. `forge_free` is the free studio lane; `text_to_3d` and `image_to_3d` take a quality `tier`. `direct_prompt` turns a rough idea into a generation prompt, and `remove_background` cleans a photo first."
+		},
+		{
+			"label": "Avatars",
+			"tools": [
+				"text_to_avatar",
+				"forge_avatar",
+				"save_avatar",
+				"get_avatar",
+				"list_my_avatars",
+				"search_public_avatars",
+				"render_avatar",
+				"render_avatar_image"
+			],
+			"what": "Make a textured or rigged humanoid in one step, save a GLB as a named avatar, list and search avatars, and render one as an interactive viewer or a still image."
+		},
+		{
+			"label": "Wardrobe",
+			"tools": [
+				"generate_garment",
+				"garment_status",
+				"list_garment_catalog"
+			],
+			"what": "Generate a wearable garment for an avatar slot, or pick from the garment catalog."
+		},
+		{
+			"label": "CAD parts",
+			"tools": [
+				"cad_generate",
+				"cad_rebuild"
+			],
+			"what": "A description or photos to real parametric CAD (build123d): STEP, STL, GLB and a drawing sheet with dimension sliders. Rebuild after editing values or the program."
+		},
+		{
+			"label": "Interactive scenes",
+			"tools": [
+				"scene_forge_generate",
+				"scene_forge_compile",
+				"three_live_validate",
+				"three_live_render",
+				"three_live_sim",
+				"three_live_convert",
+				"three_live_bake_textures",
+				"three_live_link",
+				"three_live_from_image",
+				"three_live_gym_reset",
+				"three_live_gym_step",
+				"three_live_gym_close"
+			],
+			"what": "A sentence to a compiled Three.js scene with a GLB, a USDZ and a play link. Validate, render, simulate, convert and share three-live scripts, rebuild a scene from a photo, and step an agent through a scene episode."
+		},
+		{
+			"label": "Edit and refine",
+			"tools": [
+				"refine_model",
+				"critique_model",
+				"regenerate_region",
+				"segment_model",
+				"stylize_model",
+				"remesh_model"
+			],
+			"what": "Describe a change, review a model from six angles and apply fixes, rebuild one region, split a model into named parts, apply a stylization filter, and repair, simplify or convert a mesh (GLB, OBJ, STL, PLY, USDZ, 3MF, FBX with the rig kept)."
+		},
+		{
+			"label": "Textures and materials",
+			"tools": [
+				"retexture_model",
+				"retexture_region",
+				"generate_tileable_texture",
+				"generate_material",
+				"build_material_graph"
+			],
+			"what": "Paint a new texture onto a whole model or one masked region, make seamless PBR texture maps, a glTF PBR material, or a real-time material node graph."
+		},
+		{
+			"label": "Rig, animate and pose",
+			"tools": [
+				"rig_mesh",
+				"auto_rig_model",
+				"list_animations",
+				"apply_animation",
+				"text_to_animation",
+				"animation_signature",
+				"find_similar_animations",
+				"pose_model"
+			],
+			"what": "Add a humanoid skeleton and skin weights, put library motions on a rig or generate a new motion from a sentence, measure and match clips, and turn a sentence into a pose."
+		},
+		{
+			"label": "See and render",
+			"tools": [
+				"look_at_model",
+				"preview_3d",
+				"render_model_video",
+				"product_shot"
+			],
+			"what": "Render frames the agent can see, an interactive preview, a turntable or camera-move video, and a product image composited around the untouched product."
+		},
+		{
+			"label": "Inspect and validate",
+			"tools": [
+				"validate_model",
+				"inspect_model",
+				"optimize_model",
+				"diff_models",
+				"verify_provenance"
+			],
+			"what": "Khronos glTF validation, structure and triangle counts, size and draw-call advice, a diff of two models, and content-credential checks."
+		},
+		{
+			"label": "Export",
+			"tools": [
+				"export_ar",
+				"export_openusd",
+				"inspect_openusd",
+				"grade_sim_readiness"
+			],
+			"what": "A one-tap AR link for iPhone, Android and desktop QR, simulation-ready OpenUSD, and a physics-readiness grade."
+		},
+		{
+			"label": "3D printing",
+			"tools": [
+				"print_analyze",
+				"prepare_color_print"
+			],
+			"what": "A printability score with wall thickness, holes and minimum height per material, and a multi-filament 3MF for AMS and MMU printers."
+		},
+		{
+			"label": "Capture",
+			"tools": [
+				"capture_scene",
+				"pano_capture_start",
+				"pano_capture_status",
+				"pano_capture_list",
+				"pano_scene_create",
+				"pano_scene_status"
+			],
+			"what": "A video to a 3D scene, 360 footage to a walkable Gaussian splat, and one 360 photo to a depth shell you can stand inside."
+		},
+		{
+			"label": "Jobs",
+			"tools": [
+				"check_job",
+				"get_job",
+				"generation_status"
+			],
+			"what": "Collect a generation that answered `pending`: `check_job` or `get_job` for the free studio's tools, `generation_status` for the rest."
+		},
+		{
+			"label": "Catalog, docs and embeds",
+			"tools": [
+				"search_catalog",
+				"get_catalog_item",
+				"get_item_source",
+				"search_docs",
+				"get_embed_code"
+			],
+			"what": "Search about 1,300 ready-made props (CC0), rigged characters (Mixamo licence) and motion clips, get paste-ready source, search the docs, and get embed code."
+		},
+		{
+			"label": "Anatomy cutaways",
+			"tools": [
+				"anatomy_search",
+				"anatomy_get",
+				"anatomy_spec_guide",
+				"anatomy_publish"
+			],
+			"what": "Interactive cutaways of machines with moving parts: search, read, learn the spec, and publish your own."
+		},
+		{
+			"label": "Personas and walking avatars",
+			"tools": [
+				"create_agent_persona",
+				"get_agent_persona",
+				"persona_say",
+				"walk_session_open",
+				"walk_state",
+				"walk_to"
+			],
+			"what": "Turn a GLB into a named talking character that lip-syncs a reply, and walk an avatar around a scene."
+		},
+		{
+			"label": "Sign language",
+			"tools": [
+				"sign_text",
+				"list_sign_vocabulary"
+			],
+			"what": "Sign English text in ASL on an avatar, and list the signs it knows."
+		},
+		{
+			"label": "Workflows and team libraries",
+			"tools": [
+				"list_workflows",
+				"run_workflow",
+				"workflow_run_status",
+				"list_workspaces",
+				"search_workspace_assets",
+				"get_workspace_asset"
+			],
+			"what": "Run a saved Forge workflow headless, and search and fetch assets from a team library."
+		}
+	]
+}

@@ -231,6 +231,8 @@
 		"build:docs-search": "node scripts/build-docs-search-index.mjs",
 		"distribution:status": "node scripts/distribution-status.mjs",
 		"check:docs-search": "node scripts/build-docs-search-index.mjs --check",
+		"build:plugin-tools": "node scripts/build-plugin-tool-tables.mjs",
+		"check:plugin-tools": "node scripts/build-plugin-tool-tables.mjs --check",
 		"build:globe-geometry": "node scripts/build-globe-geometry.mjs",
 		"fetch:splat-avatars": "node scripts/fetch-splat-avatar-samples.mjs sample4 sample7",
 		"build:splat-avatar-fixture": "node scripts/build-splat-avatar-perf-fixture.mjs",

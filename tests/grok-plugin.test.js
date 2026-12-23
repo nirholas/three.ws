@@ -42,18 +42,19 @@ describe('Grok Build plugin package', () => {
 		expect(read(join(PLUGIN, 'LICENSE'))).toBe(read(join(ROOT, 'LICENSE')));
 	});
 
-	// Making or rigging a model needs a three.ws account, and the bare studio door
-	// answers an anonymous create with sign_in_required. Marketplace headers are
-	// literal and may not hold secrets, so ?auth=oauth makes the first connect
-	// answer 401 and Grok Build runs the three.ws sign-in. The studio door, not
-	// the /api/mcp-grok door: signed in, the Grok door adds market and agent
-	// tools, and Grok Build runs on the user's machine like Cursor does.
-	it('connects only the studio door, asking Grok Build to sign in', () => {
+	// The whole 3D suite, the same server the Cursor plugin connects: it picks
+	// its tools by rule (api/_mcpall/views.js THREE_D_VIEW), so a 3D tool added
+	// to the registry reaches installed plugins without a release or a
+	// marketplace pin bump. It answers an MCP client that has not signed in with
+	// 401, so Grok Build runs the three.ws sign-in, and marketplace headers (which
+	// are literal and may not hold secrets) are not needed. Not the /api/mcp-grok
+	// door: signed in, that one adds market and agent tools.
+	it('connects only the 3D suite, which asks Grok Build to sign in', () => {
 		const m = JSON.parse(read(join(PLUGIN, '.mcp.json')));
 		expect(Object.keys(m.mcpServers)).toEqual(['three-ws']);
 		const s = m.mcpServers['three-ws'];
 		expect(s.type).toBe('http');
-		expect(s.url).toBe('https://three.ws/api/mcp-studio?auth=oauth');
+		expect(s.url).toBe('https://three.ws/mcp/3d');
 		expect(s.note).toMatch(/needs a free three\.ws account/);
 		expect(s.command).toBeUndefined();
 		expect(s.headers).toBeUndefined();
@@ -142,7 +143,11 @@ describe('Grok Build plugin package', () => {
 		}
 	});
 
-	it('every command, the agent and the template name only tools and fields the studio door serves', () => {
+	it('every command, the agent and the template name only tools the 3D suite serves and fields the studio emits', async () => {
+		const { viewOf } = await import('../api/_mcpall/server.js');
+		const { THREE_D_VIEW } = await import('../api/_mcpall/views.js');
+		const suite = viewOf(THREE_D_VIEW);
+		const served = new Set(suite.tools.map((t) => suite.publishedName(t)));
 		const studio = studioSource();
 		const files = [...COMMANDS.map((c) => `commands/${c}`), 'agents/3d-art-director.md', 'templates/AGENTS.md'];
 		const tools = new Set();
@@ -151,7 +156,7 @@ describe('Grok Build plugin package', () => {
 			for (const n of named) {
 				if (FIELDS.has(n)) expect(studio, `${f}: field ${n} is not in the studio source`).toContain(n);
 				else {
-					expect(studio, `${f}: ${n} is not a studio tool`).toContain(`name: '${n}'`);
+					expect(served.has(n), `${f}: ${n} is not served by /mcp/3d`).toBe(true);
 					tools.add(n);
 				}
 			}

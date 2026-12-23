@@ -84,8 +84,8 @@ describe('Grok Build plugin copy', () => {
 
 	it('the manifest, the server note and the README say making a model needs a free account', () => {
 		const manifest = JSON.parse(readFileSync(join(PLUGIN, '.grok-plugin/plugin.json'), 'utf8'));
-		expect(manifest.description).toMatch(/Catalog search is free with no account/);
-		expect(manifest.description).toMatch(/making, rigging or rendering a model needs a free three\.ws account/);
+		expect(manifest.description).toMatch(/Making, rigging or rendering a model needs a free three\.ws account/);
+		expect(manifest.description).toMatch(/Catalog search is also free with no account over the plain three\.ws API/);
 		const note = JSON.parse(readFileSync(join(PLUGIN, '.mcp.json'), 'utf8')).mcpServers['three-ws'].note;
 		expect(note).toMatch(/needs a free three\.ws account/);
 		const readme = readFileSync(join(PLUGIN, 'README.md'), 'utf8');

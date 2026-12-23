@@ -1,14 +1,34 @@
 {
-	"generated_at": "2026-12-21T16:37:11.177Z",
+	"generated_at": "2026-12-23T16:02:28.886Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5262,
+	"total": 5266,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-23",
+			"type": "update",
+			"title": "The Grok Build plugin now carries the whole 3D suite too",
+			"summary": "The three.ws plugin for Grok Build connects to three.ws/mcp/3d, the same server as the Cursor plugin, so Grok gets every 3D tool on the platform under one free sign-in instead of the studio's smaller set: CAD parts, scenes, retexturing, remeshing, segmentation, animation, renders, validation, print checks, AR and OpenUSD export alongside generation, rigging and the asset catalog. Both plugins read the tool list from the server when they connect, so a 3D tool three.ws adds reaches installed plugins without a plugin update, and the tool table in each plugin's README is now generated from the server's registry so it always names every tool the server serves.",
+			"link": "/docs/mcp",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-22",
+			"type": "update",
+			"title": "The Cursor plugin now carries the whole 3D suite",
+			"summary": "The three.ws plugin for Cursor used to offer the free studio's text-to-3D tools. It now connects to a new endpoint, three.ws/mcp/3d, which serves every 3D tool on the platform under one free sign-in: image and CAD generation, materials and tileable textures, retexture and region edits, remesh, segment and stylize, rigging, animation and posing, renders and turntable videos, inspection and validation, print checks, AR and OpenUSD export, interactive scenes and the asset catalog. The plugin adds commands for texturing, game-ready optimization, print checks, AR export, animation, CAD parts and scenes. The endpoint never asks for a payment and never requests a wallet permission.",
+			"link": "/docs/mcp",
+			"tags": [
+				"feature"
+			]
+		},
 		{
 			"date": "2026-12-21",
 			"type": "launch",
@@ -62,11 +82,31 @@
 		{
 			"date": "2026-12-21",
 			"type": "update",
+			"title": "Leaderboards no longer show private account details",
+			"summary": "The rankings, walk and fits boards now show only what you chose to make public. If you have not picked a username you appear as an anonymous creator, with no name and no picture. Account ids and wallets are gone from these boards, private avatars never appear on them, and signing in no longer sets your name from your email address. The marketplace stats page is closed for now.",
+			"link": "/rankings",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "update",
 			"title": "Links to a 3D model now preview that model",
 			"summary": "When you make a model with Grok, Claude or ChatGPT and post its three.ws viewer link, the preview now shows your model and its name. Before, every one of these links showed the same generic viewer picture. The avatar and model embeds also load inside sites that sandbox their frames, where they used to stop with a loading error, and the model embed no longer brings our cookie banner into someone else's page.",
 			"link": "/viewer",
 			"tags": [
 				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-21",
+			"type": "update",
+			"title": "Pole Club: Browse opens the full character list again",
+			"summary": "On the walk in to the Pole Club, the Browse button next to the agent dropdown opened its window behind the 3D scene, so it looked like nothing happened. It now opens on top, so you can search the public agents on three.ws and walk in as the one you pick. The list only shows agents with an avatar you can wear, and if one fails to load the page tells you.",
+			"link": "/club",
+			"tags": [
 				"fix"
 			]
 		},
@@ -1490,48 +1530,6 @@
 			"link": "/create/prompt",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Cookie banner buttons are easier to tap on a phone",
-			"summary": "Accept, Reject and Customize on the cookie banner were 40 pixels tall, a little under the 44 pixel size that phone guidelines ask for. They are now 44 pixels, so the first tap on a small screen lands where you meant it to.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "create-agent: a photo with --object now says why it cannot work",
-			"summary": "Running the create-agent command with both --photo and --object used to drop the photo without a word, or send an empty request when no description was given. The object lane takes a text description only, so the command now stops straight away with a clear message telling you to drop --object or describe the object in words.",
-			"link": null,
-			"tags": [
-				"fix",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Dependency security patches across the app and integrations",
-			"summary": "All 39 open dependency security alerts are cleared in the root app and the Zapier, n8n, SharePoint, React viewer and emdash integrations. The Zapier tooling moved to 19.4.0, which drops a whole vulnerable install-time dependency tree. A wider audit of every lockfile in the repository also patched a critical command-injection advisory in cross-spawn and a memory exhaustion advisory in ws.",
-			"link": null,
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Docs and skill files: making a 3D model needs a free account, and they now say so",
-			"summary": "The API reference, the CLI and MCP guides, the .NET quickstart, two tutorials, the public skill files that assistants read, and a few page descriptions still said the free 3D lanes worked with no account or key. They now say what the service does: searching the catalog, reading docs and checking a job are open to everyone, and making, rigging or rendering a model needs a free three.ws account (sign in, or send an API key). The curl and .NET examples carry the key so they run as written.",
-			"link": "/docs/api-reference",
-			"tags": [
-				"fix",
-				"docs"
 			]
 		}
 	]
