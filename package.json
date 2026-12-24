@@ -982,7 +982,7 @@
 		"postprocessing": "^6.39.5",
 		"puppeteer-core": "^25.18.1",
 		"qrcode": "^1.5.4",
-		"resend": "^6.48.0",
+		"resend": "^6.50.0",
 		"sas-lib": "^1.0.10",
 		"satori": "0.65.0",
 		"sharp": "^0.35.6",
