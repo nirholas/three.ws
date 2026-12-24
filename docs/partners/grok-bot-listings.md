@@ -209,13 +209,7 @@ topics (cursor, cursor-plugin, mcp, mcp-server, text-to-3d, glb, avatar, rigging
 To ship a later version, re-run the export below and push its commit to that repository's
 `main`, then tag a release.
 
-**State on 2026-12-21: the mirror is current.** Its `main` is `086e33d11` (2026-12-20), plugin 1.4.2
-exported from `57fc93b114`: `/embed` pins `agent-3d` 1.5.3 (the 1.5.2 it used to pin answers 404),
-the README lists all 25 studio tools, rendering is described as needing a free account, and
-`llms.txt` is included. One step is left: the newest release is still `v1.4.1`, so tag and release
-`v1.4.2`. For a later version, bump `integrations/cursor/three-ws/.cursor-plugin/plugin.json` first
-(Cursor reviews every update). Because the export is one root commit, a refresh is: clone the
-mirror, replace its tracked files with the new export's, commit, tag the new version and push.
+**State on 2026-12-24: the mirror is current.** Its `main` is `b0fe7602` (2026-12-24), plugin 2.0.0 exported from `31128eb4`: the plugin connects `https://three.ws/mcp/3d`, the whole 3D suite behind one free sign-in, and carries ten workflow commands and three rules. Tag and release `v2.0.0` are published. Not yet submitted to cursor.com/marketplace/publish (owner). For a later version, bump `integrations/cursor/three-ws/.cursor-plugin/plugin.json` first (Cursor reviews every update). Because the export is one root commit, a refresh is: clone the mirror, replace its tracked files with the new export's (not its `.git`), commit, tag the new version and push.
 
 The export was dry-run on 2026-11-14 from `threews/main`: the tree holds
 `.cursor-plugin/plugin.json`, `mcp.json`, `README.md`, `LICENSE`, `assets/logo.png` and four
