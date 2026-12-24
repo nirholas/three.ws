@@ -138,6 +138,8 @@ body = {
 
 Proxy on `127.0.0.1:4317`, LiteLLM 1.111.0, captured 2026-11-27 against
 production three.ws, signed out of three.ws (nothing was generated).
+`--check` and the run without an xAI key were repeated on LiteLLM 1.114.2 on
+2026-12-24 with the same results; the runs with an xAI key were not.
 
 `python main.py --check`, with the proxy started without any xAI key:
 
@@ -187,10 +189,14 @@ The studio's free generation is shown in the
 ## Supply chain
 
 LiteLLM's PyPI package had compromised releases in March 2026 (1.82.7 and
-1.82.8). This example pins `litellm[proxy]==1.111.0` (the GitHub "Latest"
-release of 2026-11-25, present on PyPI and not yanked) and every transitive
-dependency in `requirements.txt`, compiled with `pip-compile` against packages
-uploaded before 2026-11-25 so nothing brand new gets pulled in. Install it in a
+1.82.8). This example pins `litellm[proxy]==1.114.2` (released
+2026-12-19, present on PyPI and not yanked) and every transitive dependency in
+`requirements.txt`, compiled with `uv pip compile --exclude-newer 2026-12-20`
+so nothing newer gets pulled in. From 1.114.0 LiteLLM uses
+[meteorjson](https://github.com/trailofbits/meteorjson), Trail of Bits' patched
+fork of orjson, which has open memory-safety advisories and no fixed release.
+Trail of Bits maintains the fork until 2027-05-31. Skip 1.114.0 itself: its
+proxy does not start unless `a2a-sdk` is installed. Install it in a
 virtual environment, never globally, and read the diff before you bump a pin.
 
 ## Cost

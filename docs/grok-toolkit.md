@@ -156,6 +156,7 @@ python main.py
 ```
 
 - Checked with LiteLLM 1.111.0: `--check` through the gateway lists the tools and returns three chairs. A full run, with a three.ws key forwarded in the `x-mcp-three_ws-authorization` header, had Grok call `search_catalog` through the proxy and answer with a real catalog chair. With no xAI key on the proxy the client exits 2, and with a wrong key it prints xAI's error and exits 1.
+- Rechecked with LiteLLM 1.114.2 on 2026-12-24: `--check` and the run without an xAI key. The runs with an xAI key were not repeated.
 - Not run: making a model through the gateway, which needs a three.ws key sent as the `x-mcp-three_ws-authorization` header.
 
 ## Run the checks yourself

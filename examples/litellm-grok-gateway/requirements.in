@@ -1,5 +1,1 @@
-litellm[proxy]==1.111.0
-# 3.12.0 and 3.13.0 add a heap buffer overflow in orjson.dumps()
-# (GHSA-gxwc-9pfr-x84p). No release fixes the other open orjson advisories yet:
-# drop this pin and recompile once one newer than 3.13.0 does.
-orjson==3.11.9
+litellm[proxy]==1.114.2
