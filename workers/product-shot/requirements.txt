@@ -1,7 +1,9 @@
 fastapi==0.115.5
 uvicorn[standard]==0.32.1
-diffusers==0.38.0
-transformers==5.10.1
+# transformers 5.27.1 clears GHSA-p9cj-vqc4-6qf6 (fixed in 5.25.0) and needs
+# huggingface_hub 2.x, which diffusers accepts from 0.42.
+diffusers==0.43.0
+transformers==5.27.1
 accelerate==1.15.0
 safetensors==0.8.0
 numpy==1.26.4

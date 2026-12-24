@@ -1,10 +1,10 @@
 fastapi==0.115.5
 uvicorn[standard]==0.32.1
-# diffusers 0.38.0 and transformers 5.10.1: first releases clear of every
-# published advisory, the same pair workers/model-partcrafter runs. diffusers
-# 0.38 needs safetensors>=0.8 and transformers 5.10 needs huggingface_hub>=1.5.
-diffusers==0.38.0
-transformers==5.10.1
+# diffusers 0.43.0 and transformers 5.27.1: the same pair workers/product-shot
+# runs. transformers 5.25.0 fixed GHSA-p9cj-vqc4-6qf6 and needs huggingface_hub
+# 2.x, which diffusers accepts from 0.42.
+diffusers==0.43.0
+transformers==5.27.1
 accelerate==1.15.0
 safetensors==0.8.0
 controlnet-aux==0.0.9
