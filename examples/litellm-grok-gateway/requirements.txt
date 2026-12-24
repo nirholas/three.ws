@@ -202,8 +202,10 @@ opentelemetry-api==1.45.2
     # via
     #   fastapi
     #   mcp
-orjson==3.13.0
-    # via litellm
+orjson==3.11.9
+    # via
+    #   -r requirements.in
+    #   litellm
 packaging==26.4
     # via
     #   gunicorn
