@@ -6,7 +6,7 @@
 # diffusers/transformers/accelerate/peft/huggingface_hub are the versions proven
 # on workers/model-triposg and workers/model-hunyuan3d.
 diffusers==0.38.0
-transformers==5.25.0
+transformers==5.11.0
 accelerate==1.15.0
 peft==0.19.1
 huggingface_hub==1.33.0
