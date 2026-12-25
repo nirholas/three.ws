@@ -118,6 +118,7 @@ Places to search, compare, version and install skills and plugins, from public i
 | [Claude Plugins Official](https://github.com/anthropics/claude-plugins-official) | Official, Anthropic-managed directory of high quality Claude Code plugins. | [repo](https://github.com/anthropics/claude-plugins-official) | active |
 | [claudeskills.info](https://claudeskills.info) | Marketplace to browse, discover and download Claude Code skills and agent skills. | - | active |
 | [ClawHub](https://clawhub.ai) | Skill and plugin registry for OpenClaw with vector search. | [repo](https://github.com/openclaw/clawhub) | active |
+| [Cody Skills](https://agentcody.ai/skills) | Public directory of 1,600+ Agent Skills for Claude Code, Codex and ChatGPT, with install steps per skill. | - | active |
 | [JFrog Skills Registry](https://docs.jfrog.com/ai-ml/docs/skills-registry) | Manage versioned skills in the JFrog AI Catalog using a coding agent or the JFrog CLI. | - | active |
 | [mdskills](https://www.mdskills.ai) | Free skill.md files, plugins and MCP servers for Claude Code, Cursor, Codex and other agents, installable in one command. | - | active |
 | [SkillHub](https://www.skillhub.club) | Search and compare agent skills for Claude Code, Codex, Gemini CLI, OpenCode and OpenClaw, with recommended skill sets. | - | active |
