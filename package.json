@@ -1039,7 +1039,7 @@
 		"lintapple": "^0.1.24",
 		"openapi-to-postmanv2": "^6.4.5",
 		"playwright": "^1.65.1",
-		"prettier": "^3.10.1",
+		"prettier": "^3.10.3",
 		"prismarine-nbt": "^2.8.0",
 		"puppeteer": "^26.1.0",
 		"smol-toml": "^1.9.1",
