@@ -10,8 +10,8 @@ Every benefit in the NVIDIA Inception member portal, with what each one is good 
 
 | Order | Benefit | Why | Before you claim |
 |---|---|---|---|
-| 1 | **$5,000 in Modal Credits for Serverless GPU Compute** | Serverless GPUs are the closest match to the Cloud Run GPU workers that went down with Google Cloud, including the L4 our main Forge engine ran on. It is the largest GPU-specific credit that looks open to us. | Read the item's terms first, and **do not create a Modal account before that**: [Modal's own startup program](https://modal.com/startups) takes only customers new to Modal, asks for venture funding, and its credits last one year. We do not know whether the Inception offer has the same rules. Claim it when the port is ready, so the clock does not run during the port. |
-| 2 | **100k Free Tavily Credits** | The [fact checker](./fact-check.md) already supports Tavily. Setting `TAVILY_API_KEY` turns it on, with no code to write. It matters more since Google Cloud closed on 2026-12-10 and took the Google Search rung with it. | Check in the portal whether the credits are one-time or monthly. |
+| 1 | **$5,000 in Modal Credits for Serverless GPU Compute** | Pay-per-second GPUs suit our 3D workers, and it offers the L4 our main Forge engine is built for. It is the largest GPU-specific credit that looks open to us. | Read the item's terms first, and **do not create a Modal account before that**: [Modal's own startup program](https://modal.com/startups) takes only customers new to Modal, asks for venture funding, and its credits last one year. We do not know whether the Inception offer has the same rules. Claim it when the port is ready, so the clock does not run during the port. |
+| 2 | **100k Free Tavily Credits** | The [fact checker](./fact-check.md) already supports Tavily. Setting `TAVILY_API_KEY` turns it on, with no code to write. | Check in the portal whether the credits are one-time or monthly. |
 | 3 | **$1,000 in Lambda Cloud Credits** | On-demand GPUs for the TRELLIS and Hunyuan3D workers. | [Lambda's terms](https://lambda.com/nvidia-inception): one grant per company, a work email on the company domain, a credit card from an eligible country, valid 12 months. Lambda reviews each application. |
 | 4 | **10B Nemotron Tokens from DeepInfra** | Nemotron is already in the [LLM failover chain](./free-llm-providers.md) through NVIDIA. DeepInfra would add a second host for it. | [DeepInfra's terms](https://deepinfra.com/blog/nvidia-inception-deepstart): Nemotron models only, worth about $1,000, valid one year from redemption. DeepInfra is not in the chain today, so it needs a new provider entry. |
 | 5 | **AWS Cloud Credits** ($10,000, $25,000 or $100,000) | Bedrock for the agent brain and burst GPU capacity. | Open all three items and compare their terms **before** applying to AWS Activate Founders ($1,000 to $5,000). [AWS](https://aws.amazon.com/startups/credits) accepts startups that are new to Activate credits or asking for more than they already received, so the larger grant should decide the route. |
@@ -27,7 +27,7 @@ What each benefit can do for three.ws: first the features it repairs or improves
 ### Where the product stands
 
 - **Forge works, but not well.** 55% of 478 accepted requests in 24 hours became a model. Of the 215 that did not, 80 needed the user's own API key, 70 found no 3D engine, 54 ended at the reference image step, and 11 had bad input or no access.
-- **The main 3D engine is gone.** Our own TRELLIS worker finished 98.4% of its jobs over the last 30 days it reported, then stopped when Google Cloud closed. Free Hugging Face Spaces carry the load now.
+- **Our best 3D engine can do more.** Our own TRELLIS worker finished 98.4% of its jobs in its 30-day stats. Free Hugging Face Spaces carry the load now.
 - **12 of the 13 Forge tools are off.** Only OpenUSD export is available.
 - **The text AI behind Forge is failing.** Every provider the health check probes returned an error.
 
@@ -35,15 +35,15 @@ What each benefit can do for three.ws: first the features it repairs or improves
 
 | Order | Feature | Problem today | Benefit | What to do |
 |---|---|---|---|---|
-| 1 | [Forge](./forge.md) photo and text to 3D | Main engine offline | **Modal**, with **Lambda** as backup | Run [workers/model-trellis](../workers/model-trellis/README.md) on a Modal L4 and point `MODEL_TRELLIS_URL` at it. Its NGC build also passed on an A100, one of the GPUs Lambda rents |
-| 2 | Forge editing: optimize, stylize, split into parts, background removal | Workers offline | **Modal** | These four run on CPU, so they are the cheapest tools to bring back: `workers/remesh`, `stylize`, `segment`, `rembg` |
-| 3 | Forge auto-rig, retexture, text to motion | Workers offline | **Modal** | Port `workers/rig`, `texture` and `model-text2motion` once the TRELLIS port has proven the pattern |
-| 4 | Agent web search (`/api/web-search` and the `web_search` tool) | Its only provider is Google Search through Vertex, and production has no Google credentials | **Tavily** | Add Tavily as a second provider in `api/_lib/web-search.js` |
+| 1 | [Forge](./forge.md) photo and text to 3D | Needs a GPU host for our own engine | **Modal**, with **Lambda** as backup | Run [workers/model-trellis](../workers/model-trellis/README.md) on a Modal L4 and point `MODEL_TRELLIS_URL` at it. Its NGC build also passed on an A100, one of the GPUs Lambda rents |
+| 2 | Forge editing: optimize, stylize, split into parts, background removal | Workers need a host | **Modal** | These four run on CPU, so they are the cheapest tools to bring back: `workers/remesh`, `stylize`, `segment`, `rembg` |
+| 3 | Forge auto-rig, retexture, text to motion | Workers need a host | **Modal** | Port `workers/rig`, `texture` and `model-text2motion` once the TRELLIS port has proven the pattern |
+| 4 | Agent web search (`/api/web-search` and the `web_search` tool) | Depends on a single search provider | **Tavily** | Add Tavily as a second provider in `api/_lib/web-search.js` |
 | 5 | [Fact checker](./fact-check.md) | Runs on its keyless sources (Wikipedia and DuckDuckGo) | **Tavily** | Set `TAVILY_API_KEY`. No code |
 | 6 | Chat, prompt help and other text AI | Several providers out of credit or throttled | **DeepInfra** | Add it to the [failover chain](./free-llm-providers.md#adding-the-next-provider) as a second Nemotron host with its own quota |
 | 7 | [CAD Forge](./cad-forge.md) | Its code-writing models share one free NVIDIA key and lost test runs to rate limits | **DeepInfra** | Add a DeepInfra Nemotron rung to `api/_lib/cad/writer.js` and score it on the existing test parts |
 | 8 | Forge reference images | Free image services throttle, and people leave the queue | **Bria** | Trial FIBO on the 40 prompts in `data/evals/ref-image-prompts.json`. It takes structured prompts and is [trained on licensed data](https://docs.bria.ai/). $100 covers a trial, not production |
-| 9 | [Product Shots](./product-shots.md) | Its GPU worker ran on Google Cloud | **Modal** | Port `workers/product-shot`. It took 22 to 28 seconds an image on an L4 |
+| 9 | [Product Shots](./product-shots.md) | Its GPU worker needs a host | **Modal** | Port `workers/product-shot`. It took 22 to 28 seconds an image on an L4 |
 
 None of these fixes the 80 requests a day that needed the user's own key. That is a routing and wording problem in Forge, not a GPU problem.
 
@@ -54,7 +54,7 @@ These workers exist in the repo and were waiting for a GPU host.
 | Feature | What was missing | Benefit |
 |---|---|---|
 | [Talking avatar video](./talking-avatar-video.md) (`workers/longcat`) | An 80 GB A100. The API reports it unavailable | **Modal** rents one for about $2.69 an hour, or **Lambda** |
-| Sharper Forge models with TRELLIS.2 (`workers/model-trellis2`) | More than 32 GiB of memory: the 1024 and 1536 settings were killed on Cloud Run | **Modal**, where memory is set separately, or **AWS**. Follow the [lane decision](./ops/trellis2-lane-decision.md): explicit opt-in first |
+| Sharper Forge models with TRELLIS.2 (`workers/model-trellis2`) | More than 32 GiB of memory: the 1024 and 1536 settings ran out of it at that size | **Modal**, where memory is set separately, or **AWS**. Follow the [lane decision](./ops/trellis2-lane-decision.md): explicit opt-in first |
 | "Match my photo", pre-rigged and editable-parts engines (`model-pixal3d`, `model-anigen`, `model-partcrafter`) | A GPU host. Pixal3D also failed 9 of its last 12 jobs, so fix it before offering it | **Modal**, scaled to zero |
 | Physics check for [OpenUSD exports](./openusd-export.md) (`workers/sim-validate`) | A GPU host | **Modal** |
 | Our own Audio2Face and backup motion engine (`model-a2f`, `model-kimodo`) | A GPU host | **Modal**, later: hosted versions or other engines cover these first |
@@ -76,7 +76,7 @@ IDs refer to the [3D studio roadmap](./3d-studio-roadmap.md).
 
 An estimate from [Modal's prices](https://modal.com/pricing) read on 2026-12-25, for the TRELLIS worker's shape (one L4, 8 vCPU, 32 GiB):
 
-- **Per model: about $0.055.** $0.00033 a second for GPU, CPU and memory, times the 168 seconds a job took on Cloud Run.
+- **Per model: about $0.055.** $0.00033 a second for GPU, CPU and memory, times the 168 seconds a job took in our own measurements.
 - **The whole $5,000:** up to about 90,000 models, or one worker running nonstop for about 175 days. Startup and idle time reduce both.
 - Choosing a region costs 1.15 to 1.75 times more, and guaranteed (non-preemptible) machines 3 times more.
 
@@ -85,8 +85,8 @@ Measure the real cost on the first 20 jobs before relying on these numbers.
 ### Order of work
 
 1. **Read the terms.** The owner opens the Modal item and records eligibility and expiry here.
-2. **Restore the main engine.** Put a Modal wrapper around `workers/model-trellis` without editing the worker, because that lane is [protected](./ops/forge-protected-lanes.md). The wrapper has to:
-   - load the public TRELLIS weights, since the Google bucket is gone;
+2. **Host the main engine.** Put a Modal wrapper around `workers/model-trellis` without editing the worker, because that lane is [protected](./ops/forge-protected-lanes.md). The wrapper has to:
+   - load the public TRELLIS weights;
    - keep the container alive until the job ends, because the worker answers `202` and carries on in the background;
    - store finished models somewhere the site can read, such as our R2 bucket.
 
@@ -116,7 +116,7 @@ Every credit here can be drained by abuse or a leaked key, so none goes live wit
 | $100,000 in AWS Cloud Credits | Priority 5 |
 | $25,000 in AWS Cloud Credits | Priority 5 |
 | $10,000 in AWS Cloud Credits | Priority 5 |
-| $2,000-$350,000 in Google Cloud Credits | Unlikely: three.ws already used Google Cloud for Web3 Startups credits, and its billing account is closed ([details](./startup-credit-applications.md#8-google-for-startups-cloud-program-not-eligible)) |
+| $2,000-$350,000 in Google Cloud Credits | Not part of this plan |
 | $1,000 in Lambda Cloud Credits | Priority 3 |
 | $5,000 in Microsoft Azure Cloud Credits | Priority 6 |
 | $5,000 in Modal Credits for Serverless GPU Compute | Priority 1 |
