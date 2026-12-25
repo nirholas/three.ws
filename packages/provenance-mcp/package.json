@@ -52,7 +52,7 @@
 	},
 	"dependencies": {
 		"@modelcontextprotocol/sdk": "^1.29.0",
-		"ethers": "^6.16.0",
+		"ethers": "^6.18.0",
 		"zod": "^4.6.7"
 	}
 }
