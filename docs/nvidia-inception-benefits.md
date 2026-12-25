@@ -1,6 +1,6 @@
 # NVIDIA Inception benefits catalog
 
-Every benefit in the NVIDIA Inception member portal, with what each one is good for at three.ws. The list is the portal's Benefits Catalog as the owner saw it on **2026-12-15**: 34 items, all regions, all types. Membership itself is covered in [NVIDIA Inception membership](./nvidia-inception.md).
+Every benefit in the NVIDIA Inception member portal, with what each one is good for at three.ws. The list is the portal's Benefits Catalog as the owner saw it on **2026-12-25**: 33 items, all regions, all types. (The 2026-12-15 list had 34; the VC Alliance funding item is gone.) What each benefit does for the product is in the [product map](#product-map). Membership itself is covered in [NVIDIA Inception membership](./nvidia-inception.md).
 
 **How to claim:** sign in to the [Inception portal](https://programs.nvidia.com/phoenix/application), open **Benefits**, and open the item. Only the owner's login can do this.
 
@@ -10,8 +10,8 @@ Every benefit in the NVIDIA Inception member portal, with what each one is good 
 
 | Order | Benefit | Why | Before you claim |
 |---|---|---|---|
-| 1 | **100k Free Tavily Credits** | The [fact checker](./fact-check.md) already supports Tavily. Setting `TAVILY_API_KEY` turns it on, with no code to write. It matters more since Google Cloud closed on 2026-12-10 and took the Google Search rung with it. | Check in the portal whether the credits are one-time or monthly. |
-| 2 | **$5,000 in Modal Credits for Serverless GPU Compute** | Serverless GPUs are the closest match to the Cloud Run GPU workers that went down with Google Cloud. It is the largest GPU-specific credit that looks open to us. | The workers need porting to Modal. Check the expiry first, so the clock does not run during the port. |
+| 1 | **$5,000 in Modal Credits for Serverless GPU Compute** | Serverless GPUs are the closest match to the Cloud Run GPU workers that went down with Google Cloud, including the L4 our main Forge engine ran on. It is the largest GPU-specific credit that looks open to us. | Read the item's terms first, and **do not create a Modal account before that**: [Modal's own startup program](https://modal.com/startups) takes only customers new to Modal, asks for venture funding, and its credits last one year. We do not know whether the Inception offer has the same rules. Claim it when the port is ready, so the clock does not run during the port. |
+| 2 | **100k Free Tavily Credits** | The [fact checker](./fact-check.md) already supports Tavily. Setting `TAVILY_API_KEY` turns it on, with no code to write. It matters more since Google Cloud closed on 2026-12-10 and took the Google Search rung with it. | Check in the portal whether the credits are one-time or monthly. |
 | 3 | **$1,000 in Lambda Cloud Credits** | On-demand GPUs for the TRELLIS and Hunyuan3D workers. | [Lambda's terms](https://lambda.com/nvidia-inception): one grant per company, a work email on the company domain, a credit card from an eligible country, valid 12 months. Lambda reviews each application. |
 | 4 | **10B Nemotron Tokens from DeepInfra** | Nemotron is already in the [LLM failover chain](./free-llm-providers.md) through NVIDIA. DeepInfra would add a second host for it. | [DeepInfra's terms](https://deepinfra.com/blog/nvidia-inception-deepstart): Nemotron models only, worth about $1,000, valid one year from redemption. DeepInfra is not in the chain today, so it needs a new provider entry. |
 | 5 | **AWS Cloud Credits** ($10,000, $25,000 or $100,000) | Bedrock for the agent brain and burst GPU capacity. | Open all three items and compare their terms **before** applying to AWS Activate Founders ($1,000 to $5,000). [AWS](https://aws.amazon.com/startups/credits) accepts startups that are new to Activate credits or asking for more than they already received, so the larger grant should decide the route. |
@@ -19,6 +19,92 @@ Every benefit in the NVIDIA Inception member portal, with what each one is good 
 | 7 | **Marketing Assets (NVIDIA Co-Branded)** | Free, and needed for the Inception posts planned in the [visibility map](./nvidia-visibility-map.md). | Follow the brand guidelines in the kit. Say "member of NVIDIA Inception", never "NVIDIA partner". |
 
 Set a spending cap or budget alert on every cloud account before using its credits. Usage keeps billing after credits run out or expire. Company facts and paste-ready descriptions for the forms are in [startup credit applications](./startup-credit-applications.md).
+
+## Product map
+
+What each benefit can do for three.ws: first the features it repairs or improves, then what it lets us build. Feature states were read from production on **2026-12-25** (`GET /api/forge?health=1`, `GET /api/forge?catalog=1`). Nothing here is claimed, built or deployed yet.
+
+### Where the product stands
+
+- **Forge works, but not well.** 55% of 478 accepted requests in 24 hours became a model. Of the 215 that did not, 80 needed the user's own API key, 70 found no 3D engine, 54 ended at the reference image step, and 11 had bad input or no access.
+- **The main 3D engine is gone.** Our own TRELLIS worker finished 98.4% of its jobs over the last 30 days it reported, then stopped when Google Cloud closed. Free Hugging Face Spaces carry the load now.
+- **12 of the 13 Forge tools are off.** Only OpenUSD export is available.
+- **The text AI behind Forge is failing.** Every provider the health check probes returned an error.
+
+### Improve what we have
+
+| Order | Feature | Problem today | Benefit | What to do |
+|---|---|---|---|---|
+| 1 | [Forge](./forge.md) photo and text to 3D | Main engine offline | **Modal**, with **Lambda** as backup | Run [workers/model-trellis](../workers/model-trellis/README.md) on a Modal L4 and point `MODEL_TRELLIS_URL` at it. Its NGC build also passed on an A100, one of the GPUs Lambda rents |
+| 2 | Forge editing: optimize, stylize, split into parts, background removal | Workers offline | **Modal** | These four run on CPU, so they are the cheapest tools to bring back: `workers/remesh`, `stylize`, `segment`, `rembg` |
+| 3 | Forge auto-rig, retexture, text to motion | Workers offline | **Modal** | Port `workers/rig`, `texture` and `model-text2motion` once the TRELLIS port has proven the pattern |
+| 4 | Agent web search (`/api/web-search` and the `web_search` tool) | Its only provider is Google Search through Vertex, and production has no Google credentials | **Tavily** | Add Tavily as a second provider in `api/_lib/web-search.js` |
+| 5 | [Fact checker](./fact-check.md) | Runs on its keyless sources (Wikipedia and DuckDuckGo) | **Tavily** | Set `TAVILY_API_KEY`. No code |
+| 6 | Chat, prompt help and other text AI | Several providers out of credit or throttled | **DeepInfra** | Add it to the [failover chain](./free-llm-providers.md#adding-the-next-provider) as a second Nemotron host with its own quota |
+| 7 | [CAD Forge](./cad-forge.md) | Its code-writing models share one free NVIDIA key and lost test runs to rate limits | **DeepInfra** | Add a DeepInfra Nemotron rung to `api/_lib/cad/writer.js` and score it on the existing test parts |
+| 8 | Forge reference images | Free image services throttle, and people leave the queue | **Bria** | Trial FIBO on the 40 prompts in `data/evals/ref-image-prompts.json`. It takes structured prompts and is [trained on licensed data](https://docs.bria.ai/). $100 covers a trial, not production |
+| 9 | [Product Shots](./product-shots.md) | Its GPU worker ran on Google Cloud | **Modal** | Port `workers/product-shot`. It took 22 to 28 seconds an image on an L4 |
+
+None of these fixes the 80 requests a day that needed the user's own key. That is a routing and wording problem in Forge, not a GPU problem.
+
+### Launch what is built but never went live
+
+These workers exist in the repo and were waiting for a GPU host.
+
+| Feature | What was missing | Benefit |
+|---|---|---|
+| [Talking avatar video](./talking-avatar-video.md) (`workers/longcat`) | An 80 GB A100. The API reports it unavailable | **Modal** rents one for about $2.69 an hour, or **Lambda** |
+| Sharper Forge models with TRELLIS.2 (`workers/model-trellis2`) | More than 32 GiB of memory: the 1024 and 1536 settings were killed on Cloud Run | **Modal**, where memory is set separately, or **AWS**. Follow the [lane decision](./ops/trellis2-lane-decision.md): explicit opt-in first |
+| "Match my photo", pre-rigged and editable-parts engines (`model-pixal3d`, `model-anigen`, `model-partcrafter`) | A GPU host. Pixal3D also failed 9 of its last 12 jobs, so fix it before offering it | **Modal**, scaled to zero |
+| Physics check for [OpenUSD exports](./openusd-export.md) (`workers/sim-validate`) | A GPU host | **Modal** |
+| Our own Audio2Face and backup motion engine (`model-a2f`, `model-kimodo`) | A GPU host | **Modal**, later: hosted versions or other engines cover these first |
+
+### Build something new
+
+IDs refer to the [3D studio roadmap](./3d-studio-roadmap.md).
+
+| Idea | Why it is worth building | Benefit |
+|---|---|---|
+| **Instant draft preview** (G5): a rough mesh in seconds while the full model renders | People leave while they wait. `workers/model-triposr` needs about 3 seconds of GPU time and no feature uses it yet | **Modal** |
+| **"More like this"** (G8): several variants of one model, side by side | Serverless GPUs run variants in parallel instead of in a line | **Modal** |
+| **Phone video to 3D scene** (S2): an ordinary video becomes a walkable splat | Extends the 360 capture worker (`workers/model-pano2splat`) to the camera everyone has | **AWS** or **Lambda**: training runs are long, so hourly machines fit better |
+| **Research agents that show their sources** | Agents answer with links a reader can open, and the avatar presents them | **Tavily** and **DeepInfra** |
+| **Searchable gallery**: automatic titles, tags and descriptions for every public model | Better search, alt text and sharing. A one-off bulk job suits a token grant that expires | **DeepInfra** |
+| **Licensed-image mode**: reference images only from a model trained on licensed data | A clear answer for business customers who ask where the images come from | **Bria**, if the trial wins |
+
+### What the GPU credits buy
+
+An estimate from [Modal's prices](https://modal.com/pricing) read on 2026-12-25, for the TRELLIS worker's shape (one L4, 8 vCPU, 32 GiB):
+
+- **Per model: about $0.055.** $0.00033 a second for GPU, CPU and memory, times the 168 seconds a job took on Cloud Run.
+- **The whole $5,000:** up to about 90,000 models, or one worker running nonstop for about 175 days. Startup and idle time reduce both.
+- Choosing a region costs 1.15 to 1.75 times more, and guaranteed (non-preemptible) machines 3 times more.
+
+Measure the real cost on the first 20 jobs before relying on these numbers.
+
+### Order of work
+
+1. **Read the terms.** The owner opens the Modal item and records eligibility and expiry here.
+2. **Restore the main engine.** Put a Modal wrapper around `workers/model-trellis` without editing the worker, because that lane is [protected](./ops/forge-protected-lanes.md). The wrapper has to:
+   - load the public TRELLIS weights, since the Google bucket is gone;
+   - keep the container alive until the job ends, because the worker answers `202` and carries on in the background;
+   - store finished models somewhere the site can read, such as our R2 bucket.
+
+   *Done when:* 20 photos in a row finish, with cost and time recorded, before production points at it. The switch needs the owner's yes.
+3. **Turn on the quick wins.** Tavily for the fact checker and agent search, then DeepInfra in the failover chain. *Done when:* the health check shows a working text provider.
+4. **Bring back the editing tools,** CPU workers first. *Done when:* each one reads `available: true` in the Forge catalog.
+5. **Launch one new thing.** Instant draft preview is the best first pick, since it helps every Forge user.
+6. **Plan for the end of the credits.** Compare the AWS offers as the longer-term host before the Modal credits run out.
+
+### Spending limits
+
+Every credit here can be drained by abuse or a leaked key, so none goes live without all of these:
+
+- **A budget at the vendor.** Set Modal's workspace budget on the day the account opens. It needs a payment method on file, and usage bills after the credits end.
+- **A hard daily cap in our code** that reserves the cost before the call and refuses when the cap is reached or the counter cannot be read. A health alert is not a cap: `XAI_DAILY_SPEND_CAP_USD` only reports.
+- **Limits per account and per IP,** with sign-in for anything that costs real GPU time.
+- **Keys on the server only,** a separate one per vendor, never sent to the browser and never committed.
+- **The owner's approval for each new vendor.** Bria and DeepInfra are new paid APIs, even while the credits cover them.
 
 ## Full catalog
 
@@ -33,7 +119,7 @@ Set a spending cap or budget alert on every cloud account before using its credi
 | $2,000-$350,000 in Google Cloud Credits | Unlikely: three.ws already used Google Cloud for Web3 Startups credits, and its billing account is closed ([details](./startup-credit-applications.md#8-google-for-startups-cloud-program-not-eligible)) |
 | $1,000 in Lambda Cloud Credits | Priority 3 |
 | $5,000 in Microsoft Azure Cloud Credits | Priority 6 |
-| $5,000 in Modal Credits for Serverless GPU Compute | Priority 2 |
+| $5,000 in Modal Credits for Serverless GPU Compute | Priority 1 |
 | €40,000 in Scaleway Cloud Credits | Unlikely: our [growth register](../marketing/growth/opportunities.md#checked-and-ruled-out) recorded the Inception track as limited to EU-based startups. Recheck the terms in the portal, since the amount is large |
 | 会员专享GPU 云资源福利 (member-only GPU cloud resources) | China-region item, see below |
 
@@ -42,7 +128,7 @@ Set a spending cap or budget alert on every cloud account before using its credi
 | Benefit | Use at three.ws |
 |---|---|
 | 10B Nemotron Tokens from DeepInfra | Priority 4 |
-| 100k Free Tavily Credits | Priority 1 |
+| 100k Free Tavily Credits | Priority 2 |
 | $100 in Bria API Credits for Fibo | Small trial of Bria's image model as a Forge reference-image source |
 | 15% Off DigitalOcean Agent Starter Kit | Skip: three.ws does not use DigitalOcean ([memo](../marketing/growth/applications/digitalocean-startups-memo.md)) |
 | 50% Off Lightning AI Enterprise Package | Skip: a discount on a paid plan for a tool three.ws does not use |
@@ -73,7 +159,6 @@ Set a spending cap or budget alert on every cloud account before using its credi
 | Marketing Assets (NVIDIA Co-Branded) | Priority 7 |
 | NVIDIA Events and Insider Access | Open it to see which events have startup slots, a question still open in the [visibility map](./nvidia-visibility-map.md#member-benefits-and-current-disposition) |
 | 招募开启 - 2025 NVIDIA 创业企业展示 (applications open: 2025 NVIDIA startup showcase) | China-region item, and the title names 2025, so it may be over |
-| 创投联盟融资对接申请 (VC Alliance funding introductions, application) | China-region item. Elsewhere, see [Capital Connect](https://www.nvidia.com/en-us/startups/venture-capital/) |
 | Enterprise Connect 英途计划 (Enterprise Connect program) | China-region item, see below |
 | 初创加速周五宣传日 (startup acceleration Friday promotion day) | China-region item, see below |
 | 免费宣传成功故事 (free promotion of success stories) | China-region item, see below |
@@ -88,7 +173,7 @@ Set a spending cap or budget alert on every cloud account before using its credi
 
 ## China-region items
 
-Fourteen items have Chinese titles. The list covers all regions, and we read them as offers for members in China, judging by the language, not by a stated rule. The English translations are ours. To confirm what applies to us, set the portal's **Region** filter to our region and compare.
+Thirteen items have Chinese titles. The list covers all regions, and we read them as offers for members in China, judging by the language, not by a stated rule. The English translations are ours. To confirm what applies to us, set the portal's **Region** filter to our region and compare.
 
 ## Keeping this page current
 

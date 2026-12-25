@@ -90,7 +90,7 @@ Every NVIDIA lane the product depends on is probed on a schedule, and every GPU 
 
 ## Related
 
-- [Inception benefits catalog](./nvidia-inception-benefits.md): all 34 benefits in the member portal on 2026-12-15, and which ones to claim first
+- [Inception benefits catalog](./nvidia-inception-benefits.md): all 33 benefits in the member portal on 2026-12-25, which ones to claim first, and what each one can fix or build
 - [Inception member perk](./nvidia-inception-perk.md): the $25 prepaid credit (plus $10 for a shoutout) other Inception startups can apply for on three.ws
 - [NVIDIA visibility map](./nvidia-visibility-map.md): every NVIDIA surface where three.ws can earn recognition, what each one requires, and which membership benefits are still unclaimed
 - [NVIDIA models on three.ws](/docs/nvidia-models) — the free inference layer, model by model
