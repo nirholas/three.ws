@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-23T16:02:28.886Z",
+	"generated_at": "2026-12-25T11:25:18.256Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5266,
+	"total": 5267,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "The $THREE tiers page now says it is a work in progress",
+			"summary": "three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.",
+			"link": "/three",
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-23",
 			"type": "update",
@@ -1519,16 +1529,6 @@
 			"link": "/docs/mcp",
 			"tags": [
 				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Avatars from a text prompt reach the self-hosted 3D engines again",
-			"summary": "Describing an avatar in words on the create page was failing for most people. The request was only being offered to one outside image-to-3D lane, because the platform's own 3D engines were wrongly skipped whenever the separate face-scan pipeline was offline. Each engine is now used whenever it is itself reachable, so a text avatar goes to the self-hosted engine first and falls back from there. Photo avatars are unchanged and still wait for the face-scan pipeline.",
-			"link": "/create/prompt",
-			"tags": [
 				"fix"
 			]
 		}

@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>The $THREE tiers page now says it is a work in progress</title>
+			<link>https://three.ws/three</link>
+			<guid isPermaLink="false">2026-12-25:The $THREE tiers page now says it is a work in progress</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.</description>
+		</item>
+		<item>
 			<title>The Grok Build plugin now carries the whole 3D suite too</title>
 			<link>https://three.ws/docs/mcp</link>
 			<guid isPermaLink="false">2026-12-23:The Grok Build plugin now carries the whole 3D suite too</guid>

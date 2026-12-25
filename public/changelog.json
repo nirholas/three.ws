@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-23T16:02:28.844Z",
+	"generated_at": "2026-12-25T11:25:18.153Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "The $THREE tiers page now says it is a work in progress",
+			"summary": "three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.",
+			"link": "/three",
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-23",
 			"type": "update",

@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-25
+
+- **The $THREE tiers page now says it is a work in progress**: three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped. (`/three`) `[improvement]`
+
 ## 2026-12-23
 
 - **The Grok Build plugin now carries the whole 3D suite too**: The three.ws plugin for Grok Build connects to three.ws/mcp/3d, the same server as the Cursor plugin, so Grok gets every 3D tool on the platform under one free sign-in instead of the studio's smaller set: CAD parts, scenes, retexturing, remeshing, segmentation, animation, renders, validation, print checks, AR and OpenUSD export alongside generation, rigging and the asset catalog. Both plugins read the tool list from the server when they connect, so a 3D tool three.ws adds reaches installed plugins without a plugin update, and the tool table in each plugin's README is now generated from the server's registry so it always names every tool the server serves. (`/docs/mcp`) `[feature]`

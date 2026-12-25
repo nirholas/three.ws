@@ -30,6 +30,8 @@ import { trackFunnelStep, ANALYTICS_EVENTS } from './analytics.js';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const PRICE_URL = '/three-token';
 const SIGN_IN_URL = '/login';
+const CHANGELOG_URL = '/changelog';
+const REPO_URL = 'https://github.com/nirholas/three.ws';
 
 // ── formatters ──────────────────────────────────────────────────────────────
 function fmtUsd(n, max = 0) {
@@ -191,8 +193,22 @@ function heroShell(body = '', chip = '') {
 		`<header class="tt-hero">` +
 		`<p class="tt-eyebrow">$THREE · Hold-to-access</p>` +
 		`<h1 class="tt-h1">Hold $THREE. Unlock more.${chip}</h1>` +
+		renderDevNotice() +
 		body +
 		`</header>`
+	);
+}
+
+// The work-in-progress notice. It sits in the shared hero, above the buy and
+// connect buttons, so no state of the page can show the ladder without it.
+function renderDevNotice() {
+	return (
+		`<aside class="tt-wip" aria-label="Development status">` +
+		`<p class="tt-wip-title">Work in progress</p>` +
+		`<p class="tt-wip-body">We are building $THREE tiers in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build.</p>` +
+		`<p class="tt-wip-links"><a href="${CHANGELOG_URL}">See what has shipped</a>` +
+		`<a href="${REPO_URL}" target="_blank" rel="noopener">Follow the code on GitHub</a></p>` +
+		`</aside>`
 	);
 }
 
@@ -473,6 +489,15 @@ function injectStyles() {
 	.tt-hero-chip.tt-gold{color:#f5c451;border-color:rgba(245,196,81,.34);background:rgba(245,196,81,.08);}
 	.tt-hero-chip.tt-silver{color:#cfd6e4;border-color:rgba(207,214,228,.3);background:rgba(207,214,228,.06);}
 	.tt-hero-chip.tt-bronze{color:#e0a878;border-color:rgba(224,168,120,.32);background:rgba(224,168,120,.08);}
+	.tt-wip{margin:0 0 18px;padding:13px 16px;border-radius:12px;border:1px solid rgba(245,196,81,.34);background:rgba(245,196,81,.07);max-width:62ch;box-sizing:border-box;}
+	.tt-wip p{margin:0;}
+	.tt-wip .tt-wip-title{font-size:13.5px;font-weight:800;color:#f5c451;}
+	.tt-wip .tt-wip-body{margin-top:4px;font-size:13.5px;line-height:1.55;color:#d7d7de;}
+	.tt-wip .tt-wip-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:13px;font-weight:600;}
+	.tt-wip a{color:#f5c451;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(245,196,81,.4);border-radius:4px;transition:color .15s,text-decoration-color .15s;}
+	.tt-wip a:hover{color:#ffd97a;text-decoration-color:currentColor;}
+	.tt-wip a:active{color:#e0ae38;}
+	.tt-wip a:focus-visible{outline:2px solid #f5c451;outline-offset:3px;}
 	.tt-lede{margin:0 0 18px;font-size:15.5px;line-height:1.55;color:#b9b9c2;max-width:62ch;}
 	.tt-lede strong{color:#f5f5f7;font-weight:700;}
 	.tt-hero-actions{display:flex;gap:10px;flex-wrap:wrap;}
