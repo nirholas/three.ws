@@ -940,7 +940,7 @@
 		"draco3dgltf": "^1.5.7",
 		"e2b": "^2.68.0",
 		"esbuild": "^0.28.2",
-		"ethers": "^6.16.0",
+		"ethers": "^6.18.0",
 		"exceljs": "^4.4.0",
 		"express": "^5.2.1",
 		"fast-check": "^4.11.0",

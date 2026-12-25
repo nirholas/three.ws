@@ -68,7 +68,7 @@
     "@solana/spl-token": "^0.4.9",
     "@solana/web3.js": "^1.98.0",
     "bn.js": "^5.2.5",
-    "ethers": "^6.16.0",
+    "ethers": "^6.18.0",
     "viem": "^2.58.10"
   },
   "peerDependencies": {
