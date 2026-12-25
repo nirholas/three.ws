@@ -55,7 +55,7 @@ export async function toSolid(positions, indices) {
 	const { Manifold } = await getKernel();
 	const mesh = await toKernelMesh(positions, indices);
 	try {
-		const solid = Manifold.ofMesh(mesh);
+		const solid = new Manifold(mesh);
 		if (solid.isEmpty()) {
 			solid.delete();
 			return null;

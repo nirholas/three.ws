@@ -77,7 +77,7 @@ export function toSolid(wasm, positions, indices) {
 			vertProperties: Float32Array.from(positions),
 			triVerts: Uint32Array.from(indices),
 		});
-		const solid = wasm.Manifold.ofMesh(mesh);
+		const solid = new wasm.Manifold(mesh);
 		if (solid.status() !== 'NoError' || solid.isEmpty()) return null;
 		return solid;
 	} catch {
