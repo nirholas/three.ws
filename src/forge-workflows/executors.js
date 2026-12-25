@@ -21,7 +21,7 @@ import { errorFromResponse as mapErrorFromResponse, jobFailedMessage } from './e
 import { submitHoldingPlace } from './line.js';
 import { fetchCheckIn, sendLeave, wakeableSleep } from '../forge-line-wait.js';
 import { attachTierPass, getAccess, getTierPass } from '../three-access.js';
-import { generateWithModly, MODLY_INSTALL_URL } from '../modly-local.js';
+import { generateWithModly, modlyTierParams, MODLY_INSTALL_URL } from '../modly-local.js';
 import { createImageExecutors } from './image-executors.js';
 import {
 	videoPlan,
@@ -412,10 +412,12 @@ async function generateOnModly({ params, inputs, signal, progress, modly }) {
 	if (!modly?.origin) throw new StepError('Connect Modly first: select this node and press Connect.', { code: 'modly_offline' });
 	if (!inputs.image) throw new StepError('No photo arrived from the previous step.', { code: 'no_input' });
 	const image = await imageBlob(inputs.image, signal);
+	const schema = modly.models?.find((m) => m.id === params.modlyModel)?.paramsSchema;
 	try {
 		const out = await generateWithModly(modly.origin, {
 			image,
 			modelId: params.modlyModel,
+			params: modlyTierParams(schema, params.modlyTier),
 			signal,
 			onProgress: (pct, step) => progress({ label: step || 'Generating on your GPU', pct, estimate: false }),
 		});

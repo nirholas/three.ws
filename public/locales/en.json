@@ -10667,6 +10667,8 @@
 			"modly_est_first_photo": "builds from your first photo",
 			"modly_est_free": "Free",
 			"modly_est_gpu": "Your GPU",
+			"modly_high_title": "High: the most detail this model can make. Slower, and needs the most graphics memory.",
+			"modly_try_lower": "If your graphics card ran out of memory, pick a lower quality and press Try again.",
 			"modly_est_runs": "runs in Modly on this computer",
 			"modly_failed_msg": "Modly reported: {{detail}} The full trace is in Modly's log.",
 			"modly_failed_title": "{{name}} couldn't finish",

@@ -487,6 +487,49 @@ export function defaultModlyParams(paramsSchema = []) {
 	return out;
 }
 
+// A setting that trades time and graphics memory for detail. Steps, resolutions
+// and texture sizes by id; TRELLIS.2 names its whole pipeline "Quality".
+const QUALITY_PARAM = /(?:^|_)(?:steps|resolution|texture_size)$/;
+
+// The values a quality setting can take, lowest to highest, or null when it has
+// only one. `lower` is the step down for a model that already defaults to its top.
+function qualityLadder(p) {
+	if (p.type === 'select') {
+		if (!QUALITY_PARAM.test(p.id) && p.label !== 'Quality') return null;
+		const values = (p.options || []).map((o) => o.value);
+		if (values.every((v) => typeof v === 'number')) values.sort((a, b) => a - b);
+		if (values.length < 2 || !values.includes(p.default)) return null;
+		return { draft: values[0], lower: values.at(-2), high: values.at(-1) };
+	}
+	if (p.type !== 'int' || !QUALITY_PARAM.test(p.id) || !(p.default > 0)) return null;
+	// Past about 1.6 times the author's own step count the extra time shows little.
+	const high = Math.min(p.max ?? Infinity, Math.round(p.default * 1.6));
+	const draft = Math.max(p.min ?? 1, Math.round(high * 0.4));
+	return draft < high ? { draft, lower: Math.max(draft, Math.round(high * 0.6)), high } : null;
+}
+
+/** Whether a model has any setting for draft, standard and high to change. */
+export function modlyHasTiers(paramsSchema = []) {
+	return paramsSchema.some((p) => qualityLadder(p));
+}
+
+/**
+ * A model's params at a Forge quality tier. Standard is the author's own
+ * defaults, unless those are already the model's best: then it is one step
+ * down, so High still means something.
+ */
+export function modlyTierParams(paramsSchema = [], tier = 'standard') {
+	const out = defaultModlyParams(paramsSchema);
+	const ladders = paramsSchema.map((p) => [p, qualityLadder(p)]).filter(([, ladder]) => ladder);
+	const atTop = ladders.every(([p, ladder]) => p.default === ladder.high);
+	for (const [p, ladder] of ladders) {
+		if (tier === 'draft') out[p.id] = ladder.draft;
+		else if (tier === 'high') out[p.id] = ladder.high;
+		else if (atTop) out[p.id] = ladder.lower;
+	}
+	return out;
+}
+
 // ---------------------------------------------------------------------------
 // Generation
 // ---------------------------------------------------------------------------

@@ -15,6 +15,8 @@ import {
 	listModlyMeshOps,
 	normalizeModlyModel,
 	defaultModlyParams,
+	modlyHasTiers,
+	modlyTierParams,
 	validateModlyWorkspacePath,
 	modlyRunWorkspacePath,
 	summarizeModlyError,
@@ -530,5 +532,41 @@ describe('modlyMeshOp', () => {
 		const ops = await listModlyMeshOps(ORIGIN);
 		expect(ops[0]).toMatchObject({ id: 'decimate', destructive: true, category: 'topology' });
 		expect(ops[0].paramsSchema[0]).toMatchObject({ id: 'target_faces', default: 10000 });
+	});
+});
+
+describe('quality tiers on the user\'s own GPU', () => {
+	const select = (id, def, values, label = id) => ({ id, label, type: 'select', default: def, options: values.map((value) => ({ value, label: String(value) })) });
+	const steps = (id, def, max) => ({ id, label: id, type: 'int', default: def, min: 1, max });
+	const seed = { id: 'seed', label: 'Seed', type: 'int', default: -1, min: -1, max: 4294967295 };
+	const levels = (schema) => ['draft', 'standard', 'high'].map((tier) => modlyTierParams(schema, tier));
+
+	it('moves steps and mesh resolution, and leaves everything else at its default', () => {
+		const schema = [select('num_inference_steps', 30, [10, 30, 50], 'Quality'), select('octree_resolution', 380, [256, 380, 512]), { id: 'guidance_scale', label: 'Guidance', type: 'float', default: 5.5, min: 1, max: 10 }, seed];
+		expect(levels(schema)).toEqual([
+			{ num_inference_steps: 10, octree_resolution: 256, guidance_scale: 5.5, seed: -1 },
+			{ num_inference_steps: 30, octree_resolution: 380, guidance_scale: 5.5, seed: -1 },
+			{ num_inference_steps: 50, octree_resolution: 512, guidance_scale: 5.5, seed: -1 },
+		]);
+	});
+
+	it('steps Standard down when the defaults are already the best the model does', () => {
+		expect(levels([{ ...steps('num_inference_steps', 50, 50), min: 8 }]).map((p) => p.num_inference_steps)).toEqual([20, 30, 50]);
+	});
+
+	it('keeps every default at Standard while any setting has room above it', () => {
+		const schema = [select('texture_size', 2048, [1024, 2048]), steps('texture_steps', 12, 50)];
+		expect(modlyTierParams(schema, 'standard')).toEqual({ texture_size: 2048, texture_steps: 12 });
+		expect(modlyTierParams(schema, 'high').texture_steps).toBeGreaterThan(12);
+		expect(modlyTierParams(schema, 'draft').texture_size).toBe(1024);
+	});
+
+	it('reads a named pipeline as quality, but not a quantization or a seed', () => {
+		const pipeline = select('pipeline_type', '1024', ['512', '1024', '1536_cascade'], 'Quality');
+		expect(levels([pipeline]).map((p) => p.pipeline_type)).toEqual(['512', '1024', '1536_cascade']);
+		expect(modlyHasTiers([pipeline])).toBe(true);
+		expect(modlyHasTiers([seed, select('gguf_quant', 'Q5', ['Q4', 'Q5', 'Q8'])])).toBe(false);
+		expect(modlyTierParams([seed], 'high')).toEqual({ seed: -1 });
+		expect(modlyTierParams(undefined, 'high')).toEqual({});
 	});
 });

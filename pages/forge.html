@@ -695,6 +695,11 @@
 			#tier button[data-tier='high'][aria-pressed='true'] .tier-lock[data-state='unlocked'] {
 				background: rgba(110, 231, 168, 0.2);
 			}
+			/* On the user's own GPU every tier is free (forge.js, reflectLocalTiers). */
+			.forge-quality[data-local] .tier-lock,
+			.forge-quality[data-local] .fq-holder-note {
+				display: none;
+			}
 			/* Inline holder note under the Quality row — links to /three. forge.js
 			   hides it while High is selected (the full in-place lock panel takes
 			   over) and swaps the copy once the viewer is a holder. */

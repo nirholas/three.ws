@@ -39,7 +39,12 @@ downloads as a GLB or saves to your account.
 
 **The Forge lane.** In [/forge](https://three.ws/forge), the photos tab has a
 **Use your GPU** panel. After Connect, each Modly model you have downloaded
-joins the engine picker marked "Your GPU, free". A run shows Modly's percent
+joins the engine picker marked "Your GPU, free". **Quality** moves the model's
+own settings (steps, mesh resolution, texture size): Standard is what the
+model's author chose, Draft is faster, and High is the most the model offers.
+A model whose defaults are already its best, such as TripoSG, uses fewer steps
+at Standard, so pick High for its full quality. All levels are free. High needs
+the most graphics memory; if a run fails, pick a lower level and try again. A run shows Modly's percent
 and step text in the timeline, Cancel stops Modly's job, and the finished GLB
 is copied to three.ws storage so rigging, optimize, AR and embeds work on it
 like on any cloud result. It can be saved to your avatars.

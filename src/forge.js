@@ -64,7 +64,7 @@ import { createCompare } from './forge-compare.js';
 import { capturePosterFrame } from './forge-poster-frame.js';
 import { initForgeDestinationPicker, storedForgeDestination } from './shared/forge-destination-picker.js';
 import { openedFromShare } from './shared/share-beacon.js';
-import { generateWithModly, defaultModlyParams } from './modly-local.js';
+import { generateWithModly, modlyHasTiers, modlyTierParams } from './modly-local.js';
 import { createModlyPanel, hostedFallbackFor, promoteModlyGlb, saveModlyResultToLibrary } from './forge-modly.js';
 import { fetchTerritory, applyRegionNote, regionButtonTitle } from './forge-region.js';
 import { engineFromQuery } from './forge-engine-link.js';
@@ -1175,9 +1175,7 @@ function selectEngine(btn, silent) {
 		modly: btn.dataset.modly === '1',
 		modelId: btn.dataset.modelId || null,
 	};
-	// A Modly model runs with its own settings, so the cloud quality tiers do
-	// not apply to it: hide that row rather than offer a control that does nothing.
-	els.tier?.classList.toggle('is-hidden', selectedEngine.modly);
+	reflectLocalTiers();
 	for (const b of els.engine.querySelectorAll('button')) {
 		b.setAttribute('aria-pressed', String(b === btn));
 	}
@@ -1193,6 +1191,28 @@ function selectEngine(btn, silent) {
 	// enabled/disabled state, the pips denominator, and the fill-sides toggle.
 	pruneSlotsOverCap();
 	for (let i = 0; i < slots.length; i++) renderSlot(i);
+}
+
+// On the user's own GPU the tiers move the model's own quality settings, free at
+// every level, so the $THREE lock and its note stand down. A model with nothing
+// to move gets no row rather than a control that does nothing.
+function reflectLocalTiers() {
+	const local = Boolean(selectedEngine.modly);
+	const model = local ? modly?.modelById(selectedEngine.modelId) : null;
+	els.tier?.classList.toggle('is-hidden', local && !modlyHasTiers(model?.paramsSchema));
+	const row = document.getElementById('forge-quality');
+	if (!row || row.hasAttribute('data-local') === local) return;
+	row.toggleAttribute('data-local', local);
+	const high = els.tier?.querySelector('button[data-tier="high"]');
+	if (!high) return;
+	if (local) {
+		high.dataset.cloudTitle = high.title;
+		high.title = ft('forge.ui.modly_high_title', 'High: the most detail this model can make. Slower, and needs the most graphics memory.');
+		high.removeAttribute('aria-describedby');
+	} else {
+		high.title = high.dataset.cloudTitle || high.title;
+		high.setAttribute('aria-describedby', 'fq-holder-note');
+	}
 }
 
 // Show the key field for BYOK engines, with provider-specific hint + link. A
@@ -4237,6 +4257,7 @@ async function runModly(modelId) {
 	}
 
 	const backend = `modly:${modelId}`;
+	const tier = selectedTier;
 	const controller = new AbortController();
 	modlyRun = { controller, pct: 0, step: ft('forge.ui.modly_step_sending', 'Sending your photo to Modly'), state: 'pending' };
 	currentCreationId = null;
@@ -4270,7 +4291,7 @@ async function runModly(modelId) {
 		const result = await generateWithModly(origin, {
 			image,
 			modelId,
-			params: defaultModlyParams(model.paramsSchema),
+			params: modlyTierParams(model.paramsSchema, tier),
 			signal: controller.signal,
 			onStarted: () => timeline.applySubmit({ backend, status: 'queued' }),
 			onProgress: (pct, step, state) => {
@@ -4317,7 +4338,7 @@ async function runModly(modelId) {
 		showResult(
 			publicUrl || objectUrl,
 			label,
-			{ backend, views_used: 1, modly: true },
+			{ backend, tier, views_used: 1, modly: true },
 			{ downloadUrl: objectUrl },
 		);
 		timeline.complete();
@@ -4339,6 +4360,9 @@ async function runModly(modelId) {
 			return;
 		}
 		const copy = modlyErrorCopy(err, model.name);
+		if (err?.code === 'GENERATION_FAILED' && tier !== 'draft' && modlyHasTiers(model.paramsSchema)) {
+			copy.message += ` ${ft('forge.ui.modly_try_lower', 'If your graphics card ran out of memory, pick a lower quality and press Try again.')}`;
+		}
 		showError(copy.message, { title: copy.title });
 		offerHostedFallback(err);
 	} finally {

@@ -46,6 +46,13 @@ const TIER_OPTIONS = [
 	{ value: 'high', label: 'High ($THREE holders)' },
 ];
 
+// Your own GPU: every level is free.
+const LOCAL_TIER_OPTIONS = [
+	{ value: 'draft', label: 'Draft (fastest)' },
+	{ value: 'standard', label: 'Standard' },
+	{ value: 'high', label: 'High (needs the most graphics memory)' },
+];
+
 const IMAGE_URL_RE = /^https:\/\/[^\s]+$/i;
 
 export function promptLines(text) {
@@ -178,6 +185,7 @@ export const NODE_TYPES = {
 			},
 			{ id: 'engine', label: 'Engine', kind: 'select', default: 'auto', options: (ctx, params) => engineOptions(ctx, params.mode) },
 			{ id: 'tier', label: 'Quality', kind: 'select', default: 'draft', options: TIER_OPTIONS, showIf: (p) => p.engine !== 'modly' },
+			{ id: 'modlyTier', label: 'Quality', kind: 'select', default: 'standard', options: LOCAL_TIER_OPTIONS, showIf: (p) => p.engine === 'modly' },
 			{
 				id: 'modlyModel',
 				label: 'Modly model',
