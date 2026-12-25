@@ -962,7 +962,7 @@
 		"lodash.set": "file:vendor/lodash.set",
 		"lru-cache": "^11.6.0",
 		"mammoth": "^1.13.1",
-		"manifold-3d": "^3.5.5",
+		"manifold-3d": "^4.0.0",
 		"marked": "^18.4.1",
 		"mediabunny": "^1.66.5",
 		"meshoptimizer": "^1.2.0",
