@@ -23,8 +23,14 @@ const ERROR_COPY = Object.freeze({
 	run_failed: { title: 'Your graphics card could not finish the model', text: 'Close other heavy tabs or apps and try again.' },
 });
 
-export function errorCopy(code) {
-	return ERROR_COPY[code] || ERROR_COPY.run_failed;
+// Failures that a lighter build can avoid.
+const TOO_HEAVY = new Set(['worker_crashed', 'run_failed']);
+
+export function errorCopy(code, quality = 'low') {
+	const id = Object.hasOwn(ERROR_COPY, code ?? '') ? code : 'run_failed';
+	const copy = ERROR_COPY[id];
+	if (quality === 'low' || !TOO_HEAVY.has(id)) return copy;
+	return { ...copy, text: `${copy.text} A lower quality needs less.` };
 }
 
 export const megabytes = (bytes) => `${Math.round(bytes / 1e6)} MB`;
@@ -48,5 +54,7 @@ export function progressView({ stage, loaded = 0, total = 0, network }) {
 	}
 	if (stage === 'start') return { text: 'Starting the 3D engine on your graphics card', value: null, sub: '' };
 	if (stage === 'shape') return { text: 'Working out the shape', value: null, sub: '' };
-	return { text: 'Building the surface and colours', value: total ? loaded / total : null, sub: '' };
+	const value = total ? loaded / total : null;
+	if (stage === 'paint') return { text: 'Painting the texture', value, sub: '' };
+	return { text: 'Building the surface', value, sub: '' };
 }

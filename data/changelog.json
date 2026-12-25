@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-25",
+			"title": "Pick Low, Medium or High when you make 3D on your own computer",
+			"summary": "Photo to 3D on your own computer now has three quality levels, and the model carries your photo's own detail: logos, prints and fabric stay sharp on the side the photo shows, where they used to come out blurred. After a build you can try another level without starting over. In Forge, Draft, Standard and High now also work with the engines you run on your own graphics card through Modly, free at every level.",
+			"tags": ["feature", "improvement"],
+			"link": "/forge-local"
+		},
+		{
+			"date": "2026-12-25",
 			"title": "Platform Analytics is closed for now",
 			"summary": "The Platform Analytics page and its public API no longer serve the platform totals, and the links to them are gone from the menu, the footer, the Hub and the sitemap. The Why three.ws page no longer shows the live totals either. Pages that cover one area, such as launches and agent-to-agent volume, work as before.",
 			"tags": ["improvement"]

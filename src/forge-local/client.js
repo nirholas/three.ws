@@ -2,11 +2,11 @@
 // time in a worker that is replaced when it crashes or the visitor stops it.
 
 import { RUNTIME_PATH } from '../forge-photo-prep/client.js';
+import { resolveQuality } from './quality.js';
 
 // The largest single weight tensor and the triplane buffers fit well inside this.
 const MIN_BUFFER_BYTES = 256 * 1024 * 1024;
 const MIN_MEMORY_GB = 4;
-export const RESOLUTION = 256;
 
 /**
  * Why a device cannot run the model, or null when it can. Pure, so the rule is
@@ -42,6 +42,8 @@ export async function detectSupport(g = globalThis) {
 let worker = null;
 let active = null;
 let nextId = 1;
+// One number per cutout, so the worker knows a photo it has already worked out.
+const photoIds = new WeakMap();
 
 function finish(settle) {
 	const job = active;
@@ -70,8 +72,12 @@ function getWorker() {
 	return worker;
 }
 
-/** Build a GLB from a transparent cutout. Resolves { glb, triangles, timings }. */
-export function buildOnDevice(cutout, { onProgress, signal } = {}) {
+/**
+ * Build a GLB from a transparent cutout at a level from quality.js. Resolves
+ * { glb, triangles, photoDetail, timings }; `photoDetail` says whether the
+ * photo's own pixels are on the front.
+ */
+export function buildOnDevice(cutout, { quality, onProgress, signal } = {}) {
 	return new Promise((resolve, reject) => {
 		if (active) {
 			reject(new Error('A model is already being built.'));
@@ -84,6 +90,8 @@ export function buildOnDevice(cutout, { onProgress, signal } = {}) {
 			dropWorker();
 			finish((job) => job.reject(new DOMException('Stopped.', 'AbortError')));
 		}, { once: true });
-		getWorker().postMessage({ type: 'build', id, cutout, runtimePath: RUNTIME_PATH, resolution: RESOLUTION });
+		if (!photoIds.has(cutout)) photoIds.set(cutout, id);
+		const { resolution, texture } = resolveQuality(quality);
+		getWorker().postMessage({ type: 'build', id, photo: photoIds.get(cutout), cutout, runtimePath: RUNTIME_PATH, resolution, texture });
 	});
 }

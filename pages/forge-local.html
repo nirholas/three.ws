@@ -67,6 +67,17 @@
 					<input id="file" class="visually-hidden" type="file" accept="image/*,.heic,.heif" disabled />
 					<ul class="notes" id="notes" hidden></ul>
 
+					<fieldset class="quality" id="quality" aria-describedby="quality-hint" disabled>
+						<legend>Quality</legend>
+						<div class="quality-options">
+							<label><input type="radio" name="quality" value="low" /><span>Low</span></label>
+							<label><input type="radio" name="quality" value="medium" /><span>Medium</span></label>
+							<label><input type="radio" name="quality" value="high" /><span>High</span></label>
+						</div>
+						<p id="quality-hint" aria-live="polite"></p>
+						<p id="quality-limit" hidden></p>
+					</fieldset>
+
 					<div class="consent" id="consent" hidden>
 						<p id="consent-text"></p>
 					</div>
@@ -92,6 +103,7 @@
 					<div class="row" id="result-actions" hidden>
 						<a class="btn-main" id="download">Download GLB</a>
 						<span class="result-facts" id="result-facts"></span>
+						<span class="result-facts" id="result-note" hidden>The shape did not line up with your photo, so the colours are softer than usual. A photo taken straight on, with nothing cut off, usually fixes this.</span>
 					</div>
 				</section>
 			</div>
@@ -112,7 +124,21 @@
 				</div>
 			</section>
 
-			<p class="local-foot">Built with <a href="https://github.com/VAST-AI-Research/TripoSR" rel="noopener">TripoSR</a>, an open model by Tripo AI and Stability AI. For sharper detail, or to start from text, use <a href="/forge">Forge</a>.</p>
+			<section class="stronger" aria-labelledby="stronger-title">
+				<h2 id="stronger-title">Want an even stronger model?</h2>
+				<p>A browser can only run a small 3D engine. If your graphics card has 6 GB of memory or more, a free desktop app can run much larger ones on it, at the quality you pick.</p>
+				<ul>
+					<li><b>6 GB:</b> Hunyuan3D, shape only</li>
+					<li><b>8 GB:</b> TripoSG, finer shapes</li>
+					<li><b>16 GB:</b> Hunyuan3D with texture, or TRELLIS on an NVIDIA card</li>
+				</ul>
+				<div class="row">
+					<a class="btn-line" href="/forge-desktop">Get Forge for desktop</a>
+					<a class="btn-line" href="/modly">Use Modly with this site</a>
+				</div>
+			</section>
+
+			<p class="local-foot">Built with <a href="https://github.com/VAST-AI-Research/TripoSR" rel="noopener">TripoSR</a>, an open model by Tripo AI and Stability AI. To start from text or several photos, use <a href="/forge">Forge</a>.</p>
 		</main>
 
 		<div id="footer-container"></div>

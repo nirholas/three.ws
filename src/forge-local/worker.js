@@ -1,21 +1,24 @@
 /**
  * On-device photo to 3D worker. Everything heavy happens here, off the page:
  *
- *   cutout Blob ─▶ framed tensor ─▶ TripoSR triplane (WebGPU) ─▶ surface ─▶ GLB
+ *   cutout Blob ─▶ framed tensor ─▶ TripoSR triplane (WebGPU) ─▶ surface ─▶ texture ─▶ GLB
  *
- * Messages in:  { type: 'build', id, cutout: Blob, runtimePath, resolution }
- * Messages out: { type: 'progress', id, stage: 'download'|'start'|'shape'|'surface', loaded?, total?, network? }
- *               { type: 'result', id, glb: ArrayBuffer, triangles, timings }
+ * Messages in:  { type: 'build', id, photo, cutout: Blob, runtimePath, resolution, texture }
+ * Messages out: { type: 'progress', id, stage: 'download'|'start'|'shape'|'surface'|'paint', loaded?, total?, network? }
+ *               { type: 'result', id, glb: ArrayBuffer, triangles, photoDetail, timings }
  *               { type: 'error', id, code, message }
  *
- * The sessions stay loaded, so a second photo skips straight to the shape.
+ * The sessions stay loaded, so a second photo skips straight to the shape, and
+ * the last photo's shape is kept, so another quality level skips that too.
  */
 
 import * as ort from 'onnxruntime-web/webgpu';
-import { FEATURES, INPUT_SIZE, buildGlb, extractSurface, frameCutout } from './core.js';
+import { FEATURES, INPUT_SIZE, buildGlb, extractSurface, frameCutout, modelColors, vertexColors } from './core.js';
 import { MODEL_BYTES, MODEL_FILES, loadModelFile } from './model.js';
+import { paintTexture, unwrap } from './texture.js';
 
 let sessions = null;
+let lastShape = null;
 
 self.onmessage = async ({ data: msg }) => {
 	if (msg?.type !== 'build') return;
@@ -69,16 +72,29 @@ async function readCutout(blob) {
 	return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-async function build({ cutout, runtimePath, resolution }, progress) {
-	const t0 = performance.now();
-	const input = frameCutout(await readCutout(cutout));
+async function shapeOf({ photo, cutout, runtimePath }, progress) {
+	const image = await readCutout(cutout);
+	const input = lastShape?.photo === photo ? null : frameCutout(image);
 	const { triplane, decoder } = await getSessions(runtimePath, progress);
-	const tLoaded = performance.now();
+	const started = performance.now();
+	if (input) {
+		progress({ stage: 'shape' });
+		const out = await triplane.run({ image: new ort.Tensor('float32', input, [1, 3, INPUT_SIZE, INPUT_SIZE]) });
+		lastShape = { photo, planes: out.triplane.data };
+	}
+	return { image, decoder, planes: lastShape.planes, started };
+}
 
-	progress({ stage: 'shape' });
-	const image = new ort.Tensor('float32', input, [1, 3, INPUT_SIZE, INPUT_SIZE]);
-	const out = await triplane.run({ image });
-	const planes = out.triplane.data;
+async function encodeTexture({ rgba, size }) {
+	const canvas = new OffscreenCanvas(size, size);
+	canvas.getContext('2d').putImageData(new ImageData(rgba, size, size), 0, 0);
+	const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+	return { bytes: new Uint8Array(await blob.arrayBuffer()), mimeType: 'image/jpeg' };
+}
+
+async function build(msg, progress) {
+	const t0 = performance.now();
+	const { image, decoder, planes, started } = await shapeOf(msg, progress);
 	const tShape = performance.now();
 
 	progress({ stage: 'surface', loaded: 0, total: 1 });
@@ -86,20 +102,36 @@ async function build({ cutout, runtimePath, resolution }, progress) {
 		const res = await decoder.run({ features: new ort.Tensor('float32', features, [n, FEATURES]) });
 		return { density: res.density.data, color: res.color.data };
 	};
-	const mesh = await extractSurface({
+	const surface = await extractSurface({
 		triplane: planes,
 		decode,
-		resolution,
+		resolution: msg.resolution,
 		onProgress: (share) => progress({ stage: 'surface', loaded: share, total: 1 }),
 	});
-	const glb = buildGlb(mesh);
+	const tSurface = performance.now();
+
+	progress({ stage: 'paint', loaded: 0, total: 1 });
+	const colorAt = (positions, onShare) => modelColors({ triplane: planes, decode, positions, onProgress: onShare });
+	const onProgress = (share) => progress({ stage: 'paint', loaded: share, total: 1 });
+	const mesh = unwrap(surface, msg.texture);
+	let finished;
+	let photoDetail = false;
+	if (mesh) {
+		const picture = await paintTexture({ mesh, image, colorAt, size: msg.texture, onProgress });
+		photoDetail = picture.usedPhoto;
+		finished = { ...mesh, texture: await encodeTexture(picture) };
+	} else {
+		finished = { ...surface, colors: vertexColors(await colorAt(surface.positions, onProgress)) };
+	}
 	return {
-		glb,
-		triangles: mesh.indices.length / 3,
+		glb: buildGlb(finished),
+		triangles: finished.indices.length / 3,
+		photoDetail,
 		timings: {
-			loadMs: Math.round(tLoaded - t0),
-			shapeMs: Math.round(tShape - tLoaded),
-			surfaceMs: Math.round(performance.now() - tShape),
+			loadMs: Math.round(started - t0),
+			shapeMs: Math.round(tShape - started),
+			surfaceMs: Math.round(tSurface - tShape),
+			paintMs: Math.round(performance.now() - tSurface),
 		},
 	};
 }

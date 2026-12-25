@@ -16,9 +16,12 @@ import {
 	extractSurface,
 	frameCutout,
 	marchGrid,
+	vertexNormals,
 } from '../src/forge-local/core.js';
 import { MODEL_BYTES, MODEL_FILES, PART_BYTES, loadModelFile, partsOf, savedModelBytes } from '../src/forge-local/model.js';
 import { supportProblem } from '../src/forge-local/client.js';
+import { paintTexture, unwrap } from '../src/forge-local/texture.js';
+import { QUALITY, availableQualities, resolveQuality } from '../src/forge-local/quality.js';
 import { SUPPORT_COPY, downloadNotice, errorCopy, progressView } from '../src/forge-local/copy.js';
 import { inspectGlb } from '../api/_lib/glb-inspect.js';
 
@@ -230,5 +233,114 @@ describe('words', () => {
 	it('shows real shares only where there is a real total', () => {
 		expect(progressView({ stage: 'download', loaded: 5e6, total: 1e7, network: true })).toMatchObject({ value: 0.5, sub: '5 MB of 10 MB' });
 		expect(progressView({ stage: 'shape' }).value).toBeNull();
+	});
+});
+
+describe('quality levels', () => {
+	it('gets finer from low to high and falls back to medium', () => {
+		const { low, medium, high } = QUALITY;
+		expect(low.resolution).toBeLessThan(medium.resolution);
+		expect(medium.resolution).toBeLessThan(high.resolution);
+		expect(high.texture).toBeGreaterThan(medium.texture);
+		expect(resolveQuality('nope')).toBe(medium);
+		expect(resolveQuality(undefined)).toBe(medium);
+	});
+
+	it('leaves out high only on a device that reports too little memory', () => {
+		expect(availableQualities(4)).toEqual(['low', 'medium']);
+		expect(availableQualities(8)).toEqual(['low', 'medium', 'high']);
+		expect(availableQualities(undefined)).toEqual(['low', 'medium', 'high']);
+	});
+
+	it('suggests a lower level only for a failure that one can avoid', () => {
+		expect(errorCopy('worker_crashed', 'high').text).toContain('lower quality');
+		expect(errorCopy('worker_crashed', 'low').text).not.toContain('lower quality');
+		expect(errorCopy('model_download', 'high').text).not.toContain('lower quality');
+	});
+});
+
+describe('photo texture', () => {
+	// A ball in front of the camera, and a photo of it: red on the left, blue on the right.
+	const ball = (radius) => {
+		const side = 49;
+		const density = new Float32Array(side ** 3);
+		const at = (i) => (i / (side - 1)) * 2 - 1;
+		for (let i = 0; i < density.length; i++) density[i] = DENSITY_THRESHOLD + (radius - Math.hypot(at(i % side), at(Math.floor(i / side) % side), at(Math.floor(i / side ** 2)))) * 100;
+		const { positions, indices } = marchGrid(density, side);
+		return { positions, normals: vertexNormals(positions, indices), indices };
+	};
+	const photoOf = (inside, size = 400) => {
+		const data = new Uint8ClampedArray(size * size * 4);
+		for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (inside(x / size - 0.5, y / size - 0.5)) data.set(x < size / 2 ? [255, 0, 0, 255] : [0, 0, 255, 255], (y * size + x) * 4);
+		return { data, width: size, height: size };
+	};
+	const green = async (positions) => new Float32Array(positions.length).map((_, i) => (i % 3 === 1 ? 1 : 0));
+	const colourNear = (mesh, picture, target) => {
+		let best = 0;
+		let far = Infinity;
+		for (let i = 0; i < mesh.positions.length / 3; i++) {
+			const d = Math.hypot(...[0, 1, 2].map((k) => mesh.positions[i * 3 + k] - target[k]));
+			if (d < far) [far, best] = [d, i];
+		}
+		const x = Math.floor(mesh.uvs[best * 2] * picture.size);
+		const y = Math.floor(mesh.uvs[best * 2 + 1] * picture.size);
+		return [...picture.rgba.subarray((y * picture.size + x) * 4, (y * picture.size + x) * 4 + 3)];
+	};
+
+	it('gives every triangle its own place on the texture', () => {
+		const surface = ball(0.5);
+		const mesh = unwrap(surface, 256);
+		expect(mesh.indices.length).toBe(surface.indices.length);
+		expect(Math.min(...mesh.uvs)).toBeGreaterThanOrEqual(0);
+		expect(Math.max(...mesh.uvs)).toBeLessThanOrEqual(1);
+		// No two triangles share a spot: the drawn areas add up to the covered area.
+		const owners = new Uint8Array(1024 * 1024);
+		let clashes = 0;
+		for (let i = 0; i < mesh.indices.length; i += 3) {
+			const [u, v] = [0, 1].map((k) => ([0, 1, 2].reduce((sum, c) => sum + mesh.uvs[mesh.indices[i + c] * 2 + k], 0) / 3) * 1024);
+			const spot = Math.floor(v) * 1024 + Math.floor(u);
+			if (owners[spot]) clashes++;
+			owners[spot] = 1;
+		}
+		expect(clashes / (mesh.indices.length / 3)).toBeLessThan(0.01);
+	});
+
+	it('puts the photo on the side it shows and the model colours on the back', async () => {
+		const mesh = unwrap(ball(0.5), 512);
+		const picture = await paintTexture({ mesh, image: photoOf((x, y) => Math.hypot(x, y) < 0.4), colorAt: green, size: 512 });
+		expect(picture.usedPhoto).toBe(true);
+		expect(picture.match).toBeGreaterThan(0.95);
+		const [left, right, back] = [[-0.15, 0, 0.47], [0.15, 0, 0.47], [0, 0, -0.5]].map((p) => colourNear(mesh, picture, p));
+		expect(left[0]).toBeGreaterThan(240);
+		expect(left[2]).toBeLessThan(15);
+		expect(right[2]).toBeGreaterThan(240);
+		expect(back).toEqual([0, 255, 0]);
+	});
+
+	it('keeps the model colours when the shape does not match the photo', async () => {
+		const mesh = unwrap(ball(0.5), 256);
+		const picture = await paintTexture({ mesh, image: photoOf((x, y) => Math.abs(x) < 0.4 && Math.abs(y) < 0.06), colorAt: green, size: 256 });
+		expect(picture.usedPhoto).toBe(false);
+		expect(colourNear(mesh, picture, [0, 0, 0.5])).toEqual([0, 255, 0]);
+	});
+
+	it('writes the texture into the GLB', () => {
+		const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+		const glb = Buffer.from(buildGlb({
+			positions: new Float32Array(9).map((_, i) => i),
+			normals: new Float32Array(9),
+			uvs: new Float32Array(6),
+			indices: new Uint32Array([0, 1, 2]),
+			texture: { bytes, mimeType: 'image/jpeg' },
+		}));
+		const jsonLength = glb.readUInt32LE(12);
+		const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString());
+		const attributes = json.meshes[0].primitives[0].attributes;
+		expect(attributes).toHaveProperty('TEXCOORD_0');
+		expect(attributes).not.toHaveProperty('COLOR_0');
+		const view = json.bufferViews[json.images[0].bufferView];
+		expect(view.byteLength).toBe(5);
+		expect([...glb.subarray(28 + jsonLength + view.byteOffset, 28 + jsonLength + view.byteOffset + 5)]).toEqual([...bytes]);
+		expect(glb.length % 4).toBe(0);
 	});
 });

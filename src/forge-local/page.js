@@ -7,6 +7,7 @@ import { preparePhoto } from '../forge-photo-prep/client.js';
 import { buildOnDevice, detectSupport } from './client.js';
 import { MODEL_BYTES, removeSavedModel, savedModelBytes } from './model.js';
 import { SUPPORT_COPY, downloadNotice, errorCopy, megabytes, progressView } from './copy.js';
+import { HIGH_MEMORY_GB, QUALITY, availableQualities, resolveQuality, savedQuality, saveQuality } from './quality.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -22,6 +23,8 @@ let glbUrl = null;
 let viewer = null;
 let stopper = null;
 let photoTurn = 0;
+let quality = null;
+let builtQuality = null;
 
 function setState(next) {
 	state = next;
@@ -30,14 +33,43 @@ function setState(next) {
 	const canPick = next === 'pick' || next === 'ready' || next === 'done';
 	file.disabled = !canPick;
 	drop.toggleAttribute('data-locked', !canPick);
-	$('build').disabled = next !== 'ready';
-	$('build').hidden = building || next === 'done' || next === 'unsupported';
+	$('quality').disabled = building || next === 'unsupported';
+	showBuildButton();
 	$('stop').hidden = !building;
 	$('change').hidden = !(next === 'ready' || next === 'done');
 	$('consent').hidden = next !== 'ready';
 	$('progress').hidden = !building;
 	$('result-actions').hidden = next !== 'done';
 	$('stage-empty').hidden = building || next === 'done';
+}
+
+// A finished model can be built again from the same photo at another level.
+function showBuildButton() {
+	const again = state === 'done' && quality !== builtQuality;
+	$('build').disabled = state !== 'ready' && !again;
+	$('build').hidden = state === 'building' || state === 'unsupported' || (state === 'done' && !again);
+	$('build').textContent = again ? `Build again in ${resolveQuality(quality).label}` : 'Build 3D model';
+}
+
+function pickQuality(id) {
+	quality = id;
+	$('quality-hint').textContent = resolveQuality(id).hint;
+	showBuildButton();
+}
+
+function wireQuality() {
+	const available = availableQualities();
+	for (const input of $('quality').querySelectorAll('input')) {
+		input.disabled = !available.includes(input.value);
+		input.addEventListener('change', () => {
+			saveQuality(input.value);
+			pickQuality(input.value);
+		});
+	}
+	$('quality-limit').hidden = available.length === Object.keys(QUALITY).length;
+	$('quality-limit').textContent = `High needs a computer with ${HIGH_MEMORY_GB} GB of memory or more.`;
+	pickQuality(savedQuality(available));
+	$('quality').querySelector(`input[value="${quality}"]`).checked = true;
 }
 
 function dropText(title, hint) {
@@ -136,7 +168,7 @@ function showProgress(msg) {
 	else $('progress-bar').value = view.value;
 }
 
-function showModel({ glb, triangles, timings }) {
+function showModel({ glb, triangles, photoDetail, timings }) {
 	const blob = new Blob([glb], { type: 'model/gltf-binary' });
 	glbUrl = URL.createObjectURL(blob);
 	viewer = document.createElement('model-viewer');
@@ -148,27 +180,31 @@ function showModel({ glb, triangles, timings }) {
 	$('stage').append(viewer);
 	$('download').href = glbUrl;
 	$('download').download = `${photoName}.glb`;
-	const seconds = Math.max(1, Math.round((timings.shapeMs + timings.surfaceMs) / 1000));
+	const seconds = Math.max(1, Math.round((timings.shapeMs + timings.surfaceMs + timings.paintMs) / 1000));
 	$('result-facts').textContent = `${triangles.toLocaleString('en-US')} triangles, ${(blob.size / 1e6).toFixed(1)} MB, built in ${seconds} s`;
+	$('result-note').hidden = photoDetail;
 }
 
 async function build() {
-	if (state !== 'ready' || !cutout) return;
+	if ((state !== 'ready' && state !== 'done') || !cutout) return;
+	const level = quality;
 	$('failure').hidden = true;
+	clearResult();
 	stopper = new AbortController();
 	setState('building');
 	showProgress({ stage: 'start' });
 	$('remove').hidden = true;
 	try {
-		const result = await buildOnDevice(cutout, { onProgress: showProgress, signal: stopper.signal });
+		const result = await buildOnDevice(cutout, { quality: level, onProgress: showProgress, signal: stopper.signal });
 		showModel(result);
+		builtQuality = level;
 		setState('done');
 		$('download').focus({ preventScroll: true });
 	} catch (err) {
 		setState('ready');
 		if (err?.name !== 'AbortError') {
 			console.error('[forge-local] build', err);
-			const copy = errorCopy(err?.code);
+			const copy = errorCopy(err?.code, level);
 			fail({ ...copy, retry: !copy.photo });
 		}
 	} finally {
@@ -205,6 +241,7 @@ function wire() {
 }
 
 async function start() {
+	wireQuality();
 	setState('checking');
 	wire();
 	await refreshSaved();

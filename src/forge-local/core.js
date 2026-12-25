@@ -3,7 +3,8 @@
 //
 //   cutout RGBA -> frameCutout() -> image tensor
 //   image tensor -> [triplane model] -> triplane features
-//   triplane -> extractSurface() -> positions, normals, colours, indices
+//   triplane -> extractSurface() -> positions, normals, indices
+//   mesh -> texture.js, or modelColors() on its vertices
 //   mesh -> buildGlb() -> a binary glTF the rest of the site can open
 
 import { edgeTable, triTable } from 'three/examples/jsm/objects/MarchingCubes.js';
@@ -369,7 +370,7 @@ export function vertexNormals(positions, indices) {
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 /**
- * Triplane to a coloured mesh. A coarse pass finds where the surface can be, and
+ * Triplane to a mesh. A coarse pass finds where the surface can be, and
  * only those cells are evaluated at full resolution.
  * `decode(features, n)` resolves { density: Float32Array(n), color: Float32Array(3n) }.
  */
@@ -419,13 +420,6 @@ export async function extractSurface({ triplane, decode, resolution = 256, onPro
 
 	const { positions, indices } = dropIslands(marchGrid(grid, fineSide));
 	if (!indices.length) throw new EmptySurfaceError();
-	const { color } = await decodePoints({
-		triplane,
-		decode,
-		points: positions,
-		count: positions.length / 3,
-		want: { color: true },
-	});
 
 	// The model is z-up and looks down +x. glTF is y-up and faces +z.
 	const world = new Float32Array(positions.length);
@@ -434,6 +428,32 @@ export async function extractSurface({ triplane, decode, resolution = 256, onPro
 		world[i + 1] = positions[i + 2] * RADIUS;
 		world[i + 2] = positions[i] * RADIUS;
 	}
+	return { positions: world, normals: vertexNormals(world, indices), indices };
+}
+
+/** The model's own colour (sRGB, 0..1) at positions on the finished mesh. */
+export async function modelColors({ triplane, decode, positions, onProgress }) {
+	const count = positions.length / 3;
+	const points = new Float32Array(positions.length);
+	for (let i = 0; i < positions.length; i += 3) {
+		points[i] = positions[i + 2] / RADIUS;
+		points[i + 1] = positions[i] / RADIUS;
+		points[i + 2] = positions[i + 1] / RADIUS;
+	}
+	let done = 0;
+	const { color } = await decodePoints({
+		triplane,
+		decode,
+		points,
+		count,
+		want: { color: true },
+		onBatch: (n) => onProgress?.((done += n) / count),
+	});
+	return color;
+}
+
+/** sRGB 0..1 to the linear RGBA bytes glTF wants on vertices. */
+export function vertexColors(color) {
 	const colors = new Uint8Array((color.length / 3) * 4);
 	for (let i = 0; i < color.length / 3; i++) {
 		for (let c = 0; c < 3; c++) {
@@ -441,11 +461,14 @@ export async function extractSurface({ triplane, decode, resolution = 256, onPro
 		}
 		colors[i * 4 + 3] = 255;
 	}
-	return { positions: world, normals: vertexNormals(world, indices), colors, indices };
+	return colors;
 }
 
-/** Binary glTF 2.0 with one vertex-coloured mesh. */
-export function buildGlb({ positions, normals, colors, indices }, { name = 'model' } = {}) {
+/**
+ * Binary glTF 2.0 with one mesh, coloured by an image (`uvs` with
+ * `texture: { bytes, mimeType }`) or by its vertices (`colors`).
+ */
+export function buildGlb({ positions, normals, colors, uvs, texture, indices }, { name = 'model' } = {}) {
 	const count = positions.length / 3;
 	const min = [Infinity, Infinity, Infinity];
 	const max = [-Infinity, -Infinity, -Infinity];
@@ -454,32 +477,51 @@ export function buildGlb({ positions, normals, colors, indices }, { name = 'mode
 		if (positions[i] < min[axis]) min[axis] = positions[i];
 		if (positions[i] > max[axis]) max[axis] = positions[i];
 	}
-	const parts = [positions, normals, colors, indices];
+	const views = [];
+	const accessors = [];
+	const parts = [];
 	let offset = 0;
-	const views = parts.map((part, i) => {
-		const view = { buffer: 0, byteOffset: offset, byteLength: part.byteLength, target: i === 3 ? 34963 : 34962 };
-		offset += part.byteLength;
-		return view;
-	});
+	const addView = (part, target) => {
+		views.push({ buffer: 0, byteOffset: offset, byteLength: part.byteLength, ...(target ? { target } : {}) });
+		parts.push({ part, offset });
+		offset += Math.ceil(part.byteLength / 4) * 4;
+		return views.length - 1;
+	};
+	const addAccessor = (part, target, accessor) => {
+		accessors.push({ bufferView: addView(part, target), ...accessor });
+		return accessors.length - 1;
+	};
+	const attributes = {
+		POSITION: addAccessor(positions, 34962, { componentType: 5126, count, type: 'VEC3', min, max }),
+		NORMAL: addAccessor(normals, 34962, { componentType: 5126, count, type: 'VEC3' }),
+	};
+	if (texture) attributes.TEXCOORD_0 = addAccessor(uvs, 34962, { componentType: 5126, count, type: 'VEC2' });
+	else attributes.COLOR_0 = addAccessor(colors, 34962, { componentType: 5121, normalized: true, count, type: 'VEC4' });
+	const faces = addAccessor(indices, 34963, { componentType: 5125, count: indices.length, type: 'SCALAR' });
+	const pbrMetallicRoughness = { metallicFactor: 0, roughnessFactor: 0.85 };
+	const pictures = {};
+	if (texture) {
+		pbrMetallicRoughness.baseColorTexture = { index: 0 };
+		pictures.images = [{ bufferView: addView(texture.bytes), mimeType: texture.mimeType }];
+		pictures.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }];
+		pictures.textures = [{ source: 0, sampler: 0 }];
+	}
 	const json = {
 		asset: { version: '2.0', generator: 'three.ws on-device (TripoSR)' },
 		scene: 0,
 		scenes: [{ nodes: [0] }],
 		nodes: [{ mesh: 0, name }],
-		meshes: [{ name, primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }],
-		materials: [{ name, pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.85 } }],
-		accessors: [
-			{ bufferView: 0, componentType: 5126, count, type: 'VEC3', min, max },
-			{ bufferView: 1, componentType: 5126, count, type: 'VEC3' },
-			{ bufferView: 2, componentType: 5121, normalized: true, count, type: 'VEC4' },
-			{ bufferView: 3, componentType: 5125, count: indices.length, type: 'SCALAR' },
-		],
+		meshes: [{ name, primitives: [{ attributes, indices: faces, material: 0 }] }],
+		materials: [{ name, pbrMetallicRoughness }],
+		...pictures,
+		accessors,
 		bufferViews: views,
 		buffers: [{ byteLength: offset }],
 	};
 	const text = new TextEncoder().encode(JSON.stringify(json));
 	const jsonLength = Math.ceil(text.length / 4) * 4;
-	const glb = new Uint8Array(28 + jsonLength + offset);
+	const start = 28 + jsonLength;
+	const glb = new Uint8Array(start + offset);
 	const head = new DataView(glb.buffer);
 	head.setUint32(0, 0x46546c67, true);
 	head.setUint32(4, 2, true);
@@ -490,10 +532,6 @@ export function buildGlb({ positions, normals, colors, indices }, { name = 'mode
 	glb.set(text, 20);
 	head.setUint32(20 + jsonLength, offset, true);
 	head.setUint32(24 + jsonLength, 0x004e4942, true);
-	let at = 28 + jsonLength;
-	for (const part of parts) {
-		glb.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), at);
-		at += part.byteLength;
-	}
+	for (const { part, offset: at } of parts) glb.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), start + at);
 	return glb;
 }
