@@ -42,6 +42,14 @@ describe('forge-celebrate', () => {
 		expect(localStorage.getItem('tws:first-forge-celebrated')).toBe('1');
 	});
 
+	it('says a model that is only in this tab has to be downloaded to keep it', () => {
+		mount();
+		const card = finish({ feature: 'forge', model: { glbUrl: 'blob:https://three.ws/1', label: 'a mug' } });
+		expect(card.textContent).toContain('Your first 3D creation');
+		expect(card.textContent).toContain('Download it to keep it');
+		expect(card.textContent).not.toContain('Saved on this device');
+	});
+
 	it('stays quiet when a visitor opens a model someone else made', () => {
 		mount();
 		const card = finish({ feature: 'forge', opened: true, model: { glbUrl: 'https://three.ws/cdn/b.glb', label: 'a chair' } });

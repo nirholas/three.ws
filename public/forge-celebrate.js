@@ -66,7 +66,9 @@
 		lsSet(CELEBRATED_KEY, '1');
 		// Let the result render/settle first so the moment lands on the model, not
 		// mid-transition.
-		setTimeout(celebrate, 450);
+		var url = detail.model && detail.model.glbUrl;
+		var onlyHere = typeof url === 'string' && url.indexOf('blob:') === 0;
+		setTimeout(function () { celebrate(onlyHere); }, 450);
 	});
 
 	function ensureStyles() {
@@ -117,13 +119,14 @@
 		return '#ffffff';
 	}
 
-	function celebrate() {
+	// onlyHere: the model is in this tab and stored nowhere.
+	function celebrate(onlyHere) {
 		ensureStyles();
 		if (!prefersReducedMotion) burstConfetti();
-		showCard();
+		showCard(onlyHere);
 	}
 
-	function showCard() {
+	function showCard(onlyHere) {
 		var card = document.createElement('div');
 		card.className = 'twfc-card';
 		card.setAttribute('role', 'status');
@@ -141,7 +144,9 @@
 		title.textContent = 'Your first 3D creation';
 		var sub = document.createElement('span');
 		sub.className = 'twfc-sub';
-		sub.textContent = 'Saved on this device. Spin it, download it, or forge another.';
+		sub.textContent = onlyHere
+			? 'Made on this computer. Download it to keep it.'
+			: 'Saved on this device. Spin it, download it, or forge another.';
 		body.appendChild(title);
 		body.appendChild(sub);
 

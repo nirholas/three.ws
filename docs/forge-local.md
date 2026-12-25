@@ -22,6 +22,21 @@
 
 All three use the same downloaded engine. After a build you can pick another level and press **Build again**: the page keeps what it worked out about the photo, so only the surface and texture are made again. Your choice is remembered in the browser.
 
+## In Forge
+
+The same generator is an engine in [Forge](https://three.ws/forge), named **This browser**. Pick it in the engine list or press **This browser** in the **Use your GPU** panel; from the prompt tab, either one opens **From photos**, because it builds from a photo.
+
+- **Adding a photo** cuts out the object on your computer. No sign-in is asked for and nothing is uploaded.
+- **Quality** works as on this page and is free at every level: Draft is Low, Standard is Medium, High is High. High needs a computer with 8 GB of memory or more.
+- **Generate** builds the model with real progress. The line under the engines says whether the 485 MB download is still to come. An engine downloaded on either page serves both.
+- **The model stays in the tab.** Download, on-device refining, materials and the browser export formats work on it as it is. There is no Share button, because there is no stored model to link to.
+- **Tools that need an address** (rigging, optimize, stylize, game-ready, split, embed, AR, Compose, Place IRL, Materialize, and the FBX, 3MF and GitHub README downloads) ask before copying the model to three.ws, then carry on with the tool you pressed. The copy is the model on screen, with any edit you made to it. The copy needs a free account. Your photo is not part of it.
+- **Switching to a hosted engine** keeps the photo on your computer until you press Generate, which then runs the usual photo check and upload.
+
+If a build fails, Forge offers the same photo to a hosted engine and says that this uploads it. It never moves the work by itself.
+
+A link to `https://three.ws/forge?mode=image&engine=browser` opens Forge with this engine picked.
+
 ## What to expect
 
 - One object, whole in the frame, photographed slightly from the side works best.
@@ -52,5 +67,7 @@ The page checks before it offers anything, and says what is missing: WebGPU, a r
 The photo and the model do not. The browser downloads the 3D engine from three.ws. If that fails it uses Hugging Face, which then sees your IP address as any download host does.
 
 ## For developers
+
+Forge's side is `src/forge-browser-engine.js` (support, download state, wording), `src/forge-copy-gate.js` (asks before the copy) and `runInBrowser` in `src/forge.js`.
 
 Code and file map: [src/forge-local/README.md](../src/forge-local/README.md). `buildOnDevice(cutout, { quality, onProgress, signal })` from `src/forge-local/client.js` takes a transparent image Blob and resolves `{ glb, triangles, photoDetail, timings }`. `quality` is `low`, `medium` or `high`; `photoDetail` is false when the photo did not line up.

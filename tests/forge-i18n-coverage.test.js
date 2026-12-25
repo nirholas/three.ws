@@ -70,6 +70,7 @@ const BRIDGED_MODULES = [
 	'src/forge-reel.js',
 	'src/forge-free-status.js',
 	'src/forge-free-status-copy.js',
+	'src/forge-browser-engine.js',
 ];
 
 // t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).
@@ -371,7 +372,7 @@ function bareEnglish(source) {
 
 // Modules with no bare English left. A module joins this list when its
 // ceiling below reaches 0.
-const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js', 'src/forge-region-edit.js', 'src/forge-free-status.js', 'src/forge-free-status-copy.js'];
+const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js', 'src/forge-region-edit.js', 'src/forge-browser-engine.js', 'src/forge-free-status.js', 'src/forge-free-status-copy.js'];
 
 describe('Forge scripts write no copy around the bridge', () => {
 	it.each(FULLY_BRIDGED)('%s sends every user-visible string through ft() or fplural()', (rel) => {
@@ -687,6 +688,9 @@ const BARE_ENGLISH_CEILING = {
 	'src/mesh-ops/client.js': 1,
 	'src/mesh-ops/runner.js': 1,
 	'src/mesh-ops/core.js': 1,
+	'src/forge-local/client.js': 2,
+	'src/forge-local/model.js': 6,
+	'src/forge-local/quality.js': 3,
 };
 
 // Relative imports: `import x from './a.js'`, `import './a.js'`,

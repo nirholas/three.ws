@@ -82,7 +82,7 @@ export function createModlyPanel({ root, onChange = () => {} }) {
 			: state.status === 'connected'
 				? 'Refresh'
 				: state.status === 'idle'
-					? 'Connect'
+					? 'Connect Modly'
 					: 'Retry';
 		disconnectBtn.hidden = state.status !== 'connected';
 		const lead = note ? `<strong class="modly-note">${esc(note)}</strong> ` : '';
@@ -93,7 +93,7 @@ export function createModlyPanel({ root, onChange = () => {} }) {
 		const install = `<a href="${MODLY_INSTALL_URL}" target="_blank" rel="noopener">modly3d.app</a>`;
 		switch (state.status) {
 			case 'idle':
-				return 'Run open image-to-3D models on your own graphics card with Modly, a free desktop app. Nothing on this computer is contacted until you press Connect.';
+				return '';
 			case 'probing':
 				return '<span class="modly-spinner" aria-hidden="true"></span>Looking for Modly on this computer…';
 			case 'not-running': {
@@ -250,7 +250,8 @@ export async function promoteModlyGlb(blob, { signal } = {}) {
 		signal,
 	});
 	if (!presign.ok) {
-		throw new Error(await readError(presign, `Storage refused the upload (HTTP ${presign.status}).`));
+		const message = await readError(presign, `Storage refused the upload (HTTP ${presign.status}).`);
+		throw Object.assign(new Error(message), { status: presign.status });
 	}
 	const slot = await presign.json();
 	if (!slot?.upload_url || !slot?.public_url) throw new Error('Storage did not return an upload address.');
@@ -266,10 +267,12 @@ export async function promoteModlyGlb(blob, { signal } = {}) {
 
 /**
  * Save a promoted GLB into the signed-in user's avatar library through
- * /api/avatars/from-forge. Resolves { ok, status, viewUrl, message }.
+ * /api/avatars/from-forge. Resolves { ok, status, viewUrl, message }. `madeIn` is
+ * the local engine that built it: 'modly', or 'browser' for the in-page one.
  */
-export async function saveModlyResultToLibrary({ glbUrl, name, sourcePrompt, modelName }) {
-	const tags = ['forge', 'modly'];
+export async function saveModlyResultToLibrary({ glbUrl, name, sourcePrompt, modelName, madeIn = 'modly' }) {
+	const tags = ['forge', madeIn];
+	const place = madeIn === 'browser' ? 'the browser' : 'Modly';
 	let res;
 	try {
 		res = await fetch('/api/avatars/from-forge', {
@@ -279,7 +282,7 @@ export async function saveModlyResultToLibrary({ glbUrl, name, sourcePrompt, mod
 			body: JSON.stringify({
 				glb_url: glbUrl,
 				name: String(name || 'Modly model').slice(0, 80),
-				source_prompt: [sourcePrompt, modelName ? `Generated locally with ${modelName} in Modly` : '']
+				source_prompt: [sourcePrompt, modelName ? `Generated locally with ${modelName} in ${place}` : '']
 					.filter(Boolean)
 					.join(' · ')
 					.slice(0, 1000),

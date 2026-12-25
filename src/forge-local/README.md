@@ -13,6 +13,8 @@ Photo to a textured GLB, built on the visitor's graphics card. Page: `/forge-loc
 | `copy.js` | Every sentence the page can show for a device, an error or a progress step. |
 | `page.js`, `page.css` | The page ([pages/forge-local.html](../../pages/forge-local.html)). |
 
+Forge offers the same generator as its **This browser** engine: [`../forge-browser-engine.js`](../forge-browser-engine.js) wraps `client.js` and `model.js`, so both pages share one download.
+
 The object is cut out first by the shared photo check in [`../forge-photo-prep/`](../forge-photo-prep/README.md).
 
 Tests: `npx vitest run tests/forge-local.test.js`

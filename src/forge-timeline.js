@@ -36,7 +36,9 @@
 // the real difference between the response's cold ETA and the catalog's warm ETA
 // and it ends on a real signal (the first `running` poll), never on the clock.
 
+import { BROWSER_ENGINE_ID } from './forge-browser-engine.js';
 import { formatDuration } from './forge-eta.js';
+import { t as ft } from './forge-i18n.js';
 import { announcePolite } from './forge-sr.js';
 
 const STAGE_ORDER = ['direct', 'reference', 'input', 'mesh', 'finish'];
@@ -135,7 +137,7 @@ export function createForgeTimeline({ list, preview, warming, engineLabel = (id)
 				detail: n > 1 ? 'The engine fuses every view into one mesh' : 'Reconstructing straight from your photo',
 				state: 'done',
 				thumb: f.localPreviewUrl || f.referenceUrl,
-				thumbAlt: 'Your uploaded reference view',
+				thumbAlt: 'Your reference photo',
 			});
 		} else if (f.plannedReference || f.hasReference) {
 			// Text → 3D through a reference view: the director rewrites the prompt,
@@ -224,6 +226,9 @@ export function createForgeTimeline({ list, preview, warming, engineLabel = (id)
 	function meshLabel() {
 		const engine = engineLabel(f.backend || f.plannedBackend);
 		if (f.mode === 'sketch') return `Sculpting geometry from your drawing on ${engine}`;
+		if (f.local && (f.backend || f.plannedBackend) === BROWSER_ENGINE_ID) {
+			return ft('forge.ui.browser_mesh_label', 'Building the mesh in this browser');
+		}
 		if (f.local) return `Building the mesh on ${engine}`;
 		return `Sculpting the textured mesh on ${engine}`;
 	}

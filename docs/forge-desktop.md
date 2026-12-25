@@ -169,7 +169,7 @@ so the engine only answers the Forge app itself:
 
 This means a website, three.ws included, cannot drive Forge for desktop. The
 **Use your GPU** panel on [three.ws/forge](https://three.ws/forge) connects to
-[Modly](./modly.md) instead, and only after you press **Connect**: nothing on
+[Modly](./modly.md) instead, and only after you press **Connect Modly**: nothing on
 your computer is contacted when the page loads. It only ever talks to
 `http://127.0.0.1:8765` or `http://localhost:8765` (or a loopback address you
 save in the panel), and its engines appear in the engine picker only while

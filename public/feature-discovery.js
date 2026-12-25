@@ -466,6 +466,9 @@
 		if (!cfg) return;
 		var model = detail && detail.model;
 		var glbUrl = model && typeof model.glbUrl === 'string' ? model.glbUrl : '';
+		// A model that is only in this tab: no other page can open its address, and
+		// leaving for one would lose the only copy.
+		if (glbUrl.indexOf('blob:') === 0) return;
 		var avatarId = detail && detail.avatarId ? String(detail.avatarId) : '';
 		var carried = false;
 		var links = cfg.links

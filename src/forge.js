@@ -66,6 +66,16 @@ import { initForgeDestinationPicker, storedForgeDestination } from './shared/for
 import { openedFromShare } from './shared/share-beacon.js';
 import { generateWithModly, modlyHasTiers, modlyTierParams } from './modly-local.js';
 import { createModlyPanel, hostedFallbackFor, promoteModlyGlb, saveModlyResultToLibrary } from './forge-modly.js';
+import {
+	BROWSER_ENGINE_ID,
+	BROWSER_MODEL_NAME,
+	browserDownloadText,
+	browserErrorCopy,
+	browserProblemText,
+	browserProgress,
+	createBrowserEngine,
+} from './forge-browser-engine.js';
+import { createCopyGate, modelToCopy, NEEDS_PUBLIC_COPY } from './forge-copy-gate.js';
 import { fetchTerritory, applyRegionNote, regionButtonTitle } from './forge-region.js';
 import { engineFromQuery } from './forge-engine-link.js';
 import { pickFallbackEngine, engineChoicesFrom } from './forge-engine-fallback.js';
@@ -170,6 +180,9 @@ const els = {
 	modlySave: document.getElementById('modly-save'),
 	modlySaveText: document.getElementById('modly-save-text'),
 	modlySaveBtn: document.getElementById('modly-save-btn'),
+	modlySaveSkip: document.getElementById('modly-save-skip'),
+	browserUse: document.getElementById('browser-engine-use'),
+	browserNote: document.getElementById('browser-engine-note'),
 	viewsGrid: document.getElementById('views-grid'),
 	fileInput: document.getElementById('view-file-input'),
 	imagePrompt: document.getElementById('image-prompt'),
@@ -312,12 +325,19 @@ let currentResultTier = null;
 // The GLB currently shown in the viewer (set on every result). Lets the
 // rate-limit state know a model exists to refine locally as a fallback.
 let lastShownGlb = '';
-// Your GPU lane. `modly` is the connect panel (src/forge-modly.js); `modlyRun`
+// Your GPU lane. `modly` is the connect panel (src/forge-modly.js); `localRun`
 // is the generation in flight on the user's machine, whose real percent and
-// step text drive the meter; `modlyResult` is the local model on screen.
+// step text drive the meter; `localResult` is the local model on screen.
 let modly = null;
-let modlyRun = null;
-let modlyResult = null;
+let localRun = null;
+let localResult = null;
+// The "This browser" engine (src/forge-browser-engine.js), and whether the
+// visitor picked it: the choice outlives a trip to another tab.
+let browserEngine = null;
+let browserChosen = false;
+let browserReasonAsked = false; // pressed on a device that cannot run it
+// Asks before a model that is only on this computer gets a copy on three.ws.
+let copyGate = null;
 
 // Quality tiers, lowest → highest. Refine walks one step up this ladder.
 const TIER_ORDER = ['draft', 'standard', 'high'];
@@ -405,6 +425,9 @@ const ENGINE_LABELS = {
 	stability: 'Stability',
 	replicate_byok: 'Replicate',
 	hunyuan3d: 'Hunyuan3D',
+	get browser() {
+		return ft('forge.ui.engine_browser', 'This browser');
+	},
 	triposg: 'TripoSG',
 	// Pixal3D fuses every reference photo pixel-aligned instead of hallucinating
 	// unseen sides from one view: "Match my photo" is what that buys the user,
@@ -445,11 +468,18 @@ const slots = VIEW_LABELS.map(() => ({
 	errorMsg: '',
 }));
 
+// 'local' is a photo added for the "This browser" engine: ready to build from,
+// and never uploaded. It holds the photo (`file`) and its cutout.
+const hasPhoto = (s) => s.state === 'uploaded' || s.state === 'uploading' || s.state === 'preparing' || s.state === 'local';
+const photoReady = (s) => s.state === 'uploaded' || s.state === 'local';
+
 // Most engines fuse up to MAX_VIEWS (6). Pixal3D's "Match my photo" lane caps
 // at 4 (its worker only knows front/back/left/right, slots 0-3, the same
 // four labels this grid already uses first) and the catalog is the only
 // source of that number, never a hardcoded second constant here.
 function activeMaxImages() {
+	// The in-browser engine builds from one photo.
+	if (selectedEngine.browser) return 1;
 	const b = catalog?.backends?.find((x) => x.id === selectedEngine.backend);
 	const declared = Number(b?.max_images) > 0 ? Number(b.max_images) : MAX_VIEWS;
 	// Never exceed the slot grid itself: a backend can only tighten the cap,
@@ -465,6 +495,9 @@ function slotEnabled(i) {
 // engine to Pixal3D never silently ships a 400 for photos the user can still
 // see sitting in the grid.
 function pruneSlotsOverCap() {
+	// The in-browser engine reads one photo, but dropping the others here would
+	// make a look at it cost the visitor their photos: they wait, dimmed.
+	if (selectedEngine.browser) return;
 	const cap = activeMaxImages();
 	for (let i = cap; i < slots.length; i++) {
 		if (slots[i].state !== 'empty') clearSlot(i);
@@ -585,6 +618,7 @@ function revealStage() {
 function engineLabel(id) {
 	if (!id) return ft('forge.ui.engine_fallback_label', 'the engine');
 	if (isModlyEngine(id)) return modlyEngineLabel(id);
+	if (id === BROWSER_ENGINE_ID) return ft('forge.ui.engine_browser', 'This browser');
 	return ENGINE_LABELS[id] || catalog?.backends?.find((b) => b.id === id)?.label || id;
 }
 
@@ -709,9 +743,9 @@ function startElapsed(resumed = null) {
 		tabTitle.running(s);
 		// A run on the user's own GPU reports a real percent and step, so the
 		// meter shows exactly that instead of an estimate.
-		if (modlyRun) {
+		if (localRun) {
 			timeline.tick(s);
-			paintModlyProgress(s);
+			paintLocalProgress(s);
 			return;
 		}
 		// The lane range and the boot allowance are both measured from when the job
@@ -873,6 +907,12 @@ function setMode(next) {
 	els.imagePane.classList.toggle('is-hidden', mode !== 'image');
 	els.sketchPane?.classList.toggle('is-hidden', mode !== 'sketch');
 	els.examples.classList.toggle('is-hidden', mode !== 'text');
+	// Both engines on the visitor's computer build from a photo, never a drawing.
+	els.modlyPanel?.classList.toggle('is-hidden', mode === 'sketch');
+	if (els.modlyPanel) els.modlyPanel.dataset.tab = mode;
+	// Leaving the photos tab leaves the in-browser engine behind: the tier's own
+	// default takes over there, and the choice is put back on return.
+	if (mode !== 'image' && selectedEngine.browser) userPickedEngine = false;
 	for (const b of els.modeSwitch.querySelectorAll('button')) {
 		const sel = b.dataset.mode === mode;
 		b.setAttribute('aria-selected', String(sel));
@@ -884,6 +924,8 @@ function setMode(next) {
 	// Sketch serves through its own engine set (TripoSG) — rebuild the selector
 	// so each mode only offers engines that can actually take its input.
 	refreshEnginePicker();
+	if (mode === 'image' && browserChosen) selectBrowserButton();
+	reflectBrowserPanel();
 	updateAspectVisibility();
 	// The estimate caption is tab-aware (text → "renders a preview"; photos →
 	// "builds from your reference photos"), so refresh it when the tab changes
@@ -906,14 +948,17 @@ function updateAspectVisibility() {
 // give, so the composer never builds a request the API refuses
 // (src/forge-control-state.js holds the rules, api/_lib/forge-controls.js the record).
 function applyLaneControls(state) {
-	for (const b of els.tier?.querySelectorAll('button[data-tier]') || []) {
-		b.disabled = state.tierLocked && b.dataset.tier !== PAGE_DEFAULT_TIER;
-	}
+	const tooHeavy = (tier) => Boolean(selectedEngine.browser) && !browserEngine.tiers.includes(tier);
+	const unavailable = (tier) => (state.tierLocked && tier !== PAGE_DEFAULT_TIER) || tooHeavy(tier);
+	for (const b of els.tier?.querySelectorAll('button[data-tier]') || []) b.disabled = unavailable(b.dataset.tier);
 	if (els.tierNote) {
-		els.tierNote.hidden = !state.tierLocked;
-		els.tierNote.textContent = state.tierReason;
+		const reason = tooHeavy('high')
+			? ft('forge.ui.browser_high_memory', 'High needs a computer with 8 GB of memory or more.')
+			: state.tierReason;
+		els.tierNote.hidden = !reason;
+		els.tierNote.textContent = reason;
 	}
-	if (state.tierLocked && selectedTier !== PAGE_DEFAULT_TIER) selectTier(PAGE_DEFAULT_TIER);
+	if (unavailable(selectedTier)) selectTier(PAGE_DEFAULT_TIER);
 	seedField.setDisabled(state.seedReason);
 	if (els.imagePrompt) els.imagePrompt.placeholder = state.guidancePlaceholder;
 }
@@ -945,8 +990,9 @@ async function loadCatalog() {
 		catalog = null;
 	}
 	if (!catalog || !Array.isArray(catalog.backends)) {
-		// No catalog (older deploy) — hide the controls; defaults still work.
-		els.engine?.closest('#forge-quality')?.classList.add('is-hidden');
+		// No catalog (older deploy, or the API is down): hide the controls, unless
+		// an engine on the visitor's own computer can still serve this tab.
+		refreshEnginePicker();
 		return;
 	}
 	if (!cached || cachedJson !== JSON.stringify(catalog)) buildEngineButtons();
@@ -1054,20 +1100,23 @@ function buildEngineButtons() {
 		btn.setAttribute('aria-pressed', String(b.id === selectedEngine.backend));
 		els.engine.appendChild(btn);
 	}
-	const modlyIds = appendModlyEngineButtons();
+	const localIds = appendModlyEngineButtons();
+	if (browserUsable()) localIds.push(BROWSER_ENGINE_ID);
 	// Catalog loaded but no lane can serve this mode (every backend unconfigured,
 	// non-BYOK, or sketch-only in a text/photo tab) — say so rather than leave a
 	// blank pill. The catalog-missing case is handled separately in loadCatalog().
-	if (!els.engine.childElementCount) {
+	if (!usable.length && !localIds.length) {
 		const note = document.createElement('span');
 		note.className = 'engine-empty';
 		note.setAttribute('role', 'status');
 		note.textContent = ft('forge.ui.no_engine', 'No engine available for this input yet. Try another tab or refresh.');
 		els.engine.appendChild(note);
 	}
-	// If the previously-selected engine isn't usable, fall back to the first.
-	if (!usable.some((b) => b.id === selectedEngine.backend) && !modlyIds.includes(selectedEngine.backend)) {
-		const first = els.engine.querySelector('button');
+	appendBrowserEngineButton();
+	// If the previously-selected engine isn't usable, fall back to the first
+	// hosted one. Building on the visitor's own card is only ever their choice.
+	if (!usable.some((b) => b.id === selectedEngine.backend) && !localIds.includes(selectedEngine.backend)) {
+		const first = els.engine.querySelector('button:not([data-browser])');
 		if (first) selectEngine(first, true);
 	}
 	updateEngineAvailability();
@@ -1082,9 +1131,9 @@ function buildEngineButtons() {
 //     applied — which is what routes draft prompts onto the free lane.
 function updateEngineAvailability() {
 	if (!els.engine || !catalog) return;
-	const hasPhotos = slots.some((s) => s.state === 'uploaded' || s.state === 'uploading' || s.state === 'preparing');
+	const hasPhotos = slots.some(hasPhoto);
 	let bounceTo = null;
-	for (const btn of els.engine.querySelectorAll('button')) {
+	for (const btn of els.engine.querySelectorAll('button:not([data-browser])')) {
 		const textOnly = btn.dataset.userimages === 'false';
 		const b = catalog.backends?.find((x) => x.id === btn.dataset.backend);
 		// Live health beats the catalog's env-presence flag: a lane whose
@@ -1134,7 +1183,7 @@ function updateEngineAvailability() {
 		// Forced move: the selected engine can't serve this input. Prefer the
 		// standing photo default, then a free lane, and never a BYOK engine that
 		// would ask for the user's own key while a free one can run.
-		const fallbackId = pickFallbackEngine(engineChoicesFrom(els.engine.querySelectorAll('button')), {
+		const fallbackId = pickFallbackEngine(engineChoicesFrom(els.engine.querySelectorAll('button:not([data-browser])')), {
 			preferId: catalog.default_backend?.image || null,
 		});
 		const target = fallbackId && els.engine.querySelector(`button[data-backend="${fallbackId}"]`);
@@ -1156,9 +1205,11 @@ function updateEngineAvailability() {
 // affordances, so a switch is always VISIBLE in the composer — never silent).
 // Returns false when that engine has no live button on this deployment.
 function selectEngineByBackend(backendId) {
+	if (backendId === BROWSER_ENGINE_ID) return chooseBrowserEngine();
 	const btn = els.engine?.querySelector(`button[data-backend="${backendId}"]:not(:disabled)`);
 	if (!btn) return false;
 	userPickedEngine = true;
+	browserChosen = false;
 	selectEngine(btn);
 	return true;
 }
@@ -1173,9 +1224,15 @@ function selectEngine(btn, silent) {
 		houseKeyAvailable: btn.dataset.housekey === 'true',
 		polyControl: btn.dataset.poly === 'true',
 		modly: btn.dataset.modly === '1',
+		browser: btn.dataset.browser === '1',
 		modelId: btn.dataset.modelId || null,
 	};
+	if (selectedEngine.browser) browserChosen = true;
 	reflectLocalTiers();
+	// Lets the page's CSS drop what does not apply to the in-browser engine (the
+	// account note, the seed and the multi-view hint) and show its own hint.
+	document.documentElement.dataset.forgeEngine = selectedEngine.browser ? BROWSER_ENGINE_ID : '';
+	reflectBrowserPanel();
 	for (const b of els.engine.querySelectorAll('button')) {
 		b.setAttribute('aria-pressed', String(b === btn));
 	}
@@ -1197,9 +1254,9 @@ function selectEngine(btn, silent) {
 // every level, so the $THREE lock and its note stand down. A model with nothing
 // to move gets no row rather than a control that does nothing.
 function reflectLocalTiers() {
-	const local = Boolean(selectedEngine.modly);
-	const model = local ? modly?.modelById(selectedEngine.modelId) : null;
-	els.tier?.classList.toggle('is-hidden', local && !modlyHasTiers(model?.paramsSchema));
+	const local = runsOnThisComputer();
+	const model = selectedEngine.modly ? modly?.modelById(selectedEngine.modelId) : null;
+	els.tier?.classList.toggle('is-hidden', Boolean(selectedEngine.modly) && !modlyHasTiers(model?.paramsSchema));
 	const row = document.getElementById('forge-quality');
 	if (!row || row.hasAttribute('data-local') === local) return;
 	row.toggleAttribute('data-local', local);
@@ -1287,7 +1344,7 @@ let _highAccess = null; // last resolved forge.high access payload (for the gate
 // who typed their own key still stays exempt; see updateByokRow's providerKey check
 // below). Draft/Standard are never gated. Every client gate check keys on this.
 function highTierNeedsPass() {
-	if (selectedTier !== 'high' || selectedEngine.modly) return false;
+	if (selectedTier !== 'high' || runsOnThisComputer()) return false;
 	if (!selectedEngine.byok) return true;
 	return Boolean(selectedEngine.houseKeyAvailable) && !providerKey;
 }
@@ -1505,6 +1562,10 @@ function updateEstimate() {
 		renderModlyEstimate();
 		return;
 	}
+	if (selectedEngine.browser) {
+		renderBrowserEstimate();
+		return;
+	}
 	if (!catalog) return;
 	const backend = catalog.backends.find((b) => b.id === selectedEngine.backend);
 	const tierMeta = catalog.tiers.find((t) => t.id === selectedTier);
@@ -1656,7 +1717,7 @@ function buildSlots() {
 				if (slotEnabled(i) && (slots[i].state === 'empty' || slots[i].state === 'error')) openPicker(i);
 				return;
 			}
-			if (slots[i].state !== 'uploaded') return;
+			if (!photoReady(slots[i])) return;
 			// Reorder and remove without a pointer: Alt+Arrow moves the photo one
 			// place (the first place is the one a single-image engine reads), and
 			// Delete removes it. Focus follows the photo.
@@ -1675,7 +1736,7 @@ function buildSlots() {
 
 		// Drag to reorder (uploaded slots only).
 		slot.addEventListener('dragstart', (e) => {
-			if (slots[i].state !== 'uploaded') {
+			if (!photoReady(slots[i])) {
 				e.preventDefault();
 				return;
 			}
@@ -1745,7 +1806,7 @@ function labelSlot(slot, i) {
 function updateViewsCounter() {
 	if (!els.viewsCounter || !els.viewsCounterText) return;
 	const cap = activeMaxImages();
-	const n = slots.filter((s) => s.state === 'uploaded').length;
+	const n = Math.min(cap, slots.filter(photoReady).length);
 	const pips = els.viewsPips ? els.viewsPips.children : [];
 	for (let i = 0; i < pips.length; i++) {
 		pips[i].dataset.filled = String(i < n);
@@ -1753,6 +1814,7 @@ function updateViewsCounter() {
 	}
 	let tail;
 	if (n === 0) tail = ft('forge.ui.views_tail_begin', 'add a photo to begin');
+	else if (selectedEngine.browser) tail = ft('forge.ui.views_tail_browser', 'ready to build');
 	else if (n < cap) tail = `<span class="vc-quality">${ft('forge.ui.views_tail_more', 'more views = sharper')}</span>`;
 	else tail = `<span class="vc-quality">${ft('forge.ui.views_tail_full', 'full coverage')}</span>`;
 	const count = fplural('forge.ui.views_count_html', cap, '<strong>{{n}}</strong> of {{count}} view', '<strong>{{n}}</strong> of {{count}} views', {
@@ -1769,12 +1831,13 @@ function renderSlot(i) {
 	el.dataset.state = s.state;
 	el.dataset.disabled = String(!enabled);
 	el.tabIndex = enabled ? 0 : -1;
-	el.draggable = s.state === 'uploaded';
+	el.draggable = photoReady(s);
 	// Slot changes flip the input mode (prompt-only ↔ photo), which changes
 	// which engines may serve — keep the selector honest in the same frame.
 	updateEngineAvailability();
 	updateViewsCounter();
 	updatePixal3dPanel();
+	if (selectedEngine.browser) updateEstimate();
 
 	const img = el.querySelector('.vs-thumb');
 	if (s.objectUrl) {
@@ -1812,6 +1875,12 @@ function renderSlot(i) {
 			ft(
 				'forge.ui.view_aria_uploaded',
 				'{{view}} view, uploaded. Drag or press Alt with an arrow key to reorder, Delete to remove',
+				{ view },
+			),
+		local: () =>
+			ft(
+				'forge.ui.view_aria_local',
+				'{{view}} view, kept on this computer. Drag or press Alt with an arrow key to reorder, Delete to remove',
 				{ view },
 			),
 		error: () => ft('forge.ui.view_aria_error', '{{view}} view, upload failed', { view }),
@@ -2002,6 +2071,10 @@ async function photoPrepGate(index, file, objectUrl) {
 // empty/error → preparing → uploading → uploaded|error, each a real, designed
 // state. The local blob preview shows as soon as the photo is readable.
 async function uploadToSlot(index, file) {
+	if (selectedEngine.browser) {
+		await keepOnDevice(index, file);
+		return;
+	}
 	const original = file;
 	if (!(await requireUploadAccount())) {
 		setSlotError(index, UPLOAD_SIGN_IN_SHORT, () => uploadToSlot(index, original));
@@ -2040,6 +2113,69 @@ async function uploadToSlot(index, file) {
 				.join(' '),
 		);
 	await putToSlot(index, file, objectUrl);
+}
+
+// A photo added while "This browser" is the engine: read and cut out here, held
+// in memory, sent nowhere. No account is asked for, since nothing is stored.
+async function keepOnDevice(index, file) {
+	const prev = slots[index];
+	if (prev.objectUrl) URL.revokeObjectURL(prev.objectUrl);
+	const reading = {};
+	const skip = new AbortController();
+	const current = () => slots[index].reading === reading;
+	const show = (patch) => {
+		if (!current()) return;
+		slots[index] = { ...slots[index], ...patch };
+		renderSlot(index);
+	};
+	slots[index] = { state: 'preparing', url: null, objectUrl: null, errorMsg: '', progressText: ft('forge.ui.photo_reading', 'Reading photo…'), progress: null, reading, skip };
+	renderSlot(index);
+	setPhotoPrepNote('');
+	const ready = await normalizeForgeImage(file);
+	if (!current()) return;
+	if (!ready.ok) {
+		slots[index] = { state: 'error', url: null, objectUrl: null, errorMsg: ready.short };
+		renderSlot(index);
+		setPhotoPrepNote(ready.message);
+		return;
+	}
+	const original = URL.createObjectURL(ready.file);
+	show({ objectUrl: original, progressText: browserProgress({ stage: 'photo' }).step });
+	try {
+		const cutout = await browserEngine.cutOut(ready.file, { signal: skip.signal });
+		if (!current()) return;
+		URL.revokeObjectURL(original);
+		slots[index] = { state: 'local', url: null, objectUrl: URL.createObjectURL(cutout), errorMsg: '', file: ready.file, cutout };
+		renderSlot(index);
+		if (ready.note) setPhotoPrepNote(ready.note);
+	} catch (err) {
+		if (!current()) return;
+		console.warn('[forge] on-device cutout failed:', err);
+		const copy = browserErrorCopy(err?.code || 'prep_timeout');
+		const anotherPhoto = err?.code === 'no_subject';
+		setSlotError(index, copy.title, anotherPhoto ? null : () => uploadToSlot(index, ready.file));
+		setPhotoPrepNote(copy.message);
+	}
+}
+
+// Photos added for "This browser" were never uploaded. A hosted engine needs
+// them, so pressing Generate on one sends them through the same check, review
+// and upload as any other photo. Resolves true once every one of them is up.
+let sendingHeldPhotos = false;
+const holdsPhotos = () => mode === 'image' && slots.some((s) => s.state === 'local');
+async function sendHeldPhotos() {
+	if (sendingHeldPhotos) return false;
+	sendingHeldPhotos = true;
+	try {
+		if (!(await requireUploadAccount())) return false;
+		const held = slots.map((s, i) => (s.state === 'local' ? i : -1)).filter((i) => i >= 0);
+		for (const i of held) {
+			if (slots[i].state === 'local') await uploadToSlot(i, slots[i].file);
+		}
+		return held.every((i) => slots[i].state === 'uploaded');
+	} finally {
+		sendingHeldPhotos = false;
+	}
 }
 
 // The upload leg alone, so Retry re-sends the photo already prepared and
@@ -2855,10 +2991,12 @@ function linkResultTools(glbUrl) {
 		els.materialize.href = `/materialize${handle}`;
 		els.materialize.hidden = false;
 	}
-	// Cross-link into Parts Studio with this exact model pre-loaded.
-	if (els.segmentBtn) els.segmentBtn.href = `/segment?mesh=${encodeURIComponent(glbUrl)}`;
-	if (els.openInComposer) els.openInComposer.href = `/compose?glb=${encodeURIComponent(glbUrl)}`;
-	if (els.irlBtn) els.irlBtn.href = `/irl?avatar=${encodeURIComponent(glbUrl)}`;
+	// Cross-link into Parts Studio with this exact model pre-loaded. A model that
+	// is only in this tab has no address another page could open.
+	const onPage = (path, param) => (glbUrl.startsWith('blob:') ? path : `${path}?${param}=${encodeURIComponent(glbUrl)}`);
+	if (els.segmentBtn) els.segmentBtn.href = onPage('/segment', 'mesh');
+	if (els.openInComposer) els.openInComposer.href = onPage('/compose', 'glb');
+	if (els.irlBtn) els.irlBtn.href = onPage('/irl', 'avatar');
 }
 
 // The one image a fresh generation was rebuilt from, for surfaces that show it
@@ -3018,8 +3156,11 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 	});
 	if (els.forgeShareBtn) {
 		els.forgeShareBtn.dataset.sharePrompt = label;
+		// A share link opens a stored creation or rebuilds one from its prompt. A
+		// model built here from a photo has neither, so there is nothing to link to.
+		els.forgeShareBtn.hidden = meta?.backend === BROWSER_ENGINE_ID;
 	}
-	if (!meta?.modly) hideModlySave();
+	if (!meta?.local) hideLocalSave();
 }
 
 // Deterministic gradient from prompt text — same prompt → same colours.
@@ -4098,13 +4239,14 @@ function appendModlyEngineButtons() {
 function refreshEnginePicker() {
 	if (!els.engine) return;
 	if (!catalog) {
-		const local = modlyReadyModels().length > 0;
+		const local = modlyReadyModels().length > 0 || browserUsable();
 		els.engine.closest('#forge-quality')?.classList.toggle('is-hidden', !local);
 		if (!local) {
 			els.engine.innerHTML = '';
-			if (selectedEngine.modly) {
+			if (runsOnThisComputer()) {
 				selectedEngine = { ...DEFAULT_ENGINE };
-				els.tier?.classList.remove('is-hidden');
+				document.documentElement.dataset.forgeEngine = '';
+				reflectLocalTiers();
 			}
 			return;
 		}
@@ -4115,6 +4257,11 @@ function refreshEnginePicker() {
 function onModlyChange(state) {
 	if (state.status === 'probing') return;
 	if (state.status !== 'connected' && selectedEngine.modly) userPickedEngine = false;
+	// The panel shows on the prompt tab too, and Modly builds from a photo.
+	if (state.status === 'connected' && mode === 'text' && modly?.readyModels().length) {
+		browserChosen = false;
+		setMode('image');
+	}
 	refreshEnginePicker();
 	// Connecting is an explicit opt-in, so a first connect puts a local model in
 	// the selection. A Refresh keeps whichever Modly model was already picked.
@@ -4122,6 +4269,7 @@ function onModlyChange(state) {
 		const btn = els.engine?.querySelector('button[data-modly="1"]:not(:disabled)');
 		if (btn) {
 			userPickedEngine = true;
+			browserChosen = false;
 			selectEngine(btn);
 		}
 	}
@@ -4145,24 +4293,131 @@ function renderModlyEstimate() {
 	els.estimate.innerHTML = parts.join(' · ');
 }
 
-function paintModlyProgress(elapsedS) {
-	const pending = modlyRun.state === 'pending';
+// "This browser" ---------------------------------------------------------------
+// The same photo-to-3D the visitor can run at /forge-local, as an engine here
+// (src/forge-browser-engine.js). It needs no account, and neither the photo nor
+// the model leaves the computer until the visitor asks for something that needs
+// a copy on three.ws (see the copy gate below).
+
+function runsOnThisComputer() {
+	return Boolean(selectedEngine.modly || selectedEngine.browser);
+}
+
+// It builds from a photo, so only the photos tab can run it.
+function browserUsable() {
+	return mode === 'image' && Boolean(browserEngine?.available);
+}
+
+// Shown in the prompt tab as well, where picking it opens the photos tab. Always
+// drawn, so the picker keeps its height, and disabled with the reason on a
+// device that cannot run it.
+function appendBrowserEngineButton() {
+	if (mode === 'sketch' || !browserEngine) return;
+	const btn = document.createElement('button');
+	btn.type = 'button';
+	Object.assign(btn.dataset, {
+		engine: BROWSER_ENGINE_ID,
+		path: BROWSER_ENGINE_ID,
+		backend: BROWSER_ENGINE_ID,
+		byok: '',
+		poly: 'false',
+		userimages: 'true',
+		browser: '1',
+	});
+	const name = document.createElement('span');
+	name.className = 'eng-label';
+	name.textContent = engineLabel(BROWSER_ENGINE_ID);
+	const pill = document.createElement('span');
+	pill.className = 'eng-free eng-local';
+	pill.setAttribute('aria-hidden', 'true');
+	pill.textContent = ft('forge.ui.modly_pill', 'Your GPU, free');
+	btn.append(name, ' ', pill);
+	const what = ft('forge.ui.browser_btn_title', 'This browser: builds from one photo on your own graphics card, free. The photo is not uploaded.');
+	btn.setAttribute('aria-label', what);
+	btn.title = browserEngine.problem ? browserProblemText(browserEngine.problem) : what;
+	btn.disabled = !browserEngine.available;
+	btn.setAttribute('aria-disabled', String(btn.disabled));
+	btn.setAttribute('aria-pressed', String(selectedEngine.browser === true));
+	els.engine.appendChild(btn);
+}
+
+function selectBrowserButton() {
+	const btn = els.engine?.querySelector('button[data-browser]:not(:disabled)');
+	if (!btn) return false;
+	userPickedEngine = true;
+	selectEngine(btn);
+	return true;
+}
+
+/** The visitor asked to build in this browser, from the picker, the panel or a link. */
+function chooseBrowserEngine() {
+	if (!browserEngine?.available) return false;
+	browserChosen = true;
+	if (mode === 'image') refreshEnginePicker();
+	else setMode('image');
+	if (!selectBrowserButton()) return false;
+	browserEngine.check();
+	if (!slots.some(hasPhoto)) slotEl(0)?.focus({ preventScroll: true });
+	return true;
+}
+
+// The support answer or the saved download changed.
+function onBrowserEngineChange() {
+	if (browserEngine.problem && selectedEngine.browser) {
+		browserChosen = false;
+		userPickedEngine = false;
+	}
+	refreshEnginePicker();
+	reflectBrowserPanel();
+	updateAspectVisibility();
+	updateEstimate();
+}
+
+function reflectBrowserPanel() {
+	if (!els.browserUse || !browserEngine) return;
+	els.browserUse.setAttribute('aria-disabled', String(!browserEngine.available));
+	els.browserUse.setAttribute('aria-pressed', String(selectedEngine.browser === true));
+	if (!els.browserNote) return;
+	const reason = browserProblemText(browserEngine.problem);
+	// The check answers after the page has settled. In the prompt tab the reason
+	// waits for a press, so it never pushes the controls below it down.
+	els.browserNote.hidden = !reason || (mode === 'text' && !browserReasonAsked);
+	els.browserNote.textContent = reason;
+}
+
+function renderBrowserEstimate() {
+	const source = localSourceSlot();
+	const parts = [
+		`<strong>${ft('forge.ui.modly_est_gpu', 'Your GPU')}</strong>`,
+		`<span class="est-free">${ft('forge.ui.modly_est_free', 'Free')}</span>`,
+		ft('forge.ui.browser_est_runs', 'builds in this browser'),
+	];
+	// A photo that was already uploaded for a hosted engine is not described as
+	// staying here.
+	if (!source || source.slot.state === 'local' || source.slot.state === 'preparing') {
+		parts.push(ft('forge.ui.browser_est_private', 'your photo is not uploaded'));
+	}
+	const download = browserDownloadText(browserEngine);
+	if (download) parts.push(download);
+	els.estimate.innerHTML = parts.join(' · ');
+}
+
+function paintLocalProgress(elapsedS) {
+	const pending = localRun.state === 'pending';
 	setIndeterminate(pending);
 	if (els.genProgress) els.genProgress.dataset.over = 'false';
-	if (!pending) setProgress(modlyRun.pct);
+	if (!pending) setProgress(localRun.pct);
 	els.genMeta.innerHTML = ft('forge.ui.elapsed_html', 'Elapsed <strong>{{time}}</strong>', {
 		time: formatSeconds(elapsedS),
 	});
-	if (!pending) els.genMeta.append(` · ${formatNumber(modlyRun.pct)}%`);
-	if (modlyRun.step) els.genMeta.append(` · ${modlyRun.step}`);
+	if (!pending) els.genMeta.append(` · ${formatNumber(localRun.pct)}%`);
+	if (localRun.step) els.genMeta.append(` · ${localRun.step}`);
 }
 
-// The photo Modly builds from: the first view the user added. Modly takes a
-// single image, so extra views are named as unused rather than silently dropped.
-function modlySourceSlot() {
-	const index = slots.findIndex(
-		(s) => (s.state === 'uploaded' || s.state === 'uploading' || s.state === 'preparing') && s.objectUrl,
-	);
+// The photo a local engine builds from: the first view the user added. Both take
+// a single image, so extra views are named as unused rather than silently dropped.
+function localSourceSlot() {
+	const index = slots.findIndex((s) => hasPhoto(s) && s.objectUrl);
 	return index < 0 ? null : { index, slot: slots[index] };
 }
 
@@ -4207,8 +4462,65 @@ function modlyErrorCopy(err, modelName) {
 	}
 }
 
+function pointAtFirstSlot() {
+	const first = slotEl(0);
+	first?.focus();
+	first?.classList.add('drop-target');
+	setTimeout(() => first?.classList.remove('drop-target'), 600);
+}
+
+// Open the generating panel for a run on this computer.
+function beginLocalRun({ backend, step, previewUrl, note = '' }) {
+	const controller = new AbortController();
+	localRun = { controller, pct: 0, step, state: 'pending' };
+	currentCreationId = null;
+	pollAbort = false;
+	setBusy(true);
+	timeline.begin({
+		mode: 'image',
+		backend,
+		viewCount: 1,
+		localPreviewUrl: previewUrl,
+		usesReference: false,
+		local: true,
+	});
+	setLaneNote(note);
+	// A local run lives in this tab: leaving the page would stop following it.
+	if (els.genLeaveHint) els.genLeaveHint.hidden = true;
+	startElapsed();
+	showState('generating');
+	revealStage();
+	return controller;
+}
+
+// Put a finished local model on the stage. `result` is what the save row and the
+// copy gate work from; without a publicUrl the model is only on this computer.
+function showLocalResult(result, backend) {
+	releaseLocalResult();
+	localResult = result;
+	showResult(
+		result.publicUrl || result.objectUrl,
+		result.label,
+		{ backend, tier: result.tier, views_used: 1, local: true },
+		{ downloadUrl: result.objectUrl },
+	);
+	timeline.complete();
+	// Not a server-side creation: the creation-scoped feedback controls
+	// (verdict, category, destination) would have nothing to write to.
+	if (els.verdict) els.verdict.hidden = true;
+	if (els.categoryPicker) els.categoryPicker.hidden = true;
+	destinationPicker.hide();
+	renderLocalSave();
+}
+
+function endLocalRun(controller) {
+	if (localRun?.controller === controller) localRun = null;
+	if (els.genLeaveHint) els.genLeaveHint.hidden = false;
+	setBusy(false);
+}
+
 async function runModly(modelId) {
-	if (modlyRun) return;
+	if (localRun) return;
 	stopRateLimitCountdown();
 	lastJob = { modly: true, modelId };
 	// A Retry after Modly restarted: look for it again before giving up.
@@ -4218,8 +4530,8 @@ async function runModly(modelId) {
 	if (!origin) {
 		showError(
 			ft(
-				'forge.ui.modly_unreachable_msg',
-				'Forge could not reach Modly on this computer. Start Modly, then press Try again. The "Use your GPU" panel in the photos tab shows what the browser saw.',
+				'forge.ui.modly_unreachable_here_msg',
+				'Forge could not reach Modly on this computer. Start Modly, then press Try again. The "Use your GPU" panel shows what the browser saw.',
 			),
 			{ title: ft('forge.ui.modly_unreachable_title', 'Modly is not reachable') },
 		);
@@ -4238,17 +4550,14 @@ async function runModly(modelId) {
 		offerHostedFallback({ code: 'UNKNOWN_MODEL' });
 		return;
 	}
-	const source = modlySourceSlot();
+	const source = localSourceSlot();
 	if (!source) {
-		const first = slotEl(0);
-		first?.focus();
-		first?.classList.add('drop-target');
-		setTimeout(() => first?.classList.remove('drop-target'), 600);
+		pointAtFirstSlot();
 		return;
 	}
 	let image;
 	try {
-		image = await (await fetch(source.slot.objectUrl)).blob();
+		image = source.slot.file || (await (await fetch(source.slot.objectUrl)).blob());
 	} catch {
 		showError(ft('forge.ui.photo_unreadable_msg', 'Forge could not read your photo. Add it again, then press Try again.'), {
 			title: ft('forge.ui.photo_unreadable_title', 'Photo unavailable'),
@@ -4258,32 +4567,17 @@ async function runModly(modelId) {
 
 	const backend = `modly:${modelId}`;
 	const tier = selectedTier;
-	const controller = new AbortController();
-	modlyRun = { controller, pct: 0, step: ft('forge.ui.modly_step_sending', 'Sending your photo to Modly'), state: 'pending' };
-	currentCreationId = null;
-	pollAbort = false;
-	setBusy(true);
-	timeline.begin({
-		mode: 'image',
+	const controller = beginLocalRun({
 		backend,
-		viewCount: 1,
-		localPreviewUrl: source.slot.objectUrl,
-		usesReference: false,
-		local: true,
+		step: ft('forge.ui.modly_step_sending', 'Sending your photo to Modly'),
+		previewUrl: source.slot.objectUrl,
+		note:
+			slots.filter(hasPhoto).length > 1
+				? ft('forge.ui.modly_single_view', 'Modly builds from a single photo, so only your {{view}} view is used.', {
+						view: viewLabel(source.index),
+					})
+				: '',
 	});
-	const views = slots.filter((s) => s.state === 'uploaded' || s.state === 'uploading' || s.state === 'preparing').length;
-	setLaneNote(
-		views > 1
-			? ft('forge.ui.modly_single_view', 'Modly builds from a single photo, so only your {{view}} view is used.', {
-					view: viewLabel(source.index),
-				})
-			: '',
-	);
-	// A local run lives in this tab: leaving the page would stop following it.
-	if (els.genLeaveHint) els.genLeaveHint.hidden = true;
-	startElapsed();
-	showState('generating');
-	revealStage();
 
 	const prompt = els.imagePrompt?.value.trim() || '';
 	const label = prompt || ft('forge.ui.modly_model_label', '{{name}} model', { name: model.name });
@@ -4295,8 +4589,8 @@ async function runModly(modelId) {
 			signal: controller.signal,
 			onStarted: () => timeline.applySubmit({ backend, status: 'queued' }),
 			onProgress: (pct, step, state) => {
-				if (modlyRun?.controller !== controller) return;
-				Object.assign(modlyRun, { pct, step, state: state || modlyRun.state });
+				if (localRun?.controller !== controller) return;
+				Object.assign(localRun, { pct, step, state: state || localRun.state });
 				if (state === 'done') {
 					timeline.finalizing();
 				} else {
@@ -4309,7 +4603,7 @@ async function runModly(modelId) {
 
 		// The mesh is on this machine. Give it a public copy so every downstream
 		// tool (rig, optimize, AR, embed, save) can fetch it like a cloud result.
-		Object.assign(modlyRun, { pct: 100, step: ft('forge.ui.modly_step_copying', 'Copying the model to three.ws storage') });
+		Object.assign(localRun, { pct: 100, step: ft('forge.ui.modly_step_copying', 'Copying the model to three.ws storage') });
 		elapsedRetick?.();
 		markProgressDone();
 		const objectUrl = URL.createObjectURL(result.blob);
@@ -4325,29 +4619,10 @@ async function runModly(modelId) {
 			storageError = err?.message || ft('forge.ui.storage_unavailable', 'Storage is unavailable.');
 		}
 
-		releaseModlyResult();
-		modlyResult = {
-			objectUrl,
-			publicUrl,
-			storageError,
-			blob: result.blob,
-			label,
-			prompt,
-			modelName: model.name,
-		};
-		showResult(
-			publicUrl || objectUrl,
-			label,
-			{ backend, tier, views_used: 1, modly: true },
-			{ downloadUrl: objectUrl },
+		showLocalResult(
+			{ objectUrl, publicUrl, storageError, blob: result.blob, label, prompt, modelName: model.name, tier, tag: 'modly' },
+			backend,
 		);
-		timeline.complete();
-		// Not a server-side creation: the creation-scoped feedback controls
-		// (verdict, category, destination) would have nothing to write to.
-		if (els.verdict) els.verdict.hidden = true;
-		if (els.categoryPicker) els.categoryPicker.hidden = true;
-		destinationPicker.hide();
-		renderModlySave();
 	} catch (err) {
 		const ours = controller.signal.aborted;
 		if (ours) {
@@ -4366,9 +4641,99 @@ async function runModly(modelId) {
 		showError(copy.message, { title: copy.title });
 		offerHostedFallback(err);
 	} finally {
-		if (modlyRun?.controller === controller) modlyRun = null;
-		if (els.genLeaveHint) els.genLeaveHint.hidden = false;
-		setBusy(false);
+		endLocalRun(controller);
+	}
+}
+
+// One photo to a GLB in this tab. The result is shown from memory and stays
+// there: no copy is made on three.ws unless the visitor asks for one.
+async function runInBrowser() {
+	if (localRun) return;
+	stopRateLimitCountdown();
+	lastJob = { browser: true };
+	const source = localSourceSlot();
+	if (source?.slot.state === 'preparing') {
+		els.generateLabel.textContent = ft('forge.ui.waiting_photo', 'Waiting for the photo…');
+		setTimeout(() => {
+			if (!els.generate.disabled) els.generateLabel.textContent = generateLabelText();
+		}, 1600);
+		return;
+	}
+	if (!source) {
+		showState('empty');
+		pointAtFirstSlot();
+		return;
+	}
+	const problem = await browserEngine.check();
+	if (problem) {
+		showError(browserProblemText(problem), { title: ft('forge.ui.browser_unavailable_title', 'This computer cannot build it here') });
+		offerHostedFallback({ code: problem });
+		return;
+	}
+	if (localRun) return;
+
+	const tier = selectedTier;
+	const controller = beginLocalRun({
+		backend: BROWSER_ENGINE_ID,
+		step: browserProgress({ stage: 'start' }).step,
+		previewUrl: source.slot.objectUrl,
+		note:
+			slots.filter(hasPhoto).length > 1
+				? ft('forge.ui.browser_single_view', 'This engine builds from a single photo, so only your {{view}} view is used.', {
+						view: viewLabel(source.index),
+					})
+				: '',
+	});
+	timeline.applySubmit({ backend: BROWSER_ENGINE_ID, status: 'running' });
+	const onProgress = (p) => {
+		if (localRun?.controller !== controller) return;
+		const { step, pct } = browserProgress(p);
+		Object.assign(localRun, { step, pct: pct ?? 0, state: pct === null ? 'pending' : 'running' });
+		timeline.setStepText(step);
+		elapsedRetick?.();
+	};
+	const prompt = els.imagePrompt?.value.trim() || '';
+	const label = prompt || ft('forge.ui.browser_model_label', 'Model from my photo');
+	try {
+		let { cutout } = source.slot;
+		if (!cutout) {
+			// Added for a hosted engine, so it has not been cut out here yet.
+			onProgress({ stage: 'photo' });
+			const photo = await (await fetch(source.slot.objectUrl)).blob();
+			cutout = await browserEngine.cutOut(photo, { signal: controller.signal });
+		}
+		const { blob } = await browserEngine.build(cutout, { tier, signal: controller.signal, onProgress });
+		markProgressDone();
+		showLocalResult(
+			{
+				objectUrl: URL.createObjectURL(blob),
+				publicUrl: '',
+				storageError: '',
+				kept: true,
+				blob,
+				label,
+				prompt,
+				modelName: BROWSER_MODEL_NAME,
+				tier,
+				tag: 'browser',
+			},
+			BROWSER_ENGINE_ID,
+		);
+	} catch (err) {
+		if (controller.signal.aborted) {
+			stopElapsed();
+			timeline.fail();
+			showState('empty');
+			announcePolite(ft('forge.ui.browser_stopped', 'Stopped. Nothing was uploaded.'));
+			els.imagePrompt?.focus();
+			return;
+		}
+		console.error('[forge] in-browser build failed:', err);
+		const copy = browserErrorCopy(err?.code, { lighter: tier !== 'draft' });
+		showError(copy.message, { title: copy.title });
+		offerHostedFallback(err);
+	} finally {
+		endLocalRun(controller);
 	}
 }
 
@@ -4381,7 +4746,7 @@ function offerHostedFallback(err) {
 	const engines = [...els.engine.querySelectorAll('button')].map((btn) => ({
 		backend: btn.dataset.backend,
 		disabled: btn.disabled,
-		modly: btn.dataset.modly === '1',
+		modly: btn.dataset.modly === '1' || btn.dataset.browser === '1',
 		byok: btn.dataset.byok || '',
 		houseKey: btn.dataset.housekey === 'true',
 	}));
@@ -4396,7 +4761,10 @@ function offerHostedFallback(err) {
 		? ft('forge.ui.hosted_fallback_free', 'Make it on three.ws instead ({{engine}}, free)', { engine: label })
 		: ft('forge.ui.hosted_fallback', 'Make it on three.ws instead ({{engine}})', { engine: label });
 	btn.addEventListener('click', () => {
-		if (selectEngineByBackend(target.backend)) submit();
+		if (!selectEngineByBackend(target.backend)) return;
+		// The photo is checked and uploaded first, so the composer has to be in view.
+		if (holdsPhotos()) showState('empty');
+		submit();
 	});
 	const note = document.createElement('p');
 	note.className = 'error-lanes__note';
@@ -4405,38 +4773,44 @@ function offerHostedFallback(err) {
 		'{{engine}} runs on three.ws servers instead of your graphics card, using the same photo.',
 		{ engine: label },
 	);
+	if (holdsPhotos()) note.textContent += ` ${ft('forge.ui.hosted_fallback_uploads', 'This uploads your photo.')}`;
 	els.errorLanes.setAttribute('aria-label', ft('forge.ui.hosted_fallback_arialabel', 'Make this model on three.ws instead'));
 	els.errorLanes.append(btn, note);
 	els.errorLanes.classList.remove('is-hidden');
 }
 
-function releaseModlyResult() {
-	if (modlyResult?.objectUrl) URL.revokeObjectURL(modlyResult.objectUrl);
-	modlyResult = null;
+function releaseLocalResult() {
+	copyGate?.forget();
+	if (localResult?.objectUrl) URL.revokeObjectURL(localResult.objectUrl);
+	localResult = null;
 }
 
 // Any non-local result replaces the local one: drop its save row and blob.
-function hideModlySave() {
+function hideLocalSave() {
 	if (els.modlySave) els.modlySave.hidden = true;
 	if (els.verdict) els.verdict.hidden = false;
-	releaseModlyResult();
+	releaseLocalResult();
 }
 
-// The save row under a local result. `phase` is one of: ready, saving,
-// signin, saved, error.
-function renderModlySave(phase = 'ready', detail = {}) {
-	if (!els.modlySave || !modlyResult) return;
-	const r = modlyResult;
+// The save row under a local result. `phase` is one of: ready, asking, saving,
+// signin, saved, error. A model from the in-browser engine starts with no copy
+// on three.ws, so its button makes that copy first and offers to save after.
+function renderLocalSave(phase = 'ready', detail = {}) {
+	if (!els.modlySave || !localResult) return;
+	const r = localResult;
 	const text = els.modlySaveText;
 	const btn = els.modlySaveBtn;
+	const copyFirst = !r.publicUrl && (r.kept || Boolean(copyGate?.waiting));
 	els.modlySave.hidden = false;
 	text.dataset.tone = phase === 'saved' ? 'ok' : phase === 'error' || phase === 'signin' ? 'error' : '';
 	btn.hidden = phase === 'saved';
 	btn.disabled = phase === 'saving';
 	btn.setAttribute('aria-busy', String(phase === 'saving'));
-	btn.textContent = r.publicUrl
-		? ft('forge.ui.save_to_avatars', 'Save to my avatars')
-		: ft('forge.ui.modly_upload_and_save', 'Upload and save');
+	if (r.publicUrl) btn.textContent = ft('forge.ui.save_to_avatars', 'Save to my avatars');
+	else if (copyFirst && copyGate?.waiting) btn.textContent = ft('forge.ui.browser_copy_continue', 'Copy and continue');
+	else if (copyFirst) btn.textContent = ft('forge.ui.browser_copy', 'Copy to three.ws');
+	else btn.textContent = ft('forge.ui.modly_upload_and_save', 'Upload and save');
+	if (els.modlySaveSkip) els.modlySaveSkip.hidden = !(copyFirst && copyGate?.waiting && phase !== 'saving');
 	const strong = (s) => {
 		const el = document.createElement('strong');
 		el.textContent = s;
@@ -4446,6 +4820,11 @@ function renderModlySave(phase = 'ready', detail = {}) {
 		const a = document.createElement('a');
 		a.href = href;
 		a.textContent = s;
+		// The model is only in this tab: leaving it to sign in would lose it.
+		if (copyFirst) {
+			a.target = '_blank';
+			a.rel = 'noopener';
+		}
 		return a;
 	};
 	// A translated sentence keeps the link where its language puts it: the
@@ -4454,7 +4833,9 @@ function renderModlySave(phase = 'ready', detail = {}) {
 		const [before, after = ''] = sentence.split('{{link}}');
 		return [before, anchor, after].filter((part) => part !== '');
 	};
-	if (phase === 'saving') {
+	if (copyFirst) {
+		text.replaceChildren(...copyRowText(phase, detail, { strong, link, withLink }));
+	} else if (phase === 'saving') {
 		text.replaceChildren(
 			r.publicUrl
 				? ft('forge.ui.modly_saving', 'Saving to your avatars…')
@@ -4500,43 +4881,143 @@ function renderModlySave(phase = 'ready', detail = {}) {
 	}
 }
 
-async function saveModlyResult() {
-	const r = modlyResult;
+// The row's words while the model has no copy on three.ws yet.
+function copyRowText(phase, detail, { strong, link, withLink }) {
+	switch (phase) {
+		case 'saving':
+			return [ft('forge.ui.browser_copying', 'Copying your model to three.ws…')];
+		case 'signin':
+			return [
+				strong(ft('forge.ui.browser_copy_signin_lead', 'Sign in to copy it.')),
+				' ',
+				...withLink(
+					ft(
+						'forge.ui.browser_copy_signin_rest',
+						'{{link}} opens in a new tab, so this model stays here. Then press the button again. Download works without an account.',
+					),
+					link(`/login?next=${encodeURIComponent('/forge')}`, ft('forge.ui.sign_in', 'Sign in')),
+				),
+			];
+		case 'error':
+			return [
+				strong(ft('forge.ui.browser_not_copied', 'Not copied.')),
+				` ${detail.message || ft('forge.ui.try_again_sentence', 'Try again.')}`,
+			];
+		case 'asking':
+			return [
+				strong(
+					ft('forge.ui.browser_ask_lead', '{{tool}} needs a copy of this model on three.ws.', { tool: detail.tool }),
+				),
+				` ${ft('forge.ui.browser_ask_rest', 'Only the model is uploaded, not your photo.')}`,
+			];
+		default:
+			return [
+				strong(ft('forge.ui.modly_local_only_lead', 'Only on this computer.')),
+				` ${ft(
+					'forge.ui.browser_kept_rest',
+					'Nothing was uploaded. Download it to keep it, or copy it to three.ws to rig, optimize, embed or view it in AR.',
+				)}`,
+			];
+	}
+}
+
+// The model has a public address now: hand it to everything that needs one. The
+// viewer keeps showing the copy in memory, so nothing on screen reloads.
+function adoptPublicCopy(r) {
+	linkResultTools(r.publicUrl);
+	els.download.href = r.publicUrl;
+	lastShownGlb = r.publicUrl;
+	document.dispatchEvent(
+		new CustomEvent('forge:model-ready', { detail: { glbUrl: r.publicUrl, label: r.label } }),
+	);
+}
+
+// Upload the model on screen, with any edit made to it in this tab.
+async function copyShownModel(r) {
+	const shownUrl = els.viewer.getAttribute('src');
+	const blob = await modelToCopy({ shownUrl, builtUrl: r.objectUrl, builtBlob: r.blob }).catch((err) => {
+		throw new Error(ft('forge.ui.edited_model_unreadable', 'Your edited model could not be read. Try again.'), { cause: err });
+	});
+	return promoteModlyGlb(blob);
+}
+
+async function copyKeptResult(r) {
+	renderLocalSave('saving');
+	try {
+		r.publicUrl = await copyShownModel(r);
+	} catch (err) {
+		if (localResult !== r) return;
+		if (err?.status === 401) renderLocalSave('signin');
+		else renderLocalSave('error', { message: err?.message });
+		return;
+	}
+	if (localResult !== r) return;
+	r.storageError = '';
+	adoptPublicCopy(r);
+	renderLocalSave();
+	copyGate.resume();
+}
+
+async function saveLocalResult() {
+	const r = localResult;
 	if (!r) return;
-	renderModlySave('saving');
+	if (!r.publicUrl && (r.kept || copyGate?.waiting)) {
+		await copyKeptResult(r);
+		return;
+	}
+	renderLocalSave('saving');
 	if (!r.publicUrl) {
 		try {
-			r.publicUrl = await promoteModlyGlb(r.blob);
+			r.publicUrl = await copyShownModel(r);
 			r.storageError = '';
 		} catch (err) {
 			r.storageError = err?.message || ft('forge.ui.storage_unavailable', 'Storage is unavailable.');
-			renderModlySave('error', {
+			renderLocalSave('error', {
 				message: ft('forge.ui.upload_failed_detail', 'Upload failed: {{error}}', { error: r.storageError }),
 			});
 			return;
 		}
-		if (modlyResult !== r) return;
-		// The model now has a public URL: hand it to the result tools that need one.
-		linkResultTools(r.publicUrl);
-		lastShownGlb = r.publicUrl;
-		document.dispatchEvent(
-			new CustomEvent('forge:model-ready', { detail: { glbUrl: r.publicUrl, label: r.label } }),
-		);
+		if (localResult !== r) return;
+		adoptPublicCopy(r);
 	}
 	const out = await saveModlyResultToLibrary({
 		glbUrl: r.publicUrl,
 		name: r.label,
 		sourcePrompt: r.prompt,
 		modelName: r.modelName,
+		madeIn: r.tag,
 	});
-	if (modlyResult !== r) return;
-	if (out.ok) renderModlySave('saved', { viewUrl: out.viewUrl });
-	else if (out.status === 401) renderModlySave('signin');
-	else renderModlySave('error', { message: out.message });
+	if (localResult !== r) return;
+	if (out.ok) renderLocalSave('saved', { viewUrl: out.viewUrl });
+	else if (out.status === 401) renderLocalSave('signin');
+	else renderLocalSave('error', { message: out.message });
 }
 
-els.modlySaveBtn?.addEventListener('click', saveModlyResult);
+els.modlySaveBtn?.addEventListener('click', saveLocalResult);
+els.modlySaveSkip?.addEventListener('click', () => {
+	const control = copyGate.waiting;
+	copyGate.forget();
+	renderLocalSave();
+	control?.focus();
+});
+
+copyGate = createCopyGate({
+	root: els.states.result,
+	selector: NEEDS_PUBLIC_COPY,
+	isLocalOnly: () => Boolean(localResult && !localResult.publicUrl),
+	ask: (control) => {
+		renderLocalSave('asking', { tool: controlName(control) });
+		els.modlySave.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+		els.modlySaveBtn.focus({ preventScroll: true });
+	},
+});
+
+function controlName(control) {
+	return control.textContent.replace(/\s+/g, ' ').trim() || control.getAttribute('aria-label') || control.title;
+}
+
 modly = createModlyPanel({ root: els.modlyPanel, onChange: onModlyChange });
+browserEngine = createBrowserEngine({ onChange: onBrowserEngineChange });
 
 // Resume an in-flight generation persisted before a reload/navigation. The
 // server holds all job state, so picking it back up is just polling the same
@@ -4703,6 +5184,10 @@ function submit() {
 		runModly(selectedEngine.modelId);
 		return;
 	}
+	if (selectedEngine.browser && mode === 'image') {
+		runInBrowser();
+		return;
+	}
 	// Platform-keyed High is a $THREE holder perk. The Generate button is disabled
 	// when locked, but a keyboard submit (⌘↵) can still reach here — open the upsell
 	// (with the working Pay-per-use path) instead of firing a request the server will
@@ -4710,6 +5195,12 @@ function submit() {
 	if (highTierNeedsPass() && highLocked) {
 		if (_highAccess) onGate(_highAccess, gateOpts());
 		else reflectHighAccess('high');
+		return;
+	}
+	if (holdsPhotos()) {
+		sendHeldPhotos().then((sent) => {
+			if (sent) submit();
+		});
 		return;
 	}
 	const cfg = collectComposerCfg();
@@ -4737,6 +5228,7 @@ function gateOpts() {
 async function payThenGenerate(pay) {
 	const usd = Number(pay?.usd) || Number(_highAccess?.pay_per_use?.usd) || 0;
 	if (!(usd > 0)) return;
+	if (holdsPhotos() && !(await sendHeldPhotos())) return;
 	const cfg = collectComposerCfg();
 	if (!cfg) return;
 	const seed = seedField.seedForSubmit(mintSeed);
@@ -4937,10 +5429,19 @@ els.tier?.addEventListener('click', (e) => {
 });
 els.engine?.addEventListener('click', (e) => {
 	const btn = e.target.closest('button[data-engine]');
-	if (btn && !btn.disabled) {
-		userPickedEngine = true;
-		selectEngine(btn);
+	if (!btn || btn.disabled) return;
+	if (btn.dataset.browser === '1') {
+		chooseBrowserEngine();
+		return;
 	}
+	userPickedEngine = true;
+	browserChosen = false;
+	selectEngine(btn);
+});
+els.browserUse?.addEventListener('click', () => {
+	if (chooseBrowserEngine()) return;
+	browserReasonAsked = true;
+	reflectBrowserPanel();
 });
 mountByokKeyField(els.providerKey);
 els.providerKey?.addEventListener('input', () => {
@@ -4955,10 +5456,9 @@ els.providerKey?.addEventListener('input', () => {
 });
 
 els.cancel.addEventListener('click', () => {
-	// Aborting a local run makes generateWithModly call Modly's own cancel
-	// endpoint, so the GPU stops working too; runModly shows the outcome.
-	if (modlyRun) {
-		modlyRun.controller.abort();
+	// Stops the work itself, in Modly or in the build worker; the run shows the outcome.
+	if (localRun) {
+		localRun.controller.abort();
 		return;
 	}
 	pollAbort = true;
@@ -5002,7 +5502,9 @@ function retryLastJob() {
 	stopRateLimitCountdown();
 	if (els.categoryPicker) els.categoryPicker.hidden = true;
 	destinationPicker.hide();
-	if (lastJob?.modly) {
+	if (lastJob?.browser) {
+		runInBrowser();
+	} else if (lastJob?.modly) {
 		runModly(lastJob.modelId);
 	} else if (lastJob && (lastJob.prompt || (lastJob.imageUrls && lastJob.imageUrls.length))) {
 		run(lastJob);
@@ -5372,6 +5874,11 @@ const catalogReady = loadCatalog();
 initAccountNote();
 installSignInDraftCapture(readComposerDraft);
 catalogReady.then(restoreSignInDraft);
+
+// Ask once, when the page is idle, whether this device can build in the browser,
+// so the engine is offered (or explained) before anyone picks it.
+const whenIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+whenIdle(() => browserEngine.check(), { timeout: 4000 });
 
 // Surface the $THREE holder gate on the High control up front (pill + note),
 // independent of the catalog so the affordance lands even on older deploys.

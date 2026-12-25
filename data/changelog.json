@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-25",
+			"title": "Build a model on your own graphics card, right inside Forge",
+			"summary": "Forge has a new engine called This browser. Add a photo and your own graphics card builds the 3D model in the page: free at every quality, with no queue and no sign-in. It does not upload your photo, and the model stays on your computer until you pick a tool that needs a copy on three.ws, such as rigging or AR. Forge asks first. The Use your GPU panel, which also connects the free Modly app, now shows on the prompt tab too. It needs a laptop or desktop with a graphics card and a current Chrome or Edge.",
+			"tags": ["feature"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-25",
 			"title": "Forge shows you how to improve a model that came out close",
 			"summary": "When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.",
 			"tags": ["improvement"],

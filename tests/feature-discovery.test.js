@@ -112,6 +112,18 @@ describe('feature discovery: passive prompt vs. the walk companion', () => {
 	});
 });
 
+describe('feature discovery: a model that is only in this tab', () => {
+	// Forge's "This browser" engine hands back a blob: address. Another page
+	// cannot open it, and going there would throw away the only copy.
+	it('offers no onward links for it, and does for a stored one', async () => {
+		const { win, doc } = await boot();
+		win.twsDiscovery.crossLink('forge', { model: { glbUrl: 'blob:https://three.ws/1', label: 'a mug' } });
+		expect(card(doc)).toBeNull();
+		win.twsDiscovery.crossLink('forge', { model: { glbUrl: 'https://three.ws/cdn/a.glb', label: 'a mug' } });
+		expect(card(doc)).not.toBeNull();
+	});
+});
+
 describe('feature discovery: suggestion picking', () => {
 	it('skips a feature the page already links to in its content', async () => {
 		// /forge is the first hidden gem; /create links straight to it.

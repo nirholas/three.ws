@@ -786,6 +786,8 @@
 				outline: 2px solid var(--accent);
 				outline-offset: 2px;
 			}
+			html[data-forge-engine='browser'] .fq-account-note,
+			html[data-forge-engine='browser'] .fq-row--seed,
 			html[data-forge-account='in'] .fq-account-note:not([data-state='restored']),
 			html[data-forge-account='unknown'] .fq-account-note:not([data-state='restored']),
 			html[data-forge-account='in'] .fq-account-links,
@@ -1161,11 +1163,13 @@
 				background: var(--accent-soft);
 				transform: scale(1.02);
 			}
-			.view-slot[data-state='uploaded'] {
+			.view-slot[data-state='uploaded'],
+			.view-slot[data-state='local'] {
 				border-style: solid;
 				cursor: grab;
 			}
-			.view-slot[data-state='uploaded']:active {
+			.view-slot[data-state='uploaded']:active,
+			.view-slot[data-state='local']:active {
 				cursor: grabbing;
 			}
 			.view-slot[data-state='error'] {
@@ -1211,13 +1215,16 @@
 			.view-slot[data-state='uploading'] .vs-uploading {
 				display: flex;
 			}
-			.view-slot[data-state='uploaded'] .vs-thumb {
+			.view-slot[data-state='uploaded'] .vs-thumb,
+			.view-slot[data-state='local'] .vs-thumb {
 				display: block;
 			}
-			.view-slot[data-state='uploaded'] .vs-remove {
+			.view-slot[data-state='uploaded'] .vs-remove,
+			.view-slot[data-state='local'] .vs-remove {
 				display: grid;
 			}
-			.view-slot[data-state='uploaded'] .vs-badge {
+			.view-slot[data-state='uploaded'] .vs-badge,
+			.view-slot[data-state='local'] .vs-badge {
 				display: block;
 			}
 			.view-slot[data-state='error'] .vs-error {
@@ -4016,11 +4023,11 @@
 				}
 			}
 
-			/* ── Your GPU (Modly) ───────────────────────────────────────────────
-			   Opt-in local lane. An inset panel in the photos tab, styled like the
-			   BYOK row so "runs somewhere other than our cloud" reads consistently.
-			   data-state drives the status dot: idle, probing, connected,
-			   not-running, blocked. */
+			/* ── Your GPU ───────────────────────────────────────────────────────
+			   Opt-in lanes on the visitor's own computer. An inset panel under the
+			   prompt or the photos, styled like the BYOK row so "runs somewhere other
+			   than our cloud" reads consistently. data-state drives the Modly status
+			   dot: idle, probing, connected, not-running, blocked. */
 			.modly-panel {
 				position: relative;
 				margin-top: var(--space-sm);
@@ -4164,6 +4171,48 @@
 			.modly-btn:disabled {
 				cursor: progress;
 				opacity: 0.7;
+			}
+			.modly-btn[aria-pressed='true'] {
+				border-color: var(--success);
+				background: color-mix(in srgb, var(--success) 14%, var(--surface-1));
+			}
+			/* Pressable on a device that cannot run it: the press shows why. */
+			.modly-btn[aria-disabled='true'] {
+				opacity: 0.55;
+			}
+			/* The prompt tab leads with the prompt, so there the panel is one row, and
+			   the custom address waits until Connect Modly has been pressed. */
+			.modly-panel[data-tab='text'] {
+				padding-block: 0.5rem;
+			}
+			.modly-panel[data-tab='text'] :is(.modly-ico, .modly-sub--full),
+			.modly-panel:not([data-tab='text']) .modly-sub--short,
+			.modly-panel[data-tab='text'][data-state='idle'] .modly-advanced {
+				display: none;
+			}
+			.modly-panel[data-tab='text'] .modly-copy {
+				flex-basis: 8rem;
+			}
+			/* Neither lane runs on a phone or tablet, so the panel and the engine
+			   button are left out there from the first frame. */
+			@media (hover: none) and (pointer: coarse) {
+				.modly-panel,
+				.engine-pill > button:has(.eng-local) {
+					display: none;
+				}
+			}
+			/* The in-browser engine reads one photo: its own hint replaces the
+			   multi-view one. The photo keeps its transparent background, so it is
+			   shown whole instead of filling the slot. */
+			.views-hint--browser,
+			html[data-forge-engine='browser'] .views-hint:not(.views-hint--browser) {
+				display: none;
+			}
+			html[data-forge-engine='browser'] .views-hint--browser {
+				display: block;
+			}
+			.view-slot[data-state='local'] .vs-thumb {
+				object-fit: contain;
 			}
 			.modly-btn-quiet {
 				background: transparent;
@@ -4353,7 +4402,7 @@
 	<link rel="canonical" href="https://three.ws/forge">
 	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Forge: AI 3D Model Generator","description":"Type a prompt, or drop in photos or a sketch, and get a downloadable textured 3D model (GLB). Pick from multiple generation engines with live health status.","url":"https://three.ws/forge","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}}</script>
 
-	<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","url":"https://three.ws/forge","mainEntity":[{"@type":"Question","name":"Is the Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The engines marked FREE cost nothing and need only a free three.ws account, with at least 60 generations an hour per account. You pay only if you choose a paid engine on your own provider key."}},{"@type":"Question","name":"Do I need an account to make a 3D model?","acceptedAnswer":{"@type":"Answer","text":"Yes, a free one, with no wallet, key or card. Each model is saved to its owner, unlisted, so you can find, download or delete it later."}},{"@type":"Question","name":"Can I use the models commercially?","acceptedAnswer":{"@type":"Answer","text":"Yes. Under section 5 of the Terms of Service you keep ownership of your content, and three.ws holds only the licence it needs to store and show it. Engines run on your own key also carry their provider's terms."}},{"@type":"Question","name":"Can I 3D print a model from the Forge?","acceptedAnswer":{"@type":"Answer","text":"Yes. Download STL or 3MF, or open the model straight in a slicer from the format menu. Multi-color printers get one filament slot per painted region."}},{"@type":"Question","name":"Is there an API for the Forge?","acceptedAnswer":{"@type":"Answer","text":"Yes. The same pipeline is plain HTTP with an API key from your dashboard, and agents can call it over MCP. The Forge reference has every endpoint and example."}},{"@type":"Question","name":"Can I turn a generated model into an animated character?","acceptedAnswer":{"@type":"Answer","text":"Yes. Rig for animation adds a humanoid skeleton to the result and opens it in Pose Studio, so it can move, dance or become an agent's body."}}]}</script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","url":"https://three.ws/forge","mainEntity":[{"@type":"Question","name":"Is the Forge free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The engines marked FREE cost nothing and need only a free three.ws account, with at least 60 generations an hour per account. You pay only if you choose a paid engine on your own provider key."}},{"@type":"Question","name":"Do I need an account to make a 3D model?","acceptedAnswer":{"@type":"Answer","text":"Yes, a free one, with no wallet, key or card. Each model is saved to its owner, unlisted, so you can find, download or delete it later. Building in your own browser needs none."}},{"@type":"Question","name":"Can I use the models commercially?","acceptedAnswer":{"@type":"Answer","text":"Yes. Under section 5 of the Terms of Service you keep ownership of your content, and three.ws holds only the licence it needs to store and show it. Engines run on your own key also carry their provider's terms."}},{"@type":"Question","name":"Can I 3D print a model from the Forge?","acceptedAnswer":{"@type":"Answer","text":"Yes. Download STL or 3MF, or open the model straight in a slicer from the format menu. Multi-color printers get one filament slot per painted region."}},{"@type":"Question","name":"Is there an API for the Forge?","acceptedAnswer":{"@type":"Answer","text":"Yes. The same pipeline is plain HTTP with an API key from your dashboard, and agents can call it over MCP. The Forge reference has every endpoint and example."}},{"@type":"Question","name":"Can I turn a generated model into an animated character?","acceptedAnswer":{"@type":"Answer","text":"Yes. Rig for animation adds a humanoid skeleton to the result and opens it in Pose Studio, so it can move, dance or become an agent's body."}}]}</script>
 	<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","@id":"https://three.ws/forge#app","name":"Forge: AI 3D Model Generator","alternateName":"Forge","description":"Forge is a free AI 3D model generator from three.ws. Type a prompt or drop in photos or a sketch and get a textured 3D model (GLB) you can orbit, view in AR, and download as GLB, OBJ, STL, PLY, USDZ, FBX or 3MF.","url":"https://three.ws/forge","image":"https://three.ws/api/page-og?s=build&t=Forge%3A+AI+3D+Model+Generator&d=Type+a+prompt%2C+or+drop+in+photos+or+a+sketch%2C+and+get+a+downloadable+textured+3D+model+%28GLB%29.&p=%2Fforge","applicationCategory":"DesignApplication","applicationSubCategory":"AI 3D model generator","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free with a free three.ws account: at least 60 generations an hour on the engines marked FREE."},"featureList":["Text to 3D model","Photo to 3D model from up to 6 views","Sketch to 3D model","View in AR","Rig for animation","Download as GLB, OBJ, STL, PLY, USDZ, FBX or 3MF"],"isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"},"publisher":{"@type":"Organization","@id":"https://three.ws/#organization","name":"three.ws","url":"https://three.ws"}}</script>
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 	<meta property="og:locale" content="en_US">
@@ -4489,6 +4538,7 @@
 						(<kbd class="gen-kbd">⌘V</kbd> / <kbd class="gen-kbd">Ctrl+V</kbd>), drag a thumbnail to reorder.
 						PNG/JPG/WebP, up to 8&nbsp;MB each.
 					</p>
+					<p class="views-hint views-hint--browser" data-i18n="forge.ui.browser_photo_hint">One photo of one object, whole in the frame and seen slightly from the side, works best. The back is guessed from the front.</p>
 					<!-- Match my photo (Pixal3D): only shown while that engine is selected.
 					     Front/Back/Left/Right are the same first four slots every engine
 					     uses, so no separate upload UI, just the cap (handled in JS via
@@ -4502,47 +4552,6 @@
 							<input type="checkbox" id="pixal3d-fill-sides" />
 							<span data-i18n="forge.ui.pixal3d_fill_sides">Only one photo? Let the worker synthesize the other three sides.</span>
 						</label>
-					</section>
-					<!-- Your GPU: opt-in local generation through Modly (src/forge-modly.js).
-					     Nothing contacts localhost until Connect is pressed. -->
-					<section class="modly-panel" id="modly-panel" data-state="idle" aria-labelledby="modly-title">
-						<div class="modly-head">
-							<span class="modly-ico" aria-hidden="true">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-									<rect x="4" y="4" width="16" height="16" rx="2" />
-									<rect x="9" y="9" width="6" height="6" rx="1" />
-									<path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
-								</svg>
-							</span>
-							<div class="modly-copy">
-								<h3 class="modly-title" id="modly-title"><span data-i18n="forge.ui.modly_title">Use your GPU</span> <span class="modly-pill" data-i18n="forge.ui.free_pill">Free</span></h3>
-								<p class="modly-sub" data-i18n-html="forge.ui.modly_sub">Generate on this computer with <a href="https://modly3d.app/" target="_blank" rel="noopener">Modly</a>.</p>
-								<p class="modly-sub" data-i18n-html="forge.ui.local_build">Or <a href="/forge-local">build in this browser</a>, nothing to install.</p>
-							</div>
-							<div class="modly-actions">
-								<button type="button" class="modly-btn" id="modly-connect" aria-describedby="modly-status"><span class="modly-dot" aria-hidden="true"></span><span id="modly-connect-label" data-i18n="forge.ui.modly_connect">Connect</span></button>
-								<button type="button" class="modly-btn modly-btn-quiet" id="modly-disconnect" hidden data-i18n="forge.ui.modly_disconnect">Disconnect</button>
-							</div>
-						</div>
-						<p class="modly-status" id="modly-status" role="status" aria-live="polite"></p>
-						<details class="modly-advanced">
-							<summary data-i18n="forge.ui.modly_custom_address">Custom address</summary>
-							<div class="modly-origin-row">
-								<label class="modly-origin-label" for="modly-origin" data-i18n="forge.ui.modly_address">Modly address</label>
-								<input
-									class="modly-origin-input"
-									id="modly-origin"
-									type="text"
-									inputmode="url"
-									spellcheck="false"
-									autocomplete="off"
-									placeholder="http://localhost:8765"
-									aria-describedby="modly-origin-msg"
-								/>
-								<button type="button" class="modly-btn" id="modly-origin-save" data-i18n="forge.ui.save">Save</button>
-							</div>
-							<p class="modly-origin-msg" id="modly-origin-msg" aria-live="polite" data-i18n="forge.ui.modly_origin_msg">Only needed if you changed Modly's port. Leave empty for the default.</p>
-						</details>
 					</section>
 				</div>
 
@@ -4583,6 +4592,53 @@
 						<strong>Stylize</strong> or <strong>Retexture</strong> on it after.
 					</p>
 				</div>
+
+				<!-- Your GPU: build on the visitor's own computer, in this browser
+				     (src/forge-browser-engine.js) or through Modly (src/forge-modly.js).
+				     Shown under the prompt as well as the photos, and picking either
+				     opens the photos tab. Nothing contacts localhost until Connect is
+				     pressed, and nothing downloads until a build starts. -->
+				<section class="modly-panel" id="modly-panel" data-state="idle" data-tab="text" aria-labelledby="modly-title">
+					<div class="modly-head">
+						<span class="modly-ico" aria-hidden="true">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+								<rect x="4" y="4" width="16" height="16" rx="2" />
+								<rect x="9" y="9" width="6" height="6" rx="1" />
+								<path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+							</svg>
+						</span>
+						<div class="modly-copy">
+							<h3 class="modly-title" id="modly-title"><span data-i18n="forge.ui.modly_title">Use your GPU</span> <span class="modly-pill" data-i18n="forge.ui.free_pill">Free</span></h3>
+							<p class="modly-sub modly-sub--short" data-i18n="forge.ui.own_gpu_sub_short">From a photo</p>
+							<p class="modly-sub modly-sub--full" data-i18n-html="forge.ui.own_gpu_sub">Build from a photo on this computer: right in this browser, or with the free <a href="https://modly3d.app/" target="_blank" rel="noopener">Modly</a> app.</p>
+						</div>
+						<div class="modly-actions">
+							<button type="button" class="modly-btn" id="browser-engine-use" aria-pressed="false" aria-describedby="browser-engine-note" data-i18n="forge.ui.engine_browser">This browser</button>
+							<button type="button" class="modly-btn" id="modly-connect" aria-describedby="modly-status"><span class="modly-dot" aria-hidden="true"></span><span id="modly-connect-label" data-i18n="forge.ui.modly_connect_app">Connect Modly</span></button>
+							<button type="button" class="modly-btn modly-btn-quiet" id="modly-disconnect" hidden data-i18n="forge.ui.modly_disconnect">Disconnect</button>
+						</div>
+					</div>
+					<p class="modly-status" id="browser-engine-note" role="status" hidden></p>
+					<p class="modly-status" id="modly-status" role="status" aria-live="polite"></p>
+					<details class="modly-advanced">
+						<summary data-i18n="forge.ui.modly_custom_address">Custom address</summary>
+						<div class="modly-origin-row">
+							<label class="modly-origin-label" for="modly-origin" data-i18n="forge.ui.modly_address">Modly address</label>
+							<input
+								class="modly-origin-input"
+								id="modly-origin"
+								type="text"
+								inputmode="url"
+								spellcheck="false"
+								autocomplete="off"
+								placeholder="http://localhost:8765"
+								aria-describedby="modly-origin-msg"
+							/>
+							<button type="button" class="modly-btn" id="modly-origin-save" data-i18n="forge.ui.save">Save</button>
+						</div>
+						<p class="modly-origin-msg" id="modly-origin-msg" aria-live="polite" data-i18n="forge.ui.modly_origin_msg">Only needed if you changed Modly's port. Leave empty for the default.</p>
+					</details>
+				</section>
 
 				<!-- Quality tier + generation engine + BYOK key -->
 				<div class="forge-quality" id="forge-quality">
@@ -4645,6 +4701,7 @@
 							<button type="button" tabindex="-1" disabled><span class="eng-label" data-i18n="forge.ui.engine_pixal3d">Match my photo</span> <span class="eng-free" aria-hidden="true" data-i18n="forge.ui.free_badge">FREE</span></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Stability</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
 							<button type="button" tabindex="-1" disabled><span class="eng-label">Replicate</span> <svg class="eng-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m15 7 3 3"/><path d="m18 4 3 3"/></svg></button>
+							<button type="button" tabindex="-1" disabled><span class="eng-label" data-i18n="forge.ui.engine_browser">This browser</span> <span class="eng-free eng-local" aria-hidden="true" data-i18n="forge.ui.modly_pill">Your GPU, free</span></button>
 						</div>
 					</div>
 					<p class="engine-legend" id="engine-legend" data-i18n-html="forge.free_no_api_key_your_own_key">
@@ -5150,11 +5207,13 @@
 							<button class="btn btn--primary" type="button" id="again" data-i18n="forge.make_another">Make another</button>
 						</div>
 					</div>
-					<!-- Shown only for a result generated on the user's GPU (Modly): it is
-					     not a server-side creation, so saving it is an explicit step. -->
+					<!-- Shown only for a result generated on the user's GPU (in the browser
+					     or through Modly): it is not a server-side creation, so copying or
+					     saving it is an explicit step. -->
 					<div class="modly-save" id="modly-save" hidden>
 						<p class="modly-save-text" id="modly-save-text" role="status" aria-live="polite"></p>
 						<button type="button" class="modly-btn" id="modly-save-btn" data-i18n="forge.ui.save_to_avatars">Save to my avatars</button>
+						<button type="button" class="modly-btn modly-btn-quiet" id="modly-save-skip" data-i18n="forge.ui.not_now" hidden>Not now</button>
 					</div>
 
 					<!-- What the model was actually asked for: the art-directed rewrite
@@ -5509,7 +5568,7 @@
 				<h3 data-i18n="forge.is_the_forge_free">Is the Forge free?</h3>
 				<p data-i18n="forge.yes_the_engines_marked_free_cost_nothing">Yes. The engines marked FREE cost nothing and need only a free three.ws account, with at least 60 generations an hour per account. You pay only if you choose a paid engine on your own provider key.</p>
 				<h3 data-i18n="forge.do_i_need_an_account_to_make">Do I need an account to make a 3D model?</h3>
-				<p data-i18n="forge.yes_a_free_one_with_no_wallet">Yes, a free one, with no wallet, key or card. Each model is saved to its owner, unlisted, so you can find, download or delete it later.</p>
+				<p data-i18n="forge.yes_a_free_one_with_no_wallet">Yes, a free one, with no wallet, key or card. Each model is saved to its owner, unlisted, so you can find, download or delete it later. Building in your own browser needs none.</p>
 				<h3 data-i18n="forge.can_i_use_the_models_commercially">Can I use the models commercially?</h3>
 				<p data-i18n-html="forge.yes_under_section_5_of_the_terms">Yes. Under section 5 of the <a href="/legal/tos">Terms of Service</a> you keep ownership of your content, and three.ws holds only the licence it needs to store and show it. Engines run on your own key also carry their provider's terms.</p>
 				<h3 data-i18n="forge.can_i_3d_print_a_model_from">Can I 3D print a model from the Forge?</h3>

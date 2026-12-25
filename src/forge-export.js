@@ -226,6 +226,9 @@ if (download && resultPanel) {
 		item.className = 'export-item';
 		item.setAttribute('role', 'menuitem');
 		item.dataset.format = f.id;
+		// Made on the server from the model's address, so src/forge-copy-gate.js asks
+		// first when the model is only in this tab.
+		if (f.server || f.readme) item.dataset.needsCopy = '';
 		item.innerHTML = `
 			<span class="fmt">${f.tag || `.${f.ext}`}</span>
 			<span class="blurb">${f.blurb}</span>
@@ -469,6 +472,12 @@ if (download && resultPanel) {
 			return;
 		}
 		if (busy.has(format.id)) return;
+		// The copy gate carries on with a held pick after the menu has closed: open
+		// it again, since the progress and any failure are written on the row.
+		if (!isOpen()) {
+			setOpen(true);
+			item.focus();
+		}
 		const url = download.getAttribute('href');
 		if (!url) return;
 		const status = itemStatus.get(format.id);
