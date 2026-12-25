@@ -11,7 +11,7 @@
 			"type": "skill-md",
 			"description": "Explain how a machine works as an interactive isometric 3D cutaway. Use when the user asks how an engine, turbine, reactor, pump, clock, motor or any mechanism works and wants to see it, or types \"/anatomy <machine>\", for example \"/anatomy explain how a big airliner turbofan engine like the A380's makes thrust, interactive\". Produces a shareable three.ws link with real moving parts, shader effects (fire, exhaust, plasma, water, steam, sparks, arcs), flows, a section cut, an exploded view and a guided tour.",
 			"url": "https://three.ws/.well-known/agent-skills/anatomy/SKILL.md",
-			"digest": "sha256:cbce16e48252311ae41f4f70ccc5118a7e81731b0dbbe91215a1370b4c7fd39e",
+			"digest": "sha256:5170c515171cb2fe38c41d4c417a95a678ccfc5834b2ae81f08ca3c1c887a491",
 			"license": "MIT",
 			"category": "3d/creative"
 		},

@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-25",
+			"title": "Anatomy builds fuller machines",
+			"summary": "New machines on the Anatomy page now come out with more of the parts that make them look real: bearings, bridges, brackets, seals, pipes, flanges and bolts, each touching the part that holds it. If a simple machine still leaves a part hanging just off its frame, the page adds a support for it. Agents that publish their own machine are told which parts are loose, and the Anatomy skill now includes two complete examples, a turbofan and a watch movement. Machines you already saved look exactly as before.",
+			"tags": ["improvement"]
+		},
+		{
+			"date": "2026-12-25",
 			"title": "Build a model on your own graphics card, right inside Forge",
 			"summary": "Forge has a new engine called This browser. Add a photo and your own graphics card builds the 3D model in the page: free at every quality, with no queue and no sign-in. It does not upload your photo, and the model stays on your computer until you pick a tool that needs a copy on three.ws, such as rigging or AR. Forge asks first. The Use your GPU panel, which also connects the free Modly app, now shows on the prompt tab too. It needs a laptop or desktop with a graphics card and a current Chrome or Edge.",
 			"tags": ["feature"],

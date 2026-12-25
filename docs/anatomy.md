@@ -48,6 +48,18 @@ The skill has two paths:
 1. **The agent writes the spec** following reference.md, then saves it with `POST /api/anatomy { action: "publish", spec, prompt }`.
 2. **The server writes it** with `POST /api/anatomy { action: "generate", prompt }`.
 
+Two complete specs ship with the skill as models of good density: a [three-shaft turbofan](../.agents/skills/anatomy/example-turbofan.spec.json) (84 parts) and a [watch movement](../.agents/skills/anatomy/example-watch-movement.spec.json) (69 parts).
+
+## Density
+
+Machines used to come out sparse. In 46 machines written by models and saved up to 2026-12-25, the median had 23 parts, and 28 of them had at least one part that touched nothing else. Three things now push the other way:
+
+- **The guide** ([guide.js](../api/_lib/anatomy/guide.js)) has a Density section: four passes (structure, working parts, joints, hardware), contact and trimming rules, a parts list for each common kind of machine, and a line budget. The request itself asks for at least 40 parts, or 30 for a simple object. The server writer, Grok in the browser and the agent skill all read the same text.
+- **Joinery** ([joinery.js](../src/anatomy/joinery.js)) is the backstop for thin output. It runs once on a spec a model has just written, inside `parseSpecText`, and only when the machine has fewer than 30 parts. Where a still part hangs a small way off the machine, it adds a thin support from a structural part (a frame, plate, casing) or from the part's own parent. It adds at most 8, never moves or edits a part, and says in the support's own description that three.ws added it. It leaves moving parts, repeated copies, ghost parts and things that are rightly apart (wheels, hooks, vehicles) alone.
+- **Publish advice.** `action: "publish"` saves the spec exactly as written, and its `warnings` name the parts that touch nothing and say when the part count reads as sparse.
+
+Saved machines and featured designs never pass through any of this, so they render as they always did.
+
 ## API
 
 | Request | Response |
@@ -140,6 +152,7 @@ grok-4.7 writes the most detailed machine but reasons for over three minutes bef
 | Piece | File |
 | --- | --- |
 | Spec contract, normalizer, limits | [src/anatomy/spec.js](../src/anatomy/spec.js) |
+| Joins up loose parts in a newly written spec; publish advice | [src/anatomy/joinery.js](../src/anatomy/joinery.js) |
 | Partial-JSON scanner used for progressive drawing | [src/anatomy/stream.js](../src/anatomy/stream.js) |
 | Shape builders: fill mesh plus technical line drawing | [src/anatomy/shapes.js](../src/anatomy/shapes.js) |
 | Effect and flow shaders | [src/anatomy/effects.js](../src/anatomy/effects.js) |
@@ -164,6 +177,7 @@ grok-4.7 writes the most detailed machine but reasons for over three minutes bef
 ## Verifying
 
 - `npx vitest run tests/anatomy.test.js` covers the normalizer, the streaming scanner, salvage, the writer's stream readers, the opening cutaway, the rotor line budget and skill drift.
+- `npx vitest run tests/anatomy-density.test.js` covers the joinery pass, the publish advice, and that both example specs stay valid, dense, joined up and inside the share card's line cap.
 - `node scripts/verify-anatomy-browser.mjs --base http://localhost:3000 --id <design uuid>` drives the gallery, a machine, the tour, explode, section, x-ray, a part click, the light theme, a phone viewport and the not-found state in a real browser. It fails on any console error.
 - `npx vitest run tests/anatomy-grok.test.js` covers the key storage, the streamed xAI reader and its error mapping, the writer prompt parity with the server, the machine context and `SHOW:` parsing, and the Grok credit on publish.
 - `node scripts/verify-anatomy-grok-browser.mjs --base http://127.0.0.1:3017 --out <dir>` builds a machine with Grok and asks it two questions in a real browser, failing on console errors, a leaked `SHOW:` line, or the key appearing in any request to three.ws. `--id <uuid>` asks about a saved or featured machine instead, `--bad-key` checks the rejected-key path for free, and `--no-webgl` uses the still drawing when software GL is too slow. It needs `XAI_API_KEY` in the environment (internal key, localhost only). Run Vite with `DEV_API_PROXY` pointing at a local `node server/index.mjs`, because the default proxy sends `/api` to production and the publish would land in the live gallery.

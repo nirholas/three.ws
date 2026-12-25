@@ -58,7 +58,7 @@ async function publish(args, auth, _req, ctx) {
 			`Open it: ${design.url}`,
 			'Share that link with the person: it opens an interactive cutaway they can rotate, explode, section and tour, and unfurls as a card on X and in chat apps.',
 		];
-		if (warnings?.length) lines.push('', `The normalizer adjusted ${warnings.length} thing${warnings.length === 1 ? '' : 's'}:`, ...warnings.slice(0, 12).map((w) => `- ${w}`));
+		if (warnings?.length) lines.push('', `${warnings.length} note${warnings.length === 1 ? '' : 's'} on the spec (values that were adjusted, and advice for a denser machine):`, ...warnings.slice(0, 12).map((w) => `- ${w}`));
 		return {
 			content: [{ type: 'text', text: lines.join('\n') }],
 			structuredContent: { id: design.id, url: design.url, title: design.title, stats: design.stats, source: design.source, warnings: warnings || [] },

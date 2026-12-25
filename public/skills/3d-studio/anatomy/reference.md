@@ -89,6 +89,51 @@ Shape tips:
 - Stator vanes are a `rotor` with no motion and negative `pitch`, interleaved between rotor stages.
 - Gears that mesh must have the same tooth size: `radius / teeth` equal on both, and centres `r1 + r2` apart. Spin them in opposite directions at speeds inversely proportional to their tooth counts.
 
+## Density: fill it in and join it up
+
+The usual failure is a machine that looks sparse: 10 to 20 big shapes with air between them. A real machine is packed, and every part is held by another. Write it in four passes, all in the one `parts` list:
+
+1. **Structure**: the casing, block, frame or plates, sized so the working parts nearly fill them.
+2. **Working parts**: everything that moves or does the job, at real counts.
+3. **Joints**: what holds the working parts and connects them. Shafts, bearings, bridges, brackets, struts, flanges, seals, pins, pipes from each outlet to the next inlet.
+4. **Hardware**: bolt rings, studs, fins, ribs, vanes, clips and cables, as small parts with `repeat`. One entry draws a whole ring.
+
+Layout rules:
+- **Contact.** Work out where each part ends (its position plus or minus half its length, or its radius) and start its neighbour there, overlapping by about 0.02. A gap is only right where the real machine has one: blade tips, a piston's stroke, an air gap, a fluid passage.
+- **Fill the casing.** Going out from the centreline, account for every layer: shaft, bearing or hub, disc, blade, tip clearance (under 3% of the radius), liner, casing, flange. Going along the axis, the next stage starts where the last one ends.
+- **Trim the structure.** Place the working parts first, then size the plate, base or casing to them, with a margin of about 10%. A plate that is half empty, or a base much longer than what stands on it, makes the machine look sparse however many parts it has. Shape a plate or bridge with `extrude` or `cylinder` to follow what it holds, not as a big box.
+- **Bridge the spans.** A shaft sits in a bearing at each end and each bearing sits in a wall, bracket or strut ring that reaches the casing. A plate held above another stands on pillars. A tank, pump or control box outside the machine has a bracket and at least one pipe or cable to it.
+- **Pipes really arrive.** The first and last `path` points are inside the two parts the pipe connects.
+- **Repeat what is patterned.** 8 to 24 bolts on each flange, a ring of 6 to 12 struts, every cylinder of a bank, every stator between rotors.
+
+A joined-up shaft end, for scale:
+
+```json
+{ "id": "bearing-wall", "name": "Bearing wall", "group": "Casing", "shape": { "type": "tube", "axis": "x", "outerRadius": 1.2, "innerRadius": 0.34, "length": 0.12 }, "position": [1, 0, 0] },
+{ "id": "wall-bolts", "name": "Wall bolts", "group": "Casing", "parent": "bearing-wall", "shape": { "type": "cylinder", "axis": "x", "radius": 0.03, "length": 0.2 }, "position": [0, 1.08, 0], "repeat": { "count": 16, "axis": "x", "angle": 360 } },
+{ "id": "bearing-race", "name": "Outer race", "group": "Bearings", "parent": "bearing-wall", "shape": { "type": "tube", "axis": "x", "outerRadius": 0.35, "innerRadius": 0.28, "length": 0.16 } },
+{ "id": "bearing-rollers", "name": "Bearing rollers", "group": "Bearings", "parent": "bearing-wall", "shape": { "type": "cylinder", "axis": "x", "radius": 0.04, "length": 0.1 }, "position": [0, 0.24, 0], "repeat": { "count": 12, "axis": "x", "angle": 360 } },
+{ "id": "shaft", "name": "Shaft", "group": "Rotor", "shape": { "type": "cylinder", "axis": "x", "radius": 0.2, "length": 3 }, "position": [0, 0, 0], "motion": [{ "type": "spin", "axis": "x", "speed": 0.6 }] },
+{ "id": "disc", "name": "Disc", "group": "Rotor", "parent": "shaft", "shape": { "type": "cylinder", "axis": "x", "radius": 0.7, "length": 0.2 }, "position": [0.4, 0, 0] }
+```
+
+What belongs in the common machines (use the real counts for the model you are drawing):
+
+- **Piston engine**: block, head, gasket, sump, valve cover; per cylinder a liner, piston, rings, pin, connecting rod, big-end cap, spark plug or injector, intake and exhaust valves with springs; crankshaft with journals, webs and counterweights; main bearings and caps; camshafts with lobes; timing gears, chain or belt; flywheel, front pulley; intake and exhaust manifolds; oil pump, pickup and filter; water jacket; head bolts.
+- **Jet engine or gas turbine**: inlet, spinner, fan and its disc, outlet guide vanes, splitter; each compressor stage as a rotor with a stator behind it; diffuser, combustor liner, fuel manifold and nozzles, igniters; turbine nozzle vanes and rotors; both shafts with bearings; front, middle and rear frames with struts; casings with flanges and bolts; exhaust cone and nozzle; accessory gearbox, its drive shaft, fuel and oil lines, pylon mount.
+- **Steam, water or wind turbine**: rotor shaft, every stage with its diaphragm or guide vanes, glands and seals, journal and thrust bearings on pedestals, split casing with its bolted joint, inlet valves and steam chest, exhaust hood, coupling, generator rotor, stator and windings, bedplate; for wind also the hub, pitch bearings, main bearing, gearbox stages, brake, yaw drive and tower top.
+- **Mechanical watch or clock**: main plate, barrel bridge, train bridge, pallet bridge and balance cock, each on pillars with screws; mainspring barrel, arbor and coiled spring; ratchet and crown wheels, click; centre, third, fourth and escape wheels, each with its pinion and arbor; a jewel at both ends of every arbor; pallet fork with stones, banking pins; balance wheel with rim screws, staff, roller, hairspring, stud and regulator; stem, crown and keyless works; motion work, hands and dial.
+- **Pump or compressor**: volute or cylinder, back plate, impeller with shrouds and vanes, or plungers and swashplate; wear rings, shaft, sleeve, mechanical seal or packing; bearing frame, bearings, end covers; suction and discharge flanges with bolts and pipe stubs; check valves with springs; coupling and guard, motor with its fins, fan and terminal box; baseplate and feet.
+- **Electric motor or generator**: frame with fins, end bells, through bolts, stator laminations, every slot winding and its end turns, rotor core with magnets or bars, shaft, bearings, commutator and brushes or encoder, cooling fan, terminal box, feet.
+- **Rocket engine**: gimbal, thrust frame, injector dome and plate, igniter, chamber and throat, nozzle with stiffening bands and coolant manifolds; each turbopump with inducer, impeller, seals, bearings and turbine; preburner or gas generator; main valves, feed lines, actuators.
+- **Gearbox or transmission**: split housing with bolts, every shaft with bearings at both ends, every gear pair truly in mesh, synchronisers, selector forks and rails, clutch pack, seals, flanges, oil and drain plug.
+
+**Keep small things cheap to draw.** Every copy costs lines, and a machine that needs too many is slow on a phone and loses parts on its share card. A `sphere` costs about 600 line segments, a `torus` 900, a `cylinder` 100, a `box` 12, a `rotor` about 7 to 12 per blade. Aim for under 40,000 in all: use a `cylinder` or `box` for repeated hardware (bolts, rollers, balls, fins), never a repeated `sphere`, `torus` or `spring` beyond about 8 copies.
+
+For anything else, list what a repair manual's exploded drawing would number, then draw that.
+
+**Spend words where they teach.** The whole answer has room for about 12,000 tokens. The 12 to 20 parts that matter get a full description; hardware gets one short sentence. Leave out every field that equals its default (`rotation`, `scale`, `style`, `glow`, `explode`), and use `repeat` rather than near-identical entries. More parts beats longer descriptions. Always leave room to finish `effects`, `flows` and `steps`.
+
 ## Motion
 
 `motion` is a list (max 3) applied in order. Children inherit it.
@@ -143,7 +188,8 @@ Flows show something travelling through the machine: air, fuel, coolant, current
 ## Quality bar
 
 - Be accurate. Real proportions, real part names, real stage counts, real numbers in descriptions and steps (pressure ratios, temperatures, rpm, efficiencies). If you are unsure of a figure, describe the relationship instead of inventing a number.
-- Be complete. Every part a textbook cutaway would label should be there, typically 25 to 90 parts plus repeats. Moving parts move; hot parts glow; working fluids flow.
+- Be complete. Every part a textbook cutaway would label should be there: 40 to 70 entries in `parts`, plus repeats, and never fewer than 30 unless the thing itself is simpler than that. Moving parts move; hot parts glow; working fluids flow.
+- Be joined up. Nothing hangs in space: every part touches the part that carries it (see Density).
 - Build hierarchies. Rotating assemblies are one shaft part with blades, discs and hubs as children.
 - Make the motion tell the story: what spins, what reciprocates, what stays still, and the flows show where the energy goes.
 - Lay it out so it reads at a glance from the isometric corner; use `glass` casings and a `view.section` cutaway instead of hiding the interior.

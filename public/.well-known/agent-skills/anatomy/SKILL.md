@@ -27,7 +27,9 @@ You know the machine. Write the spec yourself and publish it.
 
 1. Read [reference.md](reference.md). It is the full spec format: parts and
    shapes, motion, effects, flows, the tour and the quality bar. The server
-   validates against exactly these rules.
+   validates against exactly these rules. Its Density section lists the parts
+   the common machines need. For a finished spec to study, open one of the
+   [examples](#examples).
 2. Write one JSON object for the machine the user asked about. If they named a
    real machine (for example the Rolls-Royce Trent 900 on the A380), model that
    machine and its real proportions, stage counts and numbers. If they were
@@ -50,6 +52,12 @@ flows and tour steps.
 unknown focus id or a clamped value. The machine still renders. If a warning
 points at something that matters (a missing part, a broken hierarchy), fix the
 spec and publish again. Each publish gets a new permalink.
+
+`warnings` also carries advice when a machine will look sparse: too few parts,
+or parts that touch nothing else, by id. The spec is saved as you wrote it, so
+act on the advice before you share the link: add the missing bearings, bridges,
+brackets, pipes and fasteners, move loose parts into contact, and publish once
+more.
 
 ### 2. Ask three.ws to write it
 
@@ -88,9 +96,26 @@ straight into https://three.ws/anatomy and watch the machine assemble.
 
 - **Accurate:** real part names, proportions and figures, such as pressure ratios,
   temperatures and rpm. Describe a relationship rather than inventing a number.
-- **Complete:** typically 25 to 90 parts plus repeats.
+- **Dense:** 40 to 70 parts plus repeats, covering structure, working parts,
+  joints and hardware. Under 30 usually looks sparse.
+- **Joined up:** every part touches the part that carries it. Shafts sit in
+  bearings, bearings in walls, plates on pillars, and pipes end inside the parts
+  they connect.
 - **Built as hierarchies:** blades and discs sit under the shaft that turns them.
 - **Readable at a glance:** `glass` casings and a `view.section` cutaway show the
   inside.
 - **A tour that teaches:** it follows the physics in order (intake to exhaust,
   fuel to power) and focuses each step on the few parts that matter.
+
+## Examples
+
+Two complete specs that show the density to aim for. Read the one closest to your
+machine for its layout and joints, then write your own: do not copy its numbers
+into a different machine.
+
+- [example-turbofan.spec.json](example-turbofan.spec.json): a three-shaft
+  airliner engine in 84 parts. Shows nested shafts, compressor and turbine stages
+  paired with `repeat`, casings that follow the blade tips, and bolted flanges.
+- [example-watch-movement.spec.json](example-watch-movement.spec.json): a
+  hand-wound watch in 69 parts. Shows wheels and pinions that really mesh, bridges
+  on pillars, and one entry drawing both jewels of an arbor.

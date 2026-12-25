@@ -4,6 +4,7 @@
 //   node scripts/anatomy-grok-bakeoff.mjs --model grok-4.7 --effort low --prompt "..." --out dir [--max 60000] [--tag name]
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { systemPrompt, parseSpecText } from '../api/_lib/anatomy/service.js';
+import { machineRequest } from '../api/_lib/anatomy/guide.js';
 import { specStats } from '../src/anatomy/spec.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
@@ -19,7 +20,7 @@ const body = {
 	stream_options: { include_usage: true },
 	messages: [
 		{ role: 'system', content: systemPrompt() },
-		{ role: 'user', content: `Build this machine: ${prompt}\n\nIf the request names a specific real machine, model it on that machine. If it is vague, choose the most iconic real example and say which in the subtitle.` },
+		{ role: 'user', content: machineRequest(prompt) },
 	],
 };
 if (effort) body.reasoning_effort = effort;

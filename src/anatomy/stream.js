@@ -7,6 +7,7 @@
 // part appears the moment its closing brace arrives. The scanner tracks
 // strings and escapes, so braces inside descriptions never confuse it.
 
+import { joinSpec } from './joinery.js';
 import { AnatomySpecError, extractSpecJson, normalizeSpec } from './spec.js';
 
 const ARRAY_KEYS = new Set(['parts', 'effects', 'flows', 'steps']);
@@ -102,6 +103,11 @@ export function scanPartialSpec(source) {
 	return out;
 }
 
+function joined({ spec, warnings }) {
+	const { spec: out, added } = joinSpec(spec);
+	return { spec: out, warnings: [...warnings, ...added.map((p) => `part ${p.id}: added. ${p.description}`)] };
+}
+
 // A spec cut off by the token limit still carries every part that finished.
 // Past this many, the salvaged machine is worth showing rather than retrying.
 export const SALVAGE_MIN_PARTS = 12;
@@ -109,15 +115,17 @@ export const SALVAGE_MIN_PARTS = 12;
 /**
  * Turn model text into a normalized spec. Tries the whole document first,
  * then salvages every complete element when the text was cut short. The server
- * writer and Grok in the browser (src/anatomy/grok.js) both use it.
+ * writer and Grok in the browser (src/anatomy/grok.js) both use it, and nothing
+ * that loads a saved machine does, so this is where a new machine's loose parts
+ * are joined up (joinery.js).
  * Returns { spec, warnings, salvaged } or throws AnatomySpecError.
  */
 export function parseSpecText(text) {
 	const raw = extractSpecJson(text);
-	if (raw) return { ...normalizeSpec(raw), salvaged: false };
+	if (raw) return { ...joined(normalizeSpec(raw)), salvaged: false };
 	const partial = scanPartialSpec(text);
 	if (partial.parts.length >= SALVAGE_MIN_PARTS) {
-		const { spec, warnings } = normalizeSpec(partial);
+		const { spec, warnings } = joined(normalizeSpec(partial));
 		return { spec, warnings: ['The model ran out of room; the machine shows every part it finished.', ...warnings], salvaged: true };
 	}
 	throw new AnatomySpecError(partial.parts.length ? `The spec was cut off after ${partial.parts.length} parts.` : 'The model did not return a JSON spec.');

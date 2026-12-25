@@ -4,6 +4,7 @@
 // these, so a machine written on the page and one published by an agent are
 // the same record with the same permalink.
 
+import { specNotes } from '../../../src/anatomy/joinery.js';
 import { extractSpecJson, normalizeSpec, specStats } from '../../../src/anatomy/spec.js';
 import { parseSpecText } from '../../../src/anatomy/stream.js';
 import { OUTPUT_RULES, machineRequest, systemPrompt } from './guide.js';
@@ -158,7 +159,9 @@ export async function publishDesign({ spec: raw, prompt = null, user = null, wri
 	const grok = grokWriter(writer);
 	const design = await persist({ spec: normalized.spec, prompt: cleanedPrompt, source: grok ? 'grok' : 'published', model: grok ? `xai:${grok}` : null, user });
 	if (!design.id) throw new AnatomyError('storage_unavailable', 'The design could not be saved right now. Try again.', 503);
-	return { design, warnings: normalized.warnings };
+	// The spec is saved exactly as written; the notes tell its author what
+	// would make it read as denser.
+	return { design, warnings: [...normalized.warnings, ...specNotes(normalized.spec)] };
 }
 
 export async function loadDesign(id) {
