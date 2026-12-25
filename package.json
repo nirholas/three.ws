@@ -827,7 +827,7 @@
 		"@elevenlabs/elevenlabs-js": "^2.85.0",
 		"@ellipsis-labs/rise": "^0.16.0",
 		"@ffmpeg/ffmpeg": "^0.13.0",
-		"@ffmpeg/util": "^0.12.2",
+		"@ffmpeg/util": "^0.13.0",
 		"@fluidframework/azure-client": "^1.2.0",
 		"@fluidframework/test-client-utils": "^1.4.0",
 		"@gltf-transform/core": "^4.4.0",
