@@ -68,6 +68,8 @@ const BRIDGED_MODULES = [
 	'src/forge-region-edit.js',
 	'src/shared/iterate-versions.js',
 	'src/forge-reel.js',
+	'src/forge-free-status.js',
+	'src/forge-free-status-copy.js',
 ];
 
 // t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).
@@ -369,7 +371,7 @@ function bareEnglish(source) {
 
 // Modules with no bare English left. A module joins this list when its
 // ceiling below reaches 0.
-const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js', 'src/forge-region-edit.js'];
+const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js', 'src/forge-region-edit.js', 'src/forge-free-status.js', 'src/forge-free-status-copy.js'];
 
 describe('Forge scripts write no copy around the bridge', () => {
 	it.each(FULLY_BRIDGED)('%s sends every user-visible string through ft() or fplural()', (rel) => {

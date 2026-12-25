@@ -33,6 +33,7 @@ import {
 } from './forge-embed-snippets.js';
 import { milestoneNote } from './forge-milestones.js';
 import { initForgeControls } from './home-forge-controls.js';
+import './forge-free-status.js';
 import { generateForgePrompt } from './forge-prompt-gen.js';
 import { requestEnhance } from './forge-enhance-request.js';
 import {

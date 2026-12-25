@@ -3401,6 +3401,8 @@
 			<section id="studio-object" class="studio-pane" role="tabpanel" aria-labelledby="studio-tab-object">
 			<div class="forge-workspace">
 				<div class="forge-rail">
+			<!-- Is free generation up, and what to do (src/forge-free-status.js, GET /api/forge?status=1). -->
+			<div class="forge-free-status" data-forge-free-status></div>
 			<form class="composer" id="composer" autocomplete="off">
 				<div class="mode-switch-wrap">
 					<div
@@ -4297,6 +4299,7 @@
 
 		<script src="/nav.js" defer></script>
 		<script type="module" src="/src/forge-studio/forge.js"></script>
+		<script type="module" src="/src/forge-free-status.js"></script>
 		<script type="module" src="/src/forge-prompt-studio.js"></script>
 		<script type="module" src="/src/forge-enhance.js"></script>
 		<script type="module" src="/src/forge-studio/forge-iterate.js"></script>

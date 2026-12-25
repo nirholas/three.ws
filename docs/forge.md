@@ -80,6 +80,41 @@ Routing (`resolveBackendIdWithHealth`) walks an ordered list of every free lane 
 
 Health is real. The UI fetches `/api/forge?health=1` after load and disables any lane whose upstream is down, with the actual reason, instead of failing after you have typed a prompt and clicked Generate. A short circuit-breaker cooldown sidelines a degraded lane (for example the free NIM lane after a gateway timeout) so subsequent requests skip it and go straight to a working engine; the cooldown expires on its own so a recovered lane is retried promptly. Each platform lane in the health payload carries `rotation` (`in_rotation`, `cooling` or `disabled`) and `rotation_reason`. A failed job is handed to the next lane at poll time, and a successor lane that refuses the submit is cooled and skipped in favor of the one after it, each lane at most once per job. A cooling lane also says why (`cooling_reason`) and until when (`cooling_until`), and the payload's `handover` block shows each lane's mid-job handover budget and this hour's counts; every failure mode and its outcome is listed in [the pipeline guide](./forge-pipeline.md#5-job-lifecycle). There are no mock paths: if a selected backend isn't configured the endpoint returns a clean `backend_unconfigured` error, never a fake result.
 
+### Free generation status
+
+One short line on [/forge](https://three.ws/forge), [/forge-studio](https://three.ws/forge-studio) and the homepage generator says whether free generation works right now and the one thing to do about it. It refreshes every two minutes while the tab is in view. The same answer is open to bots, with no key:
+
+```bash
+curl 'https://three.ws/api/forge?status=1'
+```
+
+```json
+{
+  "state": "degraded",
+  "code": "busy",
+  "headline": "Free generation is busy.",
+  "advice": "You can still generate. Expect a wait.",
+  "next_step": { "action": "generate", "url": "https://three.ws/forge" },
+  "accepts": { "text": true, "photo": true },
+  "lanes": { "ready": ["huggingface", "nvidia"], "starting": [], "busy": [], "out": [] },
+  "checked_at": "2026-12-25T22:09:01.802Z"
+}
+```
+
+Branch on `state` (three values, stable) and show `headline` and `advice` as they are. `code` says why:
+
+| `state` | `code` | When | `next_step.action` |
+|---|---|---|---|
+| `healthy` | `ready` | Free engines answer for both prompts and photos | `generate` |
+| `degraded` | `starting` | The only free engines for a prompt or a photo are cold or loading | `generate` |
+| `degraded` | `busy` | Engines are throttled, or at least half of the last hour's requests waited in line | `generate` |
+| `degraded` | `failing` | At least a quarter of the last hour's requests failed at the engines | `generate` |
+| `degraded` | `photos_only` | Nothing can draw the reference picture a prompt needs | `use_photo` |
+| `degraded` | `text_only` | No free engine that reads photos is available | `use_text` |
+| `unavailable` | `down` | No free engine can take a job, or nothing succeeded in the last hour | `run_local` ([/forge-local](./forge-local.md)) |
+
+The last-hour rules need at least 5 requests. The status covers the free engines Forge routes to by itself, not sketches, your own API keys, or the engines your region excludes (`?territory`). It is derived from the health report described above ([api/_lib/forge-free-status.js](../api/_lib/forge-free-status.js)), which also carries it as `free`, and it changes nothing about routing. The report's own `status` is stricter: it also covers the editing tools and paid services, so it can read `degraded` while free generation is `healthy`.
+
 ### Background generation and resume
 
 Generation is a job. `POST /api/forge` returns a `job_id`; the client polls `GET /api/forge?job=<id>` until the status is `done` or `failed`. The lanes that complete inline within one request (free NVIDIA NIM, HuggingFace Spaces, BYOK-sync) can instead answer the POST directly with `status:'done'`, the `glb_url`, and a null `job_id`, and they retry once automatically on a failed result. Because the in-flight job id is written to `localStorage`, closing the tab or navigating away does not lose the generation: returning to Forge within a 30-minute window resumes polling the same job. Finished models for your browser are surfaced from a gallery on load, and a share link always wins over a resume.
@@ -1073,6 +1108,9 @@ Forge's read and generate surface is plain HTTP. Reading (catalog, health, terri
 ```bash
 # Read the tier/backend/cost matrix the UI renders.
 curl 'https://three.ws/api/forge?catalog=1'
+
+# Is free generation up, and what should I do? Small and stable, for bots.
+curl 'https://three.ws/api/forge?status=1'
 
 # Probe live backend health (which lanes are up right now).
 curl 'https://three.ws/api/forge?health=1'

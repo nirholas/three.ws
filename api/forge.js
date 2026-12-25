@@ -4172,6 +4172,18 @@ export default wrap(async (req, res) => {
 		});
 	}
 
+	// ?status: the `free` block of ?health on its own, for the status line on the
+	// pages and for bots: is free generation up, and the one thing to do about it.
+	// Same probe, same memo and same limits as ?health.
+	if (url.searchParams.has('status') && !url.searchParams.has('job')) {
+		const rl = await limits.mcp3dStatus(clientIp(req));
+		if (!rl.success) return rateLimited(res, rl);
+		const { probeForgeHealth } = await import('./_lib/forge-health.js');
+		return json(res, 200, (await probeForgeHealth()).free, {
+			'cache-control': 'public, max-age=15, s-maxage=30, stale-while-revalidate=120',
+		});
+	}
+
 	// ?progress: the pre-submit crumbs for a trace id the caller passed on its own
 	// still-open POST (see _lib/forge-progress.js). Answers instantly from the
 	// shared cache, and an unknown trace is an empty list rather than an error:

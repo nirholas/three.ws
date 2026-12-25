@@ -32,6 +32,7 @@ import { hfLaneCooling, laneCooldownKey, laneUnreachable, noteFrontEndRefusal } 
 import { describeImageLadder } from './image-rung-breaker.js';
 import { describeBackground } from './forge-background-budget.js';
 import { metricsByLane } from './forge-lane-ids.js';
+import { freeForgeStatus } from './forge-free-status.js';
 
 const PROBE_TIMEOUT_MS = 4_000;
 const CACHE_TTL_MS = 60_000;
@@ -705,6 +706,8 @@ export async function probeForgeHealth({ force = false } = {}) {
 		// hourly budget. See docs/ops/forge-protected-lanes.md.
 		...(background ? { background } : {}),
 	};
+	// The visitor's version of all this: is free generation up, and what to do.
+	payload.free = freeForgeStatus(payload, { origin: env.APP_ORIGIN });
 	cache = { at: Date.now(), payload };
 	return { ...payload, cached: false, cache_age_s: 0 };
 }

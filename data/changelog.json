@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-25",
+			"title": "See whether free 3D generation is up before you start",
+			"summary": "Forge, Studio and the homepage generator now show one short line above or below the prompt: whether free generation is up, busy, starting or down, and the best thing to do next. When nothing free can take a job, it links to building from a photo on your own computer. Bots and agents can read the same answer at /api/forge?status=1.",
+			"tags": ["feature"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-25",
 			"title": "Pick Low, Medium or High when you make 3D on your own computer",
 			"summary": "Photo to 3D on your own computer now has three quality levels, and the model carries your photo's own detail: logos, prints and fabric stay sharp on the side the photo shows, where they used to come out blurred. After a build you can try another level without starting over. In Forge, Draft, Standard and High now also work with the engines you run on your own graphics card through Modly, free at every level.",
 			"tags": ["feature", "improvement"],
