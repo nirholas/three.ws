@@ -867,7 +867,7 @@
 		"@pixiv/three-vrm-animation": "^3.6.1",
 		"@privy-io/js-sdk-core": "^0.83.0",
 		"@pump-fun/agent-payments-sdk": "^3.0.3",
-		"@pump-fun/pump-sdk": "^4.2.0",
+		"@pump-fun/pump-sdk": "^4.3.2",
 		"@pump-fun/pump-swap-sdk": "^2.2.0",
 		"@pythnetwork/hermes-client": "^3.1.0",
 		"@recast-navigation/core": "^0.44.0",
