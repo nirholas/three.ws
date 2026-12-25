@@ -16,7 +16,7 @@
 import { icon, registerGlyph } from '../desktop/icons.js';
 import { cleanTitle } from '../desktop/layout.js';
 import { DOMAINS, buildCatalog, domainById, extraPages, groupsFor, pathOnly, searchCatalog } from './domains.js';
-import { MAX_TABS, activateTab, closeTab, hashPath, isFramablePath, liveTabIds, openTab, restore, serialize, tabKey, updateTab } from './tabs.js';
+import { MAX_TABS, activateTab, bootState, closeTab, hashPath, isFramablePath, liveTabIds, openTab, serialize, tabKey, updateTab } from './tabs.js';
 import { assistantApps } from './assist.js';
 import { WALL_FETCH, WALL_SIZE, wallTiles } from './gallery.js';
 
@@ -84,9 +84,9 @@ const readList = (key) => {
 
 // ---------- state ----------
 const saved = readJson(STORE);
-let state = restore(saved);
+let state = bootState(saved, location.hash, prettyPath);
 const ui = {
-	domain: saved && (saved.domain === 'home' || domainById(saved.domain)) ? saved.domain : 'home',
+	domain: saved && state.active && (saved.domain === 'home' || domainById(saved.domain)) ? saved.domain : 'home',
 	list: !saved || saved.list !== false,
 	assist: !!saved && saved.assist === true,
 };
@@ -886,10 +886,7 @@ new MutationObserver(watchAuth).observe(account, { attributes: true, attributeFi
 // ---------- boot ----------
 renderRail();
 const linked = hashPath(location.hash);
-if (linked) {
-	state = openTab(state, { path: linked, title: prettyPath(linked) });
-	remember(linked);
-}
+if (linked) remember(linked);
 paint();
 syncPrompt();
 window.initNavAuth?.(document);

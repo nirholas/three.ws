@@ -23,6 +23,14 @@
 			<description>three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.</description>
 		</item>
 		<item>
+			<title>The Hub link opens the Hub again</title>
+			<link>https://three.ws/hub</link>
+			<guid isPermaLink="false">2026-12-25:The Hub link opens the Hub again</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Opening three.ws/hub used to jump straight to whichever tab you had open last, so the Hub link could land you on Sign Language or any other tool. It now always opens on Home, with your tabs still waiting in the strip. Reloading while you are on a tab keeps you there, and links to a specific tool inside the Hub work as before.</description>
+		</item>
+		<item>
 			<title>The Grok Build plugin now carries the whole 3D suite too</title>
 			<link>https://three.ws/docs/mcp</link>
 			<guid isPermaLink="false">2026-12-23:The Grok Build plugin now carries the whole 3D suite too</guid>

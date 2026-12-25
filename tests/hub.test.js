@@ -8,6 +8,7 @@ import {
 	LIVE_FRAMES,
 	MAX_TABS,
 	activateTab,
+	bootState,
 	closeTab,
 	emptyState,
 	hashPath,
@@ -210,6 +211,20 @@ describe('hub tabs', () => {
 		const home = restore(serialize(activateTab(s, null)));
 		expect(home.active).toBe(null);
 		expect(home.tabs).toHaveLength(3);
+	});
+
+	it('starts a plain /hub visit on Home with the saved tabs kept, and a deep link on its tab', () => {
+		const saved = JSON.parse(JSON.stringify(serialize(open(open(emptyState(), '/forge', 'Forge'), '/sign-language', 'Sign Language'))));
+		const paths = (s) => s.tabs.map((t) => t.path);
+		const plain = bootState(saved, '');
+		expect(plain.active).toBe(null);
+		expect(paths(plain)).toEqual(['/forge', '/sign-language']);
+		const reload = bootState(saved, '#/sign-language');
+		expect(paths(reload)).toEqual(['/forge', '/sign-language']);
+		expect(reload.tabs.find((t) => t.id === reload.active).title).toBe('Sign Language');
+		const fresh = bootState(null, '#/markets');
+		expect(fresh.tabs.find((t) => t.id === fresh.active).path).toBe('/markets');
+		expect(bootState(saved, '#/hub').active).toBe(null);
 	});
 
 	it('drops a corrupt or hostile stored blob', () => {

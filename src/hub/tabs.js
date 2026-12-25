@@ -132,3 +132,14 @@ export function restore(raw) {
 	const match = wanted && isFramablePath(wanted.path) ? state.tabs.find((t) => tabKey(t.path) === tabKey(wanted.path)) : null;
 	return activateTab(state, match ? match.id : null);
 }
+
+/**
+ * The state a visit starts in. The address bar decides what shows: a tab writes
+ * itself into the hash, so a reload or a shared `#/path` link lands on that tab,
+ * and plain `/hub` lands on Home. Saved tabs stay open in the strip either way.
+ */
+export function bootState(raw, hash, titleOf = (path) => path) {
+	const state = restore(raw);
+	const linked = hashPath(hash);
+	return linked ? openTab(state, { path: linked, title: titleOf(linked) }) : activateTab(state, null);
+}

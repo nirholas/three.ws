@@ -17,7 +17,7 @@ It is a view over the tools that already exist, not a copy of them. Every tab is
 - **Your shortcuts.** Home lists the tools you pinned and the last six you opened. These are shared with [`/everything`](everything.md): a tool pinned there is pinned here.
 - **New on three.ws.** Product pages added in the last 45 days, newest first.
 
-Your open tabs, the selected domain and whether the assistant is open are restored the next time you visit.
+Your open tabs and whether the assistant is open are restored the next time you visit. `/hub` always opens on Home, with your tabs still in the strip; reloading on a tab, or opening a `/hub#/path` link, lands on that tab.
 
 ## Links you can share
 

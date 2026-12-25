@@ -15,6 +15,13 @@
 			"link": "/three"
 		},
 		{
+			"date": "2026-12-25",
+			"title": "The Hub link opens the Hub again",
+			"summary": "Opening three.ws/hub used to jump straight to whichever tab you had open last, so the Hub link could land you on Sign Language or any other tool. It now always opens on Home, with your tabs still waiting in the strip. Reloading while you are on a tab keeps you there, and links to a specific tool inside the Hub work as before.",
+			"tags": ["fix"],
+			"link": "/hub"
+		},
+		{
 			"date": "2026-12-23",
 			"title": "The Grok Build plugin now carries the whole 3D suite too",
 			"summary": "The three.ws plugin for Grok Build connects to three.ws/mcp/3d, the same server as the Cursor plugin, so Grok gets every 3D tool on the platform under one free sign-in instead of the studio's smaller set: CAD parts, scenes, retexturing, remeshing, segmentation, animation, renders, validation, print checks, AR and OpenUSD export alongside generation, rigging and the asset catalog. Both plugins read the tool list from the server when they connect, so a 3D tool three.ws adds reaches installed plugins without a plugin update, and the tool table in each plugin's README is now generated from the server's registry so it always names every tool the server serves.",

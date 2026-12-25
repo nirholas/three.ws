@@ -8,6 +8,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 - **Platform Analytics is closed for now**: The Platform Analytics page and its public API no longer serve the platform totals, and the links to them are gone from the menu, the footer, the Hub and the sitemap. The Why three.ws page no longer shows the live totals either. Pages that cover one area, such as launches and agent-to-agent volume, work as before. `[improvement]`
 - **The $THREE tiers page now says it is a work in progress**: three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped. (`/three`) `[improvement]`
+- **The Hub link opens the Hub again**: Opening three.ws/hub used to jump straight to whichever tab you had open last, so the Hub link could land you on Sign Language or any other tool. It now always opens on Home, with your tabs still waiting in the strip. Reloading while you are on a tab keeps you there, and links to a specific tool inside the Hub work as before. (`/hub`) `[fix]`
 
 ## 2026-12-23
 

@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-25T11:25:18.256Z",
+	"generated_at": "2026-12-25T20:43:56.518Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5267,
+	"total": 5268,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -27,6 +27,16 @@
 			"link": "/three",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "The Hub link opens the Hub again",
+			"summary": "Opening three.ws/hub used to jump straight to whichever tab you had open last, so the Hub link could land you on Sign Language or any other tool. It now always opens on Home, with your tabs still waiting in the strip. Reloading while you are on a tab keeps you there, and links to a specific tool inside the Hub work as before.",
+			"link": "/hub",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1519,16 +1529,6 @@
 			"tags": [
 				"feature",
 				"infra"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Agents can now look things up at 19 public sources, free",
-			"summary": "Every three.ws agent can now check facts at the source instead of guessing. Ask about a GitHub repository, an npm or Python package, a Docker image, a security advisory or CVE, a domain's DNS, a Wikipedia topic, a medical paper on PubMed, an FDA drug label, a NASA photo, a country statistic from the World Bank, the US national debt, an exchange rate, or an app on the App Store, and the agent reads the answer from the organisation that publishes it. All 19 lookups are free and need no key. They are also on the three.ws MCP server, where any client can call them without an account. Nine more keyless servers joined the integrations catalog as well, including the official documentation servers from the Solana Foundation, OpenAI, Anthropic, xAI and LangChain.",
-			"link": "/docs/public-data-tools",
-			"tags": [
-				"feature"
 			]
 		}
 	]
