@@ -1,14 +1,45 @@
 {
-	"generated_at": "2026-12-25T20:43:56.518Z",
+	"generated_at": "2026-12-25T23:11:34.212Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5268,
+	"total": 5272,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Build a model on your own graphics card, right inside Forge",
+			"summary": "Forge has a new engine called This browser. Add a photo and your own graphics card builds the 3D model in the page: free at every quality, with no queue and no sign-in. It does not upload your photo, and the model stays on your computer until you pick a tool that needs a copy on three.ws, such as rigging or AR. Forge asks first. The Use your GPU panel, which also connects the free Modly app, now shows on the prompt tab too. It needs a laptop or desktop with a graphics card and a current Chrome or Edge.",
+			"link": "/forge",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Forge shows you how to improve a model that came out close",
+			"summary": "When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Pick Low, Medium or High when you make 3D on your own computer",
+			"summary": "Photo to 3D on your own computer now has three quality levels, and the model carries your photo's own detail: logos, prints and fabric stay sharp on the side the photo shows, where they used to come out blurred. After a build you can try another level without starting over. In Forge, Draft, Standard and High now also work with the engines you run on your own graphics card through Modly, free at every level.",
+			"link": "/forge-local",
+			"tags": [
+				"feature",
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-25",
 			"type": "update",
@@ -17,6 +48,16 @@
 			"link": null,
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "See whether free 3D generation is up before you start",
+			"summary": "Forge, Studio and the homepage generator now show one short line above or below the prompt: whether free generation is up, busy, starting or down, and the best thing to do next. When nothing free can take a job, it links to building from a photo on your own computer. Bots and agents can read the same answer at /api/forge?status=1.",
+			"link": "/forge",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1487,48 +1528,6 @@
 			"link": "/docs/public-data-tools",
 			"tags": [
 				"launch"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "launch",
-			"title": "Docs · three.ws for Zapier",
-			"summary": "Generate 3D models, keep them in your three.ws library, and create, message and run AI agents from any Zap, with triggers for finished models, agent replies and finished agent runs.",
-			"link": "/docs/zapier",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "AgenC task lists load on devnet again",
-			"summary": "Listing a creator's AgenC tasks on devnet failed with a server error on every request, because one RPC provider in the chain only offers the task-scan call on paid plans and the refusal stopped the read instead of moving it to the next provider. The AgenC reads now skip a provider that refuses a single call and keep it in service for everything else, and the platform's shared RPC router recognises the same refusal wherever it appears.",
-			"link": "/docs/agenc",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "AgenC task lists on mainnet answer in seconds, not up to a minute",
-			"summary": "Listing a creator's AgenC tasks on mainnet took 17 to 60 seconds, because each rate-limited RPC provider was retried inside the Solana client for about 7.5 seconds before the read moved on. The bridge behind @three-ws/agenc now moves to the next provider after the first rate-limit answer, so the same read finishes in about two seconds. @three-ws/solana-agent's createAgenCClient gained a connectionConfig option for the same purpose.",
-			"link": "/docs/agenc",
-			"tags": [
-				"fix",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "Agent code can run in an E2B microVM, and the sandbox fails over between E2B and the Cloud Run runner",
-			"summary": "three.ws joined E2B for Startups. The agent sandbox gains an e2b backend that runs each program in its own E2B Firecracker microVM, with the same isolation, limits and per-execution price as the Cloud Run runner, plus a VM boundary around it. The microVM can reach only the bridge back to the agent's own tools. If one cloud backend cannot start a program, the other runs it, and a program that has started is never retried, so nothing runs twice. Owners can pick e2b as their default backend at /settings/sandbox. The backend is built and tested; it serves production once the E2B key and templates are in place.",
-			"link": "/docs/agent-sandbox",
-			"tags": [
-				"feature",
-				"infra"
 			]
 		}
 	]

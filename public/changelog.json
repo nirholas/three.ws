@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-25T20:43:56.318Z",
+	"generated_at": "2026-12-25T23:11:34.143Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -9,11 +9,52 @@
 		{
 			"date": "2026-12-25",
 			"type": "update",
+			"title": "Build a model on your own graphics card, right inside Forge",
+			"summary": "Forge has a new engine called This browser. Add a photo and your own graphics card builds the 3D model in the page: free at every quality, with no queue and no sign-in. It does not upload your photo, and the model stays on your computer until you pick a tool that needs a copy on three.ws, such as rigging or AR. Forge asks first. The Use your GPU panel, which also connects the free Modly app, now shows on the prompt tab too. It needs a laptop or desktop with a graphics card and a current Chrome or Edge.",
+			"link": "/forge",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Forge shows you how to improve a model that came out close",
+			"summary": "When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Pick Low, Medium or High when you make 3D on your own computer",
+			"summary": "Photo to 3D on your own computer now has three quality levels, and the model carries your photo's own detail: logos, prints and fabric stay sharp on the side the photo shows, where they used to come out blurred. After a build you can try another level without starting over. In Forge, Draft, Standard and High now also work with the engines you run on your own graphics card through Modly, free at every level.",
+			"link": "/forge-local",
+			"tags": [
+				"feature",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
 			"title": "Platform Analytics is closed for now",
 			"summary": "The Platform Analytics page and its public API no longer serve the platform totals, and the links to them are gone from the menu, the footer, the Hub and the sitemap. The Why three.ws page no longer shows the live totals either. Pages that cover one area, such as launches and agent-to-agent volume, work as before.",
 			"link": null,
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "See whether free 3D generation is up before you start",
+			"summary": "Forge, Studio and the homepage generator now show one short line above or below the prompt: whether free generation is up, busy, starting or down, and the best thing to do next. When nothing free can take a job, it links to building from a photo on your own computer. Bots and agents can read the same answer at /api/forge?status=1.",
+			"link": "/forge",
+			"tags": [
+				"feature"
 			]
 		},
 		{
