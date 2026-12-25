@@ -123,7 +123,7 @@ Generation is a job. `POST /api/forge` returns a `job_id`; the client polls `GET
 
 The landing state is a prompt box, an engine picker and a feed, so the first load carries only the code for those. Everything else arrives when it is needed:
 
-- **The model tools** (Refine, Rig, Materials, Iterate, Edit a part, Stylize, Optimize, Segment, Game-ready, Hero clip, Export, Reel, More like this) load as one chunk when the browser is idle after the page loads, or at once when a model appears first (a `?share=` link). `src/forge-tools-loader.js` keeps the latest `forge:model-ready` and any "Refine locally" press, and replays them once the tools are in, so no tool misses the model on screen. A failed download is retried with the next model, and the visitor is told if it happened while they were looking at one.
+- **The model tools** (Refine, Rig, Materials, Iterate, Edit a part, Stylize, Optimize, Segment, Game-ready, Hero clip, Export, Reel, More like this, Improve this model) load as one chunk when the browser is idle after the page loads, or at once when a model appears first (a `?share=` link). `src/forge-tools-loader.js` keeps the latest `forge:model-ready` and any "Refine locally" press, and replays them once the tools are in, so no tool misses the model on screen. A failed download is retried with the next model, and the visitor is told if it happened while they were looking at one.
 - **three.js** loads when someone first reaches for a Refine preset (`src/shared/refine-engine.js`). model-viewer was already loaded on demand (`src/shared/model-viewer-loader.js`).
 - **The wallet** (`src/wallet.js` and the Solana SDK) loads on a Connect press, which is not lost: it opens the wallet when the code arrives (`src/forge-wallet-lazy.js`). It loads early, when the browser is idle, only for a visitor with a wallet to restore (an injected Solana wallet, or Solana Mobile on Android), so a visitor without one never downloads the SDK.
 - **The $THREE pay modal** loads when someone pays for a High generation or to keep a file (`src/forge-keep.js`). If that load fails, the visitor is told to check their connection and press again; nothing is charged or released.
@@ -715,6 +715,29 @@ durable version in the real lineage automatically (no separate "Save
 version" click needed), and the lineage strip's "Diff" link opens
 [Model Diff](./model-diff.md) pre-loaded with exactly that before/after
 pair.
+
+## Improve this model: the tools under a finished result
+
+When a model lands, an **Improve this model** section appears right under it, so
+a result that came out close can be fixed instead of generated again. It shows
+for every finished model, whether it came from a prompt, photos, a sketch, the
+gallery or an engine on your own computer. The cards run from least effort to
+most:
+
+| Card | Opens | Where it runs |
+|---|---|---|
+| **Restyle materials** | The [preset looks and AI restyle](#stylize-and-restyle-materials-which-tool-changes-what) | Presets on your device |
+| **Repair, smooth, decimate** | The [mesh tools](#mesh-tools-repair-smooth-decimate) | On your device |
+| **Stylize** | The voxel, brick, lattice and low-poly filters | Server |
+| **Edit a part** | [Edit a part](forge-region-edit.md) | Server, usually 2 to 4 minutes |
+| **Game-Ready** | [Game-Ready export](forge-gameready.md) | Server, free for $THREE holders or paid per export |
+
+The section (`src/forge-improve.js`) adds no tool of its own. A card presses the
+tool's existing button and moves to its panel, so a model that exists only in
+your browser tab still gets the usual question before anything is uploaded.
+**Stylize** and **Game-Ready** are left out while the catalog
+(`GET /api/forge?catalog=1`, `tools.stylize` and `tools.remesh`) reports that
+their worker is not available.
 
 ## Stylize and Restyle materials: which tool changes what
 

@@ -23,3 +23,5 @@ import './forge-hero-clip.js';
 import './forge-export.js';
 import './forge-reel.js';
 import './forge-more-like-this.js';
+// Last: it points at the panels the tools above have just built.
+import './forge-improve.js';
