@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-25T23:11:34.212Z",
+	"generated_at": "2026-12-25T23:20:06.083Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5272,
+	"total": 5273,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Anatomy builds fuller machines",
+			"summary": "New machines on the Anatomy page now come out with more of the parts that make them look real: bearings, bridges, brackets, seals, pipes, flanges and bolts, each touching the part that holds it. If a simple machine still leaves a part hanging just off its frame, the page adds a support for it. Agents that publish their own machine are told which parts are loose, and the Anatomy skill now includes two complete examples, a turbofan and a watch movement. Machines you already saved look exactly as before.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-25",
 			"type": "update",
@@ -1516,16 +1526,6 @@
 			"title": "Docs · Google Cloud Marketplace SaaS product",
 			"summary": "How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.",
 			"link": "/docs/google-cloud-marketplace",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "launch",
-			"title": "Docs · Public data tools",
-			"summary": "Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.",
-			"link": "/docs/public-data-tools",
 			"tags": [
 				"launch"
 			]

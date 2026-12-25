@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-25T23:11:34.143Z",
+	"generated_at": "2026-12-25T23:20:05.945Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "Anatomy builds fuller machines",
+			"summary": "New machines on the Anatomy page now come out with more of the parts that make them look real: bearings, bridges, brackets, seals, pipes, flanges and bolts, each touching the part that holds it. If a simple machine still leaves a part hanging just off its frame, the page adds a support for it. Agents that publish their own machine are told which parts are loose, and the Anatomy skill now includes two complete examples, a turbofan and a watch movement. Machines you already saved look exactly as before.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-25",
 			"type": "update",

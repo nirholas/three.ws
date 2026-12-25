@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Anatomy builds fuller machines</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-25:Anatomy builds fuller machines</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>New machines on the Anatomy page now come out with more of the parts that make them look real: bearings, bridges, brackets, seals, pipes, flanges and bolts, each touching the part that holds it. If a simple machine still leaves a part hanging just off its frame, the page adds a support for it. Agents that publish their own machine are told which parts are loose, and the Anatomy skill now includes two complete examples, a turbofan and a watch movement. Machines you already saved look exactly as before.</description>
+		</item>
+		<item>
 			<title>Build a model on your own graphics card, right inside Forge</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-25:Build a model on your own graphics card, right inside Forge</guid>
