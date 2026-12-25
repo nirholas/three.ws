@@ -36,7 +36,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && pip install --upgrade pip setuptools wheel
 
 # torch first (cached layer), from the CUDA 12.4 wheel index to match the base.
-RUN pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 \
+# 2.6 is the oldest torch transformers 5.27 and diffusers 0.43 accept.
+RUN pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 \
         --index-url https://download.pytorch.org/whl/cu124
 
 COPY requirements.hunyuan21.txt /app/requirements.txt

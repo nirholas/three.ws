@@ -1,9 +1,9 @@
 # PartCrafter (wgsxm/PartCrafter, MIT, LICENSE read 2026-10-11): one
 # reference image to a part-separated 3D asset, N named part meshes decoded
 # in a single diffusion-transformer pass. Built on a TripoSG-derived
-# backbone. Upstream's README targets Python 3.11 and torch 2.5.1+cu124, and its
-# settings/setup.sh installs torch-cluster from the matching PyG index, so
-# this image uses exactly that stack. Nothing here compiles CUDA code, so the
+# backbone. Upstream's README targets Python 3.11 and torch 2.5.1+cu124; this
+# image runs torch 2.6.0+cu124, the oldest torch transformers 5.27 and diffusers
+# 0.43 accept, with torch-cluster from the matching PyG index. Nothing here compiles CUDA code, so the
 # smaller runtime base is enough; torch's own wheels carry cuDNN and cuBLAS.
 FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
 
@@ -28,8 +28,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 1. torch, its own cached layer, then torch-cluster from the PyG wheel index
 # built for exactly this torch/CUDA pair (PartCrafter's sampler imports it).
-RUN python3 -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu124 \
-    && python3 -m pip install torch-cluster==1.6.3 -f https://data.pyg.org/whl/torch-2.5.1+cu124.html
+RUN python3 -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124 \
+    && python3 -m pip install torch-cluster==1.6.3 -f https://data.pyg.org/whl/torch-2.6.0+cu124.html
 
 # 2. PartCrafter, pinned to the commit read on 2026-10-11
 # (https://github.com/wgsxm/PartCrafter/commit/3d773bf02fad51c7ab31a5615573fec93b287b30).
@@ -56,10 +56,10 @@ WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 RUN python3 -m pip install -r /app/requirements.txt
 
-# 5. Two surgical fixes to the pinned checkout (patch_upstream.py explains
-# both): log the part-decode exceptions upstream silently discards, and stop
+# 5. Surgical fixes to the pinned checkout (patch_upstream.py explains
+# each): import LayerNorm from torch, log the part-decode exceptions upstream silently discards, and stop
 # hardcoding the CUDA device in the octree expansion. Fails the build if
-# either target line moved.
+# any target line moved.
 COPY patch_upstream.py /app/patch_upstream.py
 RUN python3 /app/patch_upstream.py /app/partcrafter-src
 

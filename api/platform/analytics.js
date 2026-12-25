@@ -9,10 +9,14 @@
 // page still renders every other number, so this endpoint answers 200 even
 // when a table is unreachable. A partial read is cached for 30 seconds only, so
 // a transient failure is not parked on the CDN for five minutes.
+//
+// Closed unless PLATFORM_ANALYTICS_PUBLIC is on. While it is off the answer is
+// `{ available: false, data: null }` and neither the cache nor a table is read.
 
 import { cors, json, method, wrap, rateLimited } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { cacheGet, cacheSet } from '../_lib/cache.js';
+import { isPlatformAnalyticsPublic } from '../_lib/platform-analytics-public.js';
 import { readPlatformAnalytics, resolveWindow } from '../_lib/platform-analytics.js';
 
 export const config = { runtime: 'nodejs' };
@@ -47,6 +51,10 @@ export default wrap(async (req, res) => {
 
 	const rl = await limits.publicIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
+
+	if (!isPlatformAnalyticsPublic()) {
+		return json(res, 200, { available: false, data: null }, { 'cache-control': 'no-store' });
+	}
 
 	const url = new URL(req.url, 'http://localhost');
 	const windowKey = resolveWindow(url.searchParams.get('window'));

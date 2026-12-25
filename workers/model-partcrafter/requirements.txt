@@ -11,10 +11,11 @@
 # src/pipelines/pipeline_partcrafter.py, nothing from upstream's training
 # environment.
 numpy==1.26.4
-diffusers==0.38.0
-# 5.11.0, not 5.10.x: 5.10.x reads torch.float8_e8m0fnu at import, which torch
-# < 2.7 lacks (tests/worker-transformers-torch-compat.test.js).
-transformers==5.11.0
+# transformers 5.25.0 fixed GHSA-p9cj-vqc4-6qf6; 5.27.1 needs Python 3.11,
+# torch>=2.6 and huggingface_hub>=2.4, which diffusers accepts from 0.42.
+# 0.43 also dropped a name PartCrafter imports; patch_upstream.py fixes that.
+diffusers==0.43.0
+transformers==5.27.1
 accelerate==1.15.0
 einops==0.8.1
 omegaconf==2.3.0

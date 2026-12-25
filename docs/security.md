@@ -238,6 +238,12 @@ High advisories left open, with reachability:
 | `lodash.set` | prototype pollution | `@bnb-chain/greenfield-js-sdk` | BNB Greenfield client paths only. Callers pass fixed object paths, never user-supplied keys. |
 | `nanoid` < 3.3.8 / 2.x | predictable output for non-integer sizes | `@colyseus/core` (multiplayer worker) | Colyseus calls it with its own integer sizes. `api/` uses the patched root `nanoid@3`. |
 
+Python workers, checked 2026-12-25:
+
+| Package | Advisory | Pinned in | Reachable from worker code |
+| --- | --- | --- | --- |
+| `pillow` 13.0.0 | GHSA-rr9w-vmjp-9cg9: `ImageMath` integer division by -1 crashes the process | the Python workers, the Grok integrations, the MetaGPT example and the NVIDIA Brev image | No. Nothing in this repository calls `ImageMath`, and neither do the packages and upstream model code the image-to-3D workers install. 13.0.0 is the newest release and has no fix; the fix is merged upstream (python-pillow/Pillow#10641). Move every pin when the next release ships. |
+
 Rules for this list: re-run `npm audit --omit=dev` after each dependency bump, move a row out of this table when a non-breaking fix lands, and never import one of these packages into a request handler that parses untrusted input without first checking the advisory.
 
 ## Skill security

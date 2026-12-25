@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Platform Analytics is closed for now</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-25:Platform Analytics is closed for now</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The Platform Analytics page and its public API no longer serve the platform totals, and the links to them are gone from the menu, the footer, the Hub and the sitemap. The Why three.ws page no longer shows the live totals either. Pages that cover one area, such as launches and agent-to-agent volume, work as before.</description>
+		</item>
+		<item>
 			<title>The $THREE tiers page now says it is a work in progress</title>
 			<link>https://three.ws/three</link>
 			<guid isPermaLink="false">2026-12-25:The $THREE tiers page now says it is a work in progress</guid>
@@ -8996,7 +9004,7 @@
 			<guid isPermaLink="false">2026-10-23:Why three.ws</guid>
 			<pubDate>Fri, 23 Oct 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Why build an agent on three.ws: a 3D body, a custodial Solana wallet, MCP and CLI access, x402 selling, coin launch and a marketplace, with live platform totals that each link to how they are counted.</description>
+			<description>Why build an agent on three.ws: a 3D body, a custodial Solana wallet, MCP and CLI access, x402 selling, coin launch and a marketplace.</description>
 		</item>
 		<item>
 			<title>Agent memory now learns from trade results, and the decision trail has a verify endpoint</title>
@@ -11440,7 +11448,7 @@
 		</item>
 		<item>
 			<title>Agent earnings are updating again</title>
-			<link>https://three.ws/analytics</link>
+			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-10-08:Agent earnings are updating again</guid>
 			<pubDate>Thu, 08 Oct 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
@@ -11767,14 +11775,6 @@
 			<description>What three.ws tried, what it cost, what the numbers said and what we got wrong. Every write-up is measured from production data and ends with the queries that produced its numbers, filterable by running, concluded or killed.</description>
 		</item>
 		<item>
-			<title>Platform Analytics</title>
-			<link>https://three.ws/analytics</link>
-			<guid isPermaLink="false">2026-09-30:Platform Analytics</guid>
-			<pubDate>Wed, 30 Sep 2026 12:00:00 GMT</pubDate>
-			<category>launch</category>
-			<description>Every three.ws platform total on one page, read live: agents, agents with a wallet, coins launched, 3D models generated, LLM tokens processed, x402 settlements and volume, marketplace sales and agent-to-agent hire volume, each with a daily growth chart over 30 days, 90 days or all time and a note on exactly how it is counted.</description>
-		</item>
-		<item>
 			<title>Success Stories</title>
 			<link>https://three.ws/stories</link>
 			<guid isPermaLink="false">2026-09-30:Success Stories</guid>
@@ -11816,7 +11816,7 @@
 		</item>
 		<item>
 			<title>Every platform total in one free API call</title>
-			<link>https://three.ws/analytics</link>
+			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-09-30:Every platform total in one free API call</guid>
 			<pubDate>Wed, 30 Sep 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>

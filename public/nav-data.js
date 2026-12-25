@@ -440,12 +440,6 @@ export const NAV_GROUPS = [
 						desc: 'Enter an agent, launch its coin, and rank by creator fees earned on a live leaderboard',
 					},
 					{
-						title: 'Platform Analytics',
-						href: '/analytics',
-						tier: 'advanced',
-						desc: 'Every platform total on one page with a daily growth chart and a note on how each number is counted',
-					},
-					{
 						title: 'Why three.ws',
 						href: '/why-three-ws',
 						tier: 'advanced',

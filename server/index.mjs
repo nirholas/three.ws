@@ -53,6 +53,7 @@ import {
 	createMarkdownCache,
 	MARKDOWN_CONTENT_TYPE,
 } from './markdown-negotiation.mjs';
+import { isClosedPage } from './closed-pages.mjs';
 import { hardenHeaderBag, hardenOnEnd } from './csp-hashes.mjs';
 import { cronEdgeAuth, isCronPath } from './cron-edge-auth.mjs';
 import { cronProfileGate } from '../api/_lib/cron-profile.js';
@@ -779,7 +780,7 @@ app.use(async (req, res) => {
 		// filesystem phase so the request lands on the designed 404 below.
 		const shellMiss = isMissingShellPage(DIST_ROOT, currentPath, url.pathname);
 		const file = shellMiss ? resolveStatic(url.pathname) : resolveStatic(currentPath);
-		if (file) {
+		if (file && !isClosedPage(DIST_ROOT, file)) {
 			// Every page has an HTML and a Markdown representation, so every page
 			// response names Accept in Vary. Assets have one representation and
 			// keep their edge cache unsplit.

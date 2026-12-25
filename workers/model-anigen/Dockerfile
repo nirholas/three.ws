@@ -4,9 +4,10 @@
 # deliberately EXCLUDING one of its three CUDA extensions and its normal
 # estimator:
 #
-#   * torch 2.4.0 + cu121, upstream setup.sh's own default matrix for
-#     Python <=3.12.
-#   * spconv-cu121 and pytorch3d (Meta, BSD, license read 2026-10-11):
+#   * torch 2.6.0 + cu124 on Python 3.11. Upstream's setup.sh defaults to torch
+#     2.4.0 + cu121, but transformers 5.25+ and diffusers 0.42+ need torch>=2.6
+#     and Python>=3.11.
+#   * spconv-cu120 and pytorch3d (Meta, BSD, license read 2026-10-11):
 #     installed, no restriction.
 #   * nvdiffrast is NEVER installed. Its license (NVLabs/nvdiffrast,
 #     "Nvidia Source Code License (1-Way Commercial)") bars commercial use,
@@ -21,7 +22,7 @@
 #     non-commercial only. patch_anigen.py swaps the call for
 #     normal_estimator.py, Marigold normals (Apache-2.0) through diffusers,
 #     loaded offline from the weights bucket.
-FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04
+FROM nvidia/cuda:12.4.1-cudnn-devel-ubuntu22.04
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -35,25 +36,25 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DO_NOT_TRACK=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3.10 python3.10-dev python3-pip \
+        python3.11 python3.11-dev python3-pip \
         git curl build-essential ninja-build \
         libgl1 libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
-    && ln -sf /usr/bin/python3.10 /usr/bin/python3 \
-    && ln -sf /usr/bin/python3.10 /usr/bin/python \
+    && ln -sf /usr/bin/python3.11 /usr/bin/python3 \
+    && ln -sf /usr/bin/python3.11 /usr/bin/python \
     && pip install --upgrade pip setuptools wheel
 
 # 1. torch, its own cached layer (every extension below links against it).
-RUN pip install torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu121
+RUN pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
 # 1b. xformers (BSD), the sparse-attention kernel. Upstream calls it optional,
 # but only the DENSE attention module has an SDPA fallback: the sparse
 # modules (anigen/modules/sparse/attention/*) dispatch to xformers or
 # flash_attn only, and sparse/__init__.py probes find_spec('xformers.ops'),
 # which raises ModuleNotFoundError at import when neither is installed.
-# 0.0.27.post2 is the wheel built against torch 2.4.0 + cu121; --no-deps keeps
+# 0.0.29.post3 is the wheel built against torch 2.6.0 + cu124; --no-deps keeps
 # pip from replacing the torch pinned above.
-RUN pip install --no-deps xformers==0.0.27.post2 --index-url https://download.pytorch.org/whl/cu121 \
-    && python3 -c "import importlib.metadata as m; v = m.version('xformers'); assert v == '0.0.27.post2', v; print('xformers', v)"
+RUN pip install --no-deps xformers==0.0.29.post3 --index-url https://download.pytorch.org/whl/cu124 \
+    && python3 -c "import importlib.metadata as m; v = m.version('xformers'); assert v == '0.0.29.post3', v; print('xformers', v)"
 # Pin both attention dispatchers to it instead of trusting import-time probing.
 ENV ATTN_BACKEND=xformers \
     SPARSE_ATTN_BACKEND=xformers

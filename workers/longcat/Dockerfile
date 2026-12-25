@@ -15,16 +15,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HF_HUB_DISABLE_PROGRESS_BARS=1
 
 # ── System dependencies ────────────────────────────────────────────────────────
+# Python 3.11, not jammy's default 3.10: transformers 5.25+ and diffusers 0.42+
+# require it.
 # ffmpeg carries ffprobe, which the service uses to size the segment count from
 # the real audio duration, and which upstream's save_video_ffmpeg shells out to.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        python3.10 python3.10-dev python3-pip \
+        python3.11 python3.11-dev python3-pip \
         git curl wget ffmpeg \
         libgl1 libglib2.0-0 libsm6 libxext6 libxrender1 \
         libgomp1 libsndfile1 \
     && rm -rf /var/lib/apt/lists/* \
-    && ln -sf /usr/bin/python3.10 /usr/bin/python3 \
-    && ln -sf /usr/bin/python3.10 /usr/bin/python \
+    && ln -sf /usr/bin/python3.11 /usr/bin/python3 \
+    && ln -sf /usr/bin/python3.11 /usr/bin/python \
     && pip install --upgrade pip setuptools wheel
 
 # ── Clone LongCat repo ─────────────────────────────────────────────────────────
@@ -45,7 +47,7 @@ RUN pip install torch==2.6.0 torchvision torchaudio \
 ARG FLASH_ATTN_VERSION=2.7.4.post1
 RUN ABI=$(python -c "import torch; print('TRUE' if torch._C._GLIBCXX_USE_CXX11_ABI else 'FALSE')") \
     && echo "torch cxx11 abi: ${ABI}" \
-    && pip install "https://github.com/Dao-AILab/flash-attention/releases/download/v${FLASH_ATTN_VERSION}/flash_attn-${FLASH_ATTN_VERSION}+cu12torch2.6cxx11abi${ABI}-cp310-cp310-linux_x86_64.whl" \
+    && pip install "https://github.com/Dao-AILab/flash-attention/releases/download/v${FLASH_ATTN_VERSION}/flash_attn-${FLASH_ATTN_VERSION}+cu12torch2.6cxx11abi${ABI}-cp311-cp311-linux_x86_64.whl" \
     && python -c "import flash_attn; from flash_attn import flash_attn_func; print('flash_attn', flash_attn.__version__)"
 
 # ── Install LongCat model + avatar requirements ────────────────────────────────

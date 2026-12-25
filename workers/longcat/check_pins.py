@@ -36,15 +36,15 @@ if "cu124" not in torch.__version__ and torch.version.cuda != "12.4":
     )
 if not numpy.__version__.startswith("1.26"):
     failures.append(f"numpy drifted to {numpy.__version__}, expected 1.26.x")
-if transformers.__version__ != "5.10.1":
-    failures.append(f"transformers drifted to {transformers.__version__}, expected 5.10.1")
-if not diffusers.__version__.startswith("0.38"):
-    failures.append(f"diffusers drifted to {diffusers.__version__}, expected 0.38.x")
+if transformers.__version__ != "5.27.1":
+    failures.append(f"transformers drifted to {transformers.__version__}, expected 5.27.1")
+if not diffusers.__version__.startswith("0.43"):
+    failures.append(f"diffusers drifted to {diffusers.__version__}, expected 0.43.x")
 
-# transformers 5.10.1 declares huggingface-hub>=1.5. pip reports a violation as a
+# transformers 5.27.1 declares huggingface-hub>=2.4. pip reports a violation as a
 # non-fatal warning, so without this check the image ships with a hub too old
 # for the library that calls it and fails when a pipeline first touches it.
-HUB_FLOOR = (1, 5, 0)
+HUB_FLOOR = (2, 4, 0)
 # Tolerate pre-release strings like "1.0.0rc1" or "0.35.0.dev0": take the leading
 # digits of each of the first three segments, so a release-candidate hub reports a
 # version rather than crashing the gate that is meant to protect the build.

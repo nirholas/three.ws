@@ -1,4 +1,4 @@
-FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
 
 # runtime (not devel) base: nothing here compiles a CUDA extension. Python 3.11
 # rather than jammy's 3.10 because Pillow 13 ships no 3.10 build (the same
@@ -16,8 +16,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -sf /usr/bin/python3.11 /usr/bin/python \
     && pip install --upgrade pip setuptools wheel
 
-# torch first (cached layer), matching the CUDA 12.1 base.
-RUN pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+# torch first (cached layer), matching the CUDA 12.4 base. 2.6 is
+# the oldest torch transformers 5.27 and diffusers 0.43 accept, and has no cu121
+# build.
+RUN pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
 
 COPY requirements.txt /app/requirements.txt
 RUN pip install -r /app/requirements.txt

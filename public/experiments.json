@@ -37,10 +37,6 @@
 			"live_url": null,
 			"related": [
 				{
-					"label": "Live funnel numbers",
-					"href": "/analytics"
-				},
-				{
 					"label": "Launch a coin",
 					"href": "/launch"
 				}

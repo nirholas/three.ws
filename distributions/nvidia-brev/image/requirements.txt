@@ -5,8 +5,8 @@
 # tsr/utils.py, tsr/models/*), checked against the pinned TripoSR commit.
 omegaconf==2.3.0
 einops==0.7.0
-transformers==5.25.0
-huggingface-hub==0.17.3  # tokenizers 0.14 (pulled by transformers 4.35) caps the hub below 0.18
+transformers==5.27.1
+huggingface-hub==2.4.0  # transformers 5.25+ needs >= 2.4
 trimesh==4.5.3
 imageio==2.36.1
 Pillow==13.0.0

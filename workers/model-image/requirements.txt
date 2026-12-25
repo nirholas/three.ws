@@ -1,16 +1,15 @@
 # model-image: one open-weights text-to-image pipeline on an NVIDIA L4.
-# torch is installed first in the Dockerfile (2.5.1, cu121); transformers 5
-# needs torch>=2.4.
+# torch is installed first in the Dockerfile (2.6.0, cu124).
 #
-# diffusers 0.38.0 ships both candidate pipelines (SanaSprintPipeline since
-# 0.33, Flux2KleinPipeline since 0.37) and is the release the other GPU workers
-# pin. transformers 5.11.0 carries Gemma2 (Sana's text encoder) and Qwen3
-# (FLUX.2 klein's); 5.10.x reads torch.float8_e8m0fnu at import, which torch
-# < 2.7 lacks (tests/worker-transformers-torch-compat.test.js).
-diffusers==0.38.0
-transformers==5.11.0
+# diffusers carries both candidate pipelines (SanaSprintPipeline since 0.33,
+# Flux2KleinPipeline since 0.37) and transformers both text encoders (Gemma2 for
+# Sana, Qwen3 for FLUX.2 klein).
+# transformers 5.25.0 fixed GHSA-p9cj-vqc4-6qf6; 5.27.1 needs Python 3.11,
+# torch>=2.6 and huggingface_hub>=2.4, which diffusers accepts from 0.42.
+diffusers==0.43.0
+transformers==5.27.1
 accelerate==1.15.0
-huggingface_hub==1.33.0
+huggingface_hub==2.4.0
 safetensors==0.8.0
 sentencepiece==0.2.1
 Pillow==13.0.0  # clears every 11.x/12.x decoder advisory; needs Python 3.11 (see Dockerfile)

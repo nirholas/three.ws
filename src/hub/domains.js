@@ -127,7 +127,7 @@ export const DOMAINS = [
 		start: '/everything',
 		groups: [
 			{ label: 'Start here', sections: ['Discover/Start here'], paths: ['/apps'] },
-			{ label: 'About the platform', paths: ['/experiments', '/analytics', '/why-three-ws', '/symphony'] },
+			{ label: 'About the platform', paths: ['/experiments', '/why-three-ws', '/symphony'] },
 			{ label: FALLBACK.group },
 		],
 	},

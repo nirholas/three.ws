@@ -9,6 +9,16 @@
 		{
 			"date": "2026-12-25",
 			"type": "update",
+			"title": "Platform Analytics is closed for now",
+			"summary": "The Platform Analytics page and its public API no longer serve the platform totals, and the links to them are gone from the menu, the footer, the Hub and the sitemap. The Why three.ws page no longer shows the live totals either. Pages that cover one area, such as launches and agent-to-agent volume, work as before.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
 			"title": "The $THREE tiers page now says it is a work in progress",
 			"summary": "three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.",
 			"link": "/three",
@@ -11558,7 +11568,7 @@
 			"date": "2026-10-23",
 			"type": "launch",
 			"title": "Why three.ws",
-			"summary": "Why build an agent on three.ws: a 3D body, a custodial Solana wallet, MCP and CLI access, x402 selling, coin launch and a marketplace, with live platform totals that each link to how they are counted.",
+			"summary": "Why build an agent on three.ws: a 3D body, a custodial Solana wallet, MCP and CLI access, x402 selling, coin launch and a marketplace.",
 			"link": "/why-three-ws",
 			"tags": [
 				"launch"
@@ -14718,7 +14728,7 @@
 			"type": "update",
 			"title": "Agent earnings are updating again",
 			"summary": "pump.fun moved the service that reports creator fees, so the Earned figures on agent pages, agent profiles, coin pages and /analytics had stopped refreshing since the end of September. Earnings now read from pump.fun's current fees service, with a second source behind it if that one stumbles, and every agent coin is back on its 30-minute refresh.",
-			"link": "/analytics",
+			"link": null,
 			"tags": [
 				"fix"
 			]
@@ -15135,16 +15145,6 @@
 		{
 			"date": "2026-09-30",
 			"type": "launch",
-			"title": "Platform Analytics",
-			"summary": "Every three.ws platform total on one page, read live: agents, agents with a wallet, coins launched, 3D models generated, LLM tokens processed, x402 settlements and volume, marketplace sales and agent-to-agent hire volume, each with a daily growth chart over 30 days, 90 days or all time and a note on exactly how it is counted.",
-			"link": "/analytics",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-09-30",
-			"type": "launch",
 			"title": "Success Stories",
 			"summary": "Agents with results anyone can check: coins launched, creator fees and service income, computed by three.ws from launch records and settled payments and shown only when the agent's owner opts in. Grouped by category, each linking to the full Spotlight entry and the coin on Solscan.",
 			"link": "/stories",
@@ -15199,7 +15199,7 @@
 			"type": "update",
 			"title": "Every platform total in one free API call",
 			"summary": "GET /api/platform/analytics returns agents, agents with a wallet, coins launched, 3D models generated, LLM tokens processed, x402 settlements and volume, marketplace sales and agent-to-agent hire volume, each with a daily series over 30 days, 90 days or all time and a plain sentence saying exactly which rows were counted. A figure that cannot be read comes back empty with a named reason instead of as zero. It powers the new analytics page and is open to anyone building on three.ws.",
-			"link": "/analytics",
+			"link": null,
 			"tags": [
 				"feature"
 			]

@@ -204,3 +204,16 @@ Re-measured: 194 advisories across 11 package versions. Two pin edits closed 11 
 - `rembg` 2.0.59 and 2.0.65 to 2.0.69 in `model-triposr`, `avatar-reconstruction` and both `model-hunyuan3d` files. 2.0.69 is the newest release pip will install on Python 3.10 (`pip install --dry-run --python-version 3.10 rembg` picks 2.0.69; 2.0.70 and later need 3.11). `model-triposr` resolves in full with the new pin; `avatar-reconstruction` and `model-hunyuan3d/requirements.txt` resolve on the rembg, numpy, Pillow, onnxruntime, opencv and scipy subset; `requirements.hunyuan21.txt` hits an existing numpy 1.24.4 pin conflict that is identical with the old rembg pin, so the bump does not change it. The full files cannot be resolved binary-only offline of the GPU images because `pygltflib==1.16.2`, `basicsr` and `antlr4-python3-runtime` publish sdists only.
 
 `node scripts/check-deps.mjs` now reports 184 advisories across 8 package versions. Everything left is already in the accepted-residue table above, with `rembg==2.0.69` as the only row that changed (now the single rembg version on Python 3.10; its remaining four advisories are the HTTP server and custom-model loader paths fixed only on 3.11+).
+
+### Addendum 2026-12-25
+
+GHSA-p9cj-vqc4-6qf6 (`transformers serve` model-pin bypass, fixed in 5.25.0) is closed in every worker. No worker runs `transformers serve`, so it was not reachable, but the pins move anyway.
+
+- `transformers` 5.27.1 needs Python 3.11, torch 2.6 and `huggingface_hub` 2.4, and `diffusers` accepts hub 2.x only from 0.42. The set moves together: `transformers==5.27.1`, `diffusers==0.43.0`, hub 2.4 or newer. `tests/worker-transformers-torch-compat.test.js` enforces it.
+- torch 2.6.0+cu124 replaces 2.5.1 in `model-image`, `model-triposg`, `model-partcrafter` and the Hunyuan3D 2.1 image, and 2.4.0 in `model-anigen`. `longcat` and `model-anigen` move from Python 3.10 to 3.11.
+- `diffusers` 0.43 no longer exposes `models.normalization.LayerNorm`, an alias of `torch.nn.LayerNorm` that TripoSG and PartCrafter import. Their images patch the import at build time.
+- `distributions/nvidia-brev` pinned `huggingface-hub==0.17.3` beside `transformers` 5.25.0, which pip cannot install. It is now 2.4.0.
+
+Checked on CPU: every requirements file resolves for Python 3.11 on Linux, and the upstream pipeline modules of all affected workers import on the new versions with the CUDA-only extensions stubbed. Not checked: image builds and GPU inference. The pins take effect when each image is rebuilt.
+
+GHSA-rr9w-vmjp-9cg9 (Pillow `ImageMath`) has no fixed release. Triage is in [docs/security.md](../security.md).

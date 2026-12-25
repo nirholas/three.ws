@@ -137,10 +137,14 @@ RUN git init -q ${EXTENSIONS_DIR}/triposg \
 # diso._C that TripoSG's DiffDMC decoder cannot use.
 RUN FORCE_CUDA=1 ${EXTENSIONS_DIR}/triposg/venv/bin/pip install --no-build-isolation \
         "git+https://github.com/SarahWeiii/diso.git@${DISO_COMMIT}"
+# diffusers 0.43 no longer exposes LayerNorm in models.normalization; see
+# patch_layernorm.py (same file as workers/model-triposg).
+COPY patch_layernorm.py /tmp/patch_layernorm.py
 RUN git init -q /tmp/TripoSG \
     && git -C /tmp/TripoSG remote add origin https://github.com/VAST-AI-Research/TripoSG.git \
     && git -C /tmp/TripoSG fetch -q --depth 1 origin ${TRIPOSG_COMMIT} \
     && git -C /tmp/TripoSG checkout -q FETCH_HEAD \
+    && python3 /tmp/patch_layernorm.py /tmp/TripoSG/triposg \
     && SITE="$(${EXTENSIONS_DIR}/triposg/venv/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" \
     && cp -r /tmp/TripoSG/triposg "${SITE}/triposg" \
     && cp /tmp/TripoSG/LICENSE /app/licenses/TRIPOSG-LICENSE \

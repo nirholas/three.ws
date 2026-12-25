@@ -1,4 +1,4 @@
-FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04
+FROM nvidia/cuda:12.4.1-cudnn-devel-ubuntu22.04
 
 # devel (not runtime) base: TripoSG pulls diso (differentiable iso-surface
 # extraction), which compiles a CUDA extension at install time and needs nvcc.
@@ -32,9 +32,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -sf /usr/bin/python3.11 /usr/bin/python \
     && pip install --upgrade pip setuptools wheel
 
-# torch first (cached layer), matching the CUDA 12.1 base. 2.5.1 is the newest
-# cu121 torch, and transformers 5 needs torch>=2.4.
-RUN pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+# torch first (cached layer), matching the CUDA 12.4 base so diso compiles with the
+# toolkit torch was built against. 2.6 is the oldest torch transformers 5.27 and
+# diffusers 0.43 accept, and has no cu121 build.
+RUN pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
 
 # TripoSG's package set, pinned (see requirements.txt for why upstream's own
 # requirements.txt is not installed).
@@ -49,10 +50,15 @@ RUN pip install --no-build-isolation "git+https://github.com/SarahWeiii/diso.git
 
 # TripoSG is not a pip package (no setup.py/pyproject); it runs from
 # /opt/triposg via PYTHONPATH.
+# diffusers 0.43 no longer exposes LayerNorm in models.normalization. It was an
+# alias of torch.nn.LayerNorm, so patch_layernorm.py imports that instead, and
+# fails the build if upstream's import lines move.
+COPY patch_layernorm.py /app/patch_layernorm.py
 RUN git init -q /opt/triposg \
     && git -C /opt/triposg remote add origin https://github.com/VAST-AI-Research/TripoSG.git \
     && git -C /opt/triposg fetch -q --depth 1 origin ${TRIPOSG_COMMIT} \
     && git -C /opt/triposg checkout -q FETCH_HEAD \
+    && python3 /app/patch_layernorm.py /opt/triposg/triposg \
     && rm -rf /opt/triposg/.git
 
 WORKDIR /app

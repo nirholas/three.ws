@@ -63,3 +63,66 @@ describe('worker transformers pins match their torch', () => {
 		expect(broken).toEqual([]);
 	});
 });
+
+// transformers 5.25.0 is the first release clear of GHSA-p9cj-vqc4-6qf6. From
+// there it requires Python 3.11, torch 2.6 and huggingface-hub 2.4, and diffusers
+// only accepts hub 2.x from 0.42. Bumping transformers alone leaves pip with
+// nothing to install (the 2026-12-24 bump had to be reverted), so the four move
+// together. Checked per requirements file, against the Dockerfiles that install it.
+describe('workers on transformers 5.25+ meet its floors', () => {
+	const FILES = readdirSync(WORKERS)
+		.map((name) => join(WORKERS, name))
+		.filter((dir) => statSync(dir).isDirectory())
+		.flatMap((dir) =>
+			readdirSync(dir)
+				.filter((name) => /^(requirements|constraints)[\w.-]*\.txt$/.test(name))
+				.map((name) => ({ dir, name, text: readFileSync(join(dir, name), 'utf8') })),
+		)
+		.filter((f) => versions(f.text, 'transformers').length);
+	const rel = (f) => `${f.dir.slice(ROOT.length + 1)}/${f.name}`;
+	const dockerfiles = (f) =>
+		readdirSync(f.dir)
+			.filter((name) => /^Dockerfile/.test(name))
+			.map((name) => ({ name, text: readFileSync(join(f.dir, name), 'utf8') }))
+			.filter((d) => d.text.includes(f.name));
+
+	it('pins a patched transformers in every requirements file', () => {
+		expect(FILES.length).toBeGreaterThanOrEqual(10);
+		const stale = FILES.filter((f) => versions(f.text, 'transformers').some((v) => older(v, [5, 25, 0]) < 0));
+		expect(stale.map(rel)).toEqual([]);
+	});
+
+	it('pins diffusers and huggingface-hub releases that install beside it', () => {
+		const broken = FILES.filter(
+			(f) =>
+				versions(f.text, 'diffusers').some((v) => older(v, [0, 42, 0]) < 0) ||
+				versions(f.text, 'huggingface[-_]hub').some((v) => older(v, [2, 4, 0]) < 0) ||
+				/^huggingface[-_]hub[^\n]*<\s*2\b/m.test(f.text),
+		);
+		expect(broken.map(rel)).toEqual([]);
+	});
+
+	it('runs on torch 2.6+ and Python 3.11+', () => {
+		const broken = FILES.flatMap((f) =>
+			dockerfiles(f)
+				.filter(
+					(d) =>
+						versions(d.text, 'torch').some((v) => older(v, [2, 6, 0]) < 0) ||
+						/python3\.10\b/.test(d.text),
+				)
+				.map((d) => `${rel(f)} in ${d.name}`),
+		);
+		expect(broken).toEqual([]);
+	});
+});
+
+// diffusers 0.43 dropped models.normalization.LayerNorm, which TripoSG and
+// PartCrafter import at module scope, so their images patch the checkout.
+describe('images that clone TripoSG patch its LayerNorm import', () => {
+	it('runs the same patcher in both images', () => {
+		const read = (p) => readFileSync(join(WORKERS, p), 'utf8');
+		expect(read('modly/patch_layernorm.py')).toBe(read('model-triposg/patch_layernorm.py'));
+		expect(read('modly/Dockerfile')).toMatch(/patch_layernorm\.py \/tmp\/TripoSG\/triposg/);
+		expect(read('model-triposg/Dockerfile')).toMatch(/patch_layernorm\.py \/opt\/triposg\/triposg/);
+	});
+});

@@ -24,11 +24,10 @@ pybind11==2.13.4
 
 # ── Core ML / diffusion ──────────────────────────────────────────────────────
 # Security bumps over upstream's list, each clearing every advisory its line has:
-#   - transformers 5.11.0 (from 4.46.0; 5.10.x assigns torch.float8_e8m0fnu at
-#     import, absent from torch 2.5.1) needs torch>=2.4 (both Dockerfiles ship
-#     2.5.1 or newer) and huggingface-hub 1.x, hence 1.33.0 and safetensors 0.8.0.
-#   - diffusers 0.38.0 (from 0.30.0): the custom_pipeline / remote-repo loading
-#     advisories.
+#   - transformers 5.27.1 (from 4.46.0): 5.25.0 fixed GHSA-p9cj-vqc4-6qf6. Needs
+#     torch>=2.6 (both Dockerfiles ship 2.6.0 or newer) and huggingface-hub>=2.4.
+#   - diffusers 0.43.0 (from 0.30.0): the custom_pipeline / remote-repo loading
+#     advisories; 0.42 is the first release that accepts huggingface-hub 2.x.
 #   - accelerate 1.15.0 (from 1.1.1): sharded-checkpoint path traversal.
 #   - pytorch-lightning 2.6.6 (from 1.9.5): inference only subclasses
 #     pl.LightningModule at import (hunyuanpaintpbr/unet/model.py); every Trainer,
@@ -43,11 +42,11 @@ pybind11==2.13.4
 # basicsr 1.4.2 is the newest release and has no fix for its advisory (shell
 # injection through SLURM_NODELIST in its distributed-training init); the paint
 # pass only imports its RRDBNet arch for RealESRGAN inference.
-transformers==5.11.0
-diffusers==0.38.0
+transformers==5.27.1
+diffusers==0.43.0
 accelerate==1.15.0
 pytorch-lightning==2.6.6
-huggingface-hub==1.33.0
+huggingface-hub==2.4.0
 safetensors==0.8.0
 
 # ── Scientific computing ─────────────────────────────────────────────────────

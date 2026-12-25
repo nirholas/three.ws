@@ -131,8 +131,7 @@
 					"/credits",
 					"/domains",
 					"/pricing",
-					"/economy",
-					"/analytics"
+					"/economy"
 				]
 			},
 			{
@@ -3383,17 +3382,9 @@
 					"added": "2026-10-23"
 				},
 				{
-					"path": "/analytics",
-					"title": "Platform Analytics",
-					"description": "Every three.ws platform total on one page, read live: agents, agents with a wallet, coins launched, 3D models generated, LLM tokens processed, x402 settlements and volume, marketplace sales and agent-to-agent hire volume, each with a daily growth chart over 30 days, 90 days or all time and a note on exactly how it is counted.",
-					"priority": 0.7,
-					"changefreq": "daily",
-					"added": "2026-09-30"
-				},
-				{
 					"path": "/why-three-ws",
 					"title": "Why three.ws",
-					"description": "Why build an agent on three.ws: a 3D body, a custodial Solana wallet, MCP and CLI access, x402 selling, coin launch and a marketplace, with live platform totals that each link to how they are counted.",
+					"description": "Why build an agent on three.ws: a 3D body, a custodial Solana wallet, MCP and CLI access, x402 selling, coin launch and a marketplace.",
 					"priority": 0.7,
 					"changefreq": "weekly",
 					"added": "2026-10-23"

@@ -11,7 +11,6 @@
 			"status": "concluded",
 			"doc": "experiments-agent-launch-funnel",
 			"related": [
-				{ "label": "Live funnel numbers", "href": "/analytics" },
 				{ "label": "Launch a coin", "href": "/launch" }
 			]
 		},

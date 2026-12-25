@@ -1,6 +1,6 @@
-"""Two surgical fixes to the pinned PartCrafter checkout (MIT), applied at
+"""Three surgical fixes to the pinned PartCrafter checkout (MIT), applied at
 image build time. Each replacement must match exactly once, so an upstream
-change that moves either line fails the build instead of shipping unpatched.
+change that moves any of them fails the build instead of shipping unpatched.
 
 1. pipeline_partcrafter.py decodes every part inside a bare `except:` that
    turns any exception into `mesh = None` and discards it. A decode that
@@ -12,6 +12,9 @@ change that moves either line fails the build instead of shipping unpatched.
    hardcoded device='cuda' while every other tensor follows the caller's
    device, so decoding fails (silently, via 1) anywhere but CUDA. The patch
    takes the device from the input tensor, which is a no-op on the L4.
+3. Two modules import LayerNorm from diffusers.models.normalization, which
+   diffusers 0.43 no longer exposes. It was an alias of torch.nn.LayerNorm, so
+   the patch imports that directly.
 
 Usage: python3 patch_upstream.py <partcrafter checkout root>
 """
@@ -31,6 +34,16 @@ PATCHES = [
         "src/utils/inference_utils.py",
         "device='cuda', dtype=dtype, requires_grad=False)",
         "device=edge_coords.device, dtype=dtype, requires_grad=False)",
+    ),
+    (
+        "src/models/autoencoders/autoencoder_kl_triposg.py",
+        "from diffusers.models.normalization import FP32LayerNorm, LayerNorm\n",
+        "from diffusers.models.normalization import FP32LayerNorm\nfrom torch.nn import LayerNorm\n",
+    ),
+    (
+        "src/models/transformers/partcrafter_transformer.py",
+        "    FP32LayerNorm,\n    LayerNorm,\n)\n",
+        "    FP32LayerNorm,\n)\nfrom torch.nn import LayerNorm\n",
     ),
 ]
 

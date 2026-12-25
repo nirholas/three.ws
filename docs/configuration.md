@@ -262,6 +262,14 @@ GOOGLE_OAUTH_CLIENT_SECRET=xxxxx
 
 Serves the marketplace report (sales, trials, top skills, top agents) to anyone, at `GET /api/marketplace/analytics`, on `/marketplace/analytics` and in the sales strip on `/marketplace`. Purchases and trials are recorded whether it is on or off, so turning it on shows the full history. Accepts `true`, `1`, `yes` or `on`.
 
+#### `PLATFORM_ANALYTICS_PUBLIC`
+
+**Default:** `false`
+
+Serves the platform totals (agents, wallets, launches, models, tokens, settlements, volume) to anyone, on `/analytics` and at `GET /api/platform/analytics`. While it is off the page answers 404, the API answers `{ "available": false, "data": null }` without reading the database, and `/why-three-ws` hides its "Live proof" section. The underlying rows are recorded whether it is on or off. Accepts `true`, `1`, `yes` or `on`.
+
+The menu, footer, Hub, sitemap and `llms.txt` do not link to `/analytics` while it is closed. When reopening it for good, add it back to `public/nav-data.js`, `public/footer.html`, `src/hub/domains.js` and `data/pages.json`.
+
 ---
 
 ### Avatar Pipeline

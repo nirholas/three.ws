@@ -5,6 +5,9 @@
  * (the same endpoint /analytics renders). Nothing numeric is written in the
  * page or here. A metric that could not be read renders as "Unavailable" and
  * the rest of the page is unaffected.
+ *
+ * The section and the link to /analytics start hidden. They stay hidden while
+ * the server has the totals switched off (PLATFORM_ANALYTICS_PUBLIC).
  */
 
 const ENDPOINT = '/api/platform/analytics?window=all';
@@ -17,6 +20,8 @@ const LINKS = {
 	models_generated: '/forge',
 };
 
+const proofEl = document.getElementById('yw-proof');
+const allNumbersEl = document.getElementById('yw-all-numbers');
 const tilesEl = document.getElementById('yw-tiles');
 const errorEl = document.getElementById('yw-error');
 const retryBtn = document.getElementById('yw-retry');
@@ -58,6 +63,11 @@ function tile(key, m) {
 	return a;
 }
 
+function reveal() {
+	proofEl.hidden = false;
+	allNumbersEl.hidden = false;
+}
+
 async function load() {
 	tilesEl.setAttribute('aria-busy', 'true');
 	errorEl.hidden = true;
@@ -65,10 +75,13 @@ async function load() {
 		const res = await fetch(ENDPOINT, { headers: { accept: 'application/json' } });
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const body = await res.json();
+		if (body.available === false) return;
 		tilesEl.replaceChildren(...SHOWN.map((k) => tile(k, body.metrics?.[k])));
+		reveal();
 	} catch {
 		tilesEl.replaceChildren(...SHOWN.map((k) => tile(k, null)));
 		errorEl.hidden = false;
+		reveal();
 	} finally {
 		tilesEl.setAttribute('aria-busy', 'false');
 	}

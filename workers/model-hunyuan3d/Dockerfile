@@ -49,7 +49,7 @@ RUN pip install -r /app/requirements.txt
 # package needs is already pinned in requirements.txt.
 # The sed + grep pair: diffusers >= 0.35 refuses a local custom_pipeline
 # directory that ships code unless trust_remote_code=True is passed, and
-# upstream's multiview loader does not pass it, so with diffusers 0.38 the paint
+# upstream's multiview loader does not pass it, so without this the paint
 # pipeline (and with it the whole worker) never loaded. hunyuanpaint is this
 # pinned clone baked into the image, so trusting it is correct. The patch lands
 # before `pip install .` copies hy3dgen into site-packages, and the grep fails

@@ -12,6 +12,16 @@
 		{
 			"date": "2026-12-25",
 			"type": "update",
+			"title": "Platform Analytics is closed for now",
+			"summary": "The Platform Analytics page and its public API no longer serve the platform totals, and the links to them are gone from the menu, the footer, the Hub and the sitemap. The Why three.ws page no longer shows the live totals either. Pages that cover one area, such as launches and agent-to-agent volume, work as before.",
+			"link": null,
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
 			"title": "The $THREE tiers page now says it is a work in progress",
 			"summary": "three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.",
 			"link": "/three",
@@ -1519,17 +1529,6 @@
 			"link": "/docs/public-data-tools",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "update",
-			"title": "apply_animation puts several animation clips on one model in a single call, and its GLB bake works again",
-			"summary": "The apply_animation MCP tool on /api/mcp, /api/mcp-3d and the unified /mcp now takes animations, a list of up to 8 preset names, alongside the original single animation field. Every clip is retargeted onto the same rig, and format glb bakes them all into one GLB with each animation named after its preset; unknown names are reported together before the model is downloaded, and the price is per clip. The server-side GLB bake had also been timing out on every rig and falling back to clip JSON, because its headless file reader never signalled completion the way three.js waits for; it now returns the animated GLB in well under a second. Thanks to 28thanujaya-hash for the request.",
-			"link": "/docs/mcp",
-			"tags": [
-				"feature",
-				"fix"
 			]
 		}
 	]

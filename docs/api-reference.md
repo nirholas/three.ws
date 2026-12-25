@@ -8465,10 +8465,15 @@ curl -s "https://three.ws/api/skill-imports/browse?q=release" | jq '.data.skills
 GET /api/platform/analytics?window=30d|90d|all
 ```
 
+**Closed since 2026-12-25.** On three.ws this endpoint answers
+`{ "available": false, "data": null }` and the `/analytics` page answers 404. Both
+open with the server flag [`PLATFORM_ANALYTICS_PUBLIC`](./configuration.md#platform_analytics_public);
+the rest of this section describes the response while it is on.
+
 Every platform total three.ws publishes about itself, in one read, each with a
 zero-filled daily series over the window and a `method` string that says
 exactly which rows were counted. This is the data behind the
-[analytics page](/analytics). No auth, CORS open to any origin, IP rate-limited.
+`/analytics` page. No auth, CORS open to any origin, IP rate-limited.
 Cached 5 minutes in the shared cache and at the CDN
 (`public, s-maxage=300, stale-while-revalidate=600`).
 

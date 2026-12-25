@@ -38,7 +38,7 @@ Current write-ups:
    	"spend_usd": 0,
    	"status": "concluded",
    	"doc": "experiments-agent-launch-funnel",
-   	"related": [{ "label": "Live funnel numbers", "href": "/analytics" }]
+   	"related": [{ "label": "Launch a coin", "href": "/launch" }]
    }
    ```
 
