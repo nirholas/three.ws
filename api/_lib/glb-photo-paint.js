@@ -301,7 +301,7 @@ export async function paintGlbInWorker(glb, image, { timeoutMs = PAINT_TIMEOUT_M
 	const deadline = Date.now() + timeoutMs;
 	const late = { painted: false, reason: 'timeout', buffer: glb };
 	if (!(await turn(deadline))) return late;
-	const worker = new Worker(new URL('./glb-photo-paint-worker.js', import.meta.url), {
+	const worker = new Worker(new URL('./glb-photo-paint-worker.mjs', import.meta.url), {
 		workerData: { glb: new Uint8Array(glb), image: new Uint8Array(image) },
 	});
 	let timer;
