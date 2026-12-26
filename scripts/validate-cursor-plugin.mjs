@@ -17,7 +17,9 @@
 // relative path inside the plugin, every referenced file exists, component
 // frontmatter, every ${VAR} in MCP and hooks config declared under `variables`,
 // every MCP server a remote https URL on the host allowlist, manifest under
-// 10 MB, no symlinks, README and permissive LICENSE present, no committed secrets.
+// 10 MB, no symlinks, README and permissive LICENSE present, no committed secrets,
+// and no page of the plugin's own that still names the studio server
+// (/api/mcp-studio) once the MCP config has stopped connecting to it.
 //
 // Marketplace checks (a repository holding .cursor-plugin/marketplace.json at its
 // root, which is how Cursor reads a multi-plugin repository): Cursor's schema,
@@ -64,6 +66,10 @@ const SECRET_PATTERNS = [
 	{ re: /\bsk-[A-Za-z0-9_-]{32,}/, label: 'an OpenAI-style API key' },
 	{ re: /\bgh[pousr]_[A-Za-z0-9]{30,}/, label: 'a GitHub token' },
 ];
+// The server this plugin connected before 2.0.0 moved it to /mcp/3d. It is still
+// live, so a leftover mention does not break a link. It tells a reader, or an
+// agent reading llms.txt, that the plugin talks to a server it does not use.
+const STUDIO_ENDPOINT = '/api/mcp-studio';
 const TEXT_EXT = new Set(['.md', '.mdc', '.markdown', '.txt', '.json', '.js', '.mjs', '.cjs', '.ts', '.sh', '.yml', '.yaml', '.toml', '.svg', '.html', '']);
 
 const compiledSchemas = new Map();
@@ -223,6 +229,18 @@ export function validateCursorPlugin(dir, opts = {}) {
 		const text = fs.readFileSync(abs, 'utf8');
 		for (const { re, label } of SECRET_PATTERNS) {
 			if (re.test(text)) errors.push(`${rel}: contains what looks like ${label}. Remove it; secrets belong in a declared plugin variable set in the Cursor dashboard.`);
+		}
+	}
+
+	// Stale server: skills/ is left out because those files are byte-identical
+	// copies of .agents/skills, which document the studio's own HTTP API on purpose.
+	if (mcpServers.length && !mcpServers.some((s) => s.url.includes(STUDIO_ENDPOINT))) {
+		const connected = mcpServers.map((s) => s.url).join(', ');
+		for (const rel of files) {
+			if (rel.startsWith('skills/') || !TEXT_EXT.has(path.extname(rel).toLowerCase())) continue;
+			fs.readFileSync(path.join(root, rel), 'utf8').split('\n').forEach((line, i) => {
+				if (line.includes(STUDIO_ENDPOINT)) errors.push(`${rel}:${i + 1}: names ${STUDIO_ENDPOINT}, but the plugin connects to ${connected}. Point it at the server the MCP config declares.`);
+			});
 		}
 	}
 

@@ -194,6 +194,25 @@ describe('validate-cursor-plugin on broken copies', () => {
 		fails(dir, /README\.md: contains what looks like a three\.ws API key/);
 	});
 
+	// 2.0.0 moved the plugin to /mcp/3d, but SECURITY.md and llms.txt went on
+	// naming the studio server and nothing failed.
+	it('fails a page that still names the studio server the plugin no longer connects to, with file and line', () => {
+		for (const file of ['SECURITY.md', 'llms.txt', 'README.md', 'rules/look-at-the-model.mdc', 'commands/rig.md']) {
+			const dir = copyPlugin();
+			const text = readFileSync(join(dir, file), 'utf8').trimEnd();
+			writeFileSync(join(dir, file), `${text}\nServer: https://three.ws/api/mcp-studio?auth=oauth\n`);
+			const res = validateCursorPlugin(dir);
+			expect(res.errors, file).toEqual([
+				`${file}:${text.split('\n').length + 1}: names /api/mcp-studio, but the plugin connects to https://three.ws/mcp/3d. Point it at the server the MCP config declares.`,
+			]);
+		}
+	});
+
+	it('leaves the bundled skills alone, which document the studio HTTP API on purpose', () => {
+		expect(readFileSync(join(PLUGIN, 'skills/rig-a-model/SKILL.md'), 'utf8')).toContain('/api/mcp-studio');
+		expect(validateCursorPlugin(PLUGIN).errors).toEqual([]);
+	});
+
 	it('fails a non-permissive license and a missing README', () => {
 		const dir = copyPlugin();
 		editManifest(dir, (m) => ({ ...m, license: 'GPL-3.0-only' }));

@@ -8,11 +8,20 @@
 # critical-path gate files (scripts/test-gate.mjs runs them during the Vercel
 # build and FAILS the deploy if they are stripped). Mirror the examples/ idiom
 # below: exclude contents, re-include the directory, then re-include the exact
-# files. This list MUST stay in sync with GATE_TESTS in scripts/test-gate.mjs —
-# the gate now fails loudly naming any file missing from the build context.
+# files. This list MUST stay in sync with GATE_TESTS and GATE_SUPPORT in
+# scripts/test-gate.mjs: the gate fails loudly naming any file missing from the
+# build context.
 tests/*
 !tests/api
 tests/api/*
+!tests/fixtures
+tests/fixtures/*
+!tests/fixtures/cursor-plugin
+!tests/_helpers
+tests/_helpers/*
+!tests/_helpers/home-instance.js
+!tests/setup.home-seam.js
+!tests/setup.llm-cooldowns.js
 !tests/solana-confirm.test.js
 !tests/http-cache-control.test.js
 !tests/agent-custody-guards.test.js
@@ -20,6 +29,10 @@ tests/api/*
 !tests/api/x402.test.js
 !tests/api/three-token-leaderboard.test.js
 !tests/api/healthz.test.js
+!tests/mcp-3d-suite.test.js
+!tests/cursor-plugin.test.js
+!tests/cursor-plugin-validate.test.js
+!tests/cursor-plugin-export.test.js
 specs
 examples/*
 !examples/skills

@@ -78,7 +78,9 @@ PY
       [ -d node_modules ] || npm ci --ignore-scripts --no-audit --no-fund
       npm rebuild >/dev/null 2>&1 || echo "WARN npm rebuild failed"
       npm run postinstall || echo "WARN postinstall failed"
-      for s in ensure:avatar-studio build:info:snapshot build:lib:full build:lib:site build:avatar-sdk build:chat build publish:lib pin:agent-3d build:info; do
+      # test:gate first: a failed test or a plugin out of step with /mcp/3d stops
+      # the release here instead of after a 20 minute build.
+      for s in test:gate ensure:avatar-studio build:info:snapshot build:lib:full build:lib:site build:avatar-sdk build:chat build publish:lib pin:agent-3d build:info; do
         echo "=== $s"; npm run $s
       done' || die "build of ${COMMIT} failed; the running site is unchanged"
   log "built ${COMMIT}"

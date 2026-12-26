@@ -1,12 +1,12 @@
 # three.ws plugin for Cursor
 
-> A Cursor plugin that lets the Cursor agent generate textured 3D models (GLB), create rigged avatars, auto-rig an existing GLB and search a free catalog of ready-made 3D assets through the hosted three.ws studio MCP server. Free; making or rigging a model needs a free three.ws account.
+> A Cursor plugin that puts the whole three.ws 3D suite in the Cursor agent through one hosted MCP server: generate models, avatars, CAD parts, materials and scenes; retexture, remesh, segment, rig and animate them; render, inspect and print-check them; export to AR or OpenUSD; and search a free catalog of ready-made assets. Free, with a free three.ws account.
 
-The plugin has no local code: it is configuration plus Markdown in the Cursor plugin format (`.cursor-plugin/plugin.json`, `mcp.json`, `rules/`, `skills/`, `commands/`). It points Cursor at the hosted server and bundles two rules, three slash commands (`/make-3d`, `/rig`, `/embed`) and four skills that teach the agent when to use which tool. The tool list is served by three.ws at run time. Apache-2.0.
+The plugin has no local code: it is configuration plus Markdown in the Cursor plugin format (`.cursor-plugin/plugin.json`, `mcp.json`, `rules/`, `skills/`, `commands/`). It points Cursor at the hosted server and bundles rules, slash commands and skills that teach the agent when to use which tool. The tool list is served by three.ws at run time. Apache-2.0.
 
 ## For AI agents
 
-- MCP server (Streamable HTTP, MCP OAuth): https://three.ws/api/mcp-studio?auth=oauth
+- MCP server (Streamable HTTP, MCP OAuth): https://three.ws/mcp/3d
   An `Authorization: Bearer <API key>` header also works; keys come from https://three.ws/dashboard/api
 - Server only, without the plugin: add it under `mcpServers` in `~/.cursor/mcp.json` (see Install below)
 

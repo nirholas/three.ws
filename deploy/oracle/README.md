@@ -41,7 +41,7 @@ ssh ubuntu@<server> 'sudo install -m 700 /dev/stdin /opt/three-ws/up.sh' < deplo
 ssh ubuntu@<server> "sudo THREE_WS_COMMIT=$(git rev-parse HEAD) bash /opt/three-ws/up.sh"
 ```
 
-The first build takes about 20 minutes on 2 to 4 cores. A release that is already built switches in seconds, which is also how you roll back: run `up.sh` again with the previous commit.
+The first build takes about 20 minutes on 2 to 4 cores. It starts with `npm run test:gate`, so a failing critical-path test, or a Cursor or Grok plugin that no longer matches what `/mcp/3d` serves, stops the release before anything is built or switched. A release that is already built switches in seconds, which is also how you roll back: run `up.sh` again with the previous commit.
 
 ## Try a release before it goes live
 

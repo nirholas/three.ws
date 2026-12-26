@@ -280,11 +280,12 @@ try {
 		ensureSDKDist().then(() =>
 			Promise.all([
 				bundleApi(),
-				// Critical-path test gate: a curated, offline-safe subset of money/auth
-				// unit tests (see scripts/test-gate.mjs). With GitHub Actions unavailable,
-				// this is the only place a regression in confirmation handling, the HTTP
-				// cache/error boundary, or custody spend guards fails the deploy instead
-				// of shipping. ~7s; the full suite still runs via `npm test` locally.
+				// Critical-path test gate: a curated, offline subset of unit tests plus the
+				// plugin drift checks (see scripts/test-gate.mjs). With GitHub Actions
+				// unavailable, this is where a regression in confirmation handling, the
+				// HTTP cache/error boundary or custody spend guards, or a plugin that no
+				// longer matches /mcp/3d, fails this build instead of shipping. It makes no
+				// network calls; the full suite still runs via `npm test` locally.
 				run('test:gate', 'node scripts/test-gate.mjs'),
 			]),
 		),
