@@ -2086,6 +2086,34 @@ export async function listOwnUnfinished({ userId, now = Date.now() } = {}) {
 	}
 }
 
+const OWN_ACTIVITY_WINDOW_DAYS = 7;
+
+// The signed-in owner's last week on the Forge in four numbers, for the
+// dashboard. An attempt another lane re-ran (superseded_by) is left out, as in
+// listOwnUnfinished, so one request counts once. Throws when the store cannot
+// answer: "no generations" and "could not ask" are different facts.
+export async function ownGenerationActivity({ userId, now = Date.now() } = {}) {
+	if (!forgeStoreEnabled() || !userId) return null;
+	const stalledBefore = new Date(now - OWN_GENERATION_STALL_MS).toISOString();
+	const [row] = await sql`
+		select
+			count(*) filter (where status = 'done' and glb_url is not null)::int as finished,
+			count(*) filter (where status = 'generating' and created_at > ${stalledBefore})::int as running,
+			count(*) filter (where status = 'failed' or (status = 'generating' and created_at <= ${stalledBefore}))::int as failed,
+			max(created_at) as last_at
+		from forge_creations
+		where user_id = ${userId} and superseded_by is null
+			and created_at > now() - make_interval(days => ${OWN_ACTIVITY_WINDOW_DAYS}::int)
+	`;
+	return {
+		window_days: OWN_ACTIVITY_WINDOW_DAYS,
+		finished: row?.finished ?? 0,
+		running: row?.running ?? 0,
+		failed: row?.failed ?? 0,
+		last_at: row?.last_at ? new Date(row.last_at).toISOString() : null,
+	};
+}
+
 // Count of a signed-in creator's finished, stored models — cheap stat-strip
 // number, separate from the paginated list above.
 export async function countCreationsByUser({ userId } = {}) {

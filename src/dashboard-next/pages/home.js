@@ -6,6 +6,7 @@
 
 import { mountShell } from '../shell.js';
 import { requireUser, get, esc, relTime, ApiError } from '../api.js';
+import { mountGenerationUsage } from '../components/generation-usage.js';
 import { log } from '../../shared/log.js';
 import {
 	cryptoOptionalBannerHTML,
@@ -61,6 +62,7 @@ const STATE = {
 		<div class="dnx-grid">
 			<div class="dnx-col-main">
 				<section data-slot="kpis"  class="dnx-kpis"></section>
+				<div data-slot="generation"></div>
 				<section data-slot="hero" class="dnx-hero"></section>
 				<section data-slot="trading" class="dnx-trading-wrap"></section>
 				<section data-slot="health" class="dnx-health-wrap"></section>
@@ -87,6 +89,7 @@ const STATE = {
 	};
 
 	if (slots.announce) renderForgeAnnounce(slots.announce);
+	mountGenerationUsage(main.querySelector('[data-slot="generation"]'));
 
 	const [avatarsRes, widgetsRes, agentsRes] = await Promise.allSettled([
 		get('/api/avatars?limit=50'),

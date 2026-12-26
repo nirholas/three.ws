@@ -7,11 +7,13 @@
 // the full transaction ledger.
 //
 // Data: /api/premium/mine (session-linked passes + keys), /api/subscriptions/mine
-// (creator subscriptions). Both render independently — one failing never
-// blanks the other.
+// (creator subscriptions), /api/forge/usage (free generation allowance, in
+// ../components/generation-usage.js). Each renders independently: one failing
+// never blanks the others.
 
 import { mountShell } from '../shell.js';
 import { requireUser, get, esc, relTime } from '../api.js';
+import { mountGenerationUsage } from '../components/generation-usage.js';
 import { mountMicrosoftBilling } from './billing-microsoft.js';
 import {
 	skeletonHTML,
@@ -272,12 +274,14 @@ function injectStyles() {
 		</div>
 		<div class="bl-root">
 			<div id="bl-premium"><div class="dn-panel">${skeletonHTML(3, 'row')}</div></div>
+			<div id="bl-generation"></div>
 			<div id="bl-subs"><div class="dn-panel">${skeletonHTML(2, 'row')}</div></div>
 			<div id="bl-microsoft"><div class="dn-panel">${skeletonHTML(3, 'row')}</div></div>
 			<div id="bl-links"></div>
 		</div>`;
 
 	renderLinks();
+	mountGenerationUsage($('bl-generation'));
 
 	const loadPremium = async () => {
 		$('bl-premium').innerHTML = `<div class="dn-panel">${skeletonHTML(3, 'row')}</div>`;

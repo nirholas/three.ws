@@ -1,4 +1,4 @@
-// The owner's library reads (listOwnCreations, listOwnUnfinished) on the real
+// The owner's library reads (listOwnCreations, listOwnUnfinished, ownGenerationActivity) on the real
 // production schema (PGlite with every migration), so the SQL itself is proven:
 // another account's rows never appear, every visibility of the owner's own does,
 // failed and running attempts are reported truthfully, a stalled job reads as
@@ -84,5 +84,26 @@ describe('listOwnUnfinished on the production schema', () => {
 
 	it('returns nothing for a caller with no account', async () => {
 		expect(await store.listOwnUnfinished({ userId: null })).toEqual([]);
+	});
+});
+
+describe('ownGenerationActivity on the production schema', () => {
+	it('counts the week by how each request ended, once per request, for this account only', async () => {
+		const u = await user('activity@example.test');
+		const made = await creation({ userId: u, prompt: 'a vase', visibility: 'private', minutesAgo: 70 });
+		await creation({ userId: u, prompt: 'a vase', status: 'failed', minutesAgo: 71, supersededBy: made });
+		await creation({ userId: u, prompt: 'a teapot', status: 'generating', minutesAgo: 2 });
+		await creation({ userId: u, prompt: 'a stalled lamp', status: 'generating', minutesAgo: 45 });
+		await creation({ userId: u, prompt: 'a broken cup', status: 'failed', minutesAgo: 60 });
+		await creation({ userId: u, prompt: 'last month', minutesAgo: 60 * 24 * 10 });
+
+		const seen = await store.ownGenerationActivity({ userId: u });
+		expect(seen).toMatchObject({ window_days: 7, finished: 1, running: 1, failed: 2 });
+		expect(Date.now() - new Date(seen.last_at).getTime()).toBeLessThan(10 * 60_000);
+	});
+
+	it('answers zeroes for an account that never generated', async () => {
+		const u = await user('fresh@example.test');
+		expect(await store.ownGenerationActivity({ userId: u })).toEqual({ window_days: 7, finished: 0, running: 0, failed: 0, last_at: null });
 	});
 });

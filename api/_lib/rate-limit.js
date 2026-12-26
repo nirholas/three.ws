@@ -119,6 +119,9 @@ function failClosedLimiter({ limit, window }) {
 				reason: 'rate_limiter_unavailable',
 			};
 		},
+		async peek() {
+			return null;
+		},
 	};
 }
 
@@ -466,6 +469,25 @@ function resilientLimiter(rl, name, opts) {
 				return false;
 			}
 		},
+		// Read the bucket without spending from it. Null when it cannot be read: a
+		// caller showing the number must say nothing rather than guess.
+		async peek(id) {
+			try {
+				if (!circuitAllows()) throw new RlCircuitOpenError();
+				const { remaining, limit } = await rl.getRemaining(id);
+				circuitRecordSuccess();
+				return { limit, remaining };
+			} catch (err) {
+				if (!err?.circuitOpen) {
+					circuitRecordFailure();
+					_lastFailureShebang = isRedisShebangIncompatibilityError(err);
+					if (isRedisQuotaError(err)) warnQuotaOnce();
+					else if (_lastFailureShebang) warnShebangIncompatibilityOnce(name, err);
+					else warnDegradedOnce(name, err);
+				}
+				return durable ? durable.peek(id) : null;
+			}
+		},
 	};
 }
 
@@ -521,6 +543,11 @@ function memoryLimiter(name, { limit, window }) {
 			if (kept.length) memoryBuckets.set(key, kept);
 			else memoryBuckets.delete(key);
 			return true;
+		},
+		async peek(id) {
+			const cutoff = Date.now() - ms;
+			const used = (memoryBuckets.get(`${name}\u0000${id}`) || []).filter((t) => t > cutoff).length;
+			return { limit, remaining: Math.max(0, limit - used) };
 		},
 	};
 }
@@ -615,6 +642,14 @@ function pgLimiter(name, { limit, window }) {
 			`;
 			return Boolean(row);
 		},
+		async peek(id) {
+			const windowStart = Math.floor(Date.now() / ms) * ms;
+			const [row] = await sql`
+				SELECT hits FROM rate_limit_counters
+				WHERE bucket = ${pgBucket(name, id)} AND window_start = ${windowStart}
+			`;
+			return { limit, remaining: Math.max(0, limit - (row?.hits ?? 0)) };
+		},
 	};
 }
 
@@ -663,6 +698,14 @@ function fallbackLimiter(name, opts) {
 			} catch (err) {
 				warnDegradedOnce(`${name}:pg`, err);
 				return lastResort.refund(id);
+			}
+		},
+		async peek(id) {
+			try {
+				return await pg.peek(id);
+			} catch (err) {
+				warnDegradedOnce(`${name}:pg`, err);
+				return lastResort.peek(id);
 			}
 		},
 	};
@@ -1296,6 +1339,9 @@ export const limits = {
 	// only lifts the threshold, so a holder iterating heavily isn't throttled at 60/h.
 	// `multiplier` comes from a verified tier pass (pure HMAC, no RPC on the hot path).
 	mcp3dGenerateFreeTiered: (key, multiplier = 1) => freeGenerationLimiter(multiplier).limit(key),
+	// How much of that allowance is left, without spending any: { limit, remaining },
+	// or null when it cannot be read (GET /api/forge/usage, the dashboard).
+	mcp3dGenerateFreePeek: (key, multiplier = 1) => freeGenerationLimiter(multiplier).peek(key),
 	// Batch submit (api/forge-batch.js): one call fans out to N /forge
 	// submissions internally, so it needs its own, much tighter ceiling than
 	// mcp3dGenerateFreeTiered guards per-item spend already (each fanned-out

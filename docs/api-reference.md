@@ -2713,6 +2713,29 @@ is not the owner (same answer as a missing id), `503 update_failed` when
 nothing changed. The same endpoint edits tags with `{ "tags": [...] }`
 (see [creation-descriptions.md](./creation-descriptions.md)).
 
+### Your generation usage: `GET /api/forge/usage`
+
+```
+GET /api/forge/usage
+a session  or  authorization: Bearer <token with avatars:read>
+→ 200 {
+  "free":   { "limit": 60, "remaining": 47, "window": "1 h" },
+  "recent": { "window_days": 7, "finished": 11, "running": 1, "failed": 1,
+              "last_at": "2026-12-26T01:40:12.000Z" }
+}
+```
+
+How much of your hourly free allowance is left, and what your last seven days of
+generations came to. Reading it never spends the allowance. Send the
+`x-three-tier-pass` header you generate with, if you hold one, to see the raised
+ceiling it gives you. An attempt that another engine re-ran counts once, and a
+job that stopped reporting for 30 minutes counts as failed.
+
+An account that has never generated gets the full allowance and zeroes. `free`
+or `recent` is `null` when that half could not be read, which is not the same as
+zero. `401` when signed out. The dashboard overview and Billing pages show the
+same numbers, next to the [free generation status](./forge.md).
+
 ### Rename a creation: `PATCH /api/forge-creation`
 
 ```
