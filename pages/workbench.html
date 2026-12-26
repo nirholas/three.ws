@@ -83,6 +83,9 @@
 				<div id="wb-nodes" aria-live="polite"></div>
 			</div>
 			<div class="wb-side-foot">
+				<!-- Is free generation up, and what to do (src/forge-free-status.js, GET /api/forge?status=1).
+				     data-mode says this page takes a photo itself, so the line never links away for one. -->
+				<div class="forge-free-status" data-forge-free-status data-mode="image"></div>
 				<button class="wb-primary" id="wb-run" type="button">
 					<span id="wb-run-label">Generate 3D Model</span>
 					<span class="wb-progress" id="wb-run-progress"></span>
@@ -338,6 +341,7 @@
 	<script src="/theme-switcher.js"></script>
 	<script src="/sign-in-watch.js" defer></script>
 	<script type="module" src="/src/workbench/main.js"></script>
+	<script type="module" src="/src/forge-free-status.js"></script>
 	<script type="module" src="/i18n.js"></script>
 </body>
 </html>

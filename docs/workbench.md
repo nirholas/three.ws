@@ -12,7 +12,7 @@ Page: [/workbench](https://three.ws/workbench)
 
 - **Top bar.** Brand, a live RAM meter (the JavaScript heap this tab is using, shown in Chromium browsers that expose it), links to Forge and these docs, and the theme toggle.
 - **Icon rail.** Generate, Workflows, Extensions, Settings. Each view has its own URL hash (`#workflows`, `#extensions`, `#settings`), so you can link straight to one.
-- **Generate panel.** A Workflow picker with an edit button, then one card per node in run order. Each card shows its input and output type (`image → mesh`), an on/off switch for optional nodes, a collapse chevron, and its settings. The purple **Generate 3D Model** button runs the workflow and turns into **Cancel** while it runs; underneath it a run log ticks through each step.
+- **Generate panel.** A Workflow picker with an edit button, then one card per node in run order. Each card shows its input and output type (`image → mesh`), an on/off switch for optional nodes, a collapse chevron, and its settings. The purple **Generate 3D Model** button runs the workflow and turns into **Cancel** while it runs; underneath it a run log ticks through each step. The line above the button says whether free generation is up and the best next step ([Free generation status](./forge.md#free-generation-status)).
 - **Viewport.** A toolbar with Undo, Redo, Import, Export, Smooth, Decimate and Free memory; a floating vertical strip with view modes and toggles; a triangle and vertex count in the corner; a History drawer of everything you have generated in this browser; and a Batch drawer for queuing several prompts at once.
 
 ## Running a workflow

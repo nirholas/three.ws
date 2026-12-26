@@ -315,6 +315,8 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 
 /* generate footer */
 .wb-side-foot { padding: 12px 14px 14px; border-top: 1px solid var(--wb-line-soft); }
+/* Three lines at this width: held from the start so the button never moves. */
+.wb-side-foot .forge-free-status { min-height: 4.35em; margin: 0 0 10px; font-size: 12px; }
 .wb-primary {
 	position: relative;
 	width: 100%;

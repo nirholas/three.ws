@@ -118,6 +118,9 @@
 		}
 		button.chip:hover { background: color-mix(in srgb, var(--theme, var(--accent)) 14%, transparent); border-color: color-mix(in srgb, var(--theme, var(--accent)) 40%, transparent); color: #fff; }
 
+		/* Free generation status. This page's --warn is its error pink, so the dot gets its own amber. */
+		main .forge-free-status { --warn: #fbbf24; margin: 0; }
+
 		/* Stage */
 		.stage { position: relative; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(255,255,255,0.02); min-height: min(52dvh, 440px); display: flex; flex-direction: column; }
 		model-viewer { width: 100%; flex: 1 1 auto; min-height: min(48dvh, 400px); --poster-color: transparent; --progress-bar-color: var(--theme, var(--accent)); background: transparent; opacity: 1; transition: opacity .35s ease; }
@@ -205,6 +208,8 @@
 				placeholder="Describe your take on today's theme…" aria-label="Describe the 3D model to generate" required />
 			<button class="go" id="go" type="submit" data-i18n-html="daily.forge">Forge<span aria-hidden="true">✦</span></button>
 		</form>
+		<!-- Is free generation up, and what to do (src/forge-free-status.js, GET /api/forge?status=1). -->
+		<div class="forge-free-status" data-forge-free-status></div>
 		<div class="chips" id="chips" aria-label="Prompt ideas for today"><span class="label" data-i18n="daily.ideas">Ideas:</span></div>
 
 		<div class="stage" id="stage">
@@ -305,6 +310,8 @@
 				const input = document.getElementById('prompt');
 				if (input) input.placeholder = `Your take on "${theme.title}"…`;
 			}).catch(() => {});
+			// Nothing can be forged here, so whether the engines are up is beside the point.
+			document.querySelector('[data-forge-free-status]')?.remove();
 			const form = document.getElementById('ask');
 			if (form) form.addEventListener('submit', (e) => e.preventDefault());
 			const go = document.getElementById('go');
@@ -313,6 +320,7 @@
 			if (s) s.innerHTML = '<div class="idleart">🛰️</div><div class="h">This browser can’t render 3D</div><div class="muted">Daily Forge needs WebGL to show your model. Reopen this page in an up-to-date Chrome, Edge, Firefox, or Safari to join today’s challenge.</div>';
 		}
 	</script>
+	<script type="module" src="/src/forge-free-status.js"></script>
 	<!-- Runtime i18n: detects locale, swaps annotated copy, mounts <lang-switcher>. -->
 	<script type="module" src="/i18n.js"></script>
 </body>
