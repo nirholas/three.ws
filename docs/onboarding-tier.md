@@ -28,11 +28,17 @@ desktop's taskbar is the navigation.
 | Surface | Lite tier | Full tier |
 | --- | --- | --- |
 | Nav menus | Build, Discover, Learn (~30 links) | + Launch (~147 links in all) |
-| Homepage (`/`) | Hero, start path, Forge, embed demo, the three doors, community, pose, AR, showcase | + trading, capabilities grid, token economy, live economy, Oracle, pay-per-call, developer platform, the stack |
+| Homepage (`/`) | Hero, Forge, start path, embed demo, the three doors, community, pose, AR, showcase | + trading, capabilities grid, token economy, live economy, Oracle, pay-per-call, developer platform, the stack |
 | Mobile drawer | the same ~30 destinations in one flat list | all ~147 |
 
-Directly under the homepage hero sits the **start path**: three steps, each with an
-honest time estimate, in the order the product actually works.
+The homepage leads with one action: turn a photo or a prompt into a 3D model. The
+hero's prompt bar and its "Start from a photo" button
+([/image-to-3d](https://three.ws/image-to-3d)) are the only button-weight controls in
+the first screen, and the live Forge section comes straight after it. Building an
+agent, embedding and the tour stay in the hero as text links.
+
+Under the Forge sits the **start path**: three steps for turning 3D into an agent, each
+with an honest time estimate, in the order the product actually works.
 
 1. **Create a 3D avatar** (~1 min) → [/create/prompt](https://three.ws/create/prompt)
 2. **Build an AI agent** (~3 min) → [/create-agent](https://three.ws/create-agent)

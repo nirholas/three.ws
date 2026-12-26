@@ -134,12 +134,25 @@
 			background: rgba(255, 255, 255, 0.03);
 		}
 		a.eyebrow:hover .eyebrow-arrow, a.eyebrow:focus-visible .eyebrow-arrow { transform: translateX(3px); }
+		/* The Forge's own gradient hairline (see .btn--forge), so the line above the
+		   headline reads as the product and not as a news badge. */
+		a.eyebrow--forge, a.eyebrow--forge:hover, a.eyebrow--forge:focus-visible {
+			color: var(--text); border-color: transparent;
+			background:
+				linear-gradient(var(--surface-0), var(--surface-0)) padding-box,
+				linear-gradient(120deg, rgba(255,180,84,.55), rgba(255,106,213,.55) 38%, rgba(139,92,246,.55) 64%, rgba(79,195,255,.55)) border-box;
+		}
+		a.eyebrow--forge { align-self: flex-start; }
+		@media (max-width: 560px) { a.eyebrow--forge { font-size: 10.5px; letter-spacing: 0.1em; } }
+		a.eyebrow--forge:hover { box-shadow: 0 0 18px rgba(139,92,246,.18); }
+		a.eyebrow--forge:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 		h1.hero-h {
 			font-family: var(--font-display);
-			font-size: clamp(52px, 6.8vw, 108px);
+			font-size: clamp(40px, 5.8vw, 92px);
 			line-height: 0.92; letter-spacing: -0.045em;
 			font-weight: 600; margin: 0 0 32px; color: var(--text);
 		}
+		@media (max-width: 980px) { h1.hero-h { font-size: clamp(40px, 13vw, 76px); } }
 		h1.hero-h em { font-style: normal; color: var(--text-3); font-weight: 500; }
 		.hero-sub {
 			font-size: 18px; color: var(--text-2);
@@ -239,7 +252,23 @@
 			.hero-forge-glyph { animation: none; }
 			.hero-forge:focus-within { transform: none; }
 		}
-		.hero-cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+		.hero-photo { align-self: flex-start; margin: 0 0 14px; }
+		.hero-photo svg { width: 16px; height: 16px; flex: 0 0 auto; }
+		/* Agent, embed, earn, tour: reachable from the first screen, at text weight. */
+		.hero-more { max-width: 560px; padding-top: 18px; border-top: 1px solid var(--hairline); }
+		.hero-more .hero-bullets { margin: 0 0 12px; gap: 6px; }
+		.hero-more .hero-bullets li { font-size: 13px; color: var(--text-3); gap: 4px; }
+		.hero-more .hero-bullets li::before { margin-right: 8px; }
+		.hero-more .hero-bullets li strong { color: var(--text-2); }
+		.hero-more-links { display: flex; gap: 4px 20px; flex-wrap: wrap; }
+		.hero-more-link {
+			display: inline-flex; align-items: center; gap: 4px; padding: 4px 0;
+			font-size: 13px; color: var(--text-2); text-decoration: none; border-radius: 4px;
+			transition: color var(--duration-fast) var(--ease-standard);
+		}
+		.hero-more-link:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+		.hero-more-link:active { color: var(--text-3); }
+		.hero-more-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 		.hero-reassure {
 			display: inline-flex; align-items: center; gap: 9px;
 			font-size: 13.5px; line-height: 1.5; color: var(--text-3);
@@ -560,7 +589,7 @@
 		}
 		.door-screenshot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-		/* ── START PATH (lite entry: three steps under the hero) ─── */
+		/* ── START PATH (three follow-on steps under the Forge) ──── */
 		.start-path { border-top: 1px solid var(--hairline); padding: 44px 0 48px; }
 		.start-path-head {
 			display: flex; align-items: baseline; justify-content: space-between;
@@ -2695,7 +2724,7 @@
 			/* Primary CTAs need a comfortable 44px touch target on phones. The
 			   shared .btn system runs ~37px tall by default — lift only the
 			   homepage's lead actions, leaving the desktop button height intact. */
-			.hero-cta-row .btn, .cta-card .cta-row .btn,
+			.hero-photo, .hero-more-link, .cta-card .cta-row .btn,
 			.body-drop .cta-row .btn { min-height: 44px; }
 		}
 

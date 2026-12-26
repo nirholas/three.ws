@@ -148,6 +148,26 @@ describe('homepage lite path', () => {
 		expect(steps).toEqual(['/create/prompt', '/create-agent', '#embed']);
 	});
 
+	it('leads with Forge: hero bar and photo entry first, start path after the generator', () => {
+		const hero = homeHtml.match(/<section class="hero">[\s\S]*?<\/section>/)[0];
+		const at = (needle) => {
+			const i = hero.indexOf(needle);
+			expect(i, `${needle} is missing from the hero`).toBeGreaterThan(-1);
+			return i;
+		};
+		expect(at('id="hero-forge-form"')).toBeLessThan(at('href="/image-to-3d"'));
+		expect(at('href="/image-to-3d"')).toBeLessThan(at('class="hero-more"'));
+
+		// The other paths stay in the first screen, but never at button weight.
+		const more = hero.slice(at('class="hero-more"'));
+		for (const href of ['/create', '#embed', '/tour']) expect(more).toContain(`href="${href}"`);
+		expect(more).not.toMatch(/class="btn[ "]/);
+
+		const forge = homeHtml.indexOf('id="home-forge"');
+		expect(forge).toBeGreaterThan(homeHtml.indexOf('<section class="hero">'));
+		expect(homeHtml.indexOf('class="start-path"')).toBeGreaterThan(forge);
+	});
+
 	it('places the start path above the advanced gate', () => {
 		const path = homeHtml.indexOf('class="start-path"');
 		const gate = homeHtml.indexOf('id="advanced-gate"');

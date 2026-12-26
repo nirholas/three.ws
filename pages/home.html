@@ -92,20 +92,12 @@
 <section id="home-gifts" aria-label="Seasonal gifts" hidden style="max-width:1100px;margin:0 auto;padding:20px 24px 0"></section>
 <section class="hero">
 	<div class="hero-text">
-		<a class="eyebrow" href="/forge" data-i18n-html="home.eyebrow" data-i18n-attr="aria-label:home.eyebrow_aria" aria-label="New: Text to 3D is live — open the Forge">New · Text&nbsp;→&nbsp;3D is live — type a prompt, get a model <span class="eyebrow-arrow" aria-hidden="true">→</span></a>
+		<a class="eyebrow eyebrow--forge" href="/forge" data-cta="hero_eyebrow_forge" data-cta-loc="hero" data-i18n-html="home.eyebrow" data-i18n-attr="aria-label:home.eyebrow_aria" aria-label="Forge is live: text to 3D and photo to 3D. Open the full Forge">Forge is live · Text or photo&nbsp;→&nbsp;3D <span class="eyebrow-arrow" aria-hidden="true">→</span></a>
 		<h1 class="hero-h" data-i18n-html="home.hero_h">
-			The 3D agent<br/>
-			layer of the<br/>
-			<em>internet.</em>
+			<em>Turn a photo<br/>
+			or prompt into</em><br/>
+			a 3D model.
 		</h1>
-		<ul class="hero-bullets">
-			<li data-i18n-html="home.bullet_create"><strong>Create</strong> a 3D AI agent from a text prompt or selfie in about a minute</li>
-			<li data-i18n-html="home.bullet_embed"><strong>Embed</strong> it on any website with two lines of HTML</li>
-			<!-- Monetization is the one promise a newcomer has no context for yet
-			     (it names a payment protocol in the first screen), so it joins the
-			     advanced tier. The other two ARE the first-run journey. -->
-			<li data-tier="advanced" data-i18n-html="home.bullet_earn"><strong>Earn</strong> USDC per chat with x402 micropayments</li>
-		</ul>
 		<!-- Hero forge bar: the site's one job, right where the eye lands. Types
 		     straight into the live mini-forge below (relocated directly under the
 		     hero) and scrolls to watch it build, so first-magic is: land, type,
@@ -119,6 +111,9 @@
 				<span class="arrow" aria-hidden="true">→</span>
 			</button>
 		</form>
+		<!-- The other half of the headline. /image-to-3d opens the full Forge on its
+		     photo tab, so it works before any script on this page has loaded. -->
+		<a class="btn hero-photo" href="/image-to-3d" data-cta="hero_photo" data-cta-loc="hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg><span data-i18n="home.start_from_photo">Start from a photo</span></a>
 		<div class="hero-forge-tries" aria-label="Example prompts to try">
 			<span class="hero-forge-tries-label" data-i18n="home.hero_try">Try</span>
 			<button type="button" class="hero-try" data-prompt="a low-poly red fox, sitting" data-i18n="home.low_poly_fox">low-poly fox</button>
@@ -126,10 +121,22 @@
 			<button type="button" class="hero-try" data-prompt="a glazed ceramic teapot" data-i18n="home.ceramic_teapot">ceramic teapot</button>
 		</div>
 		<p class="hero-forge-note" data-i18n-html="home.hero_forge_note">Free with a three.ws account, a real textured model in about a minute. <a href="/forge">Open the full Forge →</a></p>
-		<div class="hero-cta-row">
-			<a class="btn" href="/create" data-cta="build_agent" data-cta-loc="hero" data-i18n-html="home.cta_build">Build your agent <span class="arrow">→</span></a>
-			<a class="btn" href="#embed" data-cta="see_embed" data-cta-loc="hero" data-i18n="home.cta_embed">See the embed</a>
-			<a class="btn" href="/tour" id="hero-tour-start" data-cta="guided_tour" data-cta-loc="hero"><span aria-hidden="true">▶</span>&nbsp;<span data-i18n="common.take_tour">Take the tour</span></a>
+		<!-- Everything a model can become next. Kept in the first screen, set as
+		     quiet text so generation stays the only button-weight action here. -->
+		<div class="hero-more">
+			<ul class="hero-bullets">
+				<li data-i18n-html="home.bullet_create"><strong>Create</strong> a 3D AI agent from a text prompt or selfie in about a minute</li>
+				<li data-i18n-html="home.bullet_embed"><strong>Embed</strong> it on any website with two lines of HTML</li>
+				<!-- Monetization is the one promise a newcomer has no context for yet
+				     (it names a payment protocol in the first screen), so it joins the
+				     advanced tier. The other two ARE the first-run journey. -->
+				<li data-tier="advanced" data-i18n-html="home.bullet_earn"><strong>Earn</strong> USDC per chat with x402 micropayments</li>
+			</ul>
+			<div class="hero-more-links">
+				<a class="hero-more-link" href="/create" data-cta="build_agent" data-cta-loc="hero" data-i18n-html="home.cta_build">Build your agent <span class="arrow">→</span></a>
+				<a class="hero-more-link" href="#embed" data-cta="see_embed" data-cta-loc="hero" data-i18n="home.cta_embed">See the embed</a>
+				<a class="hero-more-link" href="/tour" id="hero-tour-start" data-cta="guided_tour" data-cta-loc="hero"><span aria-hidden="true">▶</span>&nbsp;<span data-i18n="common.take_tour">Take the tour</span></a>
+			</div>
 		</div>
 	</div>
 	<div class="hero-stage" id="hero-stage">
@@ -147,35 +154,6 @@
 				<button type="button" class="hero-chip" data-anim="thriller" data-i18n="home.thriller">🧟 Thriller</button>
 				<button type="button" class="hero-chip" data-anim="pray" data-i18n="home.pray">🙏 Pray</button>
 			</div>
-		</div>
-	</div>
-</section>
-
-<!-- ── START PATH ─ the lite entry. First-time visitors get three named
-     steps (avatar → agent → publish) before any feature depth; the deep
-     platform sits behind #advanced-gate further down. -->
-<section class="start-path" aria-label="Start here: three steps">
-	<div class="wrap-1280">
-		<div class="start-path-head">
-			<p class="start-path-eyebrow" data-i18n="home.lite_start_here">Start here &middot; three steps, about five minutes</p>
-			<p class="start-path-note" data-i18n-html="home.lite_power_note">Power user? <a href="#advanced-gate">Skip to the advanced platform &darr;</a></p>
-		</div>
-		<div class="start-steps">
-			<a class="start-step" href="/create/prompt" data-cta="lite_create_avatar" data-cta-loc="start_path">
-				<span class="start-step-num"><span>01</span><span class="time" data-i18n="home.lite_time_1_min">~1 min</span></span>
-				<h3><span data-i18n="home.lite_create_avatar">Create a 3D avatar</span><span class="arrow" aria-hidden="true">&rarr;</span></h3>
-				<p data-i18n="home.lite_create_avatar_desc">Describe a character, or start from a selfie. You get a rigged, animated avatar you own.</p>
-			</a>
-			<a class="start-step" href="/create-agent" data-cta="lite_build_agent" data-cta-loc="start_path">
-				<span class="start-step-num"><span>02</span><span class="time" data-i18n="home.lite_time_3_min">~3 min</span></span>
-				<h3><span data-i18n="home.lite_build_agent">Build an AI agent</span><span class="arrow" aria-hidden="true">&rarr;</span></h3>
-				<p data-i18n="home.lite_build_agent_desc">Give your avatar a personality, a voice, and skills in the guided wizard.</p>
-			</a>
-			<a class="start-step" href="#embed" data-cta="lite_publish" data-cta-loc="start_path">
-				<span class="start-step-num"><span>03</span><span class="time" data-i18n="home.lite_time_1_min_more">~1 min</span></span>
-				<h3><span data-i18n="home.lite_publish">Publish anywhere</span><span class="arrow" aria-hidden="true">&rarr;</span></h3>
-				<p data-i18n="home.lite_publish_desc">Two lines of HTML put your agent on any site. Try the live embed below.</p>
-			</a>
 		</div>
 	</div>
 </section>
@@ -267,6 +245,10 @@
 			<div class="hf-state hf-state--error" data-hf-error hidden>
 				<h3 data-hf-error-title data-i18n="home.generation_failed">Generation failed</h3>
 				<p data-hf-error-message data-i18n="home.something_went_wrong_try_a_simpler_single">Something went wrong. Try a simpler, single-subject prompt.</p>
+				<div class="local-offer" data-hf-local-offer hidden>
+					<a class="hf-btn hf-btn--bright" href="/forge-local" data-local-generate data-i18n="forge.ui.local_offer">Generate on your computer instead (free, uses your GPU)</a>
+					<p class="local-offer__note" data-i18n="forge.ui.local_offer_note">Builds from a photo, in your browser. Nothing to install.</p>
+				</div>
 				<div class="hf-error-actions" data-hf-error-actions>
 					<button type="button" class="hf-btn hf-btn--bright" data-hf-retry data-i18n="home.try_again">Try again</button>
 				</div>
@@ -367,9 +349,40 @@
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--bg,#000)"/><circle cx="15" cy="12" r="2" fill="var(--bg,#000)"/><circle cx="9" cy="18" r="2" fill="var(--bg,#000)"/></svg>
 						<span data-i18n="home.options">Options</span>
 					</button>
+					<a class="hf-opts-toggle" href="/image-to-3d" data-cta="forge_photo" data-cta-loc="home_forge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg><span data-i18n="home.start_from_photo">Start from a photo</span></a>
 					<p class="hf-dock-note" data-i18n-html="home.free_no_sign_up_lands_in_your">Free &middot; needs a free account &middot; saved to your account, unlisted until you publish &middot; <a href="/forge">open the full Forge &rarr;</a></p>
 				</div>
 			</form>
+		</div>
+	</div>
+</section>
+
+<!-- ── START PATH ─ what to do with a model once you have one. Three named
+     steps (avatar → agent → publish), placed after the Forge so they read as
+     the follow-on and never compete with the first generation; the deep
+     platform sits behind #advanced-gate further down. -->
+<section class="start-path" aria-label="Next: turn 3D into an agent in three steps">
+	<div class="wrap-1280">
+		<div class="start-path-head">
+			<p class="start-path-eyebrow" data-i18n="home.lite_start_here">Next, if you want an agent &middot; three steps, about five minutes</p>
+			<p class="start-path-note" data-i18n-html="home.lite_power_note">Power user? <a href="#advanced-gate">Skip to the advanced platform &darr;</a></p>
+		</div>
+		<div class="start-steps">
+			<a class="start-step" href="/create/prompt" data-cta="lite_create_avatar" data-cta-loc="start_path">
+				<span class="start-step-num"><span>01</span><span class="time" data-i18n="home.lite_time_1_min">~1 min</span></span>
+				<h3><span data-i18n="home.lite_create_avatar">Create a 3D avatar</span><span class="arrow" aria-hidden="true">&rarr;</span></h3>
+				<p data-i18n="home.lite_create_avatar_desc">Describe a character, or start from a selfie. You get a rigged, animated avatar you own.</p>
+			</a>
+			<a class="start-step" href="/create-agent" data-cta="lite_build_agent" data-cta-loc="start_path">
+				<span class="start-step-num"><span>02</span><span class="time" data-i18n="home.lite_time_3_min">~3 min</span></span>
+				<h3><span data-i18n="home.lite_build_agent">Build an AI agent</span><span class="arrow" aria-hidden="true">&rarr;</span></h3>
+				<p data-i18n="home.lite_build_agent_desc">Give your avatar a personality, a voice, and skills in the guided wizard.</p>
+			</a>
+			<a class="start-step" href="#embed" data-cta="lite_publish" data-cta-loc="start_path">
+				<span class="start-step-num"><span>03</span><span class="time" data-i18n="home.lite_time_1_min_more">~1 min</span></span>
+				<h3><span data-i18n="home.lite_publish">Publish anywhere</span><span class="arrow" aria-hidden="true">&rarr;</span></h3>
+				<p data-i18n="home.lite_publish_desc">Two lines of HTML put your agent on any site. Try the live embed below.</p>
+			</a>
 		</div>
 	</div>
 </section>
@@ -2115,6 +2128,7 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 		border: 1px solid var(--hairline-strong); background: rgba(14, 14, 18, 0.5); color: var(--text-3);
 		transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
 	}
+	#home-forge a.hf-opts-toggle { text-decoration: none; }
 	#home-forge .hf-opts-toggle svg { width: 14px; height: 14px; }
 	#home-forge .hf-opts-toggle:hover { color: var(--text); border-color: var(--hairline-strong); }
 	#home-forge .hf-opts-toggle.is-open { color: var(--text); border-color: rgba(139, 92, 246, 0.5); background: rgba(139, 92, 246, 0.1); }
@@ -3536,8 +3550,8 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 		<h2 class="vclose-title" data-i18n-html="home.your_ai_deserves_a_body">Your AI deserves<br />a <em>body.</em></h2>
 		<p class="vclose-sub" data-i18n="home.free_to_start_two_lines_of_html">Free to start. Two lines of HTML. Voice, memory, and payments included.</p>
 		<div class="cta-row" style="justify-content:center;">
-			<a class="btn btn--primary" href="/create" data-i18n-html="home.build_your_agent_2">Build your agent <span class="arrow">→</span></a>
 			<a class="btn btn--forge" href="/forge" data-i18n-html="home.text_3d"><span class="btn-forge-dot" aria-hidden="true"></span>Text → 3D</a>
+			<a class="btn" href="/create" data-i18n-html="home.build_your_agent_2">Build your agent <span class="arrow">→</span></a>
 			<a class="btn" href="/docs" data-i18n="home.read_the_docs_2">Read the docs</a>
 		</div>
 		<div class="vclose-chips" id="vclose-chips" role="group" aria-label="Trigger an animation">
