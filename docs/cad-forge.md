@@ -230,7 +230,7 @@ The program is written by a model from a request anyone can send, so the builder
 | `CAD_WRITER_MODEL` | three-ws-api, optional | Override the leading NIM writer model |
 | `CAD_FORGE_GLOBAL_HOURLY` | three-ws-api, optional | Global hourly design ceiling (default 400) |
 
-Without any configured builder, or without a database and object storage, `/api/cad` answers `503 cad_unavailable` and the page says so while still showing existing designs.
+Without any configured builder, or without a database and object storage, `/api/cad` answers `503 cad_unavailable` and `GET ?list=recent` reports `available: false`. The page then says new parts cannot be built, links to [Forge](./forge.md) with the prompt already typed, offers **Check again**, and moves recent parts up. Those still open with their measurements and Python program. On any design page, a stored file that answers `404` is shown as not available instead of as a download link.
 
 ## Related
 

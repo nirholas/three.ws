@@ -21,10 +21,10 @@ export async function fetchDesign(id, variantKey = null) {
 	return readJsonResponse(await fetch(`/api/cad?${qs}`));
 }
 
-export async function fetchGallery({ scope = 'recent', limit = 24, q = '' } = {}) {
+export async function fetchGallery({ scope = 'recent', limit = 24, q = '', fresh = false } = {}) {
 	const qs = new URLSearchParams({ list: scope, limit: String(limit) });
 	if (q) qs.set('q', q);
-	return readJsonResponse(await fetch(`/api/cad?${qs}`));
+	return readJsonResponse(await fetch(`/api/cad?${qs}`, fresh ? { cache: 'no-store' } : undefined));
 }
 
 export async function rebuildDesign(id, values, { signal } = {}) {

@@ -132,8 +132,32 @@
 	padding: 10px 14px;
 	border-radius: var(--radius-md, 10px);
 	border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
-	color: var(--warn);
+	color: var(--ink-dim);
 	font-size: 14px;
+	line-height: 1.5;
+}
+
+.cad-notice h2 {
+	margin: 0 0 4px;
+	font-size: 15px;
+	color: var(--warn);
+}
+
+.cad-notice p {
+	margin: 0 0 12px;
+}
+
+.cad-notice .cad-btn {
+	text-decoration: none;
+}
+
+.cad-notice .cad-notice__status {
+	margin: 8px 0 0;
+	font-size: 13px;
+}
+
+.cad-notice__status:empty {
+	display: none;
 }
 
 .cad-chips {
@@ -399,6 +423,12 @@
 	justify-content: space-between;
 	align-items: baseline;
 	margin-bottom: var(--space-md, 16px);
+}
+
+.cad-gallery__note {
+	margin: 0 0 var(--space-md, 16px);
+	font-size: 14px;
+	color: var(--ink-dim);
 }
 
 .cad-gallery h2 {
@@ -1053,6 +1083,22 @@
 .cad-dl strong::after {
 	content: ' ↓';
 	color: var(--ink-faint);
+}
+
+.cad-dl--missing,
+.cad-dl--missing:hover {
+	border-style: dashed;
+	border-color: var(--stroke);
+	background: none;
+	color: var(--ink-dim);
+}
+
+.cad-dl--missing:active {
+	transform: none;
+}
+
+.cad-dl--missing strong::after {
+	content: none;
 }
 
 .cad-dl span {

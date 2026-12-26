@@ -291,6 +291,12 @@ export function createCadViewer(container) {
 			state.dirty = true;
 			return { gridStepMm: stepMm };
 		},
+		/** Empty the stage, so a part that fails to load never shows the previous one. */
+		clear() {
+			clearStage();
+			state.part = null;
+			state.dirty = true;
+		},
 		reframe() {
 			if (!state.part) return;
 			frame(new THREE.Box3().setFromObject(state.part));

@@ -3,6 +3,7 @@
 import { CadApiError, buildCode, fetchDesign, fetchGallery, generateDesign, rebuildDesign } from './api.js';
 import { MATERIALS, MAX_PROMPT_LEN, applyParams, massGrams } from './params.js';
 import { builtStepText } from './builder-label.js';
+import { OFFLINE_MESSAGE, forgeHref, isBuilderOffline, isFileMissing } from './offline.js';
 import { createPhotoPicker } from './photos.js';
 
 const EXAMPLES = {
@@ -34,6 +35,11 @@ const HINTS = {
 	photos: 'One whole object, 1 to 4 photos, plain background if you can. An AI model reads the photos; three.ws does not store them.',
 };
 
+const VIEW_ERRORS = {
+	missing: 'The 3D file for this part is not available. Its measurements and program still are.',
+	failed: 'The 3D view could not load. The files listed under Files may still download.',
+};
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REBUILD_DEBOUNCE_MS = 350;
 
@@ -52,6 +58,7 @@ const state = {
 	formChosen: false,
 	photos: null,
 	busy: false,
+	offline: false,
 };
 
 // ── small DOM helpers ───────────────────────────────────────────────────────
@@ -183,6 +190,7 @@ function createProgress(container) {
 }
 
 function errorMessage(err) {
+	if (isBuilderOffline(err)) return OFFLINE_MESSAGE;
 	if (err instanceof CadApiError) {
 		if (err.code === 'design_failed' && err.body.lastError) {
 			const e = err.body.lastError;
@@ -199,6 +207,10 @@ function errorMessage(err) {
 async function submitCreate(event) {
 	event?.preventDefault();
 	if (state.busy) return;
+	if (state.offline) {
+		$('#cadOfflineForge').focus();
+		return;
+	}
 	const prompt = $('#cadPrompt').value.trim();
 	const images = state.photos.list();
 	if (!images.length && prompt.length < 3) {
@@ -219,10 +231,13 @@ async function submitCreate(event) {
 		$('#cadProgress').hidden = true;
 		navigate(`/cad/${design.id}`);
 	} catch (err) {
-		progress.fail(errorMessage(err));
+		if (isBuilderOffline(err)) {
+			$('#cadProgress').hidden = true;
+			setAvailability(false);
+		} else progress.fail(errorMessage(err));
 	} finally {
 		state.busy = false;
-		button.disabled = false;
+		button.disabled = state.offline;
 		button.classList.remove('is-busy');
 	}
 }
@@ -265,21 +280,26 @@ function galleryCard(d) {
 	);
 }
 
+function renderGallery({ designs, available }) {
+	const status = $('#cadGalleryStatus');
+	setAvailability(available);
+	$('#cadGallery').replaceChildren(...designs.map(galleryCard));
+	$('#cadGalleryNote').hidden = !state.offline || !designs.length;
+	status.hidden = designs.length > 0;
+	if (designs.length) return;
+	const text = state.offline
+		? 'There are no recent parts to open.'
+		: 'No parts forged yet. Pick an example above, or describe the part you need, and yours becomes the first one here.';
+	status.replaceChildren(el('p', { text }));
+}
+
 async function loadGallery() {
 	const grid = $('#cadGallery');
 	const status = $('#cadGalleryStatus');
 	grid.replaceChildren(...Array.from({ length: 8 }, () => el('div', { class: 'cad-card cad-card--skeleton', 'aria-hidden': 'true' })));
 	status.hidden = true;
 	try {
-		const { designs, available } = await fetchGallery({ limit: 24 });
-		setAvailability(available);
-		if (!designs.length) {
-			grid.replaceChildren();
-			status.replaceChildren(el('p', { text: 'No parts forged yet. Pick an example above, or describe the part you need, and yours becomes the first one here.' }));
-			status.hidden = false;
-			return;
-		}
-		grid.replaceChildren(...designs.map(galleryCard));
+		renderGallery(await fetchGallery({ limit: 24 }));
 	} catch {
 		grid.replaceChildren();
 		status.replaceChildren(
@@ -291,9 +311,33 @@ async function loadGallery() {
 }
 
 function setAvailability(available) {
-	const notice = $('#cadOffline');
-	notice.hidden = available !== false;
-	$('#cadSubmit').disabled = available === false;
+	state.offline = available === false;
+	$('#cadOffline').hidden = !state.offline;
+	$('#cadExamples').hidden = state.offline;
+	$('#cadProof').hidden = state.offline;
+	$('#cadSubmit').disabled = state.offline || state.busy;
+}
+
+async function checkAgain() {
+	const button = $('#cadOfflineCheck');
+	const status = $('#cadOfflineStatus');
+	button.disabled = true;
+	status.textContent = 'Checking.';
+	try {
+		renderGallery(await fetchGallery({ limit: 24, fresh: true }));
+		status.textContent = state.offline
+			? `Still offline at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Try again later.`
+			: '';
+	} catch {
+		status.textContent = 'The check did not go through. Check your connection and try again.';
+	} finally {
+		button.disabled = false;
+	}
+	if (state.offline) button.focus();
+	else {
+		toast('CAD Forge is back. You can build parts again.');
+		$('#cadPrompt').focus();
+	}
 }
 
 // ── design view ─────────────────────────────────────────────────────────────
@@ -364,6 +408,8 @@ async function openDesign(id, variantKey) {
 		await viewer.load(current().files.glb, current().metrics.size_mm);
 		viewer.reframe();
 	} catch {
+		state.viewer?.clear();
+		$('#cadViewportError').textContent = (await fileMissing(current().files.glb)) ? VIEW_ERRORS.missing : VIEW_ERRORS.failed;
 		$('#cadViewportError').hidden = false;
 	} finally {
 		$('#cadViewLoading').hidden = true;
@@ -544,6 +590,7 @@ function renderOutputs() {
 	$('#cadAr').href = `/api/ar?src=${encodeURIComponent(glb)}&title=${encodeURIComponent(d.title)}`;
 	$('#cadPrint').href = `/materialize?glb=${encodeURIComponent(glb)}`;
 	$('#cadScene').href = `/scene?model=${encodeURIComponent(glb)}&name=${encodeURIComponent(d.title)}`;
+	markMissingFiles(files);
 
 	const drawing = $('#cadDrawingImg');
 	if (files.drawing_svg) drawing.src = files.drawing_svg;
@@ -573,6 +620,31 @@ function renderPieces({ pieces = [], floating = [] }) {
 
 function metricRow(label, value, tone = null) {
 	return el('div', { class: `cad-metric${tone ? ` is-${tone}` : ''}` }, el('dt', { text: label }), el('dd', { text: value }));
+}
+
+/** Turn off every control whose stored file is gone, so none leads to an error. */
+function markMissingFiles(files) {
+	const glbActions = ['#cadAr', '#cadPrint', '#cadScene'].map($);
+	for (const link of glbActions) link.hidden = false;
+	const stillShown = () => current().files === files;
+	for (const url of [files.step, files.stl, files.glb, files.drawing_svg].filter(Boolean)) {
+		const link = $('#cadDownloads').querySelector(`a[href="${CSS.escape(url)}"]`);
+		fileMissing(url).then((missing) => {
+			if (!missing || !stillShown()) return;
+			link?.replaceWith(el('div', { class: 'cad-dl cad-dl--missing' }, el('strong', { text: link.firstChild.textContent }), el('span', { text: 'File not available' })));
+			if (url === files.glb) for (const action of glbActions) action.hidden = true;
+			if (url === files.drawing_svg) {
+				$('#cadModeDrawing').disabled = true;
+				setMode('model');
+			}
+		});
+	}
+}
+
+const fileChecks = new Map();
+function fileMissing(url) {
+	if (!fileChecks.has(url)) fileChecks.set(url, isFileMissing(url));
+	return fileChecks.get(url);
 }
 
 function download(href, filename, label, hint) {
@@ -736,6 +808,13 @@ function boot() {
 		if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submitCreate(e);
 	});
 	$('#cadPrompt').maxLength = MAX_PROMPT_LEN;
+	$('#cadOfflineCheck').addEventListener('click', checkAgain);
+	// Resolved on use, so Forge opens with whatever is in the form at that moment.
+	for (const type of ['focus', 'pointerenter', 'click']) {
+		$('#cadOfflineForge').addEventListener(type, (e) => {
+			e.currentTarget.href = forgeHref({ prompt: $('#cadPrompt').value, photos: state.photos.list().length });
+		});
+	}
 	wireDesignTools();
 	document.addEventListener('click', (e) => {
 		const link = e.target.closest?.('a[href^="/cad"]');

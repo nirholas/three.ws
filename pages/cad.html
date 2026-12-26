@@ -65,11 +65,19 @@
 					</div>
 				</form>
 				<p id="cadHint" class="cad-hint cad-hint--below"></p>
-				<p id="cadOffline" class="cad-notice" hidden>CAD Forge is not available on this deployment right now. Recent parts below still open, measure and download.</p>
+				<section id="cadOffline" class="cad-notice" aria-labelledby="cadOfflineTitle" hidden>
+					<h2 id="cadOfflineTitle">New CAD parts cannot be built right now</h2>
+					<p>The CAD builder is offline. Forge can still turn words or a photo into a 3D model. It makes a mesh, so there is no STEP file and no exact dimensions.</p>
+					<div class="cad-row">
+						<a id="cadOfflineForge" class="cad-btn cad-btn--primary" href="/forge">Make a 3D model in Forge</a>
+						<button id="cadOfflineCheck" type="button" class="cad-btn">Check again</button>
+					</div>
+					<p id="cadOfflineStatus" class="cad-notice__status" role="status"></p>
+				</section>
 				<div id="cadExamples" class="cad-chips" aria-label="Example parts"></div>
 				<div id="cadProgress" class="cad-progress-host" hidden></div>
 
-				<ul class="cad-proof" aria-label="What you get">
+				<ul id="cadProof" class="cad-proof" aria-label="What you get">
 					<li><strong>Kernel-checked</strong><span>Every part is built on OpenCascade before you see it. Errors go back to the writer until it builds.</span></li>
 					<li><strong>Parametric</strong><span>Key dimensions become sliders. Each configuration rebuilds and gets its own link.</span></li>
 					<li><strong>Yours to keep</strong><span>Download STEP, STL, GLB, a drawing sheet, and the Python program itself.</span></li>
@@ -81,6 +89,7 @@
 					<h2 id="cadGalleryTitle">Recently forged</h2>
 					<a class="cad-link" href="/docs/cad-forge">How CAD Forge works</a>
 				</div>
+				<p id="cadGalleryNote" class="cad-gallery__note" hidden>You can still open these for their measurements and Python program. Each part shows which of its 3D and CAD files can be downloaded.</p>
 				<div id="cadGallery" class="cad-grid"></div>
 				<div id="cadGalleryStatus" class="cad-empty" hidden></div>
 			</section>
