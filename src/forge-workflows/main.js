@@ -26,6 +26,7 @@ import { EXECUTORS, CLIENT_HEADERS, setErrorContext } from './executors.js';
 import { createEditor, progressText } from './editor.js';
 import { createInspector, paramForm } from './inspector.js';
 import { createResults, releaseObjectUrls } from './results.js';
+import { leadingAction, runFailureText } from './errors.js';
 import { h, icon, ICONS, announce, toast, MOD, formatSeconds, typingInField } from './ui.js';
 import { MODLY_INSTALL_URL, probeModly } from '../modly-local.js';
 import { createAccountPanel } from './account.js';
@@ -80,7 +81,7 @@ const els = {};
 function buildShell() {
 	els.runBtn = h('button', { type: 'button', class: 'fw-btn is-primary', on: { click: () => (isRunning() ? runner.cancel() : runWorkflow()) } });
 	els.freshBtn = h('button', { type: 'button', class: 'fw-btn is-ghost', title: 'Ignore reused results and run every step again', on: { click: () => runWorkflow({ mode: 'fresh' }) } }, icon(ICONS.retry, 14), h('span', { class: 'fw-hide-sm' }, 'Run fresh'));
-	els.retryBtn = h('button', { type: 'button', class: 'fw-btn is-ghost', hidden: true, on: { click: retryFailed } }, icon(ICONS.retry, 14), 'Retry failed');
+	els.retryBtn = h('button', { type: 'button', class: 'fw-btn is-primary', hidden: true, on: { click: retryFailed } }, icon(ICONS.retry, 14), 'Retry failed');
 	els.status = h('div', { class: 'fw-runstatus', role: 'status', 'aria-live': 'polite' });
 	els.undo = h('button', { type: 'button', class: 'fw-icon-btn', 'aria-label': `Undo (${MOD}+Z)`, title: `Undo (${MOD}+Z)`, on: { click: undo } }, icon(ICONS.undo));
 	els.redo = h('button', { type: 'button', class: 'fw-icon-btn', 'aria-label': `Redo (${MOD}+Shift+Z)`, title: `Redo (${MOD}+Shift+Z)`, on: { click: redo } }, icon(ICONS.redo));
@@ -407,9 +408,8 @@ function reportRun(final) {
 		toast('Run cancelled. Finished steps are kept; Run picks up where it stopped.');
 		announce('Run cancelled');
 	} else {
-		const names = [...new Set(failed.map((s) => types[workflow.nodes.find((n) => n.id === s.nodeId)?.type]?.label).filter(Boolean))];
-		const msg = `${failed.length} step${failed.length === 1 ? '' : 's'} failed (${names.join(', ')}). The rest of the run finished; open a red node to see why and retry.`;
-		toast(msg, { tone: 'error', timeout: 8000 });
+		const msg = runFailureText(steps, (id) => types[workflow.nodes.find((n) => n.id === id)?.type]?.label);
+		toast(msg, { tone: 'error', timeout: 12000 });
 		announce(msg);
 		const first = failed[0]?.nodeId;
 		if (first && !isLinear()) editor.select([first]);
@@ -429,14 +429,19 @@ function updateChrome() {
 	const state = runner.state;
 	els.runBtn.textContent = '';
 	els.runBtn.classList.toggle('is-danger', running);
-	els.runBtn.classList.toggle('is-primary', !running);
+	// After a failure the next step is Retry failed, not a run from the top.
+	const anyFailed = !running && [...state.steps.values()].some((s) => s.status === 'failed');
+	els.runBtn.classList.toggle('is-primary', !running && !anyFailed);
 	els.runBtn.append(icon(running ? ICONS.stop : ICONS.play, 14), running ? 'Cancel' : 'Run', h('kbd', { class: 'fw-hide-sm' }, running ? 'Esc' : `${MOD}+↵`));
 	const blocked = blockingIssues(issues).length > 0;
 	els.runBtn.setAttribute('aria-disabled', String(!running && blocked));
 	els.runBtn.title = !running && blocked ? 'Fix the listed problems first' : '';
 	els.freshBtn.hidden = running || state.status === 'idle';
-	const anyFailed = [...state.steps.values()].some((s) => s.status === 'failed');
-	els.retryBtn.hidden = running || !anyFailed;
+	els.retryBtn.hidden = !anyFailed;
+	// The failed step's own button (sign in, build on this computer) comes first.
+	const retryLeads = !leadingAction([...state.steps.values()]);
+	els.retryBtn.classList.toggle('is-primary', retryLeads);
+	els.retryBtn.classList.toggle('is-ghost', !retryLeads);
 	els.undo.disabled = running || !past.length;
 	els.redo.disabled = running || !future.length;
 	els.empty.hidden = workflow.nodes.length > 0;

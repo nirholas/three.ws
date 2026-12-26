@@ -82,7 +82,7 @@ Health is real. The UI fetches `/api/forge?health=1` after load and disables any
 
 ### Free generation status
 
-One short line on [/forge](https://three.ws/forge), [/forge-studio](https://three.ws/forge-studio) and the homepage generator says whether free generation works right now and the one thing to do about it. It refreshes every two minutes while the tab is in view. The same answer is open to bots, with no key:
+One short line on [/forge](https://three.ws/forge), [/forge-studio](https://three.ws/forge-studio), the homepage generator, [Daily Forge](https://three.ws/daily) and the [Workbench](./workbench.md) says whether free generation works right now and the one thing to do about it. It refreshes every two minutes while the tab is in view. The same answer is open to bots, with no key:
 
 ```bash
 curl 'https://three.ws/api/forge?status=1'
@@ -114,6 +114,27 @@ Branch on `state` (three values, stable) and show `headline` and `advice` as the
 | `unavailable` | `down` | No free engine can take a job, or nothing succeeded in the last hour | `run_local` ([/forge-local](./forge-local.md)) |
 
 The last-hour rules need at least 5 requests. The status covers the free engines Forge routes to by itself, not sketches, your own API keys, or the engines your region excludes (`?territory`). It is derived from the health report described above ([api/_lib/forge-free-status.js](../api/_lib/forge-free-status.js)), which also carries it as `free`, and it changes nothing about routing. The report's own `status` is stricter: it also covers the editing tools and paid services, so it can read `degraded` while free generation is `healthy`.
+
+When no free engine can take the job, the main button is **Generate on your computer instead (free, uses your GPU)** ([src/forge-local-offer.js](../src/forge-local-offer.js)):
+
+- **In the status line**, when the code is `down` or `text_only`.
+- **In the error panel**, when the answer itself says no free engine is available (`generation_unavailable`, `free_lane_unavailable`, `provider_busy` with no other free engine named, `no_engine_in_region`, `unconfigured`), when our storage is down (`storage_unavailable`; a model built on your computer does not need it), or when any other generation failure happens while the status says no free engine takes that input. Try again, the engine switches and API keys stay available as secondary actions.
+
+On /forge the button starts the [This browser](./forge-local.md#in-forge) engine: it builds the first photo in the composer, or opens the photos tab when there is none. On Studio, on the homepage, and on a computer that cannot run that engine, it opens [/forge-local](https://three.ws/forge-local). On a device that can never build, such as a phone, Try again stays the primary button.
+
+In every other error panel on /forge and /forge-studio, the main button is the one step that can work ([src/forge-recovery.js](../src/forge-recovery.js)), read from the error's `retry` and `action` in [src/forge-errors.js](../src/forge-errors.js):
+
+| The error | Main button |
+|---|---|
+| The same request can succeed, or the job is still running | **Try again** (a running job is picked back up, also after a reload) |
+| The prompt, photo or drawing was refused | **Edit the prompt**, **Change the photo** or **Change the drawing** |
+| Another free engine can take the job | **Try on ... (free)** |
+| The engine is offline or not available in your region, or the credits ran out | **Choose another engine** |
+| The page is out of date | **Reload the page** (the prompt and settings come back; photos have to be added again) |
+| Your own limit is used up | **Sign in** or **Choose a free engine** while the countdown runs, then **Try again** |
+| There is nothing to send again, such as a dead share link | **Back to the prompt** |
+
+The browser tab shows the panel's heading, so the reason is readable from another tab.
 
 ### Background generation and resume
 
@@ -730,14 +751,15 @@ most:
 | **Repair, smooth, decimate** | The [mesh tools](#mesh-tools-repair-smooth-decimate) | On your device |
 | **Stylize** | The voxel, brick, lattice and low-poly filters | Server |
 | **Edit a part** | [Edit a part](forge-region-edit.md) | Server, usually 2 to 4 minutes |
+| **Rig for animation** | The auto-rigger, which starts at once. For a person, a character or an animal | Server, usually 1 to 4 minutes |
 | **Game-Ready** | [Game-Ready export](forge-gameready.md) | Server, free for $THREE holders or paid per export |
 
 The section (`src/forge-improve.js`) adds no tool of its own. A card presses the
 tool's existing button and moves to its panel, so a model that exists only in
 your browser tab still gets the usual question before anything is uploaded.
-**Stylize** and **Game-Ready** are left out while the catalog
-(`GET /api/forge?catalog=1`, `tools.stylize` and `tools.remesh`) reports that
-their worker is not available.
+**Stylize**, **Rig for animation** and **Game-Ready** are left out while the
+catalog (`GET /api/forge?catalog=1`, `tools.stylize`, `tools.rig` and
+`tools.remesh`) reports that their worker is not available.
 
 ## Stylize and Restyle materials: which tool changes what
 

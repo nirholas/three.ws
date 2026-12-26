@@ -2,6 +2,7 @@
 // time in a worker that is replaced when it crashes or the visitor stops it.
 
 import { RUNTIME_PATH } from '../forge-photo-prep/client.js';
+import { isPhone } from './device.js';
 import { resolveQuality } from './quality.js';
 
 // The largest single weight tensor and the triplane buffers fit well inside this.
@@ -32,8 +33,7 @@ export async function detectSupport(g = globalThis) {
 		gpu: Boolean(gpu),
 		// A software adapter answers like a graphics card but takes many minutes.
 		adapter: Boolean(adapter) && !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter),
-		// iPadOS names itself a Mac; only it has a multi-touch screen.
-		mobile: /Android|iPhone|iPad|Mobile/i.test(nav.userAgent || '') || (/Macintosh/.test(nav.userAgent || '') && nav.maxTouchPoints > 1),
+		mobile: isPhone(nav),
 		maxBuffer: adapter?.limits?.maxStorageBufferBindingSize || 0,
 		deviceMemory: nav.deviceMemory,
 	});

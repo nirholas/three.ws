@@ -346,6 +346,14 @@ describe('createThrottlePanel', () => {
 		expect(els.retry.disabled).toBe(false);
 	});
 
+	it('leads with what works during a long wait, then hands the lead back to Try again', () => {
+		const panel = createThrottlePanel({ els, onRetry, buttonClass: 'btn btn-ghost', primaryButtonClass: 'btn btn--primary' });
+		panel.show(classifyThrottle(userLimit()), { signedIn: false });
+		expect(els.lanes.querySelector('a').className).toBe('btn btn--primary');
+		vi.advanceTimersByTime(1_800_000);
+		expect(els.lanes.querySelector('a').className).toBe('btn btn-ghost');
+	});
+
 	it('wires the photo and free-engine actions to the page', () => {
 		const photo = vi.fn();
 		const freeEngine = vi.fn();

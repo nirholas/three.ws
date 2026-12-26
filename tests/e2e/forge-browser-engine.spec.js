@@ -63,7 +63,7 @@ self.onmessage = async ({ data }) => {
 };`;
 
 /** Open /forge. Returns every request that could have carried a photo or a model. */
-async function open(page, { graphicsCard = true, signedIn = false, stepMs = 60, resolution = 256, query = '' } = {}) {
+async function open(page, { graphicsCard = true, signedIn = false, stepMs = 60, resolution = 256, query = '', noFreeEngine = false } = {}) {
 	await page.addInitScript((card) => {
 		try {
 			localStorage.setItem(
@@ -95,6 +95,12 @@ async function open(page, { graphicsCard = true, signedIn = false, stepMs = 60, 
 	await page.route(path((p) => p === '/api/forge'), (route) => {
 		const req = route.request();
 		const query = new URL(req.url()).searchParams;
+		if (noFreeEngine && query.get('status')) {
+			return route.fulfill({ json: { state: 'unavailable', code: 'down', accepts: { text: false, photo: false } } });
+		}
+		if (noFreeEngine && req.method() === 'POST') {
+			return route.fulfill({ status: 503, json: { error: 'generation_unavailable', message: 'down', retry_after: 30 } });
+		}
 		if (req.method() === 'POST') {
 			return route.fulfill({
 				json: { job_id: null, status: 'done', glb_url: COPIED_GLB, creation_id: 'e2e-browser-1', backend: 'huggingface', tier: 'draft', path: 'image' },
@@ -298,6 +304,43 @@ test.describe('Forge, "This browser" engine', () => {
 		await expect(page.locator('#generate')).toBeEnabled();
 		await expect(slot(page, 'local')).toHaveCount(1);
 		expect(sent).toEqual([]);
+	});
+
+	test('leads the way on when no free engine can take the job, and one press builds the same photo', async ({ page }) => {
+		const sent = await open(page, { signedIn: true, noFreeEngine: true, query: '?mode=image&engine=huggingface' });
+		await page.locator('#view-file-input').setInputFiles(PHOTO);
+		await page.locator('.pp-dialog button[value="use"]').click({ timeout: 90_000 });
+		await expect(slot(page, 'uploaded')).toHaveCount(1, { timeout: 30_000 });
+		await page.locator('#generate').click();
+
+		const offer = page.locator('#local-offer a');
+		await expect(offer).toHaveText('Generate on your computer instead (free, uses your GPU)');
+		await expect(offer).toBeFocused();
+		await expect(offer).toHaveClass(/btn--primary/);
+		await expect(page.locator('#retry')).toHaveClass(/btn--ghost/);
+		await expect(page.locator('#local-offer')).toContainText('485 MB', { timeout: 60_000 });
+
+		const before = sent.length;
+		await offer.click();
+		await expect(page.locator('#state-result')).toBeVisible({ timeout: 60_000 });
+		await expect(page.locator('#modly-save')).toContainText('Only on this computer.');
+		expect(sent).toHaveLength(before);
+	});
+
+	test('is the button in the status line when free generation is down, and asks for a photo', async ({ page }) => {
+		await open(page, { noFreeEngine: true });
+		await page.locator('[data-forge-free-status] a[data-local-generate]').click();
+		await expect(page).toHaveURL(/\/forge$/);
+		await expect(page.locator('#mode-switch button[data-mode="image"]')).toHaveAttribute('aria-selected', 'true');
+		await expect(page.locator('#engine button[data-browser]')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('#views-grid .view-slot').first()).toBeFocused();
+	});
+
+	test('sends a computer that cannot run it here to the page that says what it needs', async ({ page }) => {
+		await open(page, { graphicsCard: false, noFreeEngine: true });
+		await expect(page.locator('#engine button[data-browser]')).toBeDisabled({ timeout: 30_000 });
+		await page.locator('[data-forge-free-status] a[data-local-generate]').click();
+		await expect(page).toHaveURL(/\/forge-local$/);
 	});
 
 	test('a computer that cannot run it says why, and keeps the hosted engines', async ({ page }) => {

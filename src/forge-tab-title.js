@@ -46,10 +46,10 @@ export function createTabTitle(doc = document) {
 			state = 'done';
 			set(`Model ready${SUFFIX}`);
 		},
-		/** The generation stopped without a model. */
-		failed() {
+		/** The generation stopped without a model. `reason` is the panel's heading. */
+		failed(reason = '') {
 			state = 'failed';
-			set(`Forge stopped${SUFFIX}`);
+			set(`${reason.trim() || 'Forge stopped'}${SUFFIX}`);
 		},
 		/** Something other than a generation is on screen: restore the page title. */
 		idle() {
@@ -61,16 +61,16 @@ export function createTabTitle(doc = document) {
 		},
 		/**
 		 * The page switched panels. A running generation keeps its title, a finished
-		 * one keeps "Model ready" while its result is shown, an error panel reads as
-		 * stopped, and every other panel gets the page's own title back.
+		 * one keeps "Model ready" while its result is shown, an error panel puts
+		 * its own heading in the tab, and every other panel gets the page's own title back.
 		 */
-		show(panel) {
+		show(panel, reason) {
 			if (panel === 'generating') {
 				if (state !== 'running') api.running(0);
 			} else if (panel === 'result') {
 				if (state !== 'done') api.idle();
 			} else if (panel === 'error') {
-				api.failed();
+				api.failed(reason);
 			} else {
 				api.idle();
 			}

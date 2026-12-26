@@ -19,7 +19,7 @@ vi.mock('../src/three-access.js', () => ({
 vi.mock('../src/forge-pay.js', () => ({ payForConsumption: vi.fn(async () => ({ ok: false })), forgetPaidProof: vi.fn() }));
 
 const SAVED = 'https://three.ws/cdn/models/knight.glb';
-const ALL = ['materials', 'mesh', 'stylize', 'region', 'gameready'];
+const ALL = ['materials', 'mesh', 'stylize', 'region', 'rig', 'gameready'];
 
 const $ = (sel) => document.querySelector(sel);
 const section = () => $('#forge-improve');
@@ -63,6 +63,7 @@ async function mount({ tools = {} } = {}) {
 				<p id="stylize-status"></p>
 			</div>
 		</div>`;
+	await import('../src/forge-rig.js');
 	await import('../src/forge-materials.js');
 	await import('../src/forge-region-edit.js');
 	await import('../src/forge-stylize.js');
@@ -103,7 +104,7 @@ describe('Improve this model: what is offered', () => {
 	});
 
 	it('leaves out a tool whose worker the server reports missing', async () => {
-		await mount({ tools: { stylize: { available: false }, remesh: { available: false } } });
+		await mount({ tools: { stylize: { available: false }, remesh: { available: false }, rig: { available: false } } });
 		await modelReady();
 		expect(offered()).toEqual(['materials', 'mesh', 'region']);
 	});
@@ -151,6 +152,36 @@ describe('Improve this model: opening a tool', () => {
 		press('stylize');
 		expect($('#stylize-panel').scrollIntoView).toHaveBeenCalled();
 		expect(document.activeElement.classList.contains('stylize-card')).toBe(true);
+	});
+
+	it('rig, whose button starts the job, shows its progress and is not sent twice', async () => {
+		await mount();
+		await modelReady();
+		global.fetch.mockImplementation(() => new Promise(() => {}));
+		press('rig');
+		expect($('#forge-rig-btn').dataset.state).toBe('working');
+		expect($('#rig-panel').classList.contains('is-hidden')).toBe(false);
+		expect($('#rig-panel').scrollIntoView).toHaveBeenCalled();
+		press('rig');
+		const sent = global.fetch.mock.calls.filter(([url]) => String(url).includes('action=rig'));
+		expect(sent).toHaveLength(1);
+		expect(JSON.parse(sent[0][1].body).glb_url).toBe(SAVED);
+	});
+
+	it('rig asks about a model that is only in this tab, even with the last rig still on show', async () => {
+		await mount();
+		const ask = vi.fn();
+		let localOnly = false;
+		createCopyGate({ root: $('#state-result'), selector: NEEDS_PUBLIC_COPY, isLocalOnly: () => localOnly, ask });
+		await modelReady();
+		global.fetch.mockImplementation(() => new Promise(() => {}));
+		press('rig');
+		localOnly = true;
+		await modelReady({ glbUrl: 'blob:https://three.ws/knight' });
+		Element.prototype.scrollIntoView.mockClear();
+		press('rig');
+		expect(ask).toHaveBeenCalledWith($('#forge-rig-btn'));
+		expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
 	});
 
 	it('leaves the copy question to answer first for a model that is only in this tab', async () => {

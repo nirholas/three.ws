@@ -54,9 +54,14 @@ describe('free status line', () => {
 		expect(el.textContent).toContain(freeStatusCopy(code).advice);
 	});
 
-	it('links to local generation only when free generation is down', async () => {
+	it('offers local generation only when no free engine can take a photo', async () => {
 		await mount(vi.fn(async () => answer('down', 'unavailable')));
-		expect(el.querySelector('a').getAttribute('href')).toBe('/forge-local');
+		const button = el.querySelector('a.local-offer-btn[data-local-generate]');
+		expect(button.getAttribute('href')).toBe('/forge-local');
+		expect(button.textContent).toBe('Generate on your computer instead (free, uses your GPU)');
+		stop();
+		await mount(vi.fn(async () => answer('text_only', 'degraded')));
+		expect(el.querySelector('a[data-local-generate]')).not.toBeNull();
 		stop();
 		await mount(vi.fn(async () => answer('busy', 'degraded')));
 		expect(el.querySelector('a')).toBeNull();
@@ -106,7 +111,7 @@ describe('where it appears', () => {
 			expect(read(page).match(/data-forge-free-status/g), page).toHaveLength(1);
 		}
 		for (const page of ['pages/forge.html', 'pages/forge-studio.html']) expect(read(page)).toContain('src="/src/forge-free-status.js"');
-		expect(read('src/home-forge.js')).toContain("import './forge-free-status.js'");
+		expect(read('src/home-forge.js')).toMatch(/^import .*'\.\/forge-free-status\.js';$/m);
 	});
 
 	it('has distinct copy for every code', () => {

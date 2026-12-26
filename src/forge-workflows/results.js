@@ -127,7 +127,7 @@ export function createResults({ getNode, stepsFor, onRetry, onFocus, types }) {
 			h(
 				'div',
 				{ class: 'fw-error-actions' },
-				(err.actions || []).map((a) => h('a', { class: 'fw-btn is-sm is-ghost', href: a.href, target: /^https?:/.test(a.href) ? '_blank' : null, rel: /^https?:/.test(a.href) ? 'noopener' : null }, a.label)),
+				(err.actions || []).map((a) => h('a', { class: `fw-btn is-sm ${a.primary ? 'is-primary' : 'is-ghost'}`, href: a.href, target: /^https?:/.test(a.href) ? '_blank' : null, rel: /^https?:/.test(a.href) ? 'noopener' : null }, a.label)),
 				h('button', { type: 'button', class: 'fw-btn is-sm', on: { click: () => onRetry(nodeId, step.iter) } }, icon(ICONS.retry, 13), retryLabel(err.retryAfter)),
 			),
 		);

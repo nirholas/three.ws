@@ -14,6 +14,7 @@
 import { StepError, AUTO_RETRY_MAX_SECONDS } from './runner.js';
 import { classifyThrottle, describeThrottle, formatCountdown, THROTTLE } from '../forge-throttle.js';
 import { describeForgeError, isSafeServerText, safeJobErrorText } from '../forge-errors.js';
+import { LOCAL_FORGE_HREF, failedForNoFreeLane, localOfferLabel } from '../forge-local-offer.js';
 
 const UNCONFIGURED = new Set(['unconfigured', 'not_configured', 'backend_unconfigured', 'nim_unconfigured', 'rig_unconfigured']);
 
@@ -43,8 +44,11 @@ export function errorFromResponse(res, data, what, ctx = {}) {
 	const code = typeof body.error === 'string' ? body.error : '';
 	const now = ctx.now ?? Date.now();
 	const label = typeof ctx.engineLabel === 'function' ? ctx.engineLabel : (id) => id;
-	const signIn = { label: 'Sign in', href: ctx.signInHref || '/login' };
+	const signIn = { label: 'Sign in', href: ctx.signInHref || '/login', primary: true };
 	const server = safeMessage(body);
+	// No free engine can build it: this computer can, so that leads over Retry.
+	const noFreeLane = what === 'Generation' && failedForNoFreeLane({ code, retryBackends: body.retry_backends });
+	const buildHere = noFreeLane ? [{ label: localOfferLabel(), href: LOCAL_FORGE_HREF, primary: true }] : [];
 
 	if (status === 401) {
 		return new StepError(server || `Sign in to use ${what}. Your workflow is saved in this browser.`, { code: 'auth', action: signIn });
@@ -84,7 +88,7 @@ export function errorFromResponse(res, data, what, ctx = {}) {
 	}
 	if (UNCONFIGURED.has(code) || code === 'storage_unavailable') {
 		const d = describeForgeError({ status, body, now });
-		return new StepError(`${d.what} ${d.todo}`, { code, retryAfter: d.retry === 'wait' ? d.retryAfter : 0 });
+		return new StepError(`${d.what} ${d.todo}`, { code, retryAfter: d.retry === 'wait' ? d.retryAfter : 0, actions: buildHere });
 	}
 
 	const throttle = classifyThrottle({ status, body, headers: res?.headers, now });
@@ -96,13 +100,13 @@ export function errorFromResponse(res, data, what, ctx = {}) {
 			code: throttle.kind,
 			retryAfter: throttle.waitSeconds,
 			autoRetry: throttle.autoRetry && throttle.waitSeconds <= AUTO_RETRY_MAX_SECONDS,
-			actions: copy.actions.includes('signin') ? [signIn] : [],
+			actions: copy.actions.includes('signin') ? [signIn] : buildHere,
 		});
 	}
 
 	const d = describeForgeError({ status, body, now });
 	const message = d.known ? d.message : server || d.message;
-	return new StepError(message, { code: code || `http_${status}`, retryAfter: d.retry === 'wait' ? d.retryAfter : 0 });
+	return new StepError(message, { code: code || `http_${status}`, retryAfter: d.retry === 'wait' ? d.retryAfter : 0, actions: buildHere });
 }
 
 /**
@@ -114,6 +118,48 @@ export function jobFailedMessage(what, text) {
 	const safe = safeJobErrorText(text);
 	if (safe) return `${what} failed: ${safe}`;
 	return `${what} failed. The engine stopped before it finished. Retry this step, or pick another engine for it.`;
+}
+
+// Refusals the same step meets again until the person changes something in it.
+const NEEDS_A_CHANGE = new Set([
+	'lane_offline',
+	'lane_busy',
+	'insufficient_credits',
+	'needs_key',
+	'invalid_key',
+	'image_not_usable',
+	'hold_required',
+]);
+
+/** The action that beats retrying a failed step, if its error names one. */
+export function leadingAction(steps) {
+	for (const s of steps) {
+		const lead = s.status === 'failed' && s.error?.actions?.find((a) => a.primary);
+		if (lead) return lead;
+	}
+	return null;
+}
+
+/**
+ * What a run that ended with failures says: which step failed, why, what that
+ * held up, and the one next step.
+ * @param {Array<{ nodeId: string, status: string, error?: { message?: string, code?: string, actions?: Array<{ label: string, primary?: boolean }> } }>} steps
+ * @param {(nodeId: string) => string} labelOf the step's name on its card
+ */
+export function runFailureText(steps, labelOf) {
+	const failed = steps.filter((s) => s.status === 'failed');
+	const skipped = steps.filter((s) => s.status === 'skipped').length;
+	const names = [...new Set(failed.map((s) => labelOf(s.nodeId)).filter(Boolean))].join(', ');
+	const parts = [names ? `Failed: ${names}.` : 'A step failed.', failed[0]?.error?.message || ''];
+	if (skipped) parts.push(`${skipped} later step${skipped === 1 ? ' is' : 's are'} waiting on it.`);
+	const lead = leadingAction(steps);
+	const next = lead
+		? `Next: ${lead.label}.`
+		: failed.some((s) => NEEDS_A_CHANGE.has(s.error?.code))
+			? 'Change that step, then press Retry failed.'
+			: 'Press Retry failed to carry on from there.';
+	parts.push(`Finished steps are kept. ${next}`);
+	return parts.filter(Boolean).join(' ');
 }
 
 /** The Retry button's label: plain, or with the stated wait in readable units. */

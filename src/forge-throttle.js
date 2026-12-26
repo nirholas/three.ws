@@ -323,6 +323,7 @@ const ACTION_LABELS = {
  * @param {() => void} opts.onRetry re-run the last job (must not reset the budget)
  * @param {Record<string, () => void>} [opts.actions] handlers: photo, free_engine
  * @param {string} [opts.buttonClass] class list for the extra buttons
+ * @param {string} [opts.primaryButtonClass] class list for the one that works during the wait
  * @param {string} [opts.signInUrl]
  * @param {() => number} [opts.now]
  */
@@ -331,6 +332,7 @@ export function createThrottlePanel({
 	onRetry,
 	actions = {},
 	buttonClass = 'btn',
+	primaryButtonClass = buttonClass,
 	signInUrl = '/login',
 	now = () => Date.now(),
 }) {
@@ -427,10 +429,13 @@ export function createThrottlePanel({
 			cancel.addEventListener('click', cancelAutoRetry);
 			els.lanes.appendChild(cancel);
 		}
+		// Signing in or a free engine works now, while Try again waits for the user's
+		// own allowance to reset. A busy provider is worth the short wait instead.
+		const actionClass = current?.kind === THROTTLE.PROVIDER_BUSY ? buttonClass : primaryButtonClass;
 		for (const id of ids) {
 			if (id === 'signin') {
 				const a = document.createElement('a');
-				a.className = buttonClass;
+				a.className = actionClass;
 				a.href = signInUrl;
 				a.textContent = ACTION_LABELS.signin;
 				els.lanes.appendChild(a);
@@ -440,7 +445,7 @@ export function createThrottlePanel({
 			if (typeof handler !== 'function') continue;
 			const btn = document.createElement('button');
 			btn.type = 'button';
-			btn.className = buttonClass;
+			btn.className = actionClass;
 			btn.textContent = ACTION_LABELS[id];
 			btn.addEventListener('click', () => {
 				stop();
@@ -463,6 +468,7 @@ export function createThrottlePanel({
 			return;
 		}
 		renderTick();
+		for (const el of els.lanes?.children || []) el.className = buttonClass;
 		announce(countdownText(current, 0));
 		// Retry just became the way forward; a disabled button could not hold focus.
 		const ax = document.activeElement;

@@ -28,9 +28,13 @@ import { initForgeDestinationPicker, storedForgeDestination } from '../shared/fo
 import { fetchTerritory, applyRegionNote, regionButtonTitle } from '../forge-region.js';
 import { rememberFromResponse } from '../shared/forge-manage-tokens.js';
 import { signedInForUploads, accountState, renderUploadSignIn, renderCreateSignIn, uploadSignInUrl, UPLOAD_SIGN_IN_SHORT } from '../shared/upload-sign-in.js';
+import { sharedCreationMiss } from '../forge-shared-miss.js';
 import { createThrottlePanel } from '../forge-throttle.js';
+import { createLocalOffer } from '../forge-local-offer.js';
+import { createRecoveryAction, emptyStageLabel, jobFromRecord, recoveryFor } from '../forge-recovery.js';
+import { readFreeStatus } from '../forge-free-status.js';
 import { showSignInAction, clearSignInAction } from '../forge-sign-in-action.js';
-import { installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from '../forge-sign-in-return.js';
+import { installSignInDraftCapture, saveSignInDraft, takeSignInDraft, restoredDraftNote } from '../forge-sign-in-return.js';
 import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor } from '../forge-errors.js';
 import { loadForgeTools, toolUnavailable } from '../forge-tool-availability.js';
 import {
@@ -375,7 +379,7 @@ function showState(name) {
 	for (const [key, node] of Object.entries(els.states)) {
 		node.classList.toggle('is-hidden', key !== name);
 	}
-	tabTitle.show(name);
+	tabTitle.show(name, els.errorTitle?.textContent);
 	// Leaving the result state always leaves cinema mode with it.
 	if (name !== 'result' && cinemaOn) setCinema(false);
 }
@@ -565,6 +569,12 @@ function setMode(next) {
 	// so each mode only offers engines that can actually take its input.
 	if (catalog) buildEngineButtons();
 	updateAspectVisibility();
+	const emptyLabel = els.states.empty?.querySelector('.forge-empty-label');
+	if (emptyLabel) {
+		const { key, text } = emptyStageLabel(mode);
+		emptyLabel.dataset.i18n = key;
+		emptyLabel.textContent = text;
+	}
 	if (mode === 'text') els.prompt.focus();
 	if (mode === 'sketch' && sketch.state === 'empty') sketchSlotEl()?.focus();
 }
@@ -2266,13 +2276,14 @@ async function openSharedCreation(shareId) {
 	if (creation?.glb_url) {
 		openCreation(creation);
 	} else {
-		showError(
-			"This shared creation isn't available — it may have been removed or is still generating.",
-		);
+		const miss = sharedCreationMiss(await accountState(), location);
+		showError(miss.message, { title: miss.title });
+		if (miss.signIn && els.retry) showSignInAction(els.retry, miss.signIn);
 	}
 }
 
-function showError(message, { allowOverride = false, title = null } = {}) {
+// `err` decides the main button (src/forge-recovery.js); `recover` names it outright.
+function showError(message, { allowOverride = false, err = null, recover = null, title = null } = {}) {
 	stopElapsed();
 	stopRateLimitCountdown();
 	// The heading is translated in the page; keep that text to restore it after a
@@ -2303,6 +2314,7 @@ function showError(message, { allowOverride = false, title = null } = {}) {
 		els.retry.disabled = false;
 		clearSignInAction(els.retry);
 	}
+	recovery.show(recover || recoveryFor(err, { canRetry: Boolean(lastJob) }), mode);
 	showState('error');
 	revealStage();
 	// The async flow just landed on an error: put keyboard focus on the primary
@@ -2426,11 +2438,12 @@ async function requireCreateAccount() {
 // an error, so it must not be a dead end. Alongside Try again, render a
 // one-click button per remaining configured engine: clicking flips the picker
 // (visible switch) and re-runs the same composer inputs, nothing re-entered.
-function showLaneFailed(message, backends, { title = null } = {}) {
-	showError(message || 'That engine hit a snag mid-generation.', { title });
+function showLaneFailed(message, backends, { title = null, err = null } = {}) {
+	showError(message || 'That engine hit a snag mid-generation.', { title, err });
 	if (!els.errorLanes || !lastJob) return;
 	const buttons = (backends || []).filter((id) => ENGINE_LABELS[id] || catalog?.backends?.some((b) => b.id === id));
 	if (!buttons.length) return;
+	let lead = null;
 	for (const id of buttons) {
 		const info = catalog?.backends?.find((b) => b.id === id);
 		const label = ENGINE_LABELS[id] || info?.label || id;
@@ -2447,8 +2460,11 @@ function showLaneFailed(message, backends, { title = null } = {}) {
 			run(lastJob);
 		});
 		els.errorLanes.appendChild(btn);
+		if (info?.free) lead ??= btn;
 	}
 	els.errorLanes.classList.remove('is-hidden');
+	// Another free engine beats the one that just failed. A paid one stays a choice.
+	if (lead) recovery.lead(lead);
 }
 
 // Object storage is rejecting us, so no lane can finish a generation: every one
@@ -2539,13 +2555,10 @@ const throttlePanel = createThrottlePanel({
 			setMode('image');
 			slotEl(0)?.focus();
 		},
-		free_engine: () => {
-			showState('empty');
-			els.engine?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'center' });
-			els.engine?.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
-		},
+		free_engine: goToEnginePicker,
 	},
 	buttonClass: 'btn btn-ghost',
+	primaryButtonClass: 'btn',
 	signInUrl: uploadSignInUrl(),
 });
 function stopRateLimitCountdown() {
@@ -2554,6 +2567,56 @@ function stopRateLimitCountdown() {
 		storageDownTimer = null;
 	}
 	throttlePanel.stop();
+	localOffer.hide();
+	recovery.reset();
+}
+
+function goToEnginePicker() {
+	showState('empty');
+	els.engine?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'center' });
+	els.engine?.querySelector('button:not([disabled])')?.focus({ preventScroll: true });
+}
+
+// The composer, on the input the failure asks the person to change.
+function goToComposer() {
+	showState('empty');
+	const field = mode === 'image' ? slotEl(0) : mode === 'sketch' ? sketchSlotEl() : els.prompt;
+	field?.scrollIntoView({ behavior: SCROLL_BEHAVIOR, block: 'center' });
+	field?.focus({ preventScroll: true });
+}
+
+// What Try again becomes when the same request cannot succeed (src/forge-recovery.js).
+const recovery = createRecoveryAction({
+	retry: els.retry,
+	lanes: els.errorLanes,
+	secondaryClass: 'btn-ghost',
+	onEdit: goToComposer,
+	onEngine: goToEnginePicker,
+	onReload: () => {
+		saveSignInDraft(globalThis.localStorage, readComposerDraft());
+		location.reload();
+	},
+});
+
+// No free engine can take the job: building at /forge-local becomes the panel's
+// primary button, above Try again and the engine switches.
+const localOffer = createLocalOffer({
+	host: document.getElementById('local-offer'),
+	retry: els.retry,
+	secondaryClass: 'btn-ghost',
+	readStatus: readFreeStatus,
+});
+
+function offerLocalFor(err) {
+	// Still being made on the server: the way on is to pick it back up.
+	if (keepsInflight(err)) return;
+	// A drawing has its own engine, so its refusals say nothing about the free ones.
+	localOffer
+		.consider(mode === 'sketch' ? null : err, {
+			input: mode === 'image' ? 'photo' : 'text',
+			isFree: (id) => Boolean(catalog?.backends?.find((b) => b.id === id)?.free),
+		})
+		.then(() => recovery.yieldTo(document.getElementById('local-offer')));
 }
 
 async function showThrottle(throttle) {
@@ -2761,18 +2824,18 @@ async function run(cfg, { handoff = false } = {}) {
 				els.providerKey.setAttribute('aria-invalid', 'true');
 				els.providerKey.focus();
 			}
-			showError(err.message, { title: err.title });
+			showError(err.message, { title: err.title, err });
 			return;
 		}
 		if (err.kind === 'credits') {
 			stopElapsed();
-			showError(err.message, { title: err.title });
+			showError(err.message, { title: err.title, err });
 			return;
 		}
 		// The reference photo failed the vision pre-check. Offer "Generate anyway"
 		// so a confident user is never permanently blocked by a cautious verdict.
 		if (err.kind === 'not_usable') {
-			showError(err.message, { allowOverride: true, title: err.title });
+			showError(err.message, { allowOverride: true, title: err.title, err });
 			return;
 		}
 		// A place in line for the image step: show it, keep it, and resubmit the
@@ -2791,12 +2854,14 @@ async function run(cfg, { handoff = false } = {}) {
 		// Designed, recoverable state with a live countdown that says which one.
 		if (err.kind === 'throttled') {
 			await showThrottle(err.throttle);
+			offerLocalFor(err);
 			return;
 		}
 		// Object storage is refusing us. Designed, honest, and pointed at the thing
 		// that still works, instead of a raw signing complaint from the store.
 		if (err.kind === 'storage_down') {
 			showStorageDown({ retryAfter: err.retryAfter, message: err.message });
+			offerLocalFor(err);
 			return;
 		}
 		// High-tier $THREE gate: open the designed upsell (Get $THREE / what you hold
@@ -2829,7 +2894,8 @@ async function run(cfg, { handoff = false } = {}) {
 				return;
 			}
 			if (err.regionRestricted) updateEngineAvailability();
-			showLaneFailed(err.message, err.retryBackends, err.offline ? { title: err.title } : {});
+			showLaneFailed(err.message, err.retryBackends, { err, ...((err.offline || err.regionRestricted) && { title: err.title }) });
+			offerLocalFor(err);
 			return;
 		}
 		// Region-restricted with no alternative named: disable the engine and say
@@ -2837,7 +2903,8 @@ async function run(cfg, { handoff = false } = {}) {
 		if (err.kind === 'region') {
 			stopElapsed();
 			updateEngineAvailability();
-			showError(err.message, { title: err.title });
+			showError(err.message, { title: err.title, err });
+			offerLocalFor(err);
 			return;
 		}
 		// A presented pay-per-use proof was already spent — drop the stale payment so
@@ -2851,7 +2918,7 @@ async function run(cfg, { handoff = false } = {}) {
 			// A remembered proof the server had already taken: pay fresh once. A fresh
 			// payment is never reused, so this cannot loop.
 			if (spent?.reused) payThenGenerate({ usd: spent.usd });
-			else showError(err.message, { title: err.title });
+			else showError(err.message, { title: err.title, err });
 			return;
 		}
 		// The proof was rejected (bad/expired) before any model — drop it and surface
@@ -2864,11 +2931,12 @@ async function run(cfg, { handoff = false } = {}) {
 			showState('empty');
 			if (spent?.reused) payThenGenerate({ usd: spent.usd });
 			else if (err.gate) onGate(err.gate, gateOpts());
-			else showError(err.message, { title: err.title });
+			else showError(err.message, { title: err.title, err });
 			return;
 		}
 		const failure = forgeErrorDescriptor(err, 'generation_failed');
-		showError(failure.message, { title: failure.title });
+		showError(failure.message, { title: failure.title, err });
+		offerLocalFor(err);
 	} finally {
 		// A lane hop has already taken the gate over; its own run ends the busy state.
 		if (runGate.leave(gateToken)) setBusy(false);
@@ -2994,8 +3062,10 @@ async function resumeInflight({ note } = {}) {
 			showCreateSignIn();
 			return true;
 		}
+		if (!keepsInflight(err)) adoptResumedJob(inflight);
 		const failure = forgeErrorDescriptor(err, 'generation_failed');
-		showError(failure.message, { title: failure.title });
+		showError(failure.message, { title: failure.title, err });
+		offerLocalFor(err);
 	} finally {
 		if (runGate.leave(gateToken)) setBusy(false);
 	}
@@ -3267,6 +3337,17 @@ els.again.addEventListener('click', () => {
 	}
 });
 
+// A job picked up after a reload failed. Put what it was made from back, so Try
+// again resends it instead of opening an empty composer.
+function adoptResumedJob({ body } = {}) {
+	const job = jobFromRecord({ body });
+	if (lastJob || !job) return;
+	selectTier(body.tier);
+	if (body.backend) selectEngineByBackend(body.backend);
+	if (job.prompt && !els.prompt.value.trim()) els.prompt.value = job.prompt;
+	lastJob = job;
+}
+
 // Replay the last job. Shared by the Retry button and the throttle panel's one
 // automatic retry when a busy provider's countdown ends.
 function retryLastJob() {
@@ -3287,6 +3368,7 @@ function retryLastJob() {
 
 els.retry.addEventListener('click', () => {
 	if (els.retry.disabled) return; // mid-countdown; Retry re-enables at reset
+	if (recovery.perform()) return;
 	// A retry the user asked for earns a fresh automatic retry if it is refused.
 	throttlePanel.resetAutoRetry();
 	retryLastJob();

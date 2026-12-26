@@ -70,6 +70,8 @@ const BRIDGED_MODULES = [
 	'src/forge-reel.js',
 	'src/forge-free-status.js',
 	'src/forge-free-status-copy.js',
+	'src/forge-local-offer.js',
+	'src/forge-recovery.js',
 	'src/forge-browser-engine.js',
 ];
 

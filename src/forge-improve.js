@@ -12,8 +12,9 @@
 // focus handling.
 //
 // The order is value for effort: what runs at once on this device comes first,
-// then a one-click server job, then the job that takes minutes, then the export
-// that needs $THREE.
+// then a one-click server job, then the jobs that take minutes, then the export
+// that needs $THREE. Rig follows Edit a part because it only suits a person, a
+// character or an animal.
 //
 // A card is offered only when its tool is: the entry point is on the page and
 // the catalog does not report its worker missing (src/forge-tool-availability.js,
@@ -27,8 +28,10 @@ const byId = (id) => document.getElementById(id);
 
 /**
  * `button` is the tool's own opener, which carries aria-expanded for its panel.
- * Stylize has none: its panel is always open under the result. `needs` is the
- * catalog id of the worker the whole tool depends on, when there is one.
+ * Stylize has none: its panel is always open under the result. `runs` marks a
+ * button that starts the job itself, with a panel that only reports on it.
+ * `needs` is the catalog id of the worker the whole tool depends on, when there
+ * is one.
  */
 const TOOLS = [
 	{
@@ -73,6 +76,18 @@ const TOOLS = [
 		focus: '[data-mode]:not([hidden])',
 	},
 	{
+		id: 'rig',
+		icon: '<circle cx="12" cy="5" r="2" /><path d="M12 7v6" /><path d="M12 13l-4 7" /><path d="M12 13l4 7" /><path d="M7 10h10" />',
+		name: () => ft('forge.improve.rig', 'Rig for animation'),
+		tag: () => ft('forge.improve.rig_tag', 'One click, 1 to 4 min'),
+		blurb: () => ft('forge.improve.rig_blurb', 'Add a skeleton so a person, character or animal can move.'),
+		needs: 'rig',
+		runs: true,
+		button: () => byId('forge-rig-btn'),
+		panel: () => byId('rig-panel'),
+		focus: '#rig-retry, .rig-actions a',
+	},
+	{
 		id: 'gameready',
 		icon: '<polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" />',
 		name: () => ft('forge.ui.game_ready', 'Game-Ready'),
@@ -97,9 +112,16 @@ function reveal(panel) {
 	panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: tall ? 'start' : 'center' });
 }
 
+// False when the copy gate held the press back to ask its question first.
+const press = (button) => button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
 function openTool(tool) {
 	const button = tool.button();
-	if (button && !isOpen(button)) {
+	if (tool.runs) {
+		// Its panel may still report on the previous model, so an open panel says
+		// nothing here. The tool itself ignores a press while its job is running.
+		if (!press(button)) return;
+	} else if (button && !isOpen(button)) {
 		button.click();
 		// Still closed: the copy gate is asking about this model first and has
 		// taken the visitor to its question. It presses the button again on a yes.
@@ -205,7 +227,7 @@ function injectStyles() {
 		.improve-tag { grid-column: 1 / -1; color: var(--accent); font-family: var(--font-mono); font-size: var(--text-2xs); }
 		.improve-blurb { grid-column: 1 / -1; align-self: start; color: var(--ink-dim); font-size: var(--text-xs); line-height: var(--leading-tight); }
 		/* The panels it scrolls to stop below the sticky nav. */
-		#materials-panel, #region-panel, #stylize-panel, .optimize, .gameready { scroll-margin-top: calc(var(--nav-h, 72px) + var(--space-sm)); }
+		#materials-panel, #region-panel, #rig-panel, #stylize-panel, .optimize, .gameready { scroll-margin-top: calc(var(--nav-h, 72px) + var(--space-sm)); }
 		@media (max-width: 560px) {
 			.improve-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 			.improve-blurb { display: none; }

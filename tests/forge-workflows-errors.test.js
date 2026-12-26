@@ -5,7 +5,7 @@
 // These tests hold the workflow executors to that standard.
 
 import { describe, it, expect } from 'vitest';
-import { errorFromResponse, jobFailedMessage, retryLabel } from '../src/forge-workflows/errors.js';
+import { errorFromResponse, jobFailedMessage, retryLabel, runFailureText } from '../src/forge-workflows/errors.js';
 
 const NOW = Date.UTC(2026, 11, 7, 12, 0, 0);
 
@@ -163,5 +163,38 @@ describe('the retry button states the wait in readable units', () => {
 		expect(retryLabel(45)).toBe('Retry (wait ~45s)');
 		expect(retryLabel(125)).toBe('Retry (wait ~2:05)');
 		expect(retryLabel(12 * 3600)).toBe('Retry (wait ~12 h)');
+	});
+});
+
+describe('a failed step names one way on', () => {
+	const localLink = expect.objectContaining({ href: '/forge-local', primary: true });
+
+	it('leads with building on this computer when no free engine can generate', () => {
+		expect(err(503, { error: 'free_lane_unavailable', retry_after: 15 }).actions).toEqual([localLink]);
+		expect(err(503, { error: 'unconfigured' }).actions).toEqual([localLink]);
+		expect(err(503, { error: 'storage_unavailable' }).actions).toEqual([localLink]);
+	});
+
+	it('does not offer it when an engine is named, or for a step it cannot do', () => {
+		expect(err(503, { error: 'provider_busy', retry_backends: ['nvidia'] }).actions).toEqual([]);
+		expect(errorFromResponse(res(503), { error: 'unconfigured' }, 'Auto-rig', { now: NOW }).actions).toEqual([]);
+	});
+
+	it('does not tell people to retry when the step names something better, or must change first', () => {
+		const run = (error) => runFailureText([{ nodeId: 'a', status: 'failed', error }], () => 'Generate 3D');
+		expect(run(err(401, {}))).toMatch(/Next: Sign in\.$/);
+		expect(run(err(503, { error: 'free_lane_unavailable' }))).toMatch(/Next: Generate on your computer instead .*\.$/);
+		expect(run(err(503, { error: 'lane_offline' }))).toMatch(/Change that step, then press Retry failed\.$/);
+	});
+
+	it('sums up the run: what failed, why, what is waiting, and the button to press', () => {
+		const steps = [
+			{ nodeId: 'a', status: 'done' },
+			{ nodeId: 'b', status: 'failed', error: { message: 'The engine stopped.' } },
+			{ nodeId: 'c', status: 'skipped' },
+		];
+		expect(runFailureText(steps, () => 'Generate 3D')).toBe(
+			'Failed: Generate 3D. The engine stopped. 1 later step is waiting on it. Finished steps are kept. Press Retry failed to carry on from there.',
+		);
 	});
 });

@@ -79,6 +79,12 @@ describe('forge tab title follows the panels', () => {
 		expect(document.title).toBe('Forge: AI 3D Model Generator · three.ws');
 	});
 
+	it('puts the error panel\'s heading in the tab, so the reason shows without switching back', () => {
+		const tab = createTabTitle(document);
+		tab.show('error', 'The free engines are busy');
+		expect(document.title).toBe('The free engines are busy · three.ws');
+	});
+
 	it('reads as stopped on the error panel', () => {
 		const t = createTabTitle(document);
 		t.show('generating');

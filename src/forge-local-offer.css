@@ -1,0 +1,50 @@
+/* "Generate on your computer instead" (src/forge-local-offer.js), in the error
+   panels and, as .local-offer-btn, in the free generation status line. */
+.local-offer {
+	margin-top: var(--space-md, 1rem);
+}
+.local-offer a {
+	max-width: 100%;
+	white-space: normal;
+	text-align: center;
+	text-decoration: none;
+}
+.local-offer a:focus-visible {
+	outline: 2px solid var(--accent, currentColor);
+	outline-offset: 2px;
+}
+.local-offer .local-offer__note {
+	margin-top: 0.5rem;
+	font-size: 0.8125rem;
+	color: var(--ink-dim, #a1a1aa);
+}
+
+.forge-free-status .local-offer-btn {
+	display: block;
+	width: fit-content;
+	max-width: 100%;
+	margin-top: 0.5rem;
+	padding: 0.5rem 0.875rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius-md, 8px);
+	background: var(--btn-primary-bg, #fff);
+	color: var(--btn-primary-fg, #0a0a0a);
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
+	transition: box-shadow var(--duration-fast, 120ms) ease;
+}
+.forge-free-status .local-offer-btn:hover {
+	box-shadow: 0 0 0 4px var(--accent-soft, rgba(255, 255, 255, 0.16));
+}
+.forge-free-status .local-offer-btn:active {
+	transform: translateY(1px);
+}
+.forge-free-status[data-align='center'] .local-offer-btn {
+	margin-inline: auto;
+}
+
+/* The offer says it better than the panel's footnote. */
+.local-offer:not([hidden]) ~ .error-local {
+	display: none;
+}

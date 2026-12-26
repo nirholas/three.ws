@@ -33,6 +33,8 @@ The same generator is an engine in [Forge](https://three.ws/forge), named **This
 - **Tools that need an address** (rigging, optimize, stylize, game-ready, split, embed, AR, Compose, Place IRL, Materialize, and the FBX, 3MF and GitHub README downloads) ask before copying the model to three.ws, then carry on with the tool you pressed. The copy is the model on screen, with any edit you made to it. The copy needs a free account. Your photo is not part of it.
 - **Switching to a hosted engine** keeps the photo on your computer until you press Generate, which then runs the usual photo check and upload.
 
+When no free hosted engine can take a job, Forge leads with **Generate on your computer instead (free, uses your GPU)**, which runs this engine on the photo already added.
+
 If a build fails, Forge offers the same photo to a hosted engine and says that this uploads it. It never moves the work by itself.
 
 A link to `https://three.ws/forge?mode=image&engine=browser` opens Forge with this engine picked.

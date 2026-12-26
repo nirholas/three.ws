@@ -141,6 +141,7 @@ Each finished step is cached for as long as the tab is open, keyed by its settin
 
 - **Run** reuses every step whose inputs and settings have not changed, so editing only the Export file name and pressing Run does not regenerate the model.
 - **Retry** on a failed card re-runs from that node and reuses everything before it.
+- When a run ends with a failure, the message names the step, the reason and the one next step. That is usually **Retry failed**, which becomes the main toolbar button. When a retry would only be refused again, the failed card's own button leads instead: **Sign in**, or **Generate on your computer instead** when no free engine can take the job.
 - **Cancel** stops the run where it is. Pressing **Run** again resumes it: finished steps are reused, and only the cancelled and pending ones run.
 - **Run fresh** ignores the cache and runs every step again.
 - Changing a setting invalidates that node and everything downstream of it.

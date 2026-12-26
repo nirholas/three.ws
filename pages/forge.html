@@ -3720,6 +3720,19 @@
 				margin: 0 auto;
 				line-height: var(--leading-normal);
 			}
+			.setup-note {
+				margin-top: var(--space-md);
+				font-size: 0.8125rem;
+			}
+			.setup-note summary {
+				cursor: pointer;
+			}
+			.setup-note summary:hover {
+				color: var(--ink);
+			}
+			.setup-note[open] summary {
+				margin-bottom: var(--space-xs);
+			}
 			.notice .glyph {
 				font-size: 2.4rem;
 				opacity: 0.5;
@@ -5350,6 +5363,11 @@
 					<p id="error-message" data-i18n="forge.something_went_wrong_try_a_simpler_single">
 						Something went wrong. Try a simpler, single-subject prompt.
 					</p>
+					<!-- No free engine can take the job: the primary way on (src/forge-local-offer.js). -->
+					<div class="local-offer" id="local-offer" hidden>
+						<a class="btn btn--primary" href="/forge-local" data-local-generate data-i18n="forge.ui.local_offer">Generate on your computer instead (free, uses your GPU)</a>
+						<p class="local-offer__note" data-i18n="forge.ui.local_offer_note">Builds from a photo, in your browser. Nothing to install.</p>
+					</div>
 					<!-- One-click engine switches, populated only when a lane failed and
 					     other configured engines can still serve the same request. -->
 					<div class="actions is-hidden" id="error-lanes" role="group" aria-label="Retry on another engine" data-i18n-attr="aria-label:forge.ui.error_lanes_arialabel"></div>
@@ -5364,13 +5382,21 @@
 				<!-- Unconfigured -->
 				<div class="panel notice is-hidden" id="state-unconfigured">
 					<span class="glyph" aria-hidden="true">◌</span>
-					<h3 data-i18n="forge.generator_not_configured">Generator not configured</h3>
-					<p data-i18n-html="forge.no_3d_engine_is_reachable_on_this">
-						No 3D engine is reachable on this deployment. Set any one of
-						<code>NVIDIA_API_KEY</code> or <code>HF_TOKEN</code> for the free lanes, or
-						<code>REPLICATE_API_TOKEN</code> for the flux → TRELLIS pipeline — Forge picks
-						up whichever is configured with no further changes.
-					</p>
+					<h3 data-i18n="forge.ui.unconfigured_title">Online generation is off right now</h3>
+					<p data-i18n="forge.ui.unconfigured_message">No 3D engine is available on this site, so trying again will not help yet. Your prompt and settings are kept.</p>
+					<div class="local-offer">
+						<a class="btn btn--primary" href="/forge-local" data-local-generate data-i18n="forge.ui.local_offer">Generate on your computer instead (free, uses your GPU)</a>
+						<p class="local-offer__note" data-i18n="forge.ui.local_offer_note">Builds from a photo, in your browser. Nothing to install.</p>
+					</div>
+					<details class="setup-note">
+						<summary data-i18n="forge.ui.unconfigured_setup">Running your own copy of Forge?</summary>
+						<p data-i18n-html="forge.no_3d_engine_is_reachable_on_this">
+							No 3D engine is reachable on this deployment. Set any one of
+							<code>NVIDIA_API_KEY</code> or <code>HF_TOKEN</code> for the free lanes, or
+							<code>REPLICATE_API_TOKEN</code> for the flux → TRELLIS pipeline. Forge picks
+							up whichever is configured with no further changes.
+						</p>
+					</details>
 				</div>
 			</section>
 

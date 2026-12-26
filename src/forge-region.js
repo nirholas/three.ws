@@ -6,6 +6,8 @@
 // GET /api/forge?territory with the lanes it will refuse for this visitor, so
 // the picker can disable them before anyone clicks Generate.
 
+import { describeForgeError } from './forge-errors.js';
+
 /**
  * Map a 403 region_restricted body onto the composer's error kinds. With
  * alternatives named it is a `lane_failed` hop (the composer flips the picker
@@ -21,6 +23,7 @@ export function regionRestrictedError(data) {
 		data.message ||
 			'This engine is not available in your region because its model licence excludes it. Pick another engine.',
 	);
+	e.title = describeForgeError({ status: 403, body: { error: 'region_restricted' } }).title;
 	e.regionRestricted = true;
 	e.backend = typeof data.backend === 'string' ? data.backend : null;
 	if (retry.length) {

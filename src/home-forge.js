@@ -33,7 +33,8 @@ import {
 } from './forge-embed-snippets.js';
 import { milestoneNote } from './forge-milestones.js';
 import { initForgeControls } from './home-forge-controls.js';
-import './forge-free-status.js';
+import { readFreeStatus } from './forge-free-status.js';
+import { createLocalOffer } from './forge-local-offer.js';
 import { generateForgePrompt } from './forge-prompt-gen.js';
 import { requestEnhance } from './forge-enhance-request.js';
 import {
@@ -327,7 +328,16 @@ function startRetryCountdown(seconds) {
 	retryTimer = setInterval(tick, 1000);
 }
 
+// With no free engine to take the prompt, building on this computer leads.
+const localOffer = createLocalOffer({
+	host: root?.querySelector('[data-hf-local-offer]'),
+	retry: els?.retry,
+	primaryClass: 'hf-btn--bright',
+	readStatus: readFreeStatus,
+});
+
 function resetErrorState() {
+	localOffer.hide();
 	stopElapsed();
 	clearRetryCountdown();
 	for (const a of els.errorActions?.querySelectorAll('a') || []) a.remove();
@@ -374,6 +384,8 @@ function showError(err) {
 	if (handoff) addErrorLink(handoff, handoffHref(d), 'hf-btn');
 	showState('error');
 	announceForgeError(d.title, d.message);
+	// A run still being made on the server is picked back up, not replaced.
+	if (!keepsInflight(err)) localOffer.consider(err);
 }
 
 // Making a model needs a free account (api/forge.js answers 401
@@ -626,6 +638,7 @@ async function sendJob(prompt, body, key, headers) {
 	const err = forgeErrorFromResponse(res.status, data, {
 		retryAfter: Number(res.headers?.get?.('retry-after')) || undefined,
 	});
+	if (Array.isArray(data.retry_backends)) err.retryBackends = data.retry_backends;
 	if (res.status === 401 && data.error === 'sign_in_required') err.signInRequired = true;
 	// The presented $THREE proof was refused (bad, expired or already spent): the
 	// controls drop it from the remembered proofs and, if it was a reused one, pay

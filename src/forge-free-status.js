@@ -7,6 +7,7 @@
 
 import { t as ft, onLocaleChange } from './forge-i18n.js';
 import { freeStatusCopy, FREE_STATUS_CODES } from './forge-free-status-copy.js';
+import { LOCAL_FORGE_HREF, localOfferLabel, statusHasNoFreeLane } from './forge-local-offer.js';
 import { announcePolite } from './forge-sr.js';
 import './forge-free-status.css';
 
@@ -29,8 +30,12 @@ export async function readFreeStatus({ fetchImpl = globalThis.fetch } = {}) {
 }
 
 // Where the advice can be followed, when that is not already on this page.
-function nextStepLink(code) {
-	if (code === 'down') return { href: '/forge-local', label: ft('forge.status.open_local', 'Build it locally') };
+// With no free engine for a photo, building it on this computer is the main way on.
+function nextStepLink(status) {
+	const { code } = status || {};
+	if (code === 'text_only' || statusHasNoFreeLane(status, 'photo')) {
+		return { href: LOCAL_FORGE_HREF, label: localOfferLabel(), local: true };
+	}
 	if (code === 'photos_only' && !document.querySelector('[data-mode="image"]')) {
 		return { href: '/forge?mode=image', label: ft('forge.status.open_photos', 'Use a photo') };
 	}
@@ -43,7 +48,7 @@ function paint(el, status) {
 	const copy = checking
 		? { headline: ft('forge.status.checking', 'Checking free generation…'), advice: '' }
 		: freeStatusCopy(code);
-	const link = checking ? null : nextStepLink(code);
+	const link = checking ? null : nextStepLink(status);
 
 	const dot = document.createElement('span');
 	dot.className = 'ffs-dot';
@@ -58,6 +63,10 @@ function paint(el, status) {
 		const a = document.createElement('a');
 		a.href = link.href;
 		a.textContent = link.label;
+		if (link.local) {
+			a.className = 'local-offer-btn';
+			a.dataset.localGenerate = '';
+		}
 		advice.append(' ', a);
 	}
 	el.dataset.tone = checking ? 'checking' : TONE[status?.state] || 'unknown';
