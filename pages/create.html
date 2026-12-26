@@ -185,7 +185,7 @@
 			}
 			.intent-grid {
 				display: grid;
-				grid-template-columns: repeat(4, 1fr);
+				grid-template-columns: repeat(3, 1fr);
 				gap: 14px;
 			}
 			.intent-card {
@@ -216,8 +216,14 @@
 				outline: 2px solid var(--accent);
 				outline-offset: 2px;
 			}
-			.intent-card.is-current {
-				border-color: rgba(255, 255, 255, 0.3);
+			/* The primary path: a full-width row above the other options */
+			.intent-card.is-primary {
+				grid-column: 1 / -1;
+				flex-direction: row;
+				align-items: center;
+				gap: 18px;
+				padding: 24px;
+				border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 				background:
 					radial-gradient(
 						420px 200px at 20% -20%,
@@ -225,6 +231,34 @@
 						transparent 70%
 					),
 					var(--panel);
+			}
+			.intent-card.is-primary:hover {
+				border-color: var(--accent);
+			}
+			.intent-card.is-primary .intent-card-icon {
+				flex-shrink: 0;
+				width: 48px;
+				height: 48px;
+			}
+			.intent-card.is-primary .intent-card-icon svg {
+				width: 24px;
+				height: 24px;
+			}
+			.intent-card.is-primary .intent-card-title {
+				font-size: 20px;
+				margin-bottom: 6px;
+			}
+			.intent-card.is-primary .intent-card-sub {
+				font-size: 13px;
+			}
+			.intent-card.is-primary .card-cta {
+				flex-shrink: 0;
+				align-self: center;
+				margin-top: 0;
+			}
+			.intent-card-body {
+				flex: 1;
+				min-width: 0;
 			}
 			.intent-card-icon {
 				width: 36px;
@@ -289,6 +323,16 @@
 			@media (max-width: 760px) {
 				.intent-grid {
 					grid-template-columns: repeat(2, 1fr);
+				}
+				.intent-card:last-child {
+					grid-column: 1 / -1;
+				}
+				.intent-card.is-primary {
+					flex-direction: column;
+					align-items: flex-start;
+				}
+				.intent-card.is-primary .card-cta {
+					align-self: flex-start;
 				}
 			}
 			@media (max-width: 420px) {
@@ -742,14 +786,16 @@
 					opacity var(--duration-fast);
 				align-self: flex-start;
 			}
-			.hero-card:hover .card-cta {
+			.hero-card:hover .card-cta,
+			.intent-card:hover .card-cta {
 				box-shadow: 0 8px 22px rgba(255, 255, 255, 0.14);
 				transform: translateY(-1px);
 			}
 			.card-cta svg {
 				transition: transform var(--duration-fast);
 			}
-			.create-card:hover .card-cta svg {
+			.create-card:hover .card-cta svg,
+			.intent-card:hover .card-cta svg {
 				transform: translateX(3px);
 			}
 
@@ -1361,6 +1407,22 @@
 					<div class="picker-reassure" data-crypto-optional="compact"></div>
 				</div>
 				<div class="intent-grid" role="group" aria-label="Choose what to create">
+					<a class="intent-card is-primary" href="/forge">
+						<span class="intent-card-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+								<path d="M12 3v9m0 9v-9m8-4.5L12 12 4 7.5" />
+							</svg>
+						</span>
+						<div class="intent-card-body">
+							<h2 class="intent-card-title">Generate a 3D model</h2>
+							<p class="intent-card-sub">Any object or prop, not just avatars: furniture, vehicles, game items, products. Type it, speak it, upload up to 4 photos for a sharper mesh, or draw it right in the browser.</p>
+						</div>
+						<span class="card-cta">
+							Generate a model
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+						</span>
+					</a>
 					<a class="intent-card" href="/create-agent">
 						<span class="intent-card-icon" aria-hidden="true">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -1375,7 +1437,7 @@
 						<h2 class="intent-card-title">Build an AI agent</h2>
 						<p class="intent-card-sub">Avatar, brain, skills, voice, and an on-chain identity — the full wizard.</p>
 					</a>
-					<a class="intent-card is-current" href="#avatar-options" aria-current="location">
+					<a class="intent-card" href="#avatar-options" aria-current="location">
 						<span class="intent-card-tag">You're here</span>
 						<span class="intent-card-icon" aria-hidden="true">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -1384,17 +1446,7 @@
 							</svg>
 						</span>
 						<h2 class="intent-card-title">Make a 3D avatar</h2>
-						<p class="intent-card-sub">From a photo, from scratch, from a text prompt (typed or spoken), or upload a file.</p>
-					</a>
-					<a class="intent-card" href="/forge">
-						<span class="intent-card-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-								<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
-								<path d="M12 3v9m0 9v-9m8-4.5L12 12 4 7.5" />
-							</svg>
-						</span>
-						<h2 class="intent-card-title">Generate a 3D model</h2>
-						<p class="intent-card-sub">Any object or prop — not just avatars. Type it, speak it, upload up to 4 photos for a sharper mesh, or draw it right in the browser.</p>
+						<p class="intent-card-sub">A person or character for profiles, agents, and worlds. From a photo, from scratch, from a text prompt (typed or spoken), or upload a file.</p>
 					</a>
 					<a class="intent-card" href="/launchpad">
 						<span class="intent-card-icon" aria-hidden="true">
