@@ -7358,6 +7358,69 @@
 			}
 		},
 		{
+			"src": "/selfie/?",
+			"status": 301,
+			"headers": {
+				"Location": "/create/selfie"
+			}
+		},
+		{
+			"src": "/avatar/?",
+			"status": 301,
+			"headers": {
+				"Location": "/avatar-studio"
+			}
+		},
+		{
+			"src": "/print/?",
+			"status": 301,
+			"headers": {
+				"Location": "/materialize"
+			}
+		},
+		{
+			"src": "/3d-print/?",
+			"status": 301,
+			"headers": {
+				"Location": "/materialize"
+			}
+		},
+		{
+			"src": "/export/?",
+			"status": 301,
+			"headers": {
+				"Location": "/forge"
+			}
+		},
+		{
+			"src": "/text-to-3d/?",
+			"status": 301,
+			"headers": {
+				"Location": "/forge"
+			}
+		},
+		{
+			"src": "/workflows/?",
+			"status": 301,
+			"headers": {
+				"Location": "/forge/workflows"
+			}
+		},
+		{
+			"src": "/trellis/?",
+			"status": 301,
+			"headers": {
+				"Location": "/lab/trellis2"
+			}
+		},
+		{
+			"src": "/trellis-lab/?",
+			"status": 301,
+			"headers": {
+				"Location": "/lab/trellis2"
+			}
+		},
+		{
 			"src": "/dad",
 			"dest": "/dad.html"
 		},

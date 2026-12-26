@@ -51,6 +51,38 @@ describe('retired creation surfaces redirect to a live destination', () => {
 	});
 });
 
+describe('guessable creation, print and export URLs redirect to the page that does the job', () => {
+	// Nobody shipped these paths, but people type them. Each one used to 404.
+	const aliases = [
+		['/selfie', '/create/selfie', '/create-selfie.html'],
+		['/avatar', '/avatar-studio', '/avatar-studio.html'],
+		['/print', '/materialize', '/materialize.html'],
+		['/3d-print', '/materialize', '/materialize.html'],
+		['/export', '/forge', '/forge.html'],
+		['/text-to-3d', '/forge', '/forge.html'],
+		['/workflows', '/forge/workflows', '/forge-workflows.html'],
+		['/trellis', '/lab/trellis2', '/lab-trellis2.html'],
+		['/trellis-lab', '/lab/trellis2', '/lab-trellis2.html'],
+	];
+
+	it.each(aliases)('%s 301s to %s, which serves %s', (from, to, file) => {
+		for (const path of [from, `${from}/`]) {
+			const r = resolve(path);
+			expect(r.status).toBe(301);
+			expect(r.location).toBe(to);
+		}
+		const landing = resolve(to);
+		expect(landing.status).toBeNull();
+		expect(landing.path).toBe(file);
+	});
+
+	it('/image-to-3d still serves the Forge photo lane directly', () => {
+		const r = resolve('/image-to-3d');
+		expect(r.status).toBeNull();
+		expect(r.path).toBe('/forge.html');
+	});
+});
+
 describe('parameter-carrying forms survive as rewrites, not redirects', () => {
 	// A rewrite keeps the query string; a 301 would drop it and lose the whole
 	// configuration the link was written to carry.

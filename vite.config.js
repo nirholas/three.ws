@@ -2750,6 +2750,24 @@ const appConfig = {
 						res.setHeader('Location', '/create/selfie');
 						return res.end();
 					}
+					// Guessable creation, print and export URLs. Each 301s to the page that
+					// already does the job. Mirrors vercel.json.
+					const guessableAlias = {
+						'/selfie': '/create/selfie',
+						'/avatar': '/avatar-studio',
+						'/print': '/materialize',
+						'/3d-print': '/materialize',
+						'/export': '/forge',
+						'/text-to-3d': '/forge',
+						'/workflows': '/forge/workflows',
+						'/trellis': '/lab/trellis2',
+						'/trellis-lab': '/lab/trellis2',
+					}[path.replace(/\/$/, '')];
+					if (guessableAlias) {
+						res.statusCode = 301;
+						res.setHeader('Location', guessableAlias);
+						return res.end();
+					}
 					// C2: /agent/new → /create-agent. A request carrying the avatar handoff
 					// params is REWRITTEN (not redirected) so the wizard still receives
 					// them; src/create-agent.js consumes them and canonicalises the URL.
