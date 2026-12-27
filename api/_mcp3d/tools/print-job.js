@@ -12,7 +12,7 @@ import { env } from '../../_lib/env.js';
 import { limits } from '../../_lib/rate-limit.js';
 import { getPublicCreation } from '../../_lib/forge-store.js';
 import { getCatalogItem } from '../../_lib/asset-catalog.js';
-import { loadMeshFromUrl, MeshIoError } from '../../_lib/print/mesh-io.js';
+import { loadMesh, loadMeshFromUrl, MeshIoError } from '../../_lib/print/mesh-io.js';
 import { placeOnBed, resolvePrintSize } from '../../_lib/print/slicer.js';
 import { repairMesh, solidToArrays, toSolid } from '../../_lib/print/repair.js';
 import { exportStl } from '../../_lib/print/export-stl.js';
@@ -27,6 +27,8 @@ import {
 } from '../../_lib/print/build-steps.js';
 import { DEFAULT_PRINTER, PRINTERS } from '../../_lib/print/printers.js';
 import { objectStorageConfigured, publicUrl, putObject } from '../../_lib/r2.js';
+import { getListing, mayDownload } from '../../_lib/model-listings.js';
+import { getPrivate, presignPrivateDownload, putPrivate } from '../../_lib/private-store.js';
 import { buildSlicerLink, creationIdFromGlbUrl } from '../../../src/slicer-handoff.js';
 
 const MAX_TRIANGLES = 500_000;
@@ -246,6 +248,19 @@ async function loadLibraryObject(id) {
 	return { mesh: await loadMeshFromUrl(item.url, { maxTriangles: MAX_TRIANGLES }), title: item.title };
 }
 
+/** A /models listing, for someone allowed its file. Plates of a paid one stay private. */
+async function loadModelListing(id, userId) {
+	const row = await getListing(id);
+	if (!(await mayDownload(row, userId))) return null;
+	const mesh = await loadMesh(await getPrivate(row.original_key), { maxTriangles: MAX_TRIANGLES });
+	return { mesh, title: `${row.title}\n${row.description}`, isPrivate: row.access !== 'free' || row.status !== 'live' };
+}
+
+async function storePrivately(key, body) {
+	await putPrivate(key, body, 'model/stl');
+	return presignPrivateDownload(key, { filename: key.split('/').pop() });
+}
+
 async function storeObject(key, body) {
 	if (!objectStorageConfigured()) {
 		throw new PrintJobError('storage_unavailable', 'File storage is not configured on this server, so the plates cannot be saved.');
@@ -286,7 +301,9 @@ export function createPrintJobTool({
 	loadCreation = loadPublicCreation,
 	loadUrl = loadGlbUrl,
 	loadLibrary = loadLibraryObject,
+	loadListing = loadModelListing,
 	store = storeObject,
+	storePrivate = storePrivately,
 	limiter = limits.slicerFileIp,
 	origin = () => env.APP_ORIGIN,
 } = {}) {
@@ -307,6 +324,7 @@ export function createPrintJobTool({
 			properties: {
 				creation_id: { type: 'string', format: 'uuid', description: 'A finished public three.ws creation.' },
 				catalog_id: { type: 'string', maxLength: 200, description: 'An object id from search_catalog, such as object:brass_vase_01.' },
+				listing_id: { type: 'string', format: 'uuid', description: 'A model from /models that is free, or that the caller bought or listed.' },
 				glb_url: { type: 'string', format: 'uri', maxLength: 2048, description: 'A public https URL of a GLB.' },
 				size_mm: {
 					type: 'number',
@@ -337,8 +355,12 @@ export function createPrintJobTool({
 				const hasId = typeof args.creation_id === 'string' && args.creation_id !== '';
 				const hasUrl = typeof args.glb_url === 'string' && args.glb_url !== '';
 				const hasItem = typeof args.catalog_id === 'string' && args.catalog_id !== '';
-				if (hasId + hasUrl + hasItem !== 1) {
-					throw new PrintJobError('validation_error', 'Pass exactly one of creation_id, catalog_id or glb_url.');
+				const hasListing = typeof args.listing_id === 'string' && args.listing_id !== '';
+				if (hasId + hasUrl + hasItem + hasListing !== 1) {
+					throw new PrintJobError('validation_error', 'Pass exactly one of creation_id, catalog_id, listing_id or glb_url.');
+				}
+				if (hasListing && !UUID_RE.test(args.listing_id)) {
+					throw new PrintJobError('validation_error', 'listing_id must be a listing UUID.');
 				}
 				if (hasId && !UUID_RE.test(args.creation_id)) {
 					throw new PrintJobError('validation_error', 'creation_id must be a creation UUID.');
@@ -368,6 +390,10 @@ export function createPrintJobTool({
 					source = await loadLibrary(args.catalog_id);
 					if (!source) throw new PrintJobError('catalog_item_not_found', 'No object with that id in the free library.');
 				}
+				if (hasListing) {
+					source = await loadListing(args.listing_id, auth?.userId || null);
+					if (!source) throw new PrintJobError('listing_not_available', 'That model is not free to print. Buy it first, or sign in to the account that has it.');
+				}
 				if (!source) source = await loadUrl(args.glb_url);
 
 				const box = bounds(source.mesh.positions);
@@ -385,7 +411,8 @@ export function createPrintJobTool({
 				const digest = createHash('sha256');
 				job.plates.forEach((p) => digest.update(p.stl));
 				const prefix = `print/job/${digest.digest('hex').slice(0, 32)}`;
-				const urls = await Promise.all(job.plates.map((p, i) => store(`${prefix}/plate-${i + 1}.stl`, p.stl)));
+				const save = source.isPrivate ? storePrivate : store;
+				const urls = await Promise.all(job.plates.map((p, i) => save(`${prefix}/plate-${i + 1}.stl`, p.stl)));
 				const plates = job.plates.map((p, i) => ({
 					plate: i + 1,
 					stl_url: urls[i],

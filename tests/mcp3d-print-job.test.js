@@ -78,6 +78,17 @@ describe('buildPrintJob', () => {
 });
 
 describe('prepare_print_job', () => {
+	it('prints a library listing only for someone allowed its file, and keeps paid plates private', async () => {
+		const loadListing = async (_id, userId) => (userId === 'buyer' ? { mesh: await cube(0.05), title: 'vase', isPrivate: true } : null);
+		const storePrivate = async (key) => `https://private.test/${key}?sig=1`;
+		const { t, stored } = tool({ loadListing, storePrivate });
+		const denied = await t.handler({ listing_id: ID }, { rateKey: 'ip' });
+		expect(denied.structuredContent.code).toBe('listing_not_available');
+		const ok = await t.handler({ listing_id: ID }, { userId: 'buyer' });
+		expect(ok.structuredContent.plates[0].stl_url).toMatch(/^https:\/\/private\.test\//);
+		expect(stored.size).toBe(0);
+	});
+
 	it('stores one STL per plate and returns slicer links that end in .stl', async () => {
 		const { t, stored } = tool();
 		const out = await t.handler({ creation_id: ID.toUpperCase(), size_mm: 300, printer: 'bambu-a1-mini' }, { userId: 'u' });

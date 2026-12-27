@@ -39,6 +39,18 @@ export function marketplaceFeeBps() {
 	return Math.min(n, MAX_FEE_BPS);
 }
 
+/**
+ * The rate on a model sold through /models: 10% unless MODEL_SALES_FEE_BPS says
+ * otherwise. Separate from the skill rate, so neither changes the other. Like
+ * every fee here it is only taken when a treasury wallet is configured.
+ * @returns {number}
+ */
+export function modelSalesFeeBps() {
+	const raw = String(process.env.MODEL_SALES_FEE_BPS ?? '').trim();
+	const n = raw === '' ? MAX_FEE_BPS : Number(raw);
+	return Number.isInteger(n) && n >= 0 ? Math.min(n, MAX_FEE_BPS) : 0;
+}
+
 let _recipientCache = null; // { at, pubkey }
 const RECIPIENT_TTL_MS = 60_000;
 
@@ -98,10 +110,10 @@ export function marketplaceFeeAtomics(grossAtomics, bps = marketplaceFeeBps()) {
  *
  * @param {object} o
  * @param {bigint|number|string} o.grossAtomics  the full listed price (atomic units)
+ * @param {number} [o.bps]  the rate, when it is not the skill marketplace rate
  * @returns {Promise<{ bps: number, feeAtomics: bigint, recipient: PublicKey } | null>}
  */
-export async function resolveMarketplaceFee({ grossAtomics }) {
-	const bps = marketplaceFeeBps();
+export async function resolveMarketplaceFee({ grossAtomics, bps = marketplaceFeeBps() }) {
 	const feeAtomics = marketplaceFeeAtomics(grossAtomics, bps);
 	if (feeAtomics <= 0n) return null;
 

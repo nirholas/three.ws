@@ -5,11 +5,13 @@
 // with the same fields. A three.ws creation or a free library object needs no
 // account: the file already lives here, and the result is stored under a hash of
 // its own bytes, so repeating a request adds nothing. A glb_url brings in someone
-// else's file, so it needs an account, the rule every other upload follows.
+// else's file, so it needs an account, the rule every other upload follows. A
+// listing_id (/models) is open when the model is free, and otherwise only to the
+// people who bought or listed it.
 
 import { cors, error, json, method, rateLimited, readJson, wrap } from '../_lib/http.js';
 import { clientIp } from '../_lib/rate-limit.js';
-import { requireCreator } from '../_lib/creator-account.js';
+import { requireCreator, resolveCreator } from '../_lib/creator-account.js';
 import { DEFAULT_PRINTER, PRINTERS } from '../_lib/print/printers.js';
 import { createPrintJobTool, JOB_SIZE_MM } from '../_mcp3d/tools/print-job.js';
 
@@ -18,6 +20,7 @@ const STATUS_BY_CODE = {
 	invalid_url: 400,
 	creation_not_found: 404,
 	catalog_item_not_found: 404,
+	listing_not_available: 403,
 	too_large: 413,
 	too_complex: 413,
 	invalid_model: 422,
@@ -31,7 +34,7 @@ const STATUS_BY_CODE = {
 	storage_unavailable: 503,
 };
 
-export function createPrintJobHandler({ tool = createPrintJobTool(), account = requireCreator } = {}) {
+export function createPrintJobHandler({ tool = createPrintJobTool(), account = requireCreator, who: identify = resolveCreator } = {}) {
 	const allowed = new Set(Object.keys(tool.inputSchema.properties));
 	return async (req, res) => {
 		if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
@@ -54,6 +57,8 @@ export function createPrintJobHandler({ tool = createPrintJobTool(), account = r
 			const who = await account(req, res, { action: 'print your own file' });
 			if (!who) return;
 			userId = who.user?.id || null;
+		} else if (body.listing_id !== undefined) {
+			userId = (await identify(req, res)).user?.id || null;
 		}
 
 		const result = await tool.handler(body, { userId, rateKey: clientIp(req) });

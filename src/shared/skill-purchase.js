@@ -644,8 +644,9 @@ async function sendPurchaseTransaction(purchase) {
 		payer: connectedWallet.publicKey,
 		recipient: purchase.recipient,
 		mint: purchase.currency_mint,
-		amount: BigInt(purchase.amount),
+		amount: BigInt(purchase.creator_amount ?? purchase.amount),
 		reference: purchase.reference,
+		fee: purchase.fee ? { recipient: purchase.fee.recipient, amount: BigInt(purchase.fee.amount) } : null,
 	});
 	const provider = connectedWallet.provider;
 	if (typeof provider.signAndSendTransaction === 'function') {
@@ -985,6 +986,7 @@ function assetViewTarget(asset) {
 	if (type === 'avatar') return { href: '/dashboard/avatars', label: 'View avatar' };
 	if (type === 'agent') return { href: '/dashboard/agents', label: 'View agent' };
 	if (type === 'plugin') return { href: '/dashboard', label: 'View plugin' };
+	if (type === 'model') return { href: `/models/${asset.item_id}`, label: 'Get your file' };
 	return { href: '/dashboard', label: 'View in dashboard' };
 }
 

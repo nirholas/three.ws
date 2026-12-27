@@ -7382,6 +7382,26 @@
 			}
 		},
 		{
+			"src": "/api/model-listings/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/(publish|download|like|block|preview|thumb)",
+			"dest": "/api/model-listings?id=$1&op=$2"
+		},
+		{
+			"src": "/api/model-listings/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?",
+			"dest": "/api/model-listings?id=$1"
+		},
+		{
+			"src": "/models/?",
+			"dest": "/models.html"
+		},
+		{
+			"src": "/models/mine/?",
+			"dest": "/models-mine.html"
+		},
+		{
+			"src": "/models/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?",
+			"dest": "/models-item.html"
+		},
+		{
 			"src": "/print/?",
 			"dest": "/print.html"
 		},
