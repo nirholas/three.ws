@@ -27,7 +27,8 @@ vi.mock('../api/_lib/rate-limit.js', async (importActual) => {
 	const ok = async () => ({ success: true, limit: 100, remaining: 99, reset: Date.now() + 60_000 });
 	return { ...actual, limits: new Proxy({}, { get: () => ok }) };
 });
-vi.mock('../api/_lib/r2.js', () => ({ thumbnailUrl: () => null }));
+// http.js wrap() asks r2.js whether a thrown error is a storage outage.
+vi.mock('../api/_lib/r2.js', () => ({ thumbnailUrl: () => null, isStorageInfrastructureError: () => false }));
 
 process.env.DATABASE_URL ||= 'postgres://pglite.test/db';
 
@@ -40,7 +41,7 @@ const MINT = (n) => `THREEsynthetic${String(n).padStart(30, '1')}`;
 const DDL = `
 	create table users (id uuid primary key, username text, display_name text, deleted_at timestamptz);
 	create table avatars (id uuid primary key default gen_random_uuid(), owner_id uuid, thumbnail_key text,
-		created_at timestamptz default now(), deleted_at timestamptz);
+		visibility text default 'public', created_at timestamptz default now(), deleted_at timestamptz);
 	create table agent_identities (
 		id uuid primary key default gen_random_uuid(), user_id uuid, name text,
 		meta jsonb default '{}'::jsonb, is_public boolean default true, deleted_at timestamptz
@@ -117,7 +118,9 @@ describe('launches metric', () => {
 		);
 		const { status, body } = await launchesBoard();
 		expect(status).toBe(200);
-		expect(body.rows).toEqual([expect.objectContaining({ userId: AGENT_WALLET_BUILDER, value: 2, rank: 1 })]);
+		// The board is world-readable: a row names a creator by claimed username only, never by account id.
+		expect(body.rows).toEqual([expect.objectContaining({ username: 'agentwallet', value: 2, rank: 1 })]);
+		expect(body.rows[0]).not.toHaveProperty('userId');
 	});
 
 	it('adds fixed-supply launches and counts a mint once', async () => {
@@ -132,7 +135,7 @@ describe('launches metric', () => {
 			[STUDIO_BUILDER, MINT(4), a, MINT(3)],
 		);
 		const { body } = await launchesBoard();
-		expect(body.rows).toEqual([expect.objectContaining({ userId: STUDIO_BUILDER, value: 2 })]);
+		expect(body.rows).toEqual([expect.objectContaining({ username: 'studio', value: 2 })]);
 	});
 
 	it('leaves out devnet coins and coins of private or deleted agents', async () => {

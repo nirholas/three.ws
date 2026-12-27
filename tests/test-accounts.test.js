@@ -219,7 +219,9 @@ describe('GET /api/leaderboard/unified', () => {
 		const { status, body } = await call(unified, '/api/leaderboard/unified?metric=creations');
 		expect(status).toBe(200);
 		expect(body.total).toBe(1);
-		expect(body.rows).toEqual([expect.objectContaining({ userId: REAL, rank: 1, value: 1 })]);
+		// Rows name a creator by claimed username only (the board is world-readable, so no account ids).
+		expect(body.rows).toEqual([expect.objectContaining({ username: 'maker', rank: 1, value: 1 })]);
+		expect(body.rows[0]).not.toHaveProperty('userId');
 	});
 });
 
