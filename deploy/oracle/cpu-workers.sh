@@ -25,7 +25,7 @@
 # result_store.py): a hostname on the site's Cloudflare Tunnel, made once per
 # worker from the operator machine:
 #
-#   for w in remesh stylize segment rembg; do
+#   for w in remesh stylize segment rembg text2motion texture-region; do
 #     CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh $w.three.ws http://forge-$w:8080
 #   done
 #
