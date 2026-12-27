@@ -7,6 +7,38 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>CAD Forge tells you what still works when it cannot build</title>
+			<link>https://three.ws/cad</link>
+			<guid isPermaLink="false">2026-12-26:CAD Forge tells you what still works when it cannot build</guid>
+			<pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>When CAD Forge cannot build new parts, the page now says so plainly and gives you a next step: open Forge with your words already typed in, or check again without reloading. Recent parts move up the page. Every part now shows which of its files you can download, so no download link leads to an error, and a part whose 3D file is missing no longer shows the last part you looked at.</description>
+		</item>
+		<item>
+			<title>See your free 3D generations on the dashboard</title>
+			<link>https://three.ws/dashboard</link>
+			<guid isPermaLink="false">2026-12-26:See your free 3D generations on the dashboard</guid>
+			<pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Your dashboard and Billing page now have a small 3D generation panel. It shows whether free generation is working right now, how many free generations you have left this hour, and what you made in the last 7 days. $THREE holders see the higher limit their tier gives them. No limits changed.</description>
+		</item>
+		<item>
+			<title>Short links for selfies, printing, export and more now work</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-26:Short links for selfies, printing, export and more now work</guid>
+			<pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Addresses people guess no longer end on a page not found. /selfie opens Selfie to Avatar, /avatar opens Avatar Studio, /print and /3d-print open Materialize, /export and /text-to-3d open the Forge, /workflows opens Forge Workflows, and /trellis and /trellis-lab open the TRELLIS.2 Lab.</description>
+		</item>
+		<item>
+			<title>When a Forge run stops, the main button is the step that works</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-26:When a Forge run stops, the main button is the step that works</guid>
+			<pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Forge and Studio no longer show Try again for errors a retry cannot fix. The main button now matches the problem: change the photo, edit the prompt, pick another engine, or build it on your own computer when the free engines or our storage are down. Your browser tab shows the reason too. Try again now picks up a model that is still being made, even after you reload the page. In Workflows, a stopped run says which step failed, why, and what to press next.</description>
+		</item>
+		<item>
 			<title>Anatomy builds fuller machines</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-25:Anatomy builds fuller machines</guid>
@@ -23,12 +55,20 @@
 			<description>Forge has a new engine called This browser. Add a photo and your own graphics card builds the 3D model in the page: free at every quality, with no queue and no sign-in. It does not upload your photo, and the model stays on your computer until you pick a tool that needs a copy on three.ws, such as rigging or AR. Forge asks first. The Use your GPU panel, which also connects the free Modly app, now shows on the prompt tab too. It needs a laptop or desktop with a graphics card and a current Chrome or Edge.</description>
 		</item>
 		<item>
+			<title>Daily Forge and the Workbench show whether free generation is up</title>
+			<link>https://three.ws/daily</link>
+			<guid isPermaLink="false">2026-12-25:Daily Forge and the Workbench show whether free generation is up</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The short status line from Forge is now under the Daily Forge prompt and above the Workbench Generate button. It says whether free generation is up, busy, starting or down, and the best thing to do next. When it is down, it links to building from a photo on your own computer.</description>
+		</item>
+		<item>
 			<title>Forge shows you how to improve a model that came out close</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-25:Forge shows you how to improve a model that came out close</guid>
 			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
 			<category>improvement</category>
-			<description>When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.</description>
+			<description>When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part, Rig for animation and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.</description>
 		</item>
 		<item>
 			<title>Pick Low, Medium or High when you make 3D on your own computer</title>
@@ -63,12 +103,36 @@
 			<description>three.ws/three now opens with a clear note that the $THREE tiers are a work in progress and being built in public. Perks marked Planned are still in development, and tiers, thresholds and perks can change as we build. The note links to the changelog and the public code, so anyone can check what has shipped.</description>
 		</item>
 		<item>
+			<title>The Create page leads with making any 3D model</title>
+			<link>https://three.ws/create</link>
+			<guid isPermaLink="false">2026-12-25:The Create page leads with making any 3D model</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Generate a 3D model is now the first and largest choice on the Create page. It makes any object or prop, such as furniture, vehicles, game items or products. Make a 3D avatar now says it is for people and characters, so it is easier to pick the right one. Building an agent, making an avatar and launching a token world are right below it.</description>
+		</item>
+		<item>
+			<title>The homepage starts with making a 3D model</title>
+			<link>https://three.ws/</link>
+			<guid isPermaLink="false">2026-12-25:The homepage starts with making a 3D model</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The first thing on three.ws is now the thing most people come for: type a prompt, or start from a photo, and get a 3D model. The live generator sits right under the headline. Building an agent, embedding, the tour and the token tools are all still there, further down or as smaller links.</description>
+		</item>
+		<item>
 			<title>The Hub link opens the Hub again</title>
 			<link>https://three.ws/hub</link>
 			<guid isPermaLink="false">2026-12-25:The Hub link opens the Hub again</guid>
 			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Opening three.ws/hub used to jump straight to whichever tab you had open last, so the Hub link could land you on Sign Language or any other tool. It now always opens on Home, with your tabs still waiting in the strip. Reloading while you are on a tab keeps you there, and links to a specific tool inside the Hub work as before.</description>
+		</item>
+		<item>
+			<title>When free 3D engines are out, your own computer is one click away</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-25:When free 3D engines are out, your own computer is one click away</guid>
+			<pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>If no free engine can take your job, Forge, Studio and the homepage generator now lead with one button: Generate on your computer instead (free, uses your GPU). On Forge it builds the photo you already added, right in the page, with no upload. If you have not added one, it opens the photo tab. Try again, other engines and your own API keys are still there, just below it. On a phone, Try again stays the main button, because building needs a laptop or desktop.</description>
 		</item>
 		<item>
 			<title>The Grok Build plugin now carries the whole 3D suite too</title>
@@ -42116,7 +42180,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-04-16:Home</guid>
 			<pubDate>Thu, 16 Apr 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.</description>
+			<description>Turn text, photos or sketches into verified 3D models, cutaways, motion, CAD and 3D prints, with one-tap native AR/XR.</description>
 		</item>
 		<item>
 			<title>Widget Studio is born</title>

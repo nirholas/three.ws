@@ -2016,7 +2016,7 @@ three.ws is indexed in chain-ecosystem dApp directories so the community can dis
 
 ## IBM watsonx & Granite
 
-three.ws is an **IBM Business Partner**, and the agent runtime runs on **IBM Granite** foundation models served through **IBM watsonx.ai**. One IBM Cloud API key + project unlocks the whole suite; every call is real inference (no mock path: endpoints return `503` when unconfigured). Full docs: **[docs/ibm.md](docs/ibm.md)**. Live showcase: **[three.ws/galaxy](https://three.ws/galaxy)**.
+three.ws is an **IBM Business Partner**. **IBM Granite** foundation models served through **IBM watsonx.ai** are an optional agent provider: pick them explicitly, with your own IBM Cloud credentials. They are not the default brain. One IBM Cloud API key + project unlocks the whole suite; every call is real inference (no mock path: endpoints return `503` when unconfigured). Full docs: **[docs/ibm.md](docs/ibm.md)**. Live showcase: **[three.ws/galaxy](https://three.ws/galaxy)**.
 
 > **The public showcase is not the partnership.** The demos under `/ibm/*` are independent tools three.ws built for developers to explore Granite on watsonx.ai and build their own integrations - they are not official IBM partnership deliverables, not IBM products, and not endorsed by IBM. Our formal partnership work with IBM is being built on the IBM platform and is not yet public.
 

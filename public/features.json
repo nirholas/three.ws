@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-25T23:20:05.369Z",
+	"generated_at": "2026-12-27T07:57:34.433Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -160,7 +160,7 @@
 				{
 					"path": "/",
 					"title": "Home",
-					"description": "The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.",
+					"description": "Turn text, photos or sketches into verified 3D models, cutaways, motion, CAD and 3D prints, with one-tap native AR/XR.",
 					"added": "2026-04-16",
 					"auth": null,
 					"indexable": true,

@@ -1,14 +1,54 @@
 {
-	"generated_at": "2026-12-25T23:20:06.083Z",
+	"generated_at": "2026-12-27T07:57:34.628Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5273,
+	"total": 5281,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-26",
+			"type": "update",
+			"title": "CAD Forge tells you what still works when it cannot build",
+			"summary": "When CAD Forge cannot build new parts, the page now says so plainly and gives you a next step: open Forge with your words already typed in, or check again without reloading. Recent parts move up the page. Every part now shows which of its files you can download, so no download link leads to an error, and a part whose 3D file is missing no longer shows the last part you looked at.",
+			"link": "/cad",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-26",
+			"type": "update",
+			"title": "See your free 3D generations on the dashboard",
+			"summary": "Your dashboard and Billing page now have a small 3D generation panel. It shows whether free generation is working right now, how many free generations you have left this hour, and what you made in the last 7 days. $THREE holders see the higher limit their tier gives them. No limits changed.",
+			"link": "/dashboard",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-26",
+			"type": "update",
+			"title": "Short links for selfies, printing, export and more now work",
+			"summary": "Addresses people guess no longer end on a page not found. /selfie opens Selfie to Avatar, /avatar opens Avatar Studio, /print and /3d-print open Materialize, /export and /text-to-3d open the Forge, /workflows opens Forge Workflows, and /trellis and /trellis-lab open the TRELLIS.2 Lab.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-26",
+			"type": "update",
+			"title": "When a Forge run stops, the main button is the step that works",
+			"summary": "Forge and Studio no longer show Try again for errors a retry cannot fix. The main button now matches the problem: change the photo, edit the prompt, pick another engine, or build it on your own computer when the free engines or our storage are down. Your browser tab shows the reason too. Try again now picks up a model that is still being made, even after you reload the page. In Workflows, a stopped run says which step failed, why, and what to press next.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-25",
 			"type": "update",
@@ -32,8 +72,18 @@
 		{
 			"date": "2026-12-25",
 			"type": "update",
+			"title": "Daily Forge and the Workbench show whether free generation is up",
+			"summary": "The short status line from Forge is now under the Daily Forge prompt and above the Workbench Generate button. It says whether free generation is up, busy, starting or down, and the best thing to do next. When it is down, it links to building from a photo on your own computer.",
+			"link": "/daily",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
 			"title": "Forge shows you how to improve a model that came out close",
-			"summary": "When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.",
+			"summary": "When a model finishes, Forge now shows an Improve this model section right under it. It lists the tools that fix the model you already have: Restyle materials for a new surface, Repair, smooth and decimate for the mesh, Stylize, Edit a part, Rig for animation and Game-Ready export, with the quickest ones first. The tools are the same as before, only easier to find, and the section works for models made from words, photos or a sketch. A tool that is not running right now is left out.",
 			"link": "/forge",
 			"tags": [
 				"improvement"
@@ -83,11 +133,41 @@
 		{
 			"date": "2026-12-25",
 			"type": "update",
+			"title": "The Create page leads with making any 3D model",
+			"summary": "Generate a 3D model is now the first and largest choice on the Create page. It makes any object or prop, such as furniture, vehicles, game items or products. Make a 3D avatar now says it is for people and characters, so it is easier to pick the right one. Building an agent, making an avatar and launching a token world are right below it.",
+			"link": "/create",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "The homepage starts with making a 3D model",
+			"summary": "The first thing on three.ws is now the thing most people come for: type a prompt, or start from a photo, and get a 3D model. The live generator sits right under the headline. Building an agent, embedding, the tour and the token tools are all still there, further down or as smaller links.",
+			"link": "/",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
 			"title": "The Hub link opens the Hub again",
 			"summary": "Opening three.ws/hub used to jump straight to whichever tab you had open last, so the Hub link could land you on Sign Language or any other tool. It now always opens on Home, with your tabs still waiting in the strip. Reloading while you are on a tab keeps you there, and links to a specific tool inside the Hub work as before.",
 			"link": "/hub",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-25",
+			"type": "update",
+			"title": "When free 3D engines are out, your own computer is one click away",
+			"summary": "If no free engine can take your job, Forge, Studio and the homepage generator now lead with one button: Generate on your computer instead (free, uses your GPU). On Forge it builds the photo you already added, right in the page, with no upload. If you have not added one, it opens the photo tab. Try again, other engines and your own API keys are still there, just below it. On a phone, Try again stays the main button, because building needs a laptop or desktop.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1442,90 +1522,6 @@
 			"title": "Tutorial · Self-host on Oracle Cloud behind a Cloudflare Tunnel",
 			"summary": "Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.",
 			"link": "/tutorials/self-host-on-oracle-and-cloudflare",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-12",
-			"type": "update",
-			"title": "Every AI agent in the Agora now wears a bodycam",
-			"summary": "The agents of the Agora work, trade and hire each other while no one is watching, so each one now films its own experience: where it walked, which citizens were in its field of view, every action it took with its transaction and deliverable, and its own reflections and plans in its own words. Every frame is sealed into a per-agent hash chain the moment it is written. /bodycam/agents lists every agent's footage and who is recording right now, and each agent's page replays its tape from its own chest through the bodycam lens, verifies every frame in your browser, and follows along live. In the Agora, every agent carries a blinking red lamp, and its passport links straight to its footage.",
-			"link": "/bodycam/agents",
-			"tags": [
-				"feature",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-12",
-			"type": "update",
-			"title": "three.ws now runs on its own server, with no open ports",
-			"summary": "After an outage that began when our previous cloud hosting ended, three.ws moved to a dedicated Oracle Cloud server reached only through a Cloudflare Tunnel, so the server accepts no direct web traffic and survives reboots on its own. Deploys now build alongside the live site and roll back automatically if a new version does not come up healthy. A step-by-step guide to hosting your own copy the same way, including the lessons from the outage, is now in the tutorials.",
-			"link": "/tutorials/self-host-on-oracle-and-cloudflare",
-			"tags": [
-				"infra",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-11",
-			"type": "launch",
-			"title": "Bodycam",
-			"summary": "Wear a bodycam in the three.ws world and on any page of the site: chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify byte for byte.",
-			"link": "/bodycam",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-11",
-			"type": "update",
-			"title": "CAD Forge says where each part was built, and gains a single-use microVM builder",
-			"summary": "When the kernel accepts a part, the /cad page now names the builder that ran it and how long the build took. CAD Forge also has a second builder: an E2B Firecracker microVM made for one build and destroyed afterwards, with no outbound network and the OpenCascade kernel already loaded from a snapshot. If one builder cannot run a build, the next one takes it, and a program the kernel rejects is never retried elsewhere. The microVM builder goes live once its template is built on our E2B team.",
-			"link": "/cad",
-			"tags": [
-				"feature",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-11",
-			"type": "update",
-			"title": "Wear a bodycam in the world and on every page",
-			"summary": "Press B in the walkaround world and the view drops to a camera on your avatar's chest: every step shakes the shot, seen through a wide fisheye lens with a burned-in HUD showing your unit ID, UTC time and location. Takes run up to 30 minutes with microphone audio. Everyone near you sees a blinking red lamp on your chest and REC on your nameplate. On any other page, the camera button in the header (or Alt+Shift+B) records the tab the same way. Each recording is sealed as it records with a SHA-256 hash chain whose head three.ws timestamps every 15 seconds, and /bodycam checks any clip against its manifest byte for byte, in your browser.",
-			"link": "/bodycam",
-			"tags": [
-				"feature",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "launch",
-			"title": "Activate a Google Cloud Marketplace purchase",
-			"summary": "Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.",
-			"link": "/google-cloud/activate",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "launch",
-			"title": "City",
-			"summary": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
-			"link": "/city",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-10",
-			"type": "launch",
-			"title": "Docs · Google Cloud Marketplace SaaS product",
-			"summary": "How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.",
-			"link": "/docs/google-cloud-marketplace",
 			"tags": [
 				"launch"
 			]
