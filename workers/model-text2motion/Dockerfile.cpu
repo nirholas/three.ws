@@ -68,7 +68,7 @@ COPY test_momask_import.py test_model_selector.py test_smpl_to_clip.py test_resu
 # Build gate: the unit suites, then a real 2-second clip from the baked
 # checkpoints (about 10 s on two cores).
 RUN python test_momask_import.py && python test_smpl_to_clip.py && python test_result_store.py \
-    && TEXT2MOTION_MODELS=mdm,momask TEXT2MOTION_DEFAULT_MODEL=mdm API_KEY=build-gate GCS_BUCKET=build-gate python test_model_selector.py \
+    && TEXT2MOTION_MODELS=mdm,momask TEXT2MOTION_DEFAULT_MODEL=mdm python test_model_selector.py \
     && python test_cpu_models.py \
     && python - <<'PY'
 import time
