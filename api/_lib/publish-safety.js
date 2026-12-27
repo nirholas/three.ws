@@ -35,6 +35,16 @@ const NIM_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 // meta/llama-guard-4-12b is a drop-in.
 const DEFAULT_MODEL = 'nvidia/llama-3.1-nemotron-safety-guard-8b-v3';
 
+// Second lane: Llama Guard 3 on Cloudflare Workers AI, a different host on a
+// different quota. Added 2026-12-27 after NVIDIA removed every hosted safety
+// model (nemotron-safety-guard-8b-v3 and nemoguard topic-control both answer 404
+// "Function id ... not found" while /v1/models still lists them), which left the
+// public-listing screen (content-safety.js) answering 'undecided' on every model
+// since 2026-12-10. Measured 2026-12-27: ~0.4 s, ~9 neurons per prompt, replies in
+// the Llama-Guard text form parseVerdict already reads. Same credential pair as
+// the vision and text Workers AI rungs. Override via PUBLISH_SAFETY_CF_MODEL.
+const DEFAULT_CF_MODEL = '@cf/meta/llama-guard-3-8b';
+
 // Per-call abort budget. Probe median is ~340 ms with a ~680 ms tail; 2 s leaves
 // generous headroom and still fails over fast when the lane stalls.
 const DEFAULT_TIMEOUT_MS = 2000;
@@ -52,23 +62,41 @@ function clampTimeout(ms) {
 
 /**
  * Resolve the publish-safety config from the environment.
- *   enabled:   true iff a NIM key is present AND the kill-switch is not set.
- *   key:       NVIDIA_API_KEY (the free NIM lane), or null.
+ *   enabled:   true iff at least one lane is configured AND the kill-switch is not set.
+ *   key:       a truthy credential when any lane is configured (NVIDIA_API_KEY
+ *              first), or null. Kept for callers that only test for a key.
  *   model:     PUBLISH_SAFETY_MODEL override, else the NemoGuard default.
- *   timeoutMs: PUBLISH_SAFETY_TIMEOUT_MS override (clamped), else 2000.
+ *   timeoutMs: PUBLISH_SAFETY_TIMEOUT_MS override (clamped), else 2000, per lane.
+ *   lanes:     tried in order until one returns a parsed verdict:
+ *              NIM (NVIDIA_API_KEY), then Workers AI (CLOUDFLARE_ACCOUNT_ID +
+ *              CLOUDFLARE_AI_API_TOKEN).
  *
  * Kill switch: PUBLISH_SAFETY_DISABLED=true turns the classifier off without a
  * code change (mirrors the GUARDIAN_DISABLE convention). It is otherwise ON
- * whenever the free NIM key is configured.
+ * whenever a lane is configured.
  */
 export function publishSafetyConfig(env = process.env) {
-	const key = env.NVIDIA_API_KEY || null;
+	const nimKey = env.NVIDIA_API_KEY || null;
+	const cfAccount = env.CLOUDFLARE_ACCOUNT_ID?.trim() || null;
+	const cfToken = env.CLOUDFLARE_AI_API_TOKEN?.trim() || null;
+	const model = env.PUBLISH_SAFETY_MODEL?.trim() || DEFAULT_MODEL;
+	const lanes = [];
+	if (nimKey) lanes.push({ name: 'nim', url: NIM_URL, key: nimKey, model });
+	if (cfAccount && cfToken) {
+		lanes.push({
+			name: 'cloudflare',
+			url: `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/v1/chat/completions`,
+			key: cfToken,
+			model: env.PUBLISH_SAFETY_CF_MODEL?.trim() || DEFAULT_CF_MODEL,
+		});
+	}
 	const disabled = String(env.PUBLISH_SAFETY_DISABLED || '').toLowerCase() === 'true';
 	return {
-		enabled: !!key && !disabled,
-		key,
-		model: env.PUBLISH_SAFETY_MODEL?.trim() || DEFAULT_MODEL,
+		enabled: lanes.length > 0 && !disabled,
+		key: lanes[0]?.key || null,
+		model,
 		timeoutMs: clampTimeout(parseInt(env.PUBLISH_SAFETY_TIMEOUT_MS || '', 10)),
+		lanes,
 	};
 }
 
@@ -135,46 +163,56 @@ export async function classifyPublishSafety(text, opts = {}) {
 	const content = String(text ?? '').trim();
 	if (!content) return { checked: false, flagged: false };
 
+	// A hand-built config (tests, older callers) names one NIM model and key.
+	const lanes = Array.isArray(cfg.lanes) && cfg.lanes.length
+		? cfg.lanes
+		: [{ name: 'nim', url: NIM_URL, key: cfg.key, model: cfg.model }];
+
 	const started = Date.now();
+	const errors = [];
+	for (const lane of lanes) {
+		const out = await classifyOnLane(lane, content, cfg.timeoutMs);
+		if (out.checked) return { ...out, latencyMs: Date.now() - started };
+		errors.push(lanes.length > 1 ? `${lane.name}: ${out.error}` : out.error);
+	}
+	return { checked: false, flagged: false, error: errors.join('; '), latencyMs: Date.now() - started };
+}
+
+/** One lane, one attempt. Never throws; checked only on a parsed verdict. */
+async function classifyOnLane(lane, content, timeoutMs) {
 	const ctrl = new AbortController();
-	const timer = setTimeout(() => ctrl.abort(), cfg.timeoutMs);
+	const timer = setTimeout(() => ctrl.abort(), timeoutMs);
 	try {
-		const res = await fetch(NIM_URL, {
+		const res = await fetch(lane.url, {
 			method: 'POST',
 			headers: {
-				Authorization: `Bearer ${cfg.key}`,
+				Authorization: `Bearer ${lane.key}`,
 				'Content-Type': 'application/json',
 			},
 			body: JSON.stringify({
-				model: cfg.model,
+				model: lane.model,
 				messages: [{ role: 'user', content: content.slice(0, MAX_CLASSIFY_CHARS) }],
 				max_tokens: 64,
 				temperature: 0,
 			}),
 			signal: ctrl.signal,
 		});
-		const latencyMs = Date.now() - started;
 		if (!res.ok) {
-			// Non-200 (auth/billing/rate-limit/5xx) → fail open.
-			return { checked: false, flagged: false, error: `publish-safety ${res.status}`, latencyMs };
+			// Non-200 (auth/billing/rate-limit/5xx/retired model) → next lane, else fail open.
+			return { checked: false, flagged: false, error: `publish-safety ${res.status}` };
 		}
 		const data = await res.json();
 		const verdict = parseVerdict(data?.choices?.[0]?.message?.content);
+		if (!verdict.parsed) return { checked: false, flagged: false, error: 'unparseable verdict' };
 		return {
-			checked: verdict.parsed,
+			checked: true,
 			flagged: verdict.unsafe,
 			categories: verdict.categories,
-			model: cfg.model,
-			latencyMs,
+			model: lane.model,
 		};
 	} catch (err) {
 		// Timeout (AbortError), network failure, JSON error: all fail open.
-		return {
-			checked: false,
-			flagged: false,
-			error: err?.name === 'AbortError' ? 'timeout' : err?.message || 'error',
-			latencyMs: Date.now() - started,
-		};
+		return { checked: false, flagged: false, error: err?.name === 'AbortError' ? 'timeout' : err?.message || 'error' };
 	} finally {
 		clearTimeout(timer);
 	}
