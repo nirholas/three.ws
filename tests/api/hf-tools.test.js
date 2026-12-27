@@ -256,3 +256,33 @@ describe.runIf(process.env.LIVE_HF === '1')('live: TripoSplat on ZeroGPU', () =>
 		expect(bytes.length).toBeGreaterThan(1_000_000);
 	}, 300_000);
 });
+
+// The queue route wants every handler input, State included, and returns every
+// output; the API documents fewer. Shapes copied from the live configs on
+// 2026-12-27 (Make-It-Animatable /pipeline and LATO.2 /generate).
+describe('queue input and output mapping', () => {
+	const comp = (id, type, value = null) => ({ id, type, props: { value } });
+
+	it('puts a null at a State input and drops State from the outputs (Make-It-Animatable)', async () => {
+		const { queueInputs, apiOutputs } = await import('../../api/_lib/gradio-space.js');
+		const config = { components: [comp(1, 'state'), comp(2, 'model3d'), comp(3, 'checkbox'), comp(9, 'model3d'), comp(10, 'file')] };
+		const dep = { inputs: [1, 2, 3], outputs: [1, 9, 10] };
+		expect(queueInputs(dep, config, ['file', true])).toEqual([null, 'file', true]);
+		expect(apiOutputs(dep, config, [{ db: 1 }, { path: 'a.glb' }, { path: 'a.fbx' }])).toEqual([{ path: 'a.glb' }, { path: 'a.fbx' }]);
+	});
+
+	it('fills inputs the API leaves undocumented with the config defaults (LATO.2)', async () => {
+		const { queueInputs } = await import('../../api/_lib/gradio-space.js');
+		const config = {
+			components: [comp(1, 'radio', 'image'), comp(2, 'image'), comp(3, 'model3d'), comp(4, 'slider', 2000), comp(5, 'slider', 3.0), comp(6, 'slider', 24), comp(7, 'slider', 50), comp(8, 'number', 42), comp(9, 'checkbox', true), comp(10, 'state')],
+		};
+		const dep = { inputs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+		expect(queueInputs(dep, config, ['mesh', null, 'f', 1500, 3.0, 25])).toEqual(['mesh', null, 'f', 1500, 3.0, 25, 50, 42, true, null]);
+	});
+
+	it('leaves a handler whose inputs the API documents in full untouched (SDXL inpainting)', async () => {
+		const { queueInputs } = await import('../../api/_lib/gradio-space.js');
+		const config = { components: [comp(1, 'imageeditor'), comp(2, 'textbox')] };
+		expect(queueInputs({ inputs: [1, 2] }, config, ['e', 'p'])).toEqual(['e', 'p']);
+	});
+});

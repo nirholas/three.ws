@@ -117,6 +117,50 @@ function meaningful(value) {
 
 const DIFF_PROTOCOLS = new Set(['sse_v2', 'sse_v2.1', 'sse_v3']);
 
+// The queue route takes and returns a value for every input and output of the
+// event handler, State components included; the /call API (and what callers
+// here pass) leaves State out. Make-It-Animatable's pipeline answered "needed:
+// 14, got: 13" on 2026-12-27 until its State slot was filled. These map
+// between the two: a null at each State input, State slots dropped from the
+// outputs so indices match the API's documented order. An API may also
+// document only its leading inputs (LATO.2's /generate lists 6 of its 16
+// visible ones; the rest are advanced settings): those take the defaults the
+// Space's own config gives, which is what its page sends untouched.
+function componentTypes(config) {
+	const types = new Map();
+	for (const c of Array.isArray(config?.components) ? config.components : []) types.set(c?.id, c?.type);
+	return types;
+}
+
+function componentDefaults(config) {
+	const defaults = new Map();
+	for (const c of Array.isArray(config?.components) ? config.components : []) defaults.set(c?.id, c?.props?.value ?? null);
+	return defaults;
+}
+
+export function queueInputs(dep, config, data) {
+	const ids = Array.isArray(dep?.inputs) ? dep.inputs : null;
+	if (!ids) return data;
+	const types = componentTypes(config);
+	const visible = ids.filter((id) => types.get(id) !== 'state');
+	if (visible.length === ids.length && visible.length === data.length) return data;
+	if (data.length > visible.length) return data;
+	const defaults = componentDefaults(config);
+	const rest = [...data];
+	return ids.map((id) => {
+		if (types.get(id) === 'state') return null;
+		return rest.length ? rest.shift() : defaults.get(id);
+	});
+}
+
+export function apiOutputs(dep, config, output) {
+	const ids = Array.isArray(dep?.outputs) ? dep.outputs : null;
+	if (!ids || output.length > ids.length) return output;
+	const types = componentTypes(config);
+	if (!ids.some((id) => types.get(id) === 'state')) return output;
+	return ids.map((id, i) => [id, output[i]]).filter(([id]) => types.get(id) !== 'state').map(([, v]) => v);
+}
+
 /**
  * Read the queue's SSE stream until our event completes. Returns
  * { output, completed, errorText }: `output` keeps, per slot, the last
@@ -200,7 +244,7 @@ export async function callSpace({ space, api, data, token = null, timeoutMs = 28
 		res = await fetchImpl(`${base}${prefix}/queue/join`, {
 			method: 'POST',
 			headers: { ...authHeaders(token), 'content-type': 'application/json' },
-			body: JSON.stringify({ data, fn_index: fnIndex, session_hash: sessionHash, event_data: null, trigger_id: null }),
+			body: JSON.stringify({ data: queueInputs(deps[index], config, data), fn_index: fnIndex, session_hash: sessionHash, event_data: null, trigger_id: null }),
 			signal: AbortSignal.timeout(ENQUEUE_TIMEOUT_MS),
 		});
 	} catch (err) {
@@ -229,7 +273,7 @@ export async function callSpace({ space, api, data, token = null, timeoutMs = 28
 		throw fail(`the Space failed: ${errorText.slice(0, 300)}`, { quota: QUOTA_TEXT.test(errorText), resetSeconds: quotaResetSeconds(errorText) });
 	}
 	if (!completed && !output.length) throw fail('the Space closed the stream without a result');
-	return { output, base, prefix };
+	return { output: apiOutputs(deps[index], config, output), base, prefix };
 }
 
 // Every address an output file may be served at, most reliable first. A
