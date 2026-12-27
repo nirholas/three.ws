@@ -56,8 +56,19 @@ export const GROK_ACCOUNT_TOOLS = Object.freeze([
 ]);
 
 // The descriptions this surface lists in place of the core ones that name
-// wallets or on-chain identities. The tools behave exactly as on /api/mcp.
+// wallets or on-chain identities, or that point to a core tool this surface
+// does not serve (search_public_avatars is priced on /api/mcp, so it is not
+// admitted here; search_catalog searches the same public avatars for free).
+// The tools behave exactly as on /api/mcp.
 const GROK_DESCRIPTIONS = Object.freeze({
+	list_my_avatars:
+		"List the signed-in user's own uploaded avatars and models at every visibility (private, unlisted and public). Returns id, name, slug, size, visibility, and direct model_url (when visibility permits). " +
+		"Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent. It never lists other people's uploads: " +
+		'to find public models anyone has shared call search_catalog, which searches them together with the curated CC0 catalog.',
+	get_avatar:
+		'Fetch a single avatar by id (any public avatar, or your own at any visibility) or one of your own by slug. Returns metadata and a model_url (public/unlisted) or short-lived signed URL (private, owner only). ' +
+		'Use this when you already have an avatar id and need its model_url or metadata. It does not search: to find a public model by name (for example the id behind a three.ws/avatars/<id> page) call search_catalog, ' +
+		'and for the ids of your own uploads call list_my_avatars.',
 	list_my_agents:
 		'List the agents on your account, newest first: id, name, description, brain model, whether the page is published and the page URL. ' +
 		'Use this first to get the agent ids that recall, list_custom_skills, attach_avatar_to_agent and call_agent need. ' +

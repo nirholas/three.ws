@@ -1,19 +1,24 @@
 // MCP tools for the three.ws asset catalog: the ready-made props, characters,
 // and motion clips the platform already publishes.
 //
-//   search_catalog   (free): one search across all three libraries.
+//   search_catalog   (free): one search across all three libraries and, by
+//                    default, the public community avatars (three.ws/avatars/<id>).
 //   get_catalog_item (free): one item in full, with its links and related items.
 //   get_item_source  (free): paste-ready code that renders the item on any site.
 //
 // All three are free, unauthenticated public reads: they serve published CC0 and
-// free-to-use manifests, touch no account data, and hold no user state. That is
-// deliberate. An agent should be able to discover what three.ws already has and
-// leave with working code before it ever signs in or pays for anything.
+// free-to-use manifests and avatars their owners made public, read nothing about
+// the caller, and hold no user state. That is deliberate. An agent should be
+// able to discover what three.ws already has and leave with working code before
+// it ever signs in or pays for anything.
 //
 // The join and ranking live in api/_lib/asset-catalog.js; the code generation
-// lives in api/_lib/asset-snippets.js. This file is the MCP surface over both.
+// lives in api/_lib/asset-snippets.js; the community avatar match and its
+// public-only projection live in api/_lib/public-avatar-search.js. This file is
+// the MCP surface over them.
 
 import { KINDS, searchCatalog, getCatalogItem, relatedItems } from '../../_lib/asset-catalog.js';
+import { publicAvatarHit } from '../../_lib/public-avatar-search.js';
 import { sourceFor, snippetFor, frameworksFor } from '../../_lib/asset-snippets.js';
 import { resolveOrigin } from '../origin.js';
 import { assetLinks, assetLinksText } from '../../_mcp-studio/asset-links.js';
@@ -115,16 +120,73 @@ function renderItem(item, related, links, agent) {
 	return lines.join('\n');
 }
 
+// What search_catalog searches. "all" (the default) is the curated catalog plus
+// the public community avatars; the other two narrow to one of them.
+export const SEARCH_SCOPES = Object.freeze(['all', 'catalog', 'public_avatars']);
+
+// A caller with no account gets at most this many community avatars per call,
+// the same anti-enumeration cap search_public_avatars applies.
+const ANON_AVATAR_LIMIT = 10;
+
+/**
+ * Whether a search_catalog call should also search the community avatars.
+ * Under "all" that takes a query or tag (a bare browse stays the catalog's),
+ * and the catalog-only filters (an animation kind, a catalog category, a later
+ * catalog page) keep the call to the catalog.
+ */
+function searchesAvatars(args, scope) {
+	if (scope === 'public_avatars') return true;
+	if (scope !== 'all') return false;
+	if (!args.q && !args.tag) return false;
+	return args.kind !== 'animation' && !args.category && !(args.offset > 0);
+}
+
+/**
+ * Public community avatars for a search_catalog call, projected to the public
+ * hit shape. A database failure leaves the catalog half of the answer intact.
+ */
+async function findPublicAvatars({ q, tag, limit }) {
+	try {
+		// Loaded on use: the keyless studio serves this tool too, and a catalog
+		// browse there should not load the avatar service.
+		const { searchPublicAvatars } = await import('../../_lib/avatars.js');
+		const result = await searchPublicAvatars({ q: q || undefined, tag: tag || undefined, limit });
+		return { hits: (result?.avatars || []).map((a) => publicAvatarHit(a)).filter(Boolean), error: null };
+	} catch (err) {
+		return { hits: [], error: err?.message || 'public avatar search failed' };
+	}
+}
+
+function avatarHitLine(hit) {
+	const bits = [`\`${hit.id}\``, hit.name || hit.slug || 'untitled', hit.model_category];
+	if (hit.is_rigged) bits.push('rigged');
+	const tags = hit.tags.slice(0, 4).join(', ');
+	const lines = [`- ${bits.join(' | ')}${tags ? ` | ${tags}` : ''}`, `  page: ${hit.page_url}`];
+	if (hit.model_url) lines.push(`  glb: ${hit.model_url}`);
+	return lines.join('\n');
+}
+
+function renderAvatarHits(found, query) {
+	if (found.error) return 'Public community avatars could not be searched just now; try again shortly.';
+	if (!found.hits.length) return `No public community avatars match ${query ? `"${query}"` : 'that filter'}.`;
+	return [
+		`${found.hits.length} public community avatar${found.hits.length === 1 ? '' : 's'}${query ? ` for "${query}"` : ''} (source "public_avatar", uploaded and shared by three.ws users):`,
+		'',
+		...found.hits.map(avatarHitLine),
+	].join('\n');
+}
+
 export const toolDefs = [
 	{
 		name: 'search_catalog',
 		title: 'Search the three.ws asset catalog',
 		annotations: READ_ANNOTATIONS,
 		description:
-			'FREE, no account or payment. Search every ready-made asset three.ws publishes in one call: CC0 3D props and objects, rigged humanoid characters, and retargetable motion clips. ' +
-			'Returns ids, titles, tags, licenses, and CDN urls, plus category facets to narrow the next query. ' +
-			'Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not. ' +
-			'Feed a returned id to get_item_source for code that renders it on any site.',
+			'FREE, no account or payment. Search ready-made 3D assets on three.ws in one call: the curated CC0 catalog (3D props and objects, rigged humanoid characters, retargetable motion clips) and, by default, the public models and avatars three.ws users have uploaded and shared (pages at three.ws/avatars/<id>). ' +
+			'Every result is labeled: source "catalog" items carry ids, titles, tags, licenses and CDN urls, plus category facets to narrow the next query; source "public_avatar" results carry id, name, slug, page_url, model_url, thumbnail_url, model_category, is_rigged and tags. ' +
+			'Set scope to "catalog" or "public_avatars" to search only one of the two. Private and unlisted uploads never appear here. ' +
+			'Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not. ' +
+			'Feed a catalog id to get_item_source for code that renders it on any site.',
 		inputSchema: {
 			type: 'object',
 			additionalProperties: false,
@@ -133,7 +195,14 @@ export const toolDefs = [
 					type: 'string',
 					maxLength: 200,
 					description:
-						'Free text over titles, names, tags, and categories, e.g. "wooden chair", "office", "wave". Every word must match somewhere, so start broad.',
+						'Free text, e.g. "wooden chair", "santa claus", "wave". Catalog items match on titles, names, tags and categories; public avatars on name, slug, description, tags and alt text, with spaces, hyphens and underscores treated alike. Every word must match somewhere, so start broad.',
+				},
+				scope: {
+					type: 'string',
+					enum: SEARCH_SCOPES,
+					default: 'all',
+					description:
+						'What to search: "all" (default) the curated catalog plus public community avatars, "catalog" the curated CC0 catalog only, "public_avatars" public community avatars only.',
 				},
 				kind: {
 					type: 'string',
@@ -147,22 +216,48 @@ export const toolDefs = [
 				offset: { type: 'integer', minimum: 0, default: 0, description: 'Page offset. Use next_offset from the previous response.' },
 			},
 		},
-		async handler(args = {}, _auth, req) {
+		async handler(args = {}, auth, req) {
 			const origin = resolveOrigin(req);
-			const result = await searchCatalog({
-				q: args.q,
-				kind: args.kind,
-				category: args.category,
-				tag: args.tag,
-				limit: args.limit || 12,
-				offset: args.offset || 0,
-			});
+			const scope = SEARCH_SCOPES.includes(args.scope) ? args.scope : 'all';
+			const limit = args.limit || 12;
+			const [result, found] = await Promise.all([
+				scope === 'public_avatars'
+					? null
+					: searchCatalog({
+							q: args.q,
+							kind: args.kind,
+							category: args.category,
+							tag: args.tag,
+							limit,
+							offset: args.offset || 0,
+						}),
+				searchesAvatars(args, scope)
+					? findPublicAvatars({ q: args.q, tag: args.tag, limit: auth?.userId ? limit : Math.min(limit, ANON_AVATAR_LIMIT) })
+					: null,
+			]);
 			// New objects, never the cached catalog rows: the links depend on the
-			// request origin and must not leak into the next caller's result.
-			const items = result.items.map((item) => ({ ...item, ...agentLinks(item, origin) }));
+			// request origin and must not leak into the next caller's result. A
+			// character's own upstream `source` moves to `catalog_source` so every
+			// result can carry the same `source` label.
+			const items = (result?.items || []).map(({ source: upstream, ...item }) => ({
+				...item,
+				...(upstream !== undefined ? { catalog_source: upstream } : {}),
+				...agentLinks(item, origin),
+				source: 'catalog',
+			}));
+			const text = [result ? renderResults(result, args.q, origin) : null, found ? renderAvatarHits(found, args.q) : null]
+				.filter(Boolean)
+				.join('\n\n');
 			return {
-				content: [{ type: 'text', text: renderResults(result, args.q, origin) }],
-				structuredContent: { ok: true, ...result, items },
+				content: [{ type: 'text', text }],
+				structuredContent: {
+					ok: true,
+					scope,
+					...(result || { matched: 0, total: 0, offset: 0, next_offset: null }),
+					items,
+					public_avatars: found ? found.hits : [],
+					...(found?.error ? { public_avatars_unavailable: true } : {}),
+				},
 			};
 		},
 	},

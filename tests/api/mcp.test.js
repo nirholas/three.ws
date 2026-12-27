@@ -607,8 +607,10 @@ describe('Tool: search_public_avatars', () => {
 	it('returns a list of avatars when the DB has results', async () => {
 		avatarState.searchResult = {
 			avatars: [
-				{ id: 'a1', name: 'Warrior', slug: 'warrior', model_url: 'https://cdn.test/w.glb' },
-				{ id: 'a2', name: 'Mage', slug: 'mage', model_url: 'https://cdn.test/m.glb' },
+				{ id: 'a1', name: 'Warrior', slug: 'warrior', visibility: 'public', owner_id: 'someone-else', model_url: 'https://cdn.test/w.glb' },
+				{ id: 'a2', name: 'Mage', slug: 'mage', visibility: 'public', model_url: 'https://cdn.test/m.glb' },
+				// The query only selects public rows; a stray one is still dropped.
+				{ id: 'a3', name: 'Hidden', slug: 'hidden', visibility: 'private', model_url: null },
 			],
 		};
 
@@ -617,7 +619,10 @@ describe('Tool: search_public_avatars', () => {
 		);
 
 		expect(body.result.content[0].text).toContain('Warrior');
+		expect(body.result.content[0].text).not.toContain('Hidden');
 		expect(body.result.structuredContent.avatars).toHaveLength(2);
+		expect(body.result.structuredContent.avatars[0]).not.toHaveProperty('owner_id');
+		expect(body.result.structuredContent.avatars[0]).toMatchObject({ source: 'public_avatar', page_url: 'https://three.ws/avatars/a1' });
 	});
 
 	it('returns "No avatars found." text when results are empty', async () => {

@@ -16,6 +16,7 @@ import {
 import { readMcpPolicyByAvatar } from '../embed-policy.js';
 import { resolveRenderParams, renderAvatarImage } from '../../_lib/avatar-render.js';
 import { logAudit } from '../../_lib/audit.js';
+import { publicAvatarRecord } from '../../_lib/public-avatar-search.js';
 
 function rpcError(code, message, data) {
 	const e = new Error(message);
@@ -41,7 +42,7 @@ export const toolDefs = [
 		title: 'List my avatars',
 		annotations: READ_ANNOTATIONS,
 		description:
-			"List the authenticated user's avatars. Returns id, name, slug, size, visibility, and direct model_url (when visibility permits). Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent; to browse other people's avatars call search_public_avatars instead.",
+			"List the signed-in user's own uploaded avatars and models at every visibility (private, unlisted and public). Returns id, name, slug, size, visibility, and direct model_url (when visibility permits). Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent. It never lists other people's uploads: to find public models anyone has shared call search_public_avatars, or search_catalog to search them together with the curated CC0 catalog.",
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -73,7 +74,7 @@ export const toolDefs = [
 		title: 'Get avatar',
 		annotations: READ_ANNOTATIONS,
 		description:
-			'Fetch a single avatar by id or by owner+slug. Returns metadata and a model_url (public/unlisted) or short-lived signed URL (private). Use this when you already have an avatar id or owner+slug and need its model_url or metadata; to find ids call list_my_avatars or search_public_avatars.',
+			'Fetch a single avatar by id (any public avatar, or your own at any visibility) or one of your own by slug. Returns metadata and a model_url (public/unlisted) or short-lived signed URL (private, owner only). Use this when you already have an avatar id and need its model_url or metadata. It does not search: to find a public model by name (for example the id behind a three.ws/avatars/<id> page) call search_public_avatars or search_catalog, and for the ids of your own uploads call list_my_avatars.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -107,11 +108,19 @@ export const toolDefs = [
 		title: 'Search public avatars',
 		annotations: READ_ANNOTATIONS,
 		description:
-			'Search the public avatar gallery. Use this to find characters to render when you do not already know an avatar id; for your own avatars call list_my_avatars instead.',
+			'Search the public gallery of models and avatars three.ws users have uploaded and shared, each with a page at three.ws/avatars/<id>. ' +
+			'Every word of q must appear, case-insensitively, in the name, slug, description, tags or alt text, with spaces, hyphens and underscores treated alike, so "santa claus", "santa-claus" and "santa" all find a model named "santa claus". ' +
+			'Returns only public uploads, never private or unlisted ones, each labeled source "public_avatar" with its page_url and model_url. ' +
+			'Use this to find a character or model when you do not already know its id; search_catalog searches these together with the curated CC0 catalog, get_avatar reads one result in full, and your own uploads at any visibility come from list_my_avatars.',
 		inputSchema: {
 			type: 'object',
 			properties: {
-				q: { type: 'string', description: 'Free-text search over name and description.' },
+				q: {
+					type: 'string',
+					maxLength: 200,
+					description:
+						'Free text, e.g. "santa claus". Every word must appear in the name, slug, description, tags or alt text; spaces, hyphens and underscores are interchangeable.',
+				},
 				tag: { type: 'string', description: 'Filter to one tag.' },
 				limit: { type: 'integer', minimum: 1, maximum: 50, default: 12 },
 			},
@@ -125,11 +134,15 @@ export const toolDefs = [
 				tag: args.tag,
 				limit: Math.min(args.limit || 12, maxLimit),
 			});
+			// The query already selects visibility = 'public'; the filter here
+			// holds that line even if it ever stops. Owner ids and storage keys
+			// come off rows the caller does not own, as on /api/avatars/public.
+			const avatars = (result?.avatars || [])
+				.map((a) => publicAvatarRecord(a, auth?.userId || null))
+				.filter(Boolean);
 			return {
-				content: [
-					{ type: 'text', text: formatAvatarList(result.avatars, { public: true }) },
-				],
-				structuredContent: result,
+				content: [{ type: 'text', text: formatAvatarList(avatars, { public: true }) }],
+				structuredContent: { ...result, avatars },
 			};
 		},
 	},

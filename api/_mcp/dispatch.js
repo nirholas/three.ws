@@ -199,7 +199,7 @@ async function onInitialize(_params, _auth) {
 		instructions: [
 			'Render 3D avatars stored on three.ws as <model-viewer> HTML artifacts.',
 			"Use list_my_avatars to see the user's avatars and render_avatar to get embeddable viewer HTML.",
-			'Public avatars can be discovered via search_public_avatars.',
+			'To find a ready-made model by name, search_catalog searches the curated CC0 catalog and the public avatars users have shared in one call; search_public_avatars searches only the public avatars.',
 			'Give an agent persistent memory: remember stores a memory for an agent you own, recall retrieves the most relevant memories for a query, and forget deletes one.',
 			'Live account views are published as three:// resources (three://me, three://agents, three://agents/{id}/wallet and more); read_resource returns the same data for clients without a resource reader.',
 			'Guided prompts (get-started, create-agent, trade, review-costs and others) walk a user through a flow tool by tool.',

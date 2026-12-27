@@ -102,7 +102,8 @@ export function formatAvatarList(avatars, { public: isPublic = false } = {}) {
 		.map((a) => {
 			const url = a.model_url ? ` — ${a.model_url}` : '';
 			const vis = isPublic ? '' : ` [${a.visibility}]`;
-			return `• ${a.name} (slug: ${a.slug}, id: ${a.id})${vis}${url}`;
+			const page = a.page_url ? ` — page ${a.page_url}` : '';
+			return `• ${a.name} (slug: ${a.slug}, id: ${a.id})${vis}${url}${page}`;
 		})
 		.join('\n');
 }

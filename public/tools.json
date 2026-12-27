@@ -6461,7 +6461,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": "Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not.",
+			"whenToUse": "Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not.",
 			"page": "https://three.ws/mcp-tools/mcp/search_catalog"
 		},
 		{
@@ -6491,7 +6491,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": "Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent; to browse other people's avatars call search_public_avatars instead.",
+			"whenToUse": "Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent.",
 			"page": "https://three.ws/mcp-tools/mcp/list_my_avatars"
 		},
 		{
@@ -6501,7 +6501,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": "Use this when you already have an avatar id or owner+slug and need its model_url or metadata; to find ids call list_my_avatars or search_public_avatars.",
+			"whenToUse": "Use this when you already have an avatar id and need its model_url or metadata.",
 			"page": "https://three.ws/mcp-tools/mcp/get_avatar"
 		},
 		{
@@ -6511,7 +6511,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0.001,
-			"whenToUse": "Use this to find characters to render when you do not already know an avatar id; for your own avatars call list_my_avatars instead.",
+			"whenToUse": "Use this to find a character or model when you do not already know its id; search_catalog searches these together with the curated CC0 catalog, get_avatar reads one result in full, and your own uploads at any visibility come from list_my_avatars.",
 			"page": "https://three.ws/mcp-tools/mcp/search_public_avatars"
 		},
 		{
@@ -11221,7 +11221,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": "Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not.",
+			"whenToUse": "Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not.",
 			"page": "https://three.ws/mcp-tools/mcp-studio/search_catalog"
 		},
 		{
@@ -11591,7 +11591,7 @@
 			"category": "assets",
 			"safety": "read",
 			"price": 0,
-			"whenToUse": "Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not.",
+			"whenToUse": "Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not.",
 			"page": "https://three.ws/mcp-tools/mcp-grok/search_catalog"
 		},
 		{

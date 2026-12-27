@@ -10,6 +10,7 @@ import { isUuid } from './validate.js';
 import { attributionFor, describeVroidLicense } from './vroid/license-gate.js';
 import { announceIndexNow } from './indexnow-queue.js';
 import { isIndexableAvatar } from './indexable-entity.js';
+import { avatarTextConditions } from './public-avatar-search.js';
 
 // Absolute, so the URL is equally usable from the dashboard, an SDK on another
 // origin, and a server rendering it into a page.
@@ -410,10 +411,11 @@ export async function searchPublicAvatars({
 	// discovery surface. The cure for "they all look alike" is upstream — the
 	// generation lanes must produce genuinely distinct avatars — not hiding rows.
 	const conds = [`deleted_at is null`, `visibility = 'public'`];
-	if (q) {
-		params.push('%' + q + '%');
-		conds.push(`(name ilike $${params.length} or description ilike $${params.length})`);
-	}
+	// Every word of q must appear in the name, slug, description, tags or alt
+	// text, with spaces, hyphens and underscores treated alike, so "santa claus",
+	// "santa-claus" and "santa" all find the avatar named "santa claus"
+	// (api/_lib/public-avatar-search.js).
+	if (q) conds.push(...avatarTextConditions(q, params));
 	if (tag) {
 		params.push(tag);
 		conds.push(`$${params.length} = any(tags)`);

@@ -6511,8 +6511,8 @@
 		{
 			"name": "search_catalog",
 			"title": "Search the three.ws asset catalog",
-			"description": "FREE, no account or payment. Search every ready-made asset three.ws publishes in one call: CC0 3D props and objects, rigged humanoid characters, and retargetable motion clips. Returns ids, titles, tags, licenses, and CDN urls, plus category facets to narrow the next query. Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not. Feed a returned id to get_item_source for code that renders it on any site.",
-			"whenToUse": "Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not.",
+			"description": "FREE, no account or payment. Search ready-made 3D assets on three.ws in one call: the curated CC0 catalog (3D props and objects, rigged humanoid characters, retargetable motion clips) and, by default, the public models and avatars three.ws users have uploaded and shared (pages at three.ws/avatars/<id>). Every result is labeled: source \"catalog\" items carry ids, titles, tags, licenses and CDN urls, plus category facets to narrow the next query; source \"public_avatar\" results carry id, name, slug, page_url, model_url, thumbnail_url, model_category, is_rigged and tags. Set scope to \"catalog\" or \"public_avatars\" to search only one of the two. Private and unlisted uploads never appear here. Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not. Feed a catalog id to get_item_source for code that renders it on any site.",
+			"whenToUse": "Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -6539,7 +6539,17 @@
 					"q": {
 						"type": "string",
 						"maxLength": 200,
-						"description": "Free text over titles, names, tags, and categories, e.g. \"wooden chair\", \"office\", \"wave\". Every word must match somewhere, so start broad."
+						"description": "Free text, e.g. \"wooden chair\", \"santa claus\", \"wave\". Catalog items match on titles, names, tags and categories; public avatars on name, slug, description, tags and alt text, with spaces, hyphens and underscores treated alike. Every word must match somewhere, so start broad."
+					},
+					"scope": {
+						"type": "string",
+						"enum": [
+							"all",
+							"catalog",
+							"public_avatars"
+						],
+						"default": "all",
+						"description": "What to search: \"all\" (default) the curated catalog plus public community avatars, \"catalog\" the curated CC0 catalog only, \"public_avatars\" public community avatars only."
 					},
 					"kind": {
 						"type": "string",
@@ -6676,8 +6686,8 @@
 		{
 			"name": "list_my_avatars",
 			"title": "List my avatars",
-			"description": "List the authenticated user's avatars. Returns id, name, slug, size, visibility, and direct model_url (when visibility permits). Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent; to browse other people's avatars call search_public_avatars instead.",
-			"whenToUse": "Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent; to browse other people's avatars call search_public_avatars instead.",
+			"description": "List the signed-in user's own uploaded avatars and models at every visibility (private, unlisted and public). Returns id, name, slug, size, visibility, and direct model_url (when visibility permits). Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent. It never lists other people's uploads: to find public models anyone has shared call search_public_avatars, or search_catalog to search them together with the curated CC0 catalog.",
+			"whenToUse": "Use this to find the id of an avatar you already own before rendering, embedding, or attaching it to an agent.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -6728,8 +6738,8 @@
 		{
 			"name": "get_avatar",
 			"title": "Get avatar",
-			"description": "Fetch a single avatar by id or by owner+slug. Returns metadata and a model_url (public/unlisted) or short-lived signed URL (private). Use this when you already have an avatar id or owner+slug and need its model_url or metadata; to find ids call list_my_avatars or search_public_avatars.",
-			"whenToUse": "Use this when you already have an avatar id or owner+slug and need its model_url or metadata; to find ids call list_my_avatars or search_public_avatars.",
+			"description": "Fetch a single avatar by id (any public avatar, or your own at any visibility) or one of your own by slug. Returns metadata and a model_url (public/unlisted) or short-lived signed URL (private, owner only). Use this when you already have an avatar id and need its model_url or metadata. It does not search: to find a public model by name (for example the id behind a three.ws/avatars/<id> page) call search_public_avatars or search_catalog, and for the ids of your own uploads call list_my_avatars.",
+			"whenToUse": "Use this when you already have an avatar id and need its model_url or metadata.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -6769,8 +6779,8 @@
 		{
 			"name": "search_public_avatars",
 			"title": "Search public avatars",
-			"description": "Search the public avatar gallery. Use this to find characters to render when you do not already know an avatar id; for your own avatars call list_my_avatars instead.",
-			"whenToUse": "Use this to find characters to render when you do not already know an avatar id; for your own avatars call list_my_avatars instead.",
+			"description": "Search the public gallery of models and avatars three.ws users have uploaded and shared, each with a page at three.ws/avatars/<id>. Every word of q must appear, case-insensitively, in the name, slug, description, tags or alt text, with spaces, hyphens and underscores treated alike, so \"santa claus\", \"santa-claus\" and \"santa\" all find a model named \"santa claus\". Returns only public uploads, never private or unlisted ones, each labeled source \"public_avatar\" with its page_url and model_url. Use this to find a character or model when you do not already know its id; search_catalog searches these together with the curated CC0 catalog, get_avatar reads one result in full, and your own uploads at any visibility come from list_my_avatars.",
+			"whenToUse": "Use this to find a character or model when you do not already know its id; search_catalog searches these together with the curated CC0 catalog, get_avatar reads one result in full, and your own uploads at any visibility come from list_my_avatars.",
 			"server": {
 				"id": "mcp",
 				"title": "three.ws",
@@ -6796,7 +6806,8 @@
 				"properties": {
 					"q": {
 						"type": "string",
-						"description": "Free-text search over name and description."
+						"maxLength": 200,
+						"description": "Free text, e.g. \"santa claus\". Every word must appear in the name, slug, description, tags or alt text; spaces, hyphens and underscores are interchangeable."
 					},
 					"tag": {
 						"type": "string",
@@ -34811,8 +34822,8 @@
 		{
 			"name": "search_catalog",
 			"title": "Search the three.ws asset catalog",
-			"description": "Free, no account needed. Search every ready-made asset three.ws publishes in one call: CC0 3D props and objects, rigged humanoid characters, and retargetable motion clips. Returns ids, titles, tags, licenses, and CDN urls, plus category facets to narrow the next query. Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not. Feed a returned id to get_item_source for code that renders it on any site.",
-			"whenToUse": "Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not.",
+			"description": "Free, no account needed. Search ready-made 3D assets on three.ws in one call: the curated CC0 catalog (3D props and objects, rigged humanoid characters, retargetable motion clips) and, by default, the public models and avatars three.ws users have uploaded and shared (pages at three.ws/avatars/<id>). Every result is labeled: source \"catalog\" items carry ids, titles, tags, licenses and CDN urls, plus category facets to narrow the next query; source \"public_avatar\" results carry id, name, slug, page_url, model_url, thumbnail_url, model_category, is_rigged and tags. Set scope to \"catalog\" or \"public_avatars\" to search only one of the two. Private and unlisted uploads never appear here. Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not. Feed a catalog id to get_item_source for code that renders it on any site.",
+			"whenToUse": "Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not.",
 			"server": {
 				"id": "mcp-studio",
 				"title": "3D Studio (free)",
@@ -34839,7 +34850,17 @@
 					"q": {
 						"type": "string",
 						"maxLength": 200,
-						"description": "Free text over titles, names, tags, and categories, e.g. \"wooden chair\", \"office\", \"wave\". Every word must match somewhere, so start broad."
+						"description": "Free text, e.g. \"wooden chair\", \"santa claus\", \"wave\". Catalog items match on titles, names, tags and categories; public avatars on name, slug, description, tags and alt text, with spaces, hyphens and underscores treated alike. Every word must match somewhere, so start broad."
+					},
+					"scope": {
+						"type": "string",
+						"enum": [
+							"all",
+							"catalog",
+							"public_avatars"
+						],
+						"default": "all",
+						"description": "What to search: \"all\" (default) the curated catalog plus public community avatars, \"catalog\" the curated CC0 catalog only, \"public_avatars\" public community avatars only."
 					},
 					"kind": {
 						"type": "string",
@@ -36932,8 +36953,8 @@
 		{
 			"name": "search_catalog",
 			"title": "Search the three.ws asset catalog",
-			"description": "Free, no account needed. Search every ready-made asset three.ws publishes in one call: CC0 3D props and objects, rigged humanoid characters, and retargetable motion clips. Returns ids, titles, tags, licenses, and CDN urls, plus category facets to narrow the next query. Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not. Feed a returned id to get_item_source for code that renders it on any site.",
-			"whenToUse": "Use this before generating anything: if the catalog already has the prop or character, dropping it in is instant and free where generating one is not.",
+			"description": "Free, no account needed. Search ready-made 3D assets on three.ws in one call: the curated CC0 catalog (3D props and objects, rigged humanoid characters, retargetable motion clips) and, by default, the public models and avatars three.ws users have uploaded and shared (pages at three.ws/avatars/<id>). Every result is labeled: source \"catalog\" items carry ids, titles, tags, licenses and CDN urls, plus category facets to narrow the next query; source \"public_avatar\" results carry id, name, slug, page_url, model_url, thumbnail_url, model_category, is_rigged and tags. Set scope to \"catalog\" or \"public_avatars\" to search only one of the two. Private and unlisted uploads never appear here. Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not. Feed a catalog id to get_item_source for code that renders it on any site.",
+			"whenToUse": "Use this before generating anything: if a ready-made prop, character or model already exists, dropping it in is instant and free where generating one is not.",
 			"server": {
 				"id": "mcp-grok",
 				"title": "3D Studio for Grok",
@@ -36960,7 +36981,17 @@
 					"q": {
 						"type": "string",
 						"maxLength": 200,
-						"description": "Free text over titles, names, tags, and categories, e.g. \"wooden chair\", \"office\", \"wave\". Every word must match somewhere, so start broad."
+						"description": "Free text, e.g. \"wooden chair\", \"santa claus\", \"wave\". Catalog items match on titles, names, tags and categories; public avatars on name, slug, description, tags and alt text, with spaces, hyphens and underscores treated alike. Every word must match somewhere, so start broad."
+					},
+					"scope": {
+						"type": "string",
+						"enum": [
+							"all",
+							"catalog",
+							"public_avatars"
+						],
+						"default": "all",
+						"description": "What to search: \"all\" (default) the curated catalog plus public community avatars, \"catalog\" the curated CC0 catalog only, \"public_avatars\" public community avatars only."
 					},
 					"kind": {
 						"type": "string",

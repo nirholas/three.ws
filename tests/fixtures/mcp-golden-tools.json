@@ -495,16 +495,16 @@
 		{
 			"name": "get_avatar",
 			"title": "Get avatar",
-			"descHead": "Fetch a single avatar by id or by owner+slug. Returns metadata and a mod",
-			"descHash": "367e6b5214fd",
+			"descHead": "Fetch a single avatar by id (any public avatar, or your own at any visib",
+			"descHash": "df51ec8fa76b",
 			"annotations": "ref:READ_ANNOTATIONS",
 			"schemaHash": "613746a8df6f"
 		},
 		{
 			"name": "list_my_avatars",
 			"title": "List my avatars",
-			"descHead": "List the authenticated user's avatars. Returns id, name, slug, size, vis",
-			"descHash": "c2c643eb42b1",
+			"descHead": "List the signed-in user's own uploaded avatars and models at every visib",
+			"descHash": "4fb425e28252",
 			"annotations": "ref:READ_ANNOTATIONS",
 			"schemaHash": "9e46bf1d5ddb"
 		},
@@ -532,10 +532,10 @@
 		{
 			"name": "search_public_avatars",
 			"title": "Search public avatars",
-			"descHead": "Search the public avatar gallery. Use this to find characters to render ",
-			"descHash": "3fdaafcbe6ea",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
 			"annotations": "ref:READ_ANNOTATIONS",
-			"schemaHash": "5d9b231c5a24"
+			"schemaHash": "b78dc4d617e7"
 		}
 	],
 	"api/_mcp/tools/cards.js": [
@@ -1017,7 +1017,7 @@
 			"descHead": "dynamic",
 			"descHash": "dynamic",
 			"annotations": "ref:READ_ANNOTATIONS",
-			"schemaHash": "f097cbda0f2e"
+			"schemaHash": "6513dd8e55cb"
 		}
 	],
 	"api/_mcp/tools/mail.js": [

@@ -131,7 +131,7 @@ export const THREE_D_VIEW = Object.freeze({
 		'The whole three.ws 3D suite on one endpoint: generate models, avatars, materials, textures, CAD parts, dioramas and scenes; edit, retexture, remesh, segment and rig them;',
 		'animate, pose and render them, or capture motion from a video (mocap_*); inspect, validate, optimize, convert and print-check any GLB (toolkit_* for renders and size budgets);',
 		'export to AR and OpenUSD and build AR links and pages (ar_*); walk any website as a 3D world (walk_site); and search a free catalog of ready-made assets.',
-		'Search the catalog (search_catalog) before generating, and look at a finished model (look_at_model) before calling it done.',
+		'Search before generating: search_catalog covers the curated catalog and the public models users have shared (search_public_avatars covers only the latter), and look at a finished model (look_at_model) before calling it done.',
 		'A generation that returns status "pending" carries a job id: collect it with check_job (generation_status for text_to_3d and image_to_3d, mocap_get_motion_job for motion, teams_get_job for teams_* tools).',
 		'Every tool runs on your free three.ws account; nothing here costs money.',
 	].join(' '),
