@@ -640,3 +640,9 @@
 		padding: var(--space-xs);
 	}
 }
+
+@media (max-width: 600px) {
+	#hs-stat-mesh {
+		display: none;
+	}
+}
