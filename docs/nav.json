@@ -266,6 +266,10 @@
 					"path": "avatar-studio"
 				},
 				{
+					"label": "Head Studio (GNM Head)",
+					"path": "head-studio"
+				},
+				{
 					"label": "Mocap Studio",
 					"path": "mocap-studio"
 				},
