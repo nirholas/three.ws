@@ -9762,6 +9762,11 @@
 				"todo": "Generate with your prompt as written. It works without the assistant.",
 				"what": "The writing assistant that improves prompts is down right now."
 			},
+			"masks_need_worker": {
+				"title": "Masks need the scene worker",
+				"todo": "Draw boxes around the objects instead, or leave both empty to find them automatically.",
+				"what": "The free scene lane finds objects from boxes, not from masks."
+			},
 			"mesh_too_large": {
 				"title": "Model too large to optimize",
 				"todo": "Use Low-poly for large files, or a smaller model.",
