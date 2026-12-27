@@ -1,5 +1,7 @@
 # Submitting three.ws 3D to the Claude plugin marketplace
 
+Owner notes for the Claude Code plugin in [`marketplace/plugins/three-ws-3d`](../marketplace/plugins/three-ws-3d/). They live here, not in the plugin directory, so the exported plugin repository holds only plugin files (`node scripts/export-plugin-repo.mjs --src marketplace/plugins/three-ws-3d --out <dir>`).
+
 This plugin is packaged for submission to Anthropic's **community** plugin marketplace
 (`anthropics/claude-plugins-community`). Anthropic runs automated validation + safety
 screening, pins the approved commit to a specific SHA in the community catalog, and the
