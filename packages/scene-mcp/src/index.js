@@ -23,17 +23,15 @@ import { pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 
-import { def as composeScene } from './tools/compose-scene.js';
-import { def as getScene } from './tools/get-scene.js';
-import { def as listScenes } from './tools/list-scenes.js';
-import { def as exportScene } from './tools/export-scene.js';
-import { def as buildWorld } from './tools/build-world.js';
+import { TOOLS } from './tools/index.js';
+import { runTool } from './lib/run-tool.js';
 
 // Single source of truth for the advertised server version: package.json.
 const require = createRequire(import.meta.url);
 const { version: PKG_VERSION } = require('../package.json');
 
-export const TOOLS = [composeScene, getScene, listScenes, exportScene, buildWorld];
+export { TOOLS, runTool };
+export { withHostedTransport } from './lib/api.js';
 
 /**
  * Construct a fully-registered McpServer without connecting a transport.
@@ -69,24 +67,7 @@ export function buildServer() {
 				inputSchema: tool.inputSchema,
 				annotations: tool.annotations,
 			},
-			async (args, extra) => {
-				try {
-					const result = await tool.handler(args, extra);
-					const text = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
-					return { content: [{ type: 'text', text }] };
-				} catch (err) {
-					const payload = {
-						ok: false,
-						error: err?.code || 'unhandled',
-						message: err?.message || String(err),
-						...(err?.status ? { status: err.status } : {}),
-					};
-					return {
-						content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
-						isError: true,
-					};
-				}
-			},
+			(args, extra) => runTool(tool, args, extra),
 		);
 	}
 

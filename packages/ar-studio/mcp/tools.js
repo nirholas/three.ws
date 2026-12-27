@@ -55,6 +55,15 @@ export function createTools({ env = readEnv(), forge } = {}) {
 
 	/** Tell the agent how to set up the key instead of surfacing a bare refusal. */
 	const generateFailure = (err) => {
+		// Still rendering when this server stopped waiting: the job lives on, and
+		// check_generation collects it.
+		if (err?.code === 'timeout' && err.jobId) {
+			return ok(
+				`Still rendering${err.etaSeconds ? ` (about ${Math.round(err.etaSeconds)} s left)` : ''}. `
+				+ `Collect it with check_generation and job_id "${err.jobId}".`,
+				{ status: 'pending', jobId: err.jobId, ...(err.etaSeconds ? { etaSeconds: err.etaSeconds } : {}) },
+			);
+		}
 		if (err?.code !== 'sign_in_required') throw err;
 		const keys = err.apiKeysUrl || `${THREE_WS.origin}/dashboard/api-keys`;
 		return fail(

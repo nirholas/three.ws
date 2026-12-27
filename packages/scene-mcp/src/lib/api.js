@@ -2,7 +2,28 @@
 // a live request to THREE_WS_BASE. Errors are normalized into a single shape so
 // tool handlers can surface a clean message + status to the MCP client.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { THREE_WS_BASE, HTTP_TIMEOUT_MS, USER_AGENT, THREE_WS_API_KEY, KEYS_URL } from '../config.js';
+
+// A host that mounts these tools in its own MCP server (three.ws serves them on
+// https://three.ws/mcp/3d) runs each call inside withHostedTransport: requests
+// then go through the host's fetch, which answers as the caller the host has
+// already signed in, so no THREE_WS_API_KEY is involved.
+const hosted = new AsyncLocalStorage();
+
+/**
+ * Run `fn` with every apiRequest inside it sent through `fetchImpl`.
+ * @param {{ fetch: typeof fetch, signedIn: boolean, base?: string }} transport
+ *   signedIn: the host verified the caller, so actions that make something may
+ *   run; base: the origin the host's fetch answers (default https://three.ws).
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ * @template T
+ */
+export function withHostedTransport(transport, fn) {
+	return hosted.run(transport, fn);
+}
 
 // three.ws answers 401 to a missing or refused key on every action that makes
 // something. Both become one `sign_in_required` error that says what to do.
@@ -30,8 +51,9 @@ function signInRequired(refused) {
  */
 export async function apiRequest(path, { method = 'GET', query, body, timeoutMs } = {}) {
 	const needsAccount = method !== 'GET';
-	if (needsAccount && !THREE_WS_API_KEY) throw signInRequired(false);
-	const url = new URL(`${THREE_WS_BASE}${path}`);
+	const host = hosted.getStore() || null;
+	if (needsAccount && !(host ? host.signedIn : THREE_WS_API_KEY)) throw signInRequired(false);
+	const url = new URL(`${host ? (host.base || 'https://three.ws').replace(/\/+$/, '') : THREE_WS_BASE}${path}`);
 	if (query) {
 		for (const [key, value] of Object.entries(query)) {
 			if (value === undefined || value === null || value === '') continue;
@@ -45,12 +67,12 @@ export async function apiRequest(path, { method = 'GET', query, body, timeoutMs 
 
 	let res;
 	try {
-		res = await fetch(url, {
+		res = await (host ? host.fetch : fetch)(url, {
 			method,
 			headers: {
 				accept: 'application/json',
 				'user-agent': USER_AGENT,
-				...(needsAccount ? { authorization: `Bearer ${THREE_WS_API_KEY}` } : {}),
+				...(needsAccount && !host ? { authorization: `Bearer ${THREE_WS_API_KEY}` } : {}),
 				...(body !== undefined ? { 'content-type': 'application/json' } : {}),
 			},
 			body: body !== undefined ? JSON.stringify(body) : undefined,

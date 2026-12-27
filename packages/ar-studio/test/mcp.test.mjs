@@ -172,3 +172,21 @@ test('sceneUrl is stable for the same arrangement', () => {
 	const models = [{ src: 'https://a.com/x.glb', title: 'X', x: 1, z: -2, yaw: 0, scale: 1 }];
 	assert.equal(sceneUrl(models, 'https://acme.com/ar/'), sceneUrl(models, 'https://acme.com/ar/'));
 });
+
+test('generate_3d_model hands back the job when it outlives the wait, so check_generation can collect it', async () => {
+	const late = Object.assign(new Error('Generation timed out. Try a simpler, single-object prompt.'), { code: 'timeout', jobId: 'job_late_1', etaSeconds: 42 });
+	const forge = { generate: async () => { throw late; }, mcp: { callTool: async () => ({}) } };
+	const res = await byName(createTools({ env: ENV, forge }), 'generate_3d_model').run({ prompt: 'a brass desk lamp' });
+	assert.equal(res.isError, undefined);
+	assert.deepEqual(res.structuredContent, { status: 'pending', jobId: 'job_late_1', etaSeconds: 42 });
+	assert.match(res.content[0].text, /check_generation/);
+	assert.match(res.content[0].text, /job_late_1/);
+});
+
+test('the forge client puts the job id on a timeout instead of dropping it', async () => {
+	const { createForgeClient } = await import('../src/forge/client.js');
+	const pending = { jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: 'pending' }], structuredContent: { status: 'pending', jobId: 'job_9', etaRemainingSeconds: 30 } } };
+	const fetchImpl = async (_url, init) => new Response(JSON.stringify({ ...pending, id: JSON.parse(init.body).id }), { headers: { 'content-type': 'application/json' } });
+	const client = createForgeClient({ endpoint: 'https://example.com/mcp', fetchImpl, timeoutMs: 1, pollMs: 1 });
+	await assert.rejects(client.generate('a brass desk lamp'), (err) => err.code === 'timeout' && err.jobId === 'job_9' && err.etaSeconds === 30);
+});

@@ -144,7 +144,12 @@ export function createForgeClient({
 		let data = result.structured || {};
 		while (data.status === 'pending' && data.jobId) {
 			if (Date.now() - started > timeoutMs) {
-				throw new ForgeError('Generation timed out. Try a simpler, single-object prompt.', 'timeout');
+				// The job is still running on the server: hand back its id so the
+				// caller can collect it later (check_job) instead of losing it.
+				const late = new ForgeError('Generation timed out. Try a simpler, single-object prompt.', 'timeout');
+				late.jobId = data.jobId;
+				late.etaSeconds = Number(data.etaRemainingSeconds) > 0 ? Number(data.etaRemainingSeconds) : null;
+				throw late;
 			}
 			etaSeconds = Number(data.etaRemainingSeconds) > 0 ? Number(data.etaRemainingSeconds) : null;
 			report('queued');
