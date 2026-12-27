@@ -16,8 +16,9 @@
  * manifests, README tool tables and bundled skills ship from this repository, and
  * /mcp/3d picks its tools from the registry by rule, so either side can change
  * without the other. Two drift checks run first and stop the gate in seconds
- * (tool tables against the registry, manifests against Cursor's schemas and the
- * server they name), then the plugin tests run with the rest.
+ * (tool tables in the Cursor, Grok Build and Claude Code plugin READMEs against
+ * the registry, manifests against Cursor's schemas and the server they name),
+ * then the plugin tests run with the rest.
  *
  * The same fast pre-test step keeps retired provider branding out of the
  * homepage and landing-page head metadata (scripts/check-landing-meta.mjs): a
@@ -67,6 +68,7 @@ const GATE_TESTS = [
 	'tests/cursor-plugin.test.js',         // plugin manifest, server URL, skills identical to their source
 	'tests/cursor-plugin-validate.test.js', // the validator names each thing Cursor's review would bounce
 	'tests/cursor-plugin-export.test.js',  // the marketplace export builds, validates and is reproducible
+	'tests/claude-plugin-3d.test.js',      // Claude Code plugin 2.0.0: only /mcp/3d, skills identical to their source
 ];
 
 // Read by the tests or checks above but not test files themselves, so a build

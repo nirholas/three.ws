@@ -1,55 +1,36 @@
 {
   "name": "three-ws-3d",
-  "displayName": "three.ws 3D Forge",
-  "description": "three.ws 3D Forge: generate textured 3D models and rigged, animation-ready avatars from text or images. Text-to-3D (Microsoft TRELLIS) with a free three.ws account, a free CC0 3D catalog with no account, plus the paid mesh, avatar and auto-rig lanes, scene composition and live avatar embeds.",
-  "version": "1.0.0",
+  "displayName": "three.ws 3D",
+  "description": "The whole three.ws 3D suite in Claude Code through one hosted MCP server (https://three.ws/mcp/3d): text or photos to textured 3D models and rigged avatars; rigging, motion and posing; parametric CAD parts and 3D-print checks; interactive Anatomy cutaways of machines; AR viewer links and OpenUSD export; Three.js scenes and 360 capture; and renders the agent looks at to check its own work. Runs on a free three.ws account with OAuth sign-in. No tool takes a payment.",
+  "version": "2.0.0",
   "author": {
     "name": "nirholas",
     "url": "https://three.ws"
   },
-  "homepage": "https://three.ws/forge",
+  "homepage": "https://three.ws/docs/mcp#3d-suite",
   "license": "Apache-2.0",
   "repository": "https://github.com/nirholas/three.ws",
   "privacyPolicyUrl": "https://three.ws/legal/privacy",
   "keywords": [
     "3d",
-    "forge",
-    "avatar",
-    "glb",
     "text-to-3d",
     "image-to-3d",
+    "glb",
+    "avatar",
     "rigging",
-    "trellis",
+    "animation",
+    "cad",
+    "3d-printing",
+    "anatomy",
+    "ar",
+    "openusd",
+    "three.js",
     "mcp"
   ],
   "mcpServers": {
-    "three-ws-studio": {
+    "three-ws": {
       "type": "http",
-      "url": "https://three.ws/api/mcp-studio"
-    },
-    "3d-agent": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@three-ws/mcp-server"
-      ],
-      "env": {
-        "MCP_SVM_PAYMENT_ADDRESS": "${MCP_SVM_PAYMENT_ADDRESS:-}"
-      }
-    },
-    "scene": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@three-ws/scene-mcp"
-      ]
-    },
-    "avatar": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@three-ws/avatar-mcp"
-      ]
+      "url": "https://three.ws/mcp/3d"
     }
   }
 }

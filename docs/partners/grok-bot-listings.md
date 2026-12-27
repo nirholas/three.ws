@@ -89,6 +89,45 @@ catalog for `three.ws`, `threews`, `three-ws` and `nirholas`; stars and counts a
 
 ### 0. Grok Bot marketplace (official)
 
+**Version 2.0.0, prepared 2026-12-27, not sent yet: move the listing to the full 3D suite.**
+The submission below points Grok Bot at `/api/mcp-grok`, which lists 25 tools anonymously and 45
+signed in. Version 2.0.0 points it at `https://three.ws/mcp/3d`, the server the three.ws Cursor,
+Grok Build and Claude Code plugins (all 2.0.0) already connect: every 3D tool three.ws runs, under
+each tool's own name, behind one OAuth sign-in, with no payment, wallet, token or trading tool
+(`api/_mcpall/views.js` `THREE_D_VIEW`; `tests/mcp-3d-suite.test.js`). It answers any MCP client
+with no token with a 401 and the OAuth challenge, so it needs no `?auth=oauth` suffix. The three
+asks in Block B run on the same studio handlers (`api/_mcp-studio/dispatch.js`) as on
+`/api/mcp-grok`, so the 2026-11-20 timings still describe them. `/api/mcp-grok`, `/api/mcp-studio`
+and `/mcp` stay online with their own OAuth resources, so a connector already added with the old URL
+keeps working; nothing is removed.
+
+What changes on the listing (only these fields):
+
+| Field (limit) | 2.0.0 value |
+|---|---|
+| MCP server URL or public GitHub repository (200) | `https://three.ws/mcp/3d` |
+| What it does (600) | Block A2 below (572 characters, no em-dash) |
+| How to test it (600) | Block B2 below (560 characters, no em-dash) |
+
+Every other field (organization, handle, logo, website, where it is listed) stays as submitted.
+
+**Block A2: What it does** (572 characters)
+
+```text
+three.ws is a 3D studio for Grok Bot. Ask in plain words: turn text or photos into a textured 3D model (GLB), make rigged avatars and animate them, design parametric CAD parts and check them for 3D printing, build interactive cutaways that show how a machine works, get AR links for phones, compose Three.js scenes, and let Grok render a model to check its own work. Models come back with a viewer link and a downloadable file. Free with a free three.ws account (OAuth sign-in); no tool takes a payment. Long generations return a job Grok Bot checks, so tasks never stall.
+```
+
+**Block B2: How to test it** (560 characters)
+
+```text
+Add a custom connector: Remote HTTPS, https://three.ws/mcp/3d, no headers, Client ID empty. At sign-in pick "Create one": any username, a 10+ character password, no email or card, usable at once. Approve. Then ask: 1) "Find a ready-made armchair on three.ws" (about 1 s, viewer link). 2) "Make a 3D model of a wooden treasure chest" (a job, about 3 to 4 min; Grok Bot checks it until the GLB link arrives). 3) "Show me the chest from the front and side" (about 15 s, two images). Full steps: three.ws/docs/grok-bot#marketplace-review. Support: support@three.ws
+```
+
+The publish steps for the owner are in the
+[2.0.0 publish checklist](#200-publish-checklist) at the end of this file. The xAI-facing rules still apply: no token, coin, price or
+trading wording, and the only program claim allowed is "three.ws is a member of xAI's Grok for
+Startups program." It is not a partnership or an endorsement, and neither block mentions it.
+
 **Submitted 2026-12-22 by the owner; status "In review".** The form answered "Thanks for
 submitting your plugin. We'll review it and follow up by email." What was sent, where it differs
 from the plan below:
@@ -572,5 +611,33 @@ Record each submission's URL here after it is made, then retire order 929.
 | # | Submitted | URL | Outcome |
 |---|---|---|---|
 | 0 | 2026-12-22 | https://grok.com/marketplace/submit-a-plugin (form, no listing URL until approved) | In review. Hosted URL `https://three.ws/api/mcp-grok?auth=oauth`, listed in Grok, Grok Bot and Cursor; xAI replies by email to the owner. Add the listing link here when approved, then the 873 post in [xai-comarketing-kit.md](./xai-comarketing-kit.md) can go out. |
+| 0 (2.0.0) | not yet | Same listing, update to `https://three.ws/mcp/3d` with Blocks A2 and B2 | Prepared 2026-12-27. Send after the checklist below passes; record xAI's answer here. |
 | 6 | 2026-12-22 | https://github.com/jaw9c/awesome-remote-mcp-servers/pull/4781 | Open. Body adds a support line (their CONTRIBUTING asks for support channels). An earlier PR, #969 (2026-09-30), was closed by our own account before review. |
 | 9 | 2026-12-22 | https://github.com/ZeroPointRepo/awesome-grok-bot/pull/80 | Open. Line uses the list's em dash, as their CONTRIBUTING format requires. |
+
+### 2.0.0 publish checklist
+
+For the owner, in order. Each step says what proves it is done.
+
+1. **Land the release branch on `main`.** The Claude Code marketplace and the plugin mirrors read
+   `github.com/nirholas/three.ws` `main`. Done when `main` carries
+   `marketplace/plugins/three-ws-3d/.claude-plugin/plugin.json` at `2.0.0`.
+2. **Deploy.** Block B sends reviewers to `three.ws/docs/grok-bot#marketplace-review`, which must
+   show the `/mcp/3d` steps. `/mcp/3d` itself is already live (production `50b5d875c`, and no tool
+   registry file changed after it). Done when `/api/version` reports a commit that contains this
+   release.
+3. **Signed-in check.** `node scripts/grok-connector-review-check.mjs --server /mcp/3d` with
+   `THREE_WS_API_KEY` set, or with the QA login in `.env`. Done when steps 7 to 10 print PASS
+   (signed-in `tools/list` with nothing that spends, a catalog hit, a finished `forge_free` GLB).
+   Steps 1 to 6 already pass with no key (2026-12-27).
+4. **Your own Grok Bot run.** Add a custom connector: Remote HTTPS, `https://three.ws/mcp/3d`, no
+   headers, Client ID empty. Sign in, approve, and ask the three things in Block B2. Only then tick
+   "I've tested it locally and in the app".
+5. **Update the listing.** Change the three fields in the 2.0.0 table at the top of section 0
+   (server URL, Block A2, Block B2) and nothing else. The form at
+   `https://grok.com/marketplace/submit-a-plugin` has no edit mode we have seen: if the listing
+   page or xAI's review email offers a way to edit, use it; otherwise answer xAI's review email
+   with the three new values, or resubmit the form with every other field as first submitted.
+6. **Record it.** Fill in row "0 (2.0.0)" of the submission log with the date and xAI's answer.
+7. **Leave the old URL alone.** `/api/mcp-grok?auth=oauth` stays live for connectors added before
+   2.0.0; do not remove or redirect it while the listing moves.

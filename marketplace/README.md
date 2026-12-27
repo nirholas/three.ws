@@ -13,7 +13,7 @@ The plugin marketplace this repo serves to Claude Code users. Adding
 
 | Plugin | What it does |
 | --- | --- |
-| [three-ws-3d](plugins/three-ws-3d/) | Generate textured 3D models and rigged avatars from text or images inside Claude Code: free text→3D lane plus the paid x402 tools (`text_to_avatar`, `mesh_forge`, `rig_mesh`, `forge_avatar`), each returning a GLB URL + three.ws viewer link. Bundles the three.ws MCP server. |
+| [three-ws-3d](plugins/three-ws-3d/) | The whole three.ws 3D suite inside Claude Code through one hosted MCP server, `https://three.ws/mcp/3d`: text or photos to 3D models and rigged avatars, rigging and motion, CAD parts and 3D-print checks, interactive Anatomy cutaways, AR viewer links and OpenUSD export, Three.js scenes, and renders Claude inspects. Free three.ws account with OAuth sign-in; no tool takes a payment. |
 | [three-ws-developer](plugins/three-ws-developer/) | Developer tooling for building ON three.ws: scaffold an agent, configure `@three-ws/mcp-server`, get runnable code for the paid MCP tools. |
 
 Each plugin directory is self-contained: `.claude-plugin/plugin.json`
@@ -26,7 +26,7 @@ Each plugin directory is self-contained: `.claude-plugin/plugin.json`
    README following the two existing plugins' structure.
 2. Skills go in `skills/<skill-name>/SKILL.md`; commands in `commands/*.md`.
 3. Anything that calls paid three.ws tools must quote the real USDC price in
-   its skill description, the same way `three-ws-3d`'s skills do.
+   its skill description.
 
 Related surfaces: the MCP server itself lives in [mcp-server/](../mcp-server/),
 and the pump.fun skills collection in [pump-fun-skills/](../pump-fun-skills/).

@@ -325,6 +325,6 @@ Already prepared, see `marketing/growth/submissions/agent-registries/openhands.m
 
 ## Existing three.ws surfaces to know about
 
-- `marketplace/plugins/three-ws-3d` (the Claude Code marketplace plugin) is not the right thing to hand to third-party tools. Its `mcp.json` also launches a second, payment-capable server and several of its skills describe paid lanes. Use the Grok Build plugin (`integrations/grok/three-ws`), the studio URL and the five skills above instead.
+- `marketplace/plugins/three-ws-3d` (the Claude Code marketplace plugin) is packaged for Claude Code. Since 2.0.0 it connects only `https://three.ws/mcp/3d` (sign-in, no payments) and bundles copies of the `.agents/skills` skills; before 2.0.0 it also launched a payment-capable npx server. For other tools, use the Grok Build plugin (`integrations/grok/three-ws`), the studio URL and the five skills above.
 - The top-level description in `.claude-plugin/marketplace.json` covers more than 3D, so it is not suitable as the description a third party sees.
 - Two skill files fail YAML parsing in `npx skills` (named above).
