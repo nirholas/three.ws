@@ -67,8 +67,8 @@ Check the install:
 
 ```bash
 grok plugin list   # three-ws and its source
-grok inspect       # Plugins: three-ws (user, enabled) 6 skills, 1 agents, 1 MCPs
-                   # Skills: the 6 skills and the 5 commands, each "plugin: three-ws"
+grok inspect       # Plugins: three-ws (user, enabled) 10 skills, 1 agents, 1 MCPs
+                   # Skills: the 10 skills and the 5 commands, each "plugin: three-ws"
                    # Agents: three-ws:3d-art-director   MCP Servers: three-ws (http)
 ```
 
@@ -117,6 +117,14 @@ grok mcp add --transport http three-ws https://three.ws/api/mcp-studio
 | [`find-3d-assets`](skills/find-3d-assets/) | Search the free catalog before generating |
 | [`anatomy`](skills/anatomy/) | Explain how a machine works as an interactive 3D cutaway |
 | [`embed-three-ws-avatar`](skills/embed-three-ws-avatar/) | Put an avatar or model on a site with the `<agent-3d>` web component |
+| [`design-a-3d-character`](skills/design-a-3d-character/) | Keep one character consistent across avatars and variants, from a written identity anchor |
+| [`render-a-character-sheet`](skills/render-a-character-sheet/) | A turnaround, pose or expression sheet rendered from one GLB |
+| [`make-a-2d-sprite-pack`](skills/make-a-2d-sprite-pack/) | An engine-ready sprite atlas and JSON from a 3D character, with measured checks |
+| [`build-a-character-select-scene`](skills/build-a-character-select-scene/) | A Three.js roster page of rigged, animated, compressed characters |
+
+The last four are adapted from [fal-ai-community/skills](https://github.com/fal-ai-community/skills) (MIT, © 2026 fal.ai), rewritten for the three.ws tools. `make-a-2d-sprite-pack` points at its atlas checker script in the three.ws repository rather than bundling it, so the plugin still ships Markdown and JSON only.
+
+[`evals/`](evals/) holds review cases: [`hero-workflows.json`](evals/hero-workflows.json), prompts that should use the plugin with the skills and tools a passing run uses, and [`non-invocation.json`](evals/non-invocation.json), near misses that must not call any three-ws tool. `npm run check:plugin-evals` checks that every skill and tool they name exists.
 
 The plugin ships no hooks, no LSP servers, no install scripts and no executables. Every command already checks a GLB URL by rendering it with `look_at_model` before it rigs or embeds it, so a hook would repeat that check.
 
@@ -244,7 +252,7 @@ Credentials: a three.ws sign-in, done with OAuth 2.1 in the browser, or an API k
 
 ## Maintenance
 
-The skills are byte-identical copies of the canonical sources in [`.agents/skills/`](../../../.agents/skills/), and [`tests/grok-plugin.test.js`](../../../tests/grok-plugin.test.js) fails when a copy drifts or the layout changes. [`tests/grok-build-plugin-copy.test.js`](../../../tests/grok-build-plugin-copy.test.js) fails if any file here tells a signed-out user that generation will work, and [`tests/grok-build-plugin-tools.test.js`](../../../tests/grok-build-plugin-tools.test.js) opens a real MCP session to every server in `.mcp.json` and fails on any spend-capable tool or on a command that names a tool the server does not list.
+The skills are byte-identical copies (scripts left out) of the canonical sources in [`.agents/skills/`](../../../.agents/skills/), and [`tests/grok-plugin.test.js`](../../../tests/grok-plugin.test.js) fails when a copy drifts or the layout changes. [`tests/grok-build-plugin-copy.test.js`](../../../tests/grok-build-plugin-copy.test.js) fails if any file here tells a signed-out user that generation will work, and [`tests/grok-build-plugin-tools.test.js`](../../../tests/grok-build-plugin-tools.test.js) opens a real MCP session to every server in `.mcp.json` and fails on any spend-capable tool or on a command that names a tool the server does not list.
 
 The tool table under "What the agent gets" is generated: `npm run build:plugin-tools` renders it from the server's tool registry and the curated rows in [`data/plugin-3d-tool-groups.json`](../../../data/plugin-3d-tool-groups.json), and `npm run check:plugin-tools` fails when it is out of date.
 

@@ -44,6 +44,27 @@ JavaScript; its GPL Blender adapter and its artwork are not used:
                                       scripts/constraints.py)
   src/group-mocap/capture.js          two-pass capture plan
 
+fal-ai-community skills (https://github.com/fal-ai-community/skills), MIT
+License, Copyright (c) 2026 fal.ai. three.ws adapts four of its skills,
+rewritten to drive three.ws's own tools; each carries the notice in its body:
+
+  .agents/skills/design-a-3d-character/         from character-design
+  .agents/skills/render-a-character-sheet/      from character-sheet
+  .agents/skills/make-a-2d-sprite-pack/         from game-asset-production
+  .agents/skills/build-a-character-select-scene/ from fal-regenerate-3d
+  (and their generated copies under public/, integrations/)
+
+fal-ai-community smart-crop (https://github.com/fal-ai-community/smart-crop),
+MIT License, Copyright (c) 2025 fal.ai, and fal-grok-plugin
+(https://github.com/fal-ai-community/fal-grok-plugin), MIT License,
+Copyright (c) 2026 fal.ai:
+
+  src/lib/smart-crop.js               calculateCrop and the Moondream focal
+                                      point request (notice in its header)
+  integrations/{cursor,grok}/three-ws/evals/
+                                      the hero-workflows / non-invocation
+                                      eval layout (cases written for three.ws)
+
   Permission is hereby granted, free of charge, to any person obtaining a
   copy of this software and associated documentation files (the "Software"),
   to deal in the Software without restriction, including without limitation
@@ -69,5 +90,45 @@ License 2.0, Copyright Google LLC. Scene Forge runs them unmodified:
   public/three/live/                  the browser bundles, copied from the
                                       npm packages at build time
   src/scene-forge/                    the Scene Forge pages that embed them
+
+GNM Head (https://github.com/google/gnm), Apache License 2.0, Copyright
+2026 Google LLC. Head Studio runs the model in the browser. The model data
+and the semantic sampler weights are repacked (blendshapes quantised to a
+1 micrometre step); the forward pass and sampler are JavaScript ports of
+gnm/shape/gnm_common.py, gnm_xnp.py and semantic_sampler.py:
+
+  public/gnm/gnm-head-v3.bin          model + sampler weights, converted by
+                                      scripts/gnm/convert.py
+  src/gnm/                            forward pass, sampler, loader
+  scripts/gnm/                        converter and reference-fixture writer
+
+NumPy (https://github.com/numpy/numpy), BSD 3-Clause License, Copyright
+(c) 2005-2025, NumPy Developers. src/gnm/ziggurat-tables.js copies the
+ziggurat tables from numpy/random/src/distributions/ziggurat_constants.h,
+and src/gnm/rng.js ports SeedSequence, PCG64 and random_standard_normal so
+seeds match NumPy:
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are
+  met: (1) Redistributions of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+  (2) Redistributions in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+  (3) Neither the name of the NumPy Developers nor the names of any
+  contributors may be used to endorse or promote products derived from this
+  software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+  IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+  THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+  PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+  CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+  EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+  PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+  SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Nothing in this NOTICE modifies the terms of the Apache License, Version 2.0.

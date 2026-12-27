@@ -63,6 +63,7 @@ import {
 // only once a generation is running, fails over across CDNs, and registers the
 // meshopt decoder that every Forge GLB needs.
 import { ensureModelViewer } from './shared/model-viewer-loader.js';
+import { smartCropLocal } from './lib/smart-crop.js';
 import {
 	HOME_INFLIGHT_KEY,
 	createInflightStore,
@@ -546,8 +547,9 @@ function markActiveThumb() {
 	}
 }
 
-// Grab a real frame off the live viewer's canvas, square-crop and shrink it to
-// a tiny WebP so a session's worth of thumbnails fits comfortably in storage.
+// Grab a real frame off the live viewer's canvas, square-crop it around the
+// model (its focal point, not the frame's centre) and shrink it to a tiny WebP
+// so a session's worth of thumbnails fits comfortably in storage.
 async function captureThumb(viewer) {
 	try {
 		if (viewer.updateComplete) await viewer.updateComplete;
@@ -567,10 +569,8 @@ function downscaleDataUrl(src, size) {
 				const canvas = document.createElement('canvas');
 				canvas.width = canvas.height = size;
 				const ctx = canvas.getContext('2d');
-				const side = Math.min(img.width, img.height);
-				const sx = (img.width - side) / 2;
-				const sy = (img.height - side) / 2;
-				ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+				const { crop } = smartCropLocal(img, 1);
+				ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, size, size);
 				resolve(canvas.toDataURL('image/webp', 0.7));
 			} catch {
 				resolve(null);

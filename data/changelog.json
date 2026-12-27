@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
+			"title": "New agent skills for consistent characters, reference sheets, sprite packs and roster pages",
+			"summary": "Four new three.ws agent skills: design-a-3d-character keeps one character the same across avatars and variants, render-a-character-sheet renders a turnaround or pose sheet from one model, make-a-2d-sprite-pack turns a 3D character into an engine-ready sprite atlas from the Asset Studio and checks it with measurements, and build-a-character-select-scene builds a Three.js roster page. They ship in the skill pack and the Cursor and Grok plugins (2.1.0), adapted from fal-ai-community/skills under the MIT licence. Home and agent-registration thumbnails now crop around the model instead of the frame's centre.",
+			"tags": ["feature"],
+			"link": "/skills/3d-studio/"
+		},
+		{
+			"date": "2026-12-27",
 			"title": "Forge skips an engine that is out of credit or down instead of making you wait on it",
 			"summary": "When a paid 3D engine runs out of credit or rejects its key, Forge now takes it out of rotation for half an hour and sends generations to the free engines at once, instead of trying it again every few minutes. A free engine that keeps timing out is backed off for longer each time, so text prompts reach the engine that is working without a 30 second wait first. The status report also counts the free AI providers that answer, so it no longer calls AI features down while they work.",
 			"tags": ["fix"],

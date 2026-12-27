@@ -215,7 +215,7 @@ single message.
 | Offer | State | Blocker |
 | --- | --- | --- |
 | The 3D Studio MCP server in the watsonx Orchestrate Agent Catalog | Submission pack complete in [agent-connect-listing.md](../marketing/ibm-partner-plus/agent-connect-listing.md), icon built to IBM's spec | One email to `IBMAgentConnect@ibm.com` for the `APP_ID` |
-| three.ws framed inside IBM's partner surfaces | Production CSP already allows `*.ibm.com` and `*.seismic.com` to frame the site | Nobody has asked |
+| three.ws framed inside IBM's partner surfaces | CSP allows ibm.com, www.ibm.com and community.ibm.com to frame the site; an exact Seismic host can be added when IBM names it | Nobody has asked |
 | A partner-authored recap on an IBM surface | We supply the recording, screenshots and captured numbers within 24 hours | Part of the event ask |
 | A mascot and an in-world home for the user group | `/agent-identities` builds the character, `/crews` gives the group an HQ, `/three` lists branded worlds | Owner decision |
 | A souvenir per event | The grant path is server-side and idempotent. Souvenir one was never granted because the world server was on an old build | Redeploy the multiplayer service before every event |

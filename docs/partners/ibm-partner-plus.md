@@ -48,12 +48,14 @@ Verified on 2026-09-09 against the live site and the repo:
 | OAuth metadata with static client auth | Live | `three.ws/.well-known/oauth-authorization-server` |
 | IBM user group on IBM Community | Active, moderated by us | [`docs/ibm-community.md`](../ibm-community.md) |
 | In-world community meetup | Held | [`docs/ibm-community-blog-meetup-jessica.md`](../ibm-community-blog-meetup-jessica.md) |
-| CSP allows framing from IBM and Seismic | Live | `frame-ancestors 'self' https://ibm.com https://*.ibm.com https://*.seismic.com` |
+| CSP allows framing from IBM | Live | `frame-ancestors 'self' https://ibm.com https://www.ibm.com https://community.ibm.com` |
 
 That last row matters more than it looks. The newsletter's footer points partners at the
-Partner News and Enablement Hub on Seismic, and our production CSP already permits
-`*.seismic.com` and `*.ibm.com` to frame three.ws. The technical hook for embedding our
-product inside IBM's own partner surfaces is already shipped.
+Partner News and Enablement Hub on Seismic. Our CSP permits ibm.com, www.ibm.com and
+community.ibm.com to frame three.ws. Wildcards (`*.ibm.com`, `*.seismic.com`) were removed on
+2026-12-27: every Seismic customer gets its own subdomain, so the wildcard let any of them
+frame the site. When IBM names the exact host it embeds from (its Seismic tenant, say), add
+that one host to the catch-all route in `vercel.json`.
 
 We sit in the Partner Plus **Build track**, which IBM defines as partners who embed or
 integrate IBM software into their commercial solutions **or publish AI agents in the
@@ -138,7 +140,7 @@ integrations, and its IBM Bob item turned out to be a client we could support th
 | **Partner Growth Day: Accelerate through Marketplace**, Tue 20 October, virtual | **Attend (owner)** | The Marketplace route is where Agent Connect lives. Go with a concrete ask: the BYOL listing for the 3D Studio MCP server, the submission pack already filled in at [agent-connect-listing.md](../../marketing/ibm-partner-plus/agent-connect-listing.md). The `APP_ID` request to `IBMAgentConnect@ibm.com` should go out **before** the 20th so the session can be used to chase it rather than start it. |
 | **Making your existing integrations agent-ready**, Tue 3 November, virtual | **Attend (owner), highest value of the issue** | This is our thesis as an IBM session title. We already run eight hosted MCP servers, an A2A agent card, x402 pay-per-call, and now IBM Bob support. Attend to learn what IBM means by "agent-ready" for Orchestrate, and bring the three questions below. |
 | **Cross brand partner marketing enablement**, Thu 5 November, virtual | **Attend (owner)** | The co-marketing ramp agreed in June (see "Stalled since June" below) has had no recorded delivery. This is the room to restart it, with [marketing/ibm-partner-plus/](../../marketing/ibm-partner-plus/README.md) as the ready kit. |
-| Partner News and Enablement Hub on Seismic | **Already wired** | Our CSP already permits `*.seismic.com` to frame three.ws (see "Where we actually stand"). |
+| Partner News and Enablement Hub on Seismic | **One line away** | Add IBM's exact Seismic host to `frame-ancestors` once known; the old `*.seismic.com` wildcard is gone (see "Where we actually stand"). |
 
 **Three questions to take to the 3 November session.** Each one is something we cannot
 answer from IBM's public docs, and each answer changes what we build next:

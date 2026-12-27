@@ -1,7 +1,7 @@
 {
   "name": "three-ws",
   "displayName": "three.ws",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "The whole three.ws 3D suite for Cursor: generate models, avatars, CAD parts, materials and scenes; retexture, remesh, segment, rig and animate them; render, inspect, print-check and export to AR or OpenUSD; and search a free asset catalog.",
   "author": {
     "name": "three.ws"

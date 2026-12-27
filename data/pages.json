@@ -159,7 +159,7 @@
 				{
 					"path": "/",
 					"title": "Home",
-					"description": "The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.",
+					"description": "Turn text, photos or sketches into verified 3D models, cutaways, motion, CAD and 3D prints, with one-tap native AR/XR.",
 					"priority": 1,
 					"changefreq": "daily",
 					"added": "2026-04-16"
@@ -348,7 +348,8 @@
 					"description": "Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.",
 					"priority": 0.5,
 					"changefreq": "weekly",
-					"added": "2026-12-02"
+					"added": "2026-12-02",
+					"indexable": false
 				},
 				{
 					"path": "/reality-capture",
@@ -1213,6 +1214,14 @@
 					"priority": 0.8,
 					"changefreq": "weekly",
 					"added": "2026-12-13"
+				},
+				{
+					"path": "/head-studio",
+					"title": "Head Studio: Parametric 3D Heads in Your Browser",
+					"description": "Shape a realistic 3D head with Google's open GNM Head model (Apache-2.0), computed entirely in your browser. Sample a person from gender, ethnicity and one of 20 expressions with a seed, blend two ethnicities and two expressions, or drive the leading identity and expression components and the neck, head and eye joints by hand. Clay and wireframe views, shareable links, the matching Python call, and GLB download. Free, no sign-in, nothing uploaded.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-27"
 				},
 				{
 					"path": "/lab/trellis2",
@@ -4595,6 +4604,14 @@
 					"priority": 0.5,
 					"changefreq": "monthly",
 					"added": "2026-12-13"
+				},
+				{
+					"path": "/docs/head-studio",
+					"title": "Docs · Head Studio",
+					"description": "How Head Studio runs Google's GNM Head model (Apache-2.0) in the browser: the 14 MB model pack and its quantisation error, the forward pass and semantic sampler ports, NumPy-exact seeds, parity tests against Google's Python code, coordinate conventions and the JavaScript API.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-27"
 				},
 				{
 					"path": "/docs/forge-region-edit",

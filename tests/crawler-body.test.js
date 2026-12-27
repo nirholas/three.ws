@@ -16,8 +16,42 @@
 //      content is how a 404 gets banked as a real page.
 
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+// Docs render from dist/docs (the built copy, which leaves out docs/internal,
+// docs/ops and docs/security). Point the module at a fixture dist before it
+// loads, so these tests do not need a build.
+const fixtureDist = mkdtempSync(join(tmpdir(), 'crawler-body-dist-'));
+const writeDoc = (slug, body) => {
+	const file = join(fixtureDist, 'docs', `${slug}.md`);
+	mkdirSync(resolve(file, '..'), { recursive: true });
+	writeFileSync(file, body);
+};
+writeDoc(
+	'revenue-ledger',
+	[
+		'---',
+		'title: Revenue ledger',
+		'---',
+		'# Revenue ledger',
+		'',
+		'How the earnings ledger counts creator fees and reconciles them against the chain.',
+		'',
+		'See [the agent runtime](agent-runtime.md#memory), [the spec](../api/_lib/x402-spec.js),',
+		'[the runbook](ops/oracle-production.md), [pricing](/pricing) and [below](#reinvest).',
+		'',
+		'![Ledger view](figure:page:/dashboard/earnings)',
+		'',
+		'## Reinvest',
+		'',
+		'Confirmed reinvest rules spend a share of each period\'s income.',
+	].join('\n'),
+);
+writeDoc('agent-abilities/chapters/02-motion', '# Motion\n\nChapter body.');
+writeDoc('ops/oracle-production', '# Runbook\n\nNot for the public site.');
+process.env.THREE_WS_DIST_ROOT = fixtureDist;
 
 const { renderCrawlerBody } = await import('../server/crawler-body.mjs');
 
@@ -98,5 +132,52 @@ describe('routing', () => {
 
 	it('returns null rather than a half-injected page when the shell changes shape', () => {
 		expect(renderCrawlerBody('/tutorials/text-to-3d', '<html><body>a different shell</body></html>')).toBeNull();
+	});
+});
+
+describe('docs pages', () => {
+	const docsShell = readFileSync(resolve(root, 'docs/index.html'), 'utf8');
+	const out = renderCrawlerBody('/docs/revenue-ledger', docsShell);
+
+	it('renders the article into the docs shell in place of the generic fallback', () => {
+		expect(out).toBeTruthy();
+		expect(out).toContain('reconciles them against the chain');
+		expect(out).not.toContain('Pick a');
+		expect(headings(out, 'h1')).toEqual(['Revenue ledger']);
+		expect(headings(out, 'h2')).toContain('Reinvest');
+	});
+
+	it('strips the frontmatter', () => {
+		expect(out).not.toContain('title: Revenue ledger');
+	});
+
+	it('turns doc links into crawlable URLs and repo-only links into GitHub links', () => {
+		expect(out).toContain('href="/docs/agent-runtime#memory"');
+		expect(out).toContain('href="https://github.com/nirholas/three.ws/blob/main/api/_lib/x402-spec.js"');
+		expect(out).toContain('href="https://github.com/nirholas/three.ws/blob/main/docs/ops/oracle-production.md"');
+		expect(out).toContain('href="/pricing"');
+		expect(out).toContain('href="#reinvest"');
+	});
+
+	it('writes figures as inert slots, never an <img src="figure:">', () => {
+		expect(out).toContain('class="tfig-slot" data-figure="figure:page:/dashboard/earnings"');
+		// Only the article: the shell's own comments mention <img src="figure:…">.
+		const article = out.split('id="docs-content">')[1].split('</main>')[0];
+		expect(article).not.toMatch(/src="figure:/);
+	});
+
+	it('renders nested slugs', () => {
+		expect(renderCrawlerBody('/docs/agent-abilities/chapters/02-motion', docsShell)).toContain('Chapter body.');
+	});
+
+	it('leaves the shell alone for missing, repo-only and malformed slugs', () => {
+		expect(renderCrawlerBody('/docs/no-such-doc', docsShell)).toBeNull();
+		expect(renderCrawlerBody('/docs/ops/oracle-production', docsShell)).toBeNull();
+		expect(renderCrawlerBody('/docs/../package', docsShell)).toBeNull();
+		expect(renderCrawlerBody('/docs/revenue-ledger.md', docsShell)).toBeNull();
+	});
+
+	it('ignores /docs routes that are not the docs shell', () => {
+		expect(renderCrawlerBody('/docs/revenue-ledger', '<html><body><main></main></body></html>')).toBeNull();
 	});
 });

@@ -19,6 +19,11 @@
  * (tool tables against the registry, manifests against Cursor's schemas and the
  * server they name), then the plugin tests run with the rest.
  *
+ * The same fast pre-test step keeps retired provider branding out of the
+ * homepage and landing-page head metadata (scripts/check-landing-meta.mjs): a
+ * `watsonx` or `Granite` in a <title>, <meta> or the catalog value one points at
+ * fails the gate, so a stale X card or search snippet cannot ship again.
+ *
  * Keep this list tight and green-offline. When you add a unit test that protects
  * a money/auth invariant and runs without external credentials, add it here.
  * Anything needing a live DB/RPC/browser belongs in `npm test`, not the gate.
@@ -79,6 +84,7 @@ const GATE_SUPPORT = [
 const DRIFT_CHECKS = [
 	{ label: 'plugin tool tables', args: ['scripts/build-plugin-tool-tables.mjs', '--check'] },
 	{ label: 'Cursor marketplace and plugin manifests', args: ['scripts/validate-cursor-plugin.mjs'] },
+	{ label: 'landing-page metadata (no watsonx / Granite)', args: ['scripts/check-landing-meta.mjs'] },
 ];
 
 // The exporter builds its CHANGELOG and commit from git history, so its test
@@ -116,10 +122,10 @@ function runCheck({ label, args }) {
 }
 
 // Both run before a verdict, so one pass reports every kind of drift.
-console.log(`[test-gate] running ${DRIFT_CHECKS.length} plugin drift checks…`);
+console.log(`[test-gate] running ${DRIFT_CHECKS.length} drift checks…`);
 const checks = await Promise.all(DRIFT_CHECKS.map(runCheck));
 if (checks.includes(false)) {
-	console.error('[test-gate] ✗ plugin drift checks failed (details above), blocking deploy');
+	console.error('[test-gate] ✗ drift checks failed (details above), blocking deploy');
 	process.exit(1);
 }
 

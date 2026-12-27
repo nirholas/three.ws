@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot: no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<style>/* three.ws hidden-guard: make the `hidden` attribute authoritative. See scripts/lib/hidden-guard.mjs */[hidden]{display:none!important}</style>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title data-i18n="headStudio.title">Head Studio · Parametric 3D heads in your browser · three.ws</title>
+	<meta name="description" data-i18n-attr="content:headStudio.description" content="Make a realistic 3D head with Google's GNM Head model, running entirely in your browser: pick gender, ethnicity and one of 20 expressions, blend them, or drive every shape and joint by hand. Download a GLB. Free, no sign-in, nothing uploaded." />
+	<link rel="canonical" href="https://three.ws/head-studio" />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:locale" content="en_US" />
+	<meta property="og:title" content="Head Studio · three.ws" />
+	<meta property="og:description" content="A parametric 3D head you shape in the browser: identity, 20 expressions, head pose and gaze. Runs locally on Google's GNM Head model, exports GLB." />
+	<meta property="og:url" content="https://three.ws/head-studio" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Head+Studio&amp;d=A+parametric+3D+head+you+shape+in+the+browser%3A+identity%2C+20+expressions%2C+head+pose+and+gaze.+Exports+GLB.&amp;p=%2Fhead-studio" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Head Studio, three.ws" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<meta name="twitter:title" content="Head Studio · three.ws" />
+	<meta name="twitter:description" content="A parametric 3D head you shape in the browser: identity, 20 expressions, head pose and gaze. Exports GLB." />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Head+Studio&amp;d=A+parametric+3D+head+you+shape+in+the+browser%3A+identity%2C+20+expressions%2C+head+pose+and+gaze.+Exports+GLB.&amp;p=%2Fhead-studio" />
+	<meta name="theme-color" content="#0a0a0a" />
+	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	<link rel="manifest" href="/manifest.webmanifest" />
+	<link rel="preload" href="/gnm/gnm-head-v3.bin" as="fetch" crossorigin="anonymous" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/footer.css" />
+	<link rel="stylesheet" href="/src/head-studio/head-studio.css" />
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Head Studio","url":"https://three.ws/head-studio","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser with WebGL)","description":"Shape a realistic parametric 3D head in the browser with Google's GNM Head model (Apache-2.0): semantic sampling by gender, ethnicity and expression, blending, and direct control of identity, expression, neck, head and eye joints. Exports GLB. Runs locally, nothing is uploaded.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://three.ws/"},{"@type":"ListItem","position":2,"name":"Forge","item":"https://three.ws/forge"},{"@type":"ListItem","position":3,"name":"Head Studio","item":"https://three.ws/head-studio"}]}]}</script>
+</head>
+<body class="hs-body">
+	<header class="site-header"><div id="nav-container"></div></header>
+	<script src="/nav.js"></script>
+
+	<main id="hs-app" class="hs" data-state="loading" aria-busy="true">
+		<section class="hs-stage" aria-label="3D head preview">
+			<canvas id="hs-canvas" class="hs-canvas" aria-label="Interactive 3D head. Drag to orbit, scroll or pinch to zoom."></canvas>
+
+			<div class="hs-overlay hs-overlay--loading" role="status" aria-live="polite">
+				<div class="hs-skeleton" aria-hidden="true"></div>
+				<p id="hs-progress-text" class="hs-overlay__text">Downloading the model…</p>
+				<div id="hs-progress" class="hs-progress" role="progressbar" aria-label="Model download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+					<div id="hs-progress-bar" class="hs-progress__bar"></div>
+				</div>
+				<p class="hs-overlay__hint">14 MB, downloaded once. After that every head is computed on this device.</p>
+			</div>
+
+			<div class="hs-overlay hs-overlay--error" role="alert">
+				<p class="hs-overlay__title">The head model could not start</p>
+				<p id="hs-error-message" class="hs-overlay__text"></p>
+				<button id="hs-retry" type="button" class="hs-btn hs-btn--primary">Try again</button>
+			</div>
+
+			<div class="hs-stagebar">
+				<div class="hs-segmented" role="group" aria-label="Display">
+					<button type="button" class="hs-seg" data-view="clay" aria-pressed="true">Clay</button>
+					<button type="button" class="hs-seg" data-view="wire" aria-pressed="false">Wireframe</button>
+				</div>
+				<button id="hs-reset-view" type="button" class="hs-btn hs-btn--ghost">Reset view</button>
+				<p class="hs-stats" aria-live="polite"><span id="hs-stat-mesh"></span> <span id="hs-stat-time"></span></p>
+			</div>
+		</section>
+
+		<aside class="hs-panel" aria-label="Head controls">
+			<div class="hs-intro">
+				<p class="hs-eyebrow">Runs in your browser · Free · No sign-in</p>
+				<h1 class="hs-title">Head Studio</h1>
+				<p class="hs-lead">Shape a realistic 3D head with Google's open GNM Head model. Pick labels and a seed, blend two of each, or move every shape and joint yourself. Nothing is uploaded.</p>
+			</div>
+
+			<div id="hs-tabs" class="hs-tabs" role="tablist" aria-label="Control mode">
+				<button id="hs-tab-semantic" type="button" class="hs-tab" role="tab" aria-selected="true" aria-controls="hs-panel-semantic">Semantic</button>
+				<button id="hs-tab-blend" type="button" class="hs-tab" role="tab" aria-selected="false" aria-controls="hs-panel-blend" tabindex="-1">Blend</button>
+				<button id="hs-tab-advanced" type="button" class="hs-tab" role="tab" aria-selected="false" aria-controls="hs-panel-advanced" tabindex="-1">Advanced</button>
+			</div>
+
+			<div id="hs-panel-semantic" class="hs-tabpanel" role="tabpanel" aria-labelledby="hs-tab-semantic">
+				<p class="hs-hint">The model's sampler turns labels and a seed into a full identity and expression. Same seed, same head.</p>
+			</div>
+			<div id="hs-panel-blend" class="hs-tabpanel" role="tabpanel" aria-labelledby="hs-tab-blend" hidden>
+				<p class="hs-hint">Mix two ethnicities and two expressions. The seed fixes the random part, so the mix sliders morph one person.</p>
+			</div>
+			<div id="hs-panel-advanced" class="hs-tabpanel" role="tabpanel" aria-labelledby="hs-tab-advanced" hidden>
+				<p class="hs-hint">Direct control of the leading identity and expression components (typical range ±3) and of the neck, head and eye joints. Double-click a slider to zero it.</p>
+			</div>
+
+			<div class="hs-actions">
+				<button id="hs-randomize" type="button" class="hs-btn hs-btn--secondary">Randomize</button>
+				<button id="hs-reset" type="button" class="hs-btn hs-btn--ghost">Reset</button>
+				<button id="hs-copy-link" type="button" class="hs-btn hs-btn--ghost">Copy link</button>
+				<button id="hs-download" type="button" class="hs-btn hs-btn--primary">Download GLB</button>
+			</div>
+
+			<details id="hs-python-wrap" class="hs-python">
+				<summary>Rebuild this head in Python</summary>
+				<p class="hs-hint">Uses the same model, sampler and random stream as Google's <code>gnm</code> package, so the seed gives the same coefficients there.</p>
+				<pre class="hs-code"><code id="hs-python"></code></pre>
+				<button id="hs-copy-python" type="button" class="hs-btn hs-btn--ghost">Copy Python</button>
+			</details>
+
+			<footer class="hs-credits">
+				<p><strong>GNM Head © Google LLC, Apache-2.0.</strong> Model and sampler weights from <a href="https://github.com/google/gnm" rel="noopener" target="_blank">github.com/google/gnm</a>, converted for the browser by three.ws. three.ws is not affiliated with Google.</p>
+				<p>The model was trained with binary gender labels and four broad demographic groups. These categories do not represent the full range of human gender identity or the diversity of the world's population.</p>
+				<p><a href="/docs/head-studio">How Head Studio works</a></p>
+			</footer>
+		</aside>
+		<div id="hs-toast" class="hs-toast" role="status" aria-live="polite" hidden></div>
+	</main>
+
+	<script src="/footer.js"></script>
+	<script type="module" src="/src/head-studio/main.js"></script>
+	<script type="module" src="/i18n.js"></script>
+</body>
+</html>

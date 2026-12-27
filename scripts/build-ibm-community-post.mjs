@@ -122,7 +122,7 @@ const FIGURES = [
 	['FIGURE 4', 'ibm-sperax-code-exchange.png'],
 ];
 
-// three.ws serves `frame-ancestors 'self' https://ibm.com https://*.ibm.com`, so
+// three.ws serves `frame-ancestors 'self' ... https://community.ibm.com`, so
 // community.ibm.com is already allowed to frame the real plugin panel. Whether it
 // SURVIVES depends on the editor's own sanitizer, which is why the hosted fragment
 // carries a still image inside the same block as a fallback.

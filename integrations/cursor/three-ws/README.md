@@ -129,10 +129,27 @@ when their description matches the task, so they add nothing to unrelated chats.
 | `create-3d-avatar` | A posable, rigged humanoid character |
 | `rig-a-model` | Rigging a GLB the user already has |
 | `find-3d-assets` | Checking the free catalog before generating anything |
+| `design-a-3d-character` | One character kept consistent across avatars and variants, from a written identity anchor |
+| `render-a-character-sheet` | A turnaround, pose or expression sheet rendered from one GLB |
+| `make-a-2d-sprite-pack` | An engine-ready sprite atlas and JSON from a 3D character, with measured checks |
+| `build-a-character-select-scene` | A Three.js roster page of rigged, animated, compressed characters |
 
-The skills are byte-identical copies of the three.ws skill pack in
+The skills are byte-identical copies (scripts left out) of the three.ws skill pack in
 [`.agents/skills/`](https://github.com/nirholas/three.ws/tree/main/.agents/skills).
 `tests/cursor-plugin.test.js` in the three.ws repository fails if a copy drifts from its source.
+The plugin leaves out skill scripts: `make-a-2d-sprite-pack` points at its
+atlas checker script in the three.ws repository instead of bundling it, so the plugin
+still ships no code. The last four skills are adapted from
+[fal-ai-community/skills](https://github.com/fal-ai-community/skills) (MIT, © 2026 fal.ai),
+rewritten for the three.ws tools.
+
+## Evals
+
+[`evals/hero-workflows.json`](evals/hero-workflows.json) lists prompts that should use
+the plugin, with the skills and tools a passing run uses, and
+[`evals/non-invocation.json`](evals/non-invocation.json) lists near misses that must
+not call any three-ws tool (2D logos, CSS 3D transforms, photo editing, Blender and
+Unity scripting). See [`evals/README.md`](evals/README.md).
 
 ## Disclosures
 

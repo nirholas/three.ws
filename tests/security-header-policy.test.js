@@ -26,7 +26,8 @@ const GOOD = {
 	'x-xss-protection': '0',
 	'referrer-policy': 'strict-origin-when-cross-origin',
 	'permissions-policy': 'camera=(), microphone=(), geolocation=()',
-	'content-security-policy': "base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-abc='; frame-ancestors 'self'",
+	'content-security-policy':
+		"default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-abc='; frame-ancestors 'self'; form-action 'self'",
 };
 const ctx = { path: '/trust', isHtml: true, production: true };
 
@@ -71,13 +72,13 @@ describe('evaluateSecurityHeaders', () => {
 	});
 
 	it("flags 'unsafe-eval' outside /scene and allows it there", () => {
-		const csp = "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-eval' 'sha256-a='; frame-ancestors 'self'";
+		const csp = "default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-eval' 'sha256-a='; frame-ancestors 'self'";
 		expect(evaluateSecurityHeaders({ ...GOOD, 'content-security-policy': csp }, ctx)).toContain("CSP script-src allows 'unsafe-eval'");
 		expect(evaluateSecurityHeaders({ ...GOOD, 'content-security-policy': csp }, { ...ctx, path: '/scene' })).toEqual([]);
 	});
 
 	it("requires hashed inline scripts only where production rewrites them", () => {
-		const csp = "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; frame-ancestors 'self'";
+		const csp = "default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; frame-ancestors 'self'";
 		const h = { ...GOOD, 'content-security-policy': csp };
 		expect(evaluateSecurityHeaders(h, ctx)).toContain("CSP script-src ships 'unsafe-inline' without hashes");
 		expect(evaluateSecurityHeaders(h, { ...ctx, production: false })).toEqual([]);
@@ -91,12 +92,39 @@ describe('evaluateSecurityHeaders', () => {
 	});
 
 	it('rejects X-Frame-Options on a page every origin may embed', () => {
-		const embed = { ...GOOD, 'content-security-policy': "base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-a='; frame-ancestors *" };
+		const embed = { ...GOOD, 'content-security-policy': "default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-a='; frame-ancestors *" };
 		expect(evaluateSecurityHeaders(embed, ctx)[0]).toMatch(/contradicts frame-ancestors \*/);
 		const { ['x-frame-options']: _drop, ...withoutXfo } = embed;
 		expect(evaluateSecurityHeaders(withoutXfo, ctx)).toEqual([]);
 	});
 
+	it('requires default-src and form-action on documents, except the OAuth consent post', () => {
+		const csp = "base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-a='; frame-ancestors 'self'";
+		const problems = evaluateSecurityHeaders({ ...GOOD, 'content-security-policy': csp }, ctx);
+		expect(problems).toContain('CSP sets no default-src');
+		expect(problems).toContain('CSP sets no form-action');
+		const oauth = { ...GOOD, 'content-security-policy': `default-src 'none'; ${csp}` };
+		expect(evaluateSecurityHeaders(oauth, { ...ctx, path: '/api/oauth/authorize' })).toEqual([]);
+	});
+	it('flags script hosts that serve CSP-bypass gadgets, and accepts cdnjs pinned per library', () => {
+		const base =
+			"default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'sha256-a='";
+		for (const host of ['https://ajax.googleapis.com', 'https://cdnjs.cloudflare.com']) {
+			const h = { ...GOOD, 'content-security-policy': `${base} ${host}` };
+			expect(evaluateSecurityHeaders(h, ctx)).toContain(`CSP script-src trusts all of ${host}`);
+		}
+		const pinned = { ...GOOD, 'content-security-policy': `${base} https://cdnjs.cloudflare.com/ajax/libs/mermaid/` };
+		expect(evaluateSecurityHeaders(pinned, ctx)).toEqual([]);
+	});
+	it('flags wildcard frame-ancestors on third-party domains outside the Microsoft host apps', () => {
+		const csp = (fa) =>
+			`default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-a='; frame-ancestors 'self' ${fa}`;
+		expect(evaluateSecurityHeaders({ ...GOOD, 'content-security-policy': csp('https://*.seismic.com') }, ctx)).toContain(
+			'CSP frame-ancestors lets every subdomain of seismic.com frame the page',
+		);
+		const microsoft = { ...GOOD, 'content-security-policy': csp('https://*.teams.microsoft.com https://grok.com') };
+		expect(evaluateSecurityHeaders(microsoft, ctx)).toEqual([]);
+	});
 	it('does not demand a CSP on non-document responses', () => {
 		const { ['content-security-policy']: _csp, ...rest } = GOOD;
 		expect(evaluateSecurityHeaders(rest, { path: '/api/healthz', isHtml: false, production: true })).toEqual([]);
@@ -136,13 +164,13 @@ describe('the route table meets the policy', () => {
 		return h;
 	}
 
-	for (const p of ['/', '/trust', '/login', '/settings', '/teams', '/scene']) {
+	for (const p of ['/', '/trust', '/login', '/settings', '/teams', '/scene', '/drive', '/a/some-agent', '/usd', '/apps/shopify', '/microsoft/teams-tab', '/office/powerpoint']) {
 		it(`page ${p}`, () => {
 			expect(evaluateSecurityHeaders(served(p), { path: p, isHtml: true, production: false })).toEqual([]);
 		});
 	}
 
-	for (const p of ['/widget', '/viewer', '/a/1/2/embed']) {
+	for (const p of ['/widget', '/viewer', '/a/1/2/embed', '/a/some-agent/embed', '/embed.html']) {
 		it(`embeddable page ${p} carries no X-Frame-Options`, () => {
 			const h = served(p);
 			expect(h['content-security-policy']).toMatch(/frame-ancestors \*/);
@@ -167,6 +195,7 @@ describe('dev server parity', () => {
 		expect(nextCalled).toBe(true);
 		expect(res.written.headers['strict-transport-security']).toMatch(/preload/);
 		expect(res.written.headers['x-xss-protection']).toBe('0');
+		expect(res.written.headers['reporting-endpoints']).toBe('csp="/api/client-errors"');
 		expect(res.written.headers['x-frame-options']).toBeUndefined();
 		expect(res.written.headers['cache-control']).toBeUndefined();
 	});

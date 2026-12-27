@@ -49,7 +49,7 @@ const MANIFEST_PATHS = ['plugin.json', '.grok-plugin/plugin.json', '.claude-plug
 const PLUGIN_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_NAME = 64;
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
-const KNOWN_TOP = new Set(['.grok-plugin', '.claude-plugin', '.cursor-plugin', 'plugin.json', '.mcp.json', 'mcp.json', '.lsp.json', 'skills', 'commands', 'agents', 'hooks', 'rules', 'templates', 'assets', 'README.md', 'REVIEWING.md', 'LICENSE', 'CHANGELOG.md', 'AGENTS.md', 'SECURITY.md', 'llms.txt', '.gitignore']);
+const KNOWN_TOP = new Set(['.grok-plugin', '.claude-plugin', '.cursor-plugin', 'plugin.json', '.mcp.json', 'mcp.json', '.lsp.json', 'skills', 'commands', 'agents', 'hooks', 'rules', 'templates', 'assets', 'evals', 'README.md', 'REVIEWING.md', 'LICENSE', 'CHANGELOG.md', 'AGENTS.md', 'SECURITY.md', 'llms.txt', '.gitignore']);
 const GITIGNORE = 'node_modules/\n.DS_Store\n';
 
 function git(args, opts = {}) {
@@ -236,6 +236,7 @@ const ENTRIES = {
 	'templates/': 'files the commands write into a project',
 	'policies/': 'policies',
 	'assets/': 'logo and screenshots',
+	'evals/': 'review cases: prompts that should use the plugin and near misses that must not',
 	'GEMINI.md': 'the context file the extension loads',
 	'README.md': 'what users read: install, tools, disclosures',
 	'REVIEWING.md': 'the marketplace reviewer test plan',
@@ -297,8 +298,13 @@ export function buildSecurityMd({ manifest, servers, hasHooks }) {
 	].join('\n');
 }
 
-/** Skills in the plugin that are byte-identical copies of this repository's .agents/skills pack. */
-function sharedSkills(srcDir) {
+/**
+ * Skills in the plugin that are copies of this repository's .agents/skills pack:
+ * every file the plugin carries is byte-identical to the source, and it carries
+ * every file of the source except scripts. A plugin that ships no code leaves out
+ * a skill's scripts (make-a-2d-sprite-pack's atlas checker, for one).
+ */
+export function sharedSkills(srcDir) {
 	const skills = join(srcDir, 'skills');
 	if (!existsSync(skills)) return { all: [], shared: [] };
 	const all = readdirSync(skills).filter((s) => isDir(join(skills, s))).sort();
@@ -307,7 +313,11 @@ function sharedSkills(srcDir) {
 		if (!existsSync(source)) return false;
 		const mine = walk(join(skills, s)).map((f) => relative(join(skills, s), f));
 		const theirs = walk(source).map((f) => relative(source, f));
-		return mine.join('\n') === theirs.join('\n') && mine.every((f) => readFileSync(join(skills, s, f)).equals(readFileSync(join(source, f))));
+		const needed = theirs.filter((f) => !/\.(mjs|cjs|js|ts|py|sh)$/.test(f));
+		return (
+			needed.every((f) => mine.includes(f)) &&
+			mine.every((f) => theirs.includes(f) && readFileSync(join(skills, s, f)).equals(readFileSync(join(source, f))))
+		);
 	});
 	return { all, shared };
 }
@@ -340,7 +350,7 @@ export function buildAgentsMd({ manifest, manifestPath, srcRel, repoUrl, outDir,
 	];
 	if (shared.length) {
 		const which = shared.length === all.length ? 'Every skill here is' : `These skills are: ${shared.map((s) => `\`${s}\``).join(', ')}. Each is`;
-		lines.push(`${which} a byte-identical copy of the shared skill pack in \`.agents/skills/\` of the monorepo. Edit the pack, then copy it in; the monorepo's tests fail on drift.`, '');
+		lines.push(`${which} a byte-identical copy of the shared skill pack in \`.agents/skills/\` of the monorepo (a copy may leave out a skill's scripts). Edit the pack, then copy it in; the monorepo's tests fail on drift.`, '');
 	}
 	lines.push('## Layout', '', '| Path | What it is |', '|---|---|', ...layout, '', '## Validate', '', 'From the root of the monorepo:', '', '```sh');
 	lines.push(...validate(srcRel));

@@ -7,8 +7,8 @@
 	<script>/* Tier boot: no-flash progressive disclosure. New visitors get the lite tier — the core journey only, with advanced sections collapsed behind #advanced-gate and the deep nav menus hidden. One site-wide preference, shared with the nav (public/nav.js → applyTier). */(function(){var lite=true;try{lite=localStorage.getItem('tws:tier')!=='full';}catch(e){}if(lite)document.documentElement.classList.add('tws-lite');})();</script>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width,initial-scale=1" />
-	<title data-i18n="home.meta_title">three.ws: The 3D Agent Layer of the Internet</title>
-	<meta name="description" data-i18n-attr="content:home.meta_desc" content="Make a 3D AI agent from a selfie in 60 seconds. Drop one HTML tag to embed it on any website. Agents think on IBM watsonx.ai (Granite); optionally charge per chat with built-in micropayments." />
+	<title data-i18n="home.meta_title">three.ws: Text, Photos and Sketches into 3D Models, AR and 3D Prints</title>
+	<meta name="description" data-i18n-attr="content:home.meta_desc" content="Turn text, photos or sketches into verified 3D models, interactive cutaways, motion, CAD files and 3D prints, then open them in native AR/XR with one tap. MCP support for Grok Bot and AI agents." />
 	<link rel="canonical" href="https://three.ws/" />
 	<link rel="alternate" type="application/rss+xml" title="three.ws announcements" href="https://three.ws/rss/announcements.xml" />
 	<link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
@@ -19,20 +19,20 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:site_name" content="three.ws" />
 	<meta property="og:url" content="https://three.ws/" />
-	<meta property="og:title" content="three.ws: The 3D Agent Layer of the Internet"  data-i18n-attr="content:home.meta_og_title"/>
-	<meta property="og:description" content="Make a living 3D AI agent from a selfie — embed it on any website in 60 seconds. Voice, memory, payments, and an IBM watsonx.ai (Granite) brain built in."  data-i18n-attr="content:home.meta_og_description"/>
-	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=The+three.ws+front+door%3A+the+pitch%2C+live+agent+demos%2C+and+a+start+on+every+flow%2C+from+making+a+3D+agent+to+embedding+it+on+any+website.&amp;p=%2F" />
+	<meta property="og:title" content="three.ws: Turn Text, Photos or Sketches into 3D"  data-i18n-attr="content:home.meta_og_title"/>
+	<meta property="og:description" content="Text, photos or sketches into verified 3D models, interactive cutaways, motion, CAD and 3D prints, with one-tap native AR/XR. MCP support for Grok Bot and AI agents."  data-i18n-attr="content:home.meta_og_description"/>
+	<meta property="og:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=Turn+text%2C+photos+or+sketches+into+verified+3D+models%2C+cutaways%2C+motion%2C+CAD+and+3D+prints%2C+with+one-tap+native+AR%2FXR.&amp;p=%2F" />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="three.ws — living 3D AI agents you can embed anywhere" />
+	<meta property="og:image:alt" content="three.ws: text, photos or sketches turned into 3D models, cutaways, motion, 3D prints and AR" />
 	<!-- Twitter -->
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:site" content="@trythreews" />
 	<meta name="twitter:creator" content="@trythreews" />
-	<meta name="twitter:title" content="three.ws: The 3D Agent Layer of the Internet"  data-i18n-attr="content:home.meta_twitter_title"/>
-	<meta name="twitter:description" content="Make a living 3D AI agent from a selfie — embed it on any website in 60 seconds. Voice, memory, payments, and an IBM watsonx.ai (Granite) brain built in."  data-i18n-attr="content:home.meta_twitter_description"/>
-	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=The+three.ws+front+door%3A+the+pitch%2C+live+agent+demos%2C+and+a+start+on+every+flow%2C+from+making+a+3D+agent+to+embedding+it+on+any+website.&amp;p=%2F" />
-	<meta name="twitter:image:alt" content="three.ws — living 3D AI agents you can embed anywhere" />
+	<meta name="twitter:title" content="three.ws: Turn Text, Photos or Sketches into 3D"  data-i18n-attr="content:home.meta_twitter_title"/>
+	<meta name="twitter:description" content="Text, photos or sketches into verified 3D models, interactive cutaways, motion, CAD and 3D prints, with one-tap native AR/XR. MCP support for Grok Bot and AI agents."  data-i18n-attr="content:home.meta_twitter_description"/>
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=main&amp;t=Home&amp;d=Turn+text%2C+photos+or+sketches+into+verified+3D+models%2C+cutaways%2C+motion%2C+CAD+and+3D+prints%2C+with+one-tap+native+AR%2FXR.&amp;p=%2F" />
+	<meta name="twitter:image:alt" content="three.ws: text, photos or sketches turned into 3D models, cutaways, motion, 3D prints and AR" />
 	<link rel="icon" href="/favicon.ico" sizes="any" />
 	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 	<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -67,7 +67,7 @@
 	     Lighthouse run against them measures the deployed bundle here. -->
 	<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js"></script>
 
-	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://three.ws/#organization","name":"three.ws","url":"https://three.ws","logo":"https://three.ws/og-image.png","description":"three.ws is the AI-agent layer for the open web: build, embed, monetize, and trade autonomous agents with real 3D avatars, on-chain identity (ERC-8004), pay-per-call (x402), and pump.fun token launches.","sameAs":["https://builder.aws.com/community/@threews","https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016","https://t.me/three_ws","https://x.com/trythreews","https://github.com/nirholas/three.ws","https://huggingface.co/three-ws","https://www.npmjs.com/org/three-ws","https://www.npmjs.com/package/three.ws","https://open-vsx.org/namespace/threews","https://marketplace.visualstudio.com/publishers/threews","https://marketplace.alibabacloud.com/store/3247293.html","https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview","https://glama.ai/mcp/connectors/io.github.nirholas/three.ws","https://mcpmarket.com/server/three-ws","https://registry.modelcontextprotocol.io/?q=threews","https://hackernoon.com/u/three-ws","https://www.coingecko.com/en/coins/three-ws","https://coinmarketcap.com/community/profile/three_ws/"]},{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws","description":"Give your AI a body.","publisher":{"@id":"https://three.ws/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://three.ws/discover?q={search_term_string}"},"query-input":"required name=search_term_string"}}]}</script>
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://three.ws/#organization","name":"three.ws","url":"https://three.ws","logo":"https://three.ws/og-image.png","description":"three.ws turns text, photos or sketches into verified 3D models, interactive cutaways, motion, CAD files and 3D prints, with one-tap native AR/XR and MCP support for Grok Bot and AI agents.","sameAs":["https://builder.aws.com/community/@threews","https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016","https://t.me/three_ws","https://x.com/trythreews","https://github.com/nirholas/three.ws","https://huggingface.co/three-ws","https://www.npmjs.com/org/three-ws","https://www.npmjs.com/package/three.ws","https://open-vsx.org/namespace/threews","https://marketplace.visualstudio.com/publishers/threews","https://marketplace.alibabacloud.com/store/3247293.html","https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview","https://glama.ai/mcp/connectors/io.github.nirholas/three.ws","https://mcpmarket.com/server/three-ws","https://registry.modelcontextprotocol.io/?q=threews","https://hackernoon.com/u/three-ws","https://www.coingecko.com/en/coins/three-ws","https://coinmarketcap.com/community/profile/three_ws/"]},{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws","description":"Text, photos or sketches into verified 3D, ready for AR/XR and 3D printing.","publisher":{"@id":"https://three.ws/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://three.ws/discover?q={search_term_string}"},"query-input":"required name=search_term_string"}}]}</script>
 
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 	<meta property="og:locale" content="en_US">

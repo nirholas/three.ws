@@ -14,7 +14,19 @@ import { describe, it, expect } from 'vitest';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PLUGIN = join(ROOT, 'integrations/grok/three-ws');
 const read = (p) => readFileSync(p, 'utf8');
-const SKILLS = ['anatomy', 'create-3d-avatar', 'embed-three-ws-avatar', 'find-3d-assets', 'generate-3d-model', 'rig-a-model'];
+const SKILLS = [
+	'anatomy',
+	'build-a-character-select-scene',
+	'create-3d-avatar',
+	'design-a-3d-character',
+	'embed-three-ws-avatar',
+	'find-3d-assets',
+	'generate-3d-model',
+	'make-a-2d-sprite-pack',
+	'render-a-character-sheet',
+	'rig-a-model',
+];
+const SCRIPT = /\.(mjs|cjs|js|ts|py|sh)$/;
 const COMMANDS = ['embed.md', 'make-3d.md', 'rig.md', 'three-ws-init.md', 'three-ws-tour.md'];
 const STUDIO_DIR = join(ROOT, 'api/_mcp-studio');
 const studioSource = () => readdirSync(STUDIO_DIR).filter((f) => f.endsWith('.js')).map((f) => read(join(STUDIO_DIR, f))).join('\n');
@@ -62,7 +74,7 @@ describe('Grok Build plugin package', () => {
 
 	it('ships no hooks, LSP servers, install scripts or executables', () => {
 		const top = readdirSync(PLUGIN).sort();
-		expect(top).toEqual(['.grok-plugin', '.mcp.json', 'LICENSE', 'README.md', 'agents', 'commands', 'skills', 'templates']);
+		expect(top).toEqual(['.grok-plugin', '.mcp.json', 'LICENSE', 'README.md', 'agents', 'commands', 'evals', 'skills', 'templates']);
 		const walk = (dir) => readdirSync(dir).flatMap((f) => {
 			const p = join(dir, f);
 			return statSync(p).isDirectory() ? walk(p) : [p];
@@ -132,15 +144,21 @@ describe('Grok Build plugin package', () => {
 		expect(embed).toContain(`integrity="${a3Sri}"`);
 	});
 
-	it('bundles skills byte-identical to the .agents/skills sources', () => {
+	it('bundles skills byte-identical to the .agents/skills sources, scripts left out', () => {
 		expect(readdirSync(join(PLUGIN, 'skills')).sort()).toEqual(SKILLS);
 		for (const s of SKILLS) {
 			const files = readdirSync(join(PLUGIN, 'skills', s)).sort();
-			expect(files).toEqual(readdirSync(join(ROOT, '.agents/skills', s)).sort());
+			// No executables ship here, so a skill's scripts stay in the pack; every other file comes along.
+			expect(files).toEqual(readdirSync(join(ROOT, '.agents/skills', s)).filter((f) => !SCRIPT.test(f)).sort());
 			for (const f of files) {
 				expect(read(join(PLUGIN, 'skills', s, f)), `${s}/${f}`).toBe(read(join(ROOT, '.agents/skills', s, f)));
 			}
 		}
+	});
+
+	it('ships eval cases whose skills and tools all exist in the plugin', async () => {
+		const { validatePluginEvals } = await import('../scripts/validate-plugin-evals.mjs');
+		expect(validatePluginEvals('integrations/grok/three-ws')).toEqual([]);
 	});
 
 	it('every command, the agent and the template name only tools the 3D suite serves and fields the studio emits', async () => {

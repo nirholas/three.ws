@@ -97,14 +97,16 @@
 		{
 			"name": "Groq",
 			"group": "ai",
-			"purpose": "Default chat inference lane (first in the failover order).",
+			"purpose": "Default chat inference lane (first in the failover order). Also a fallback text check in the safety screen that runs before a model is listed publicly.",
 			"data": [
-				"Chat prompts and responses"
+				"Chat prompts and responses",
+				"Prompts of models submitted for public listing"
 			],
 			"region": "Provider-managed",
 			"evidence": [
 				"api/chat.js",
-				"api/_lib/chat-models.js"
+				"api/_lib/chat-models.js",
+				"api/_lib/publish-safety.js"
 			],
 			"terms": "https://console.groq.com/docs/your-data"
 		},
@@ -142,15 +144,17 @@
 		{
 			"name": "OpenAI",
 			"group": "ai",
-			"purpose": "Paid chat backstop when every free lane is unavailable, and text embeddings for search and memory.",
+			"purpose": "Paid chat backstop when every free lane is unavailable, and text embeddings for search and memory. Its free moderation endpoint is also a check in the safety screen that runs before a model is listed publicly: it receives the model's prompt and preview images.",
 			"data": [
 				"Chat prompts and responses",
-				"Text sent for embedding"
+				"Text sent for embedding",
+				"Prompts and preview images of models submitted for public listing"
 			],
 			"region": "Provider-managed",
 			"evidence": [
 				"api/_lib/llm.js",
-				"api/_lib/embeddings.js"
+				"api/_lib/embeddings.js",
+				"api/_lib/content-safety.js"
 			],
 			"terms": "https://developers.openai.com/api/docs/guides/your-data"
 		},
@@ -173,15 +177,17 @@
 		{
 			"name": "Cloudflare Workers AI",
 			"group": "ai",
-			"purpose": "Image understanding and a text inference lane.",
+			"purpose": "Image understanding and a text inference lane. Also the text and image checks of the safety screen that runs before a model is listed publicly.",
 			"data": [
 				"Images sent for description",
-				"Prompts"
+				"Prompts",
+				"Prompts and preview images of models submitted for public listing"
 			],
 			"region": "Provider-managed",
 			"evidence": [
 				"api/_lib/vision.js",
-				"api/_lib/llm.js"
+				"api/_lib/llm.js",
+				"api/_lib/publish-safety.js"
 			],
 			"terms": "https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 		},

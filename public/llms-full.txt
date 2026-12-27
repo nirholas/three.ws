@@ -56,7 +56,7 @@ Entry points into the product.
 
 URL: https://three.ws/
 
-The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.
+Turn text, photos or sketches into verified 3D models, cutaways, motion, CAD and 3D prints, with one-tap native AR/XR.
 
 ### Model archive
 

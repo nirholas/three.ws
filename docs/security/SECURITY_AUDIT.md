@@ -213,9 +213,11 @@ by any attacker → UI-redress on wallet/trade/launch actions.
 
 **Remediation:** global default `frame-ancestors 'self'` + `X-Frame-Options:
 SAMEORIGIN`; keep explicit `*` only on genuine embed/OG/widget routes.
-**Status: fixed.** _Current shape:_ the global route's CSP is `frame-ancestors
-'self'` plus the IBM and Seismic partner origins (`https://ibm.com`,
-`https://*.ibm.com`, `https://*.seismic.com`) for their embeds, and
+**Status: fixed.** _Current shape (2026-12-27):_ the global route's CSP is
+`frame-ancestors 'self'` plus exact partner hosts (`https://ibm.com`,
+`https://www.ibm.com`, `https://community.ibm.com`, `https://grok.com`,
+`https://x.com`), no third-party wildcards (scripts/lib/security-header-policy.mjs
+fails any outside the Microsoft host apps), and
 `X-Frame-Options: SAMEORIGIN` rides on the auth, wallet, and dashboard route
 group rather than the global route, since that header cannot express the partner
 allowlist.

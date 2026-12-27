@@ -182,6 +182,15 @@ export const NAV_GROUPS = [
 						desc: 'Sculpt face + body from scratch → export GLB',
 					},
 					{
+						title: 'Head Studio',
+						href: '/head-studio',
+						badge: 'New',
+						badgeTone: 'live',
+						// Everything tier: the lite menu sits at its link ceiling.
+						tier: 'advanced',
+						desc: "Google's GNM Head model in your browser: identity, 20 expressions, pose and gaze → GLB",
+					},
+					{
 						title: 'Animation Studio',
 						href: '/pose',
 						tier: 'advanced',

@@ -73,7 +73,7 @@ Machine-readable entry points. Fetch these instead of scraping HTML.
 
 ## Start here
 
-- [Home](https://three.ws/): The three.ws front door: the pitch, live agent demos, and a start on every flow, from making a 3D agent to embedding it on any website.
+- [Home](https://three.ws/): Turn text, photos or sketches into verified 3D models, cutaways, motion, CAD and 3D prints, with one-tap native AR/XR.
 - [What is three.ws?](https://three.ws/what-is): Plain-English introduction to three.ws: what a 3D AI agent is, real use-cases, and where to begin.
 - [Hub](https://three.ws/hub): One workspace for everything on three.ws: 3D generation, AI agents, launching and trading on Solana, markets, DeFi and your wallet. Open any tool in a tab, search every page, and keep the assistant docked beside your work.
 - [Everything three.ws Does](https://three.ws/everything): Every three.ws feature organised by what you want to do: make a 3D avatar, build an agent, embed it, sell skills, launch a token, trade and more. Searchable, with pins and a new-this-month feed.
