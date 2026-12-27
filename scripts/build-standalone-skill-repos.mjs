@@ -78,9 +78,17 @@ export const REPO_SPECS = [
 | \`embed-three-ws-avatar\` | None to embed. \`brain="free"\` chat is paid for by the host. |
 | \`anatomy\` | None to publish or view a cutaway. |
 | \`dance-video-to-avatars\` | None. The video is captured on your own machine; only the FBX download needs an account. |
+| \`make-a-2d-sprite-pack\` | None in the Asset Studio. Generating or rigging the character needs a free three.ws account. |
 | \`generate-3d-model\` | A free three.ws account. |
+| \`design-a-3d-character\` | A free three.ws account. |
+| \`render-a-character-sheet\` | A free three.ws account. |
+| \`build-a-character-select-scene\` | A free three.ws account. |
 | \`create-3d-avatar\` | A free three.ws account. |
 | \`rig-a-model\` | A free three.ws account. |
+| \`design-a-3d-character\` | A free three.ws account (it generates with \`forge_avatar\`). |
+| \`render-a-character-sheet\` | A free three.ws account. |
+| \`make-a-2d-sprite-pack\` | A free three.ws account. |
+| \`build-a-character-select-scene\` | A free three.ws account. |
 
 Making or rigging a model costs nothing, but it needs an account so every model has an
 owner who can find, publish or delete it. Sign in at [three.ws/login](https://three.ws/login),
