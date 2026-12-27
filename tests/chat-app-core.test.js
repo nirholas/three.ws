@@ -10,6 +10,12 @@
 // Nothing here is stubbed except the browser globals the modules read at import
 // time (localStorage) and the one network call each auth helper makes.
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { existsSync } from 'node:fs';
+
+// guard.js and providers.js import svelte/store, which lives in chat/'s own
+// node_modules: the root install does not provide it. Without `npm --prefix chat ci`
+// those two suites skip (vitest prints them as skipped); the rest need nothing.
+const CHAT_DEPS = existsSync(new URL('../chat/node_modules/svelte/package.json', import.meta.url));
 
 // chat/src/stores.js persists settings through localStorage at module scope, so
 // the shim has to exist before providers.js is imported.
@@ -136,7 +142,7 @@ describe('chat/src/util.js tool-call argument codec', () => {
 	});
 });
 
-describe('chat/src/guard.js fund-moving tool gate', () => {
+describe.skipIf(!CHAT_DEPS)('chat/src/guard.js fund-moving tool gate', () => {
 	let isFundMovingTool;
 	beforeAll(async () => {
 		({ isFundMovingTool } = await import('../chat/src/guard.js'));
@@ -167,7 +173,7 @@ describe('chat/src/guard.js fund-moving tool gate', () => {
 	});
 });
 
-describe('chat/src/providers.js model selection', () => {
+describe.skipIf(!CHAT_DEPS)('chat/src/providers.js model selection', () => {
 	let resolveDefaultModel, headersForFetch, hasCompanyLogo, BUILTIN_MODELS;
 	beforeAll(async () => {
 		({ resolveDefaultModel, headersForFetch, hasCompanyLogo, BUILTIN_MODELS } = await import(
