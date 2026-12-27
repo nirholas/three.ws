@@ -65,6 +65,7 @@ const FORGE_ONLY = {
 	},
 	'query parameter': {
 		progress: 'The website progress-crumb poll endpoint.',
+		status: 'The free-generation status line the website pages and bots read before anyone presses Generate; ChatGPT only polls the jobs it submitted.',
 		territory: 'GET ?territory lists the engines a visitor region excludes, for the website engine picker; ChatGPT has no picker and hears the exclusion in the refusal itself.',
 	},
 	'request header': {

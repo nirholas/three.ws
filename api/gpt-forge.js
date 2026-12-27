@@ -65,6 +65,8 @@
 import { randomUUID } from 'node:crypto';
 import { cors, json as sendJson, method, readJson, wrap, rateLimited, setRateLimitHeaders } from './_lib/http.js';
 import { withManageToken } from './_lib/forge-manage-token.js';
+// The holder tier pass and comp multiplier for the free lane, shared with api/forge.js.
+import { freeLaneMultiplier } from './_lib/forge-free-allowance.js';
 import { limits, clientIp, refundUnlessServed, refundIfTurnedAway } from './_lib/rate-limit.js';
 import {
 	noteGenerationCharge,
@@ -157,9 +159,7 @@ import {
 	SCALE_LIMITS,
 } from './_lib/forge-scale.js';
 import { env as _env } from './_lib/env.js';
-import { verifyTierPass, TIERS } from './_lib/three-tier.js';
 import { requireFeatureAccess } from './_lib/require-three.js';
-import { resolveCompAccess, COMP_TIER } from './_lib/comp-access.js';
 import { priceForAction } from './_lib/pricing/catalog.js';
 import {
 	assertForgePayment,
@@ -300,28 +300,6 @@ async function laneColdStart(backendId) {
 	} catch {
 		return false;
 	}
-}
-
-// Holder perk (Lever 2): a presented, verified $THREE tier pass lifts the free
-// generation ceiling by that tier's multiplier. The pass is pure-HMAC verifiable
-// (no RPC/price feed), so this adds zero latency to the free lane. An
-// absent or invalid pass simply leaves the multiplier at 1 (the base 60/h).
-// A comped account (api/_lib/comp-access.js) gets the top multiplier without a
-// pass. Its lookup is cookie-guarded, so a bearer-only call stays query-free.
-async function freeLaneMultiplier(req, body) {
-	const token = req.headers?.['x-three-tier-pass'] || body?.tier_pass || null;
-	let fromPass = 1;
-	if (token) {
-		const payload = verifyTierPass(token);
-		const tier = payload ? TIERS.find((t) => t.level === payload.level) : null;
-		fromPass = tier?.rateMultiplier || 1;
-	}
-	// A pass that actually lifts the ceiling short-circuits: the holder perk is
-	// already proven and no lookup is worth doing. A Member-level (or absent) pass
-	// lifts nothing, so fall through and let a comp answer instead.
-	if (fromPass > 1) return fromPass;
-	const { comped } = await resolveCompAccess(req);
-	return comped ? COMP_TIER.rateMultiplier || 1 : fromPass;
 }
 
 // Returns true when the request carries the internal cron seed token, meaning
