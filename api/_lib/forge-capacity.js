@@ -14,11 +14,32 @@
  * and to state a wait that is true. No vendor is named in anything a person reads.
  */
 
-import { markProviderCooldown, providersInCooldown, providerCooldownEntry, providerCooldownUntil } from './provider-health.js';
-import { laneCooldownKey, HF_LANE_COOLDOWN_SECONDS } from './forge-lane-health.js';
+import {
+	markProviderCooldown,
+	clearProviderCooldown,
+	providersInCooldown,
+	providerCooldownEntry,
+	providerCooldownUntil,
+} from './provider-health.js';
+import { laneCooldownKey, markLaneUnhealthy, HF_LANE_COOLDOWN_SECONDS } from './forge-lane-health.js';
 
 export const REPLICATE_PAID_COOLDOWN_KEY = 'forge-replicate-paid';
-export const REPLICATE_PAID_COOLDOWN_SECONDS = 300;
+
+// How long an account failure (out of credit, or the platform key rejected)
+// keeps the paid lane out of rotation. Neither heals by itself: someone has to
+// top the account up or replace the key. Five minutes (the value until
+// 2026-12-27) let one real request in every five minutes pay up to 30 s of
+// throttle retries for the same 402, about 200 times a day in production. The
+// health probe re-trips the lane while the account stays dry and clears the
+// trip the moment it works again (notePaidLaneProbe), so a topped-up account
+// rejoins within a probe cycle instead of waiting out the window.
+export const PAID_ACCOUNT_COOLDOWN_SECONDS = 1800;
+export const REPLICATE_PAID_COOLDOWN_SECONDS = PAID_ACCOUNT_COOLDOWN_SECONDS;
+
+// The paid lane's id in BACKENDS. The trip is written under its lane cooldown
+// key too, which is what the health report's rotation column, the lane-health
+// router and submitLaneUsable read; the account key alone was invisible to them.
+const PAID_LANE_ID = 'trellis';
 
 /** When the free Spaces account's daily GPU time comes back (forge-lane cooldowns only say when to probe). */
 export const HF_QUOTA_RESET_KEY = 'forge-hf-quota';
@@ -30,16 +51,61 @@ export const HF_SOLE_LANE_COOLDOWN_SECONDS = 60;
 const CREDIT_TEXT = /insufficient credit|purchase credit|account\/billing|out of credit|not enough credit|in credit|payment method/i;
 
 /** A refusal caused by the paid account's balance rather than by load. */
-export function isPaidAccountRefusal(err) {
+export function isPaidCreditRefusal(err) {
 	if (err?.providerStatus === 402) return true;
 	return CREDIT_TEXT.test(`${err?.message || ''} ${err?.providerDetail || ''}`);
+}
+
+/**
+ * A refusal the paid account cannot recover from on its own: out of credit
+ * (402), or the platform key missing, revoked or wrong (401 / 403, or a
+ * provider error coded invalid_key). A throttle (429), a 5xx or a network
+ * failure is load, not the account, and is left to the ordinary short cooldown.
+ */
+export function isPaidAccountRefusal(err) {
+	if (isPaidCreditRefusal(err)) return true;
+	if (err?.code === 'invalid_key') return true;
+	return err?.providerStatus === 401 || err?.providerStatus === 403;
+}
+
+async function tripPaidLane() {
+	await Promise.all([
+		markProviderCooldown(REPLICATE_PAID_COOLDOWN_KEY, PAID_ACCOUNT_COOLDOWN_SECONDS, 'auth').catch(() => {}),
+		markLaneUnhealthy(PAID_LANE_ID, PAID_ACCOUNT_COOLDOWN_SECONDS, 'auth').catch(() => {}),
+	]);
 }
 
 /** Remember a paid-account refusal. Any other failure is left to the caller. Never throws. */
 export async function notePaidLaneFailure(err) {
 	if (!isPaidAccountRefusal(err)) return false;
-	await markProviderCooldown(REPLICATE_PAID_COOLDOWN_KEY, REPLICATE_PAID_COOLDOWN_SECONDS, 'auth').catch(() => {});
+	await tripPaidLane();
 	return true;
+}
+
+/**
+ * Fold the health probe's answer for the paid account into the breaker. 401,
+ * 402 and 403 trip it exactly as a refused submit does, so the router stops
+ * offering the lane before any person's request finds out. A probe the account
+ * passed (anything else under 500 that is not a throttle) clears an account
+ * trip at once: a topped-up account is back in rotation on the next probe.
+ * A cooldown with another cause (a 5xx, a stall) is left alone. Never throws.
+ */
+export async function notePaidLaneProbe(httpStatus) {
+	const status = Number(httpStatus);
+	if (!Number.isFinite(status)) return;
+	if (status === 401 || status === 402 || status === 403) {
+		await tripPaidLane();
+		return;
+	}
+	if (status === 429 || status >= 500) return;
+	const [account, lane] = await Promise.all([
+		providerCooldownEntry(REPLICATE_PAID_COOLDOWN_KEY),
+		providerCooldownEntry(laneCooldownKey(PAID_LANE_ID)),
+	]);
+	await Promise.all([
+		account?.reason === 'auth' ? clearProviderCooldown(REPLICATE_PAID_COOLDOWN_KEY) : null,
+		lane?.reason === 'auth' ? clearProviderCooldown(laneCooldownKey(PAID_LANE_ID)) : null,
+	]);
 }
 
 /** True while the paid account is known to be unable to run a job. */

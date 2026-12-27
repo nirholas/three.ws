@@ -28,7 +28,8 @@ import { probeLlmHealth } from './llm-health.js';
 import { readGenerationMetrics, readSubmitOutcomes } from './forge-events.js';
 import { providersInCooldown, providerCooldownEntry } from './provider-health.js';
 import { handoverBudget, handoverCounts } from './forge-failover.js';
-import { hfLaneCooling, laneCooldownKey, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
+import { hfLaneCooling, laneCooldownKey, laneBreakerKeys, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
+import { notePaidLaneProbe } from './forge-capacity.js';
 import { describeImageLadder } from './image-rung-breaker.js';
 import { describeBackground } from './forge-background-budget.js';
 import { metricsByLane } from './forge-lane-ids.js';
@@ -124,6 +125,11 @@ async function probeReplicate() {
 	});
 	const latency = Date.now() - started;
 	if (!res) return result(id, 'down', 'Replicate is unreachable.', { latency_ms: latency });
+	// The probe's answer feeds the paid-lane breaker (forge-capacity.js): 401,
+	// 402 or 403 takes the lane out of rotation before any person's request
+	// finds out, and a passed probe returns a topped-up account to rotation at
+	// once. Awaited so the rotation column of this same report reflects it.
+	await notePaidLaneProbe(res.status).catch(() => {});
 	if (res.status === 401 || res.status === 403) {
 		return result(id, 'down', 'Replicate rejected the platform API token.', { http_status: res.status, latency_ms: latency });
 	}
@@ -618,14 +624,25 @@ export async function probeForgeHealth({ force = false } = {}) {
 	// Whether the router will use each lane right now, read from the same shared
 	// cooldown flags the failover path writes. Read-only annotation.
 	const platformIds = entries.filter((e) => !BACKENDS[e.id]?.byok).map((e) => e.id);
-	const laneCooling = await providersInCooldown(platformIds.map(laneCooldownKey)).catch(() => new Map());
+	// Every breaker a lane answers to: its lane key, plus the NIM breaker for the
+	// hosted NVIDIA lane (laneBreakerKeys), which the router reads the same way.
+	const breakerCooling = await providersInCooldown(platformIds.flatMap(laneBreakerKeys)).catch(() => new Map());
+	const coolingKeyOf = (id) => laneBreakerKeys(id).find((key) => breakerCooling.has(key)) || null;
+	const laneCooling = new Map(
+		platformIds.filter((id) => coolingKeyOf(id)).map((id) => [laneCooldownKey(id), breakerCooling.get(coolingKeyOf(id))]),
+	);
 	// For a cooling lane: why it was cooled ('health' for a 5xx, timeout or
-	// refusal, 'auth' for a rejected key) and when it rejoins rotation.
+	// refusal, 'auth' for a rejected key or an empty account) and when it
+	// rejoins rotation. With several breakers set, the one that ends last.
 	const coolingEntries = new Map(
 		await Promise.all(
 			platformIds
-				.filter((id) => laneCooling.has(laneCooldownKey(id)))
-				.map(async (id) => [id, await providerCooldownEntry(laneCooldownKey(id))]),
+				.filter((id) => coolingKeyOf(id))
+				.map(async (id) => {
+					const found = await Promise.all(laneBreakerKeys(id).filter((key) => breakerCooling.has(key)).map((key) => providerCooldownEntry(key)));
+					const latest = found.filter(Boolean).sort((a, b) => b.until - a.until)[0] || null;
+					return [id, latest];
+				}),
 		),
 	);
 	const backends = Object.fromEntries(

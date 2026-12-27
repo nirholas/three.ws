@@ -102,6 +102,7 @@ import {
 	selfHostLaneName,
 	nextSelfHostImageLane,
 	backendAcceptsInlineViews,
+	DEFAULT_BACKEND_FOR_PATH,
 } from './_lib/forge-tiers.js';
 import {
 	laneHealthSnapshot,
@@ -177,6 +178,7 @@ import { forgeToolAvailability } from './_lib/forge-tool-availability.js';
 import {
 	NIM_TRELLIS_COOLDOWN_KEY,
 	noteNimLaneFailure,
+	noteNimLaneSuccess,
 	noteNimPollOutcome,
 	pollBackoffRemaining,
 } from './_lib/nvcf-lane-health.js';
@@ -230,7 +232,7 @@ import {
 } from './_lib/forge-failover.js';
 import {
 	REPLICATE_PAID_COOLDOWN_KEY,
-	isPaidAccountRefusal as isPaidCreditFailure,
+	isPaidCreditRefusal as isPaidCreditFailure,
 	notePaidLaneFailure,
 	paidLaneDown,
 	paidLaneSkippedError,
@@ -680,6 +682,8 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 		console.warn(`[forge] free NVIDIA NIM lane unavailable: ${err?.message || err}`);
 		return false;
 	}
+	// The lane took the job: a later failure starts from the short window again.
+	noteNimLaneSuccess().catch(() => {});
 
 	const backendId = 'nvidia';
 	const provenance = {
@@ -1233,7 +1237,9 @@ async function startJobUnguarded(req, res, line) {
 		try {
 			const candidates = freeLaneCandidates(path, tier.id, isImageMode, subjectClass, country);
 			if (candidates.length) {
-				const snap = await laneHealthSnapshot(candidates);
+				// The paid standing default rides along so a tripped paid account
+				// (forge-capacity.js) reads down and the resolver keeps a free lane.
+				const snap = await laneHealthSnapshot([...candidates, ...(DEFAULT_BACKEND_FOR_PATH[path] ? [DEFAULT_BACKEND_FOR_PATH[path]] : [])]);
 				const healthAware = resolveBackendIdWithHealth({
 					path,
 					tier,
@@ -2586,12 +2592,18 @@ async function startJobUnguarded(req, res, line) {
 				provider = createGcpProvider();
 			} else if (nextLane === 'nvidia' && !nvidiaTried) {
 				nvidiaTried = true;
-				console.warn('[forge] free HuggingFace lane could not serve this request; failing over to free NVIDIA NIM');
-				if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey })) return;
+				// A NIM lane inside its breaker window would only repeat the failure that
+				// cooled it: on 2026-12-27 that was a 504 after ~32 s on every call.
+				if ((await providersInCooldown([NIM_TRELLIS_COOLDOWN_KEY])).has(NIM_TRELLIS_COOLDOWN_KEY)) {
+					console.warn('[forge] free HuggingFace lane could not serve this request; free NVIDIA NIM is cooling, so it is skipped');
+				} else {
+					console.warn('[forge] free HuggingFace lane could not serve this request; failing over to free NVIDIA NIM');
+					if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey })) return;
+				}
 			}
 			// The paid engine is the documented last resort for a request that never
 			// named an engine: go on to it unless its account is known to be unable.
-			if (backendId === 'huggingface' && !backendExplicit && backendIsConfigured('trellis')) {
+			if (backendId === 'huggingface' && !backendExplicit && backendIsConfigured('trellis') && !(await paidLaneDown())) {
 				handoverAttempted = [...new Set([...(handoverAttempted || []), 'huggingface'])];
 				backendId = 'trellis';
 				provider = createRegenProvider();

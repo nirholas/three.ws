@@ -29,6 +29,7 @@
 
 import { BACKENDS, isSelfHostBackend } from './forge-tiers.js';
 import { providersInCooldown, markProviderCooldown, providerCooldownUntil, providerCooldownEntry } from './provider-health.js';
+import { NIM_TRELLIS_COOLDOWN_KEY } from './nvcf-lane-health.js';
 
 // Self-host worker URLs are env-gated; the URL env is the lane's first requiresEnv
 // entry, the bearer is the shared GCP_RECONSTRUCTION_KEY (second entry).
@@ -41,6 +42,19 @@ function readEnv(name) {
 // LLM/NIM keys so a self-host worker outage can't collide with another lane's.
 export function laneCooldownKey(backendId) {
 	return `forge-lane:${backendId}`;
+}
+
+// Breakers a lane keeps under its own name rather than its lane key. The hosted
+// NVIDIA TRELLIS lane is cooled by nvcf-lane-health.js under
+// NIM_TRELLIS_COOLDOWN_KEY, which the handler consults right before it submits;
+// the router's snapshot never read it, so a lane answering 504 to every call
+// (199 of 199 on 2026-12-27) stayed the pick for text prompts and each one paid
+// its ~32 s gateway timeout before the free Hugging Face lane was asked.
+const LANE_BREAKER_KEYS = Object.freeze({ nvidia: [NIM_TRELLIS_COOLDOWN_KEY] });
+
+/** Every cooldown key that takes `backendId` out of rotation while it is set. */
+export function laneBreakerKeys(backendId) {
+	return [laneCooldownKey(backendId), ...(LANE_BREAKER_KEYS[backendId] || [])];
 }
 
 // Record that a self-host lane just failed at submit, so subsequent requests on
@@ -134,9 +148,9 @@ export const HF_QUOTA_COOLDOWN_SECONDS = 1800;
 
 /** True while a recent failure has `backendId` cooled, on any instance. */
 export async function laneCooling(backendId) {
-	const key = laneCooldownKey(backendId);
-	const cooling = await providersInCooldown([key]).catch(() => new Map());
-	return cooling.has(key);
+	const keys = laneBreakerKeys(backendId);
+	const cooling = await providersInCooldown(keys).catch(() => new Map());
+	return keys.some((key) => cooling.has(key));
 }
 
 /** True while a recent chain-wide HuggingFace failure has the lane paused. */
@@ -230,11 +244,11 @@ export async function laneHealthSnapshot(candidateIds = [], { force = false } = 
 
 async function probeMany(ids) {
 	// One shared cooldown read covers every candidate (the cache layer coalesces).
-	const cooling = await providersInCooldown(ids.map(laneCooldownKey)).catch(() => new Map());
+	const cooling = await providersInCooldown(ids.flatMap(laneBreakerKeys)).catch(() => new Map());
 	const entries = await Promise.all(
 		ids.map(async (id) => {
 			// A cooled lane is authoritatively down — skip the probe entirely.
-			if (cooling.has(laneCooldownKey(id))) return [id, { id, status: 'down', warm: false, cooled: true }];
+			if (laneBreakerKeys(id).some((key) => cooling.has(key))) return [id, { id, status: 'down', warm: false, cooled: true }];
 			if (isSelfHostBackend(id)) return [id, await probeSelfHostLane(id)];
 			// External free lane (NVIDIA/HF): no cheap warmth probe here (they have
 			// their own breakers in the handler) — report unknown so the router never

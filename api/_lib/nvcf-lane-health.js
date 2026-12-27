@@ -18,7 +18,7 @@
 // A 4xx the caller caused (a prompt NVIDIA rejects with 400 or 422) is not a
 // lane-health fault and never cools the lane.
 
-import { cacheGet, cacheSet } from './cache.js';
+import { cacheGet, cacheSet, cacheDel } from './cache.js';
 import { AUTH_COOLDOWN_SECONDS, markProviderCooldown } from './provider-health.js';
 
 export const NIM_TRELLIS_COOLDOWN_KEY = 'forge-nim-trellis';
@@ -81,12 +81,63 @@ export function nimCooldownFor(err) {
 	return { seconds: nimCooldownSeconds(err), reason: 'health' };
 }
 
-/** Cool the lane for a submit or poll failure. Best-effort; never throws. */
+// ── Failure streak ───────────────────────────────────────────────────────────
+//
+// A gateway 5xx earns the short window on the theory that it is a blip. On
+// 2026-12-27 the hosted lane answered 504 to all 199 submits in 24 hours, each
+// after about 32 s, and every one was cooled for 30 s, so the lane was asked
+// again about twice a minute all day and each text prompt routed to it paid the
+// timeout before reaching a lane that served. Consecutive health failures now
+// double the window (30 s, 60 s, 2 min, ... up to 30 min); the first success
+// resets it, and the streak itself expires an hour after the last failure, so a
+// lane that recovered while nobody asked starts from the short window again.
+export const NIM_FORGE_MAX_STREAK_COOLDOWN_SECONDS = 1800;
+const NIM_STREAK_KEY = 'nvcf:forge-failure-streak';
+const NIM_STREAK_TTL_SECONDS = 3600;
+
+/** The window for the `streak`-th consecutive failure, from its base window. Pure. */
+export function nimStreakCooldownSeconds(baseSeconds, streak) {
+	const n = Math.max(1, Math.floor(Number(streak) || 1));
+	const base = Math.max(1, Number(baseSeconds) || NIM_FORGE_GATEWAY_COOLDOWN_SECONDS);
+	return Math.min(base * 2 ** Math.min(n - 1, 20), NIM_FORGE_MAX_STREAK_COOLDOWN_SECONDS);
+}
+
+async function bumpNimStreak() {
+	try {
+		const hit = await cacheGet(NIM_STREAK_KEY);
+		const next = (Number.isFinite(hit?.count) ? hit.count : 0) + 1;
+		await cacheSet(NIM_STREAK_KEY, { count: next }, NIM_STREAK_TTL_SECONDS);
+		return next;
+	} catch {
+		return 1;
+	}
+}
+
+/**
+ * Cool the lane for a submit or poll failure. A health failure (5xx, timeout,
+ * throttle without a stated wait) grows the streak and the window with it; a
+ * stated Retry-After is honored as stated, and an auth failure takes the long
+ * auth window. Best-effort; never throws.
+ */
 export async function noteNimLaneFailure(err) {
 	const cooldown = nimCooldownFor(err);
 	if (!cooldown) return false;
-	await markProviderCooldown(NIM_TRELLIS_COOLDOWN_KEY, cooldown.seconds, cooldown.reason);
+	let seconds = cooldown.seconds;
+	const stated = Number(err?.retryAfter) > 0;
+	if (cooldown.reason === 'health' && !stated) {
+		seconds = Math.max(seconds, nimStreakCooldownSeconds(seconds, await bumpNimStreak()));
+	}
+	await markProviderCooldown(NIM_TRELLIS_COOLDOWN_KEY, seconds, cooldown.reason).catch(() => {});
 	return true;
+}
+
+/** The lane just served a job: the next failure starts from the short window. Never throws. */
+export async function noteNimLaneSuccess() {
+	try {
+		await cacheDel(NIM_STREAK_KEY);
+	} catch {
+		/* best-effort */
+	}
 }
 
 // ── Poll backoff ─────────────────────────────────────────────────────────────
