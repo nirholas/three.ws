@@ -18,8 +18,7 @@
 // carries no secrets either.
 //
 // Production runs on the Oracle server behind the Cloudflare Tunnel
-// (docs/ops/oracle-production.md); its env is /opt/three-ws/app.env. There is no
-// Vercel project: a Vercel env export is not where these values live.
+// (docs/ops/oracle-production.md); its env is /opt/three-ws/app.env.
 //
 // The 3D lane rows are read from BACKENDS in api/_lib/forge-tiers.js, the same
 // table the router uses, so a lane added there appears here without an edit.

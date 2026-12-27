@@ -36,7 +36,6 @@ const ENV_VARS = [
 	// configured backend and would probe api.openai.com, breaking the
 	// nothing-configured assertions. Scrub it with the rest.
 	'OPENAI_API_KEY',
-	'VERCEL_ENV',
 ];
 const savedEnv = {};
 let savedFetch;
@@ -322,12 +321,17 @@ describe('forge-health — rate-limiter store', () => {
 	});
 
 	it('reports down (and degrades overall) when unconfigured in production', async () => {
-		process.env.VERCEL_ENV = 'production';
-		mockUpstreams([]);
-		const health = await probeForgeHealth();
-		expect(health.limiter.status).toBe('down');
-		expect(health.limiter.message).toMatch(/fail closed/i);
-		expectReason(health, 'limiter');
+		const prev = process.env.NODE_ENV;
+		process.env.NODE_ENV = 'production';
+		try {
+			mockUpstreams([]);
+			const health = await probeForgeHealth();
+			expect(health.limiter.status).toBe('down');
+			expect(health.limiter.message).toMatch(/fail closed/i);
+			expectReason(health, 'limiter');
+		} finally {
+			process.env.NODE_ENV = prev;
+		}
 	});
 
 	it('passes when the store answers PING', async () => {

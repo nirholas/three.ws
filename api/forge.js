@@ -932,8 +932,8 @@ async function runHfImageLane({
 		return false;
 	}
 
-	// The Space call BLOCKS this serverless worker for up to ~280s. Under an influx
-	// that exhausts the Vercel worker pool and stalls /forge for everyone, so we cap
+	// The Space call HOLDS this request open for up to ~280s. Under an influx that
+	// runs the app server out of sockets and memory and stalls /forge for everyone, so we cap
 	// fleet-wide concurrent holds with a self-healing TTL lease. Over the cap the
 	// lane reports "not served" (false) and the caller degrades, to the paid
 	// reconstruct fallback on the free-first path, or a designed "free lane busy"

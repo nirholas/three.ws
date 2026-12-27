@@ -337,7 +337,8 @@ export function createRegenProvider({ apiToken } = {}) {
 
 	// Webhook target: when set, every submission asks Replicate to POST status
 	// updates here instead of forcing the client to poll. The route lives at
-	// /api/webhooks/replicate (vercel.json rewrite). Without this URL we fall
+	// /api/webhooks/replicate (a rewrite in the route table server/index.mjs reads
+	// from vercel.json, a legacy file name). Without this URL we fall
 	// back to the old poll-on-status flow — both paths converge in the DB.
 	const webhookUrl = readEnv('REPLICATE_WEBHOOK_URL')
 		|| (readEnv('APP_ORIGIN') ? `${readEnv('APP_ORIGIN').replace(/\/$/, '')}/api/webhooks/replicate` : null);

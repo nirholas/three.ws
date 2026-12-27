@@ -3,8 +3,9 @@
 // Under an influx you have to be able to SEE the pipeline: success rate, latency,
 // and which backend is carrying the load. This module records every terminal
 // generation outcome two ways:
-//   1. One structured JSON log line per event — ALWAYS on, zero infra. Vercel log
-//      drains / any aggregator can query `evt:"forge_gen"` for live throughput,
+//   1. One structured JSON log line per event, ALWAYS on, zero infra. The app
+//      container's log (`docker logs app` on the Oracle server) or any aggregator
+//      can query `evt:"forge_gen"` for live throughput,
 //      per-backend failure spikes, and latency without a database.
 //   2. Best-effort rolling counters in the shared Upstash Redis, bucketed by hour,
 //      surfaced in /api/forge?health=1 so the health dashboard shows real success

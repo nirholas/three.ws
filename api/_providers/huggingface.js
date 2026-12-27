@@ -14,8 +14,9 @@
 //
 // Submit is BLOCKING: Gradio queue state lives in the server-side event_id
 // with no reconnect; once /call/<api>/<event_id> SSE is consumed, the result
-// is gone. The reconstruct endpoint's maxDuration is 300s in vercel.json to
-// absorb queue wait + processing.
+// is gone. The reconstruct endpoint's maxDuration is 300s in the route table
+// (vercel.json, read by server/index.mjs; the name is legacy) to absorb queue
+// wait + processing.
 //
 // status() echoes the resultGlbUrl back from a packed extJobId so the
 // regenerate-status poll loop materializes the avatar without re-hitting HF.

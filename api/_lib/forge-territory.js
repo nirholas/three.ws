@@ -23,9 +23,9 @@
  *      deploy/oracle/up.sh): cf-ipcountry, and only that. The tunnel is the one
  *      way in, Cloudflare overwrites a client-sent value, and it passes the
  *      load balancer headers above through from anyone.
- *   4. Nothing else. Cloud Run does not strip a client-sent cf-ipcountry or
- *      x-vercel-ip-country, so those two are ignored here even though
- *      analytics still reads them.
+ *   4. Nothing else. Off the tunnel nothing strips a client-sent cf-ipcountry,
+ *      or the x-vercel-ip-country header a long-retired host used to set, so
+ *      both are ignored here even though analytics still reads them.
  *
  * An unknown country fails closed: the request is treated as restricted,
  * because the alternative is shipping a licensed-out model to a region we

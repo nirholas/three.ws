@@ -397,7 +397,7 @@ async function probeLimiterStore() {
 	const id = 'limiter';
 	const url = env.UPSTASH_REDIS_REST_URL;
 	const token = env.UPSTASH_REDIS_REST_TOKEN;
-	const isProduction = env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
+	const isProduction = env.NODE_ENV === 'production';
 	if (!url || !token) {
 		return isProduction
 			? result(id, 'down', 'The rate-limiter store is unconfigured — paid generation lanes fail closed (every non-draft submit is denied).')

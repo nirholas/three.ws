@@ -527,7 +527,7 @@ variable the 3D lanes (read from `BACKENDS` in `forge-tiers.js`), the reference
 image ladder, the LLM chain and the shared store need, whether each is set, what
 live health says about the provider behind it, and a "To do" list (set, top up,
 replace key, fix billing). It never prints a value. Production's env is
-`/opt/three-ws/app.env` on the Oracle server; there is no Vercel project.
+`/opt/three-ws/app.env` on the Oracle server.
 
 ## Credentials
 

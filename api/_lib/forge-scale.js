@@ -193,9 +193,9 @@ export async function laneOccupancy(backendIds = []) {
 }
 
 // ── Bounded-concurrency lease (for the blocking free lane) ────────────────────
-// The HuggingFace Spaces lane BLOCKS a serverless worker for up to ~280s per call
+// The HuggingFace Spaces lane HOLDS a request open for up to ~280s per call
 // (see huggingface.js HF_INFERENCE_TIMEOUT_MS). Past a few dozen concurrent holds,
-// Vercel workers exhaust and the whole /forge function stalls for everyone. This is
+// the app server's sockets and memory run out and /forge stalls for everyone. This is
 // a counted lease implemented as a sorted set of {token → expiry}: expired tokens
 // are evicted on every acquire, so a worker killed at the 300s wall (its release()
 // never running) can never permanently pin a slot — the lease self-heals. A tiny
