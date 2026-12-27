@@ -15,6 +15,9 @@ const MCP_RPC_PATHS = new Set([
 	'/mcp',
 	'/api/mcp',
 	'/api/mcp/all',
+	// The 3D suite view (api/_mcpall/views.js) and its route target.
+	'/mcp/3d',
+	'/api/mcp/3d',
 	'/api/mcp-3d',
 	'/api/mcp-studio',
 	'/api/mcp-chatgpt',
