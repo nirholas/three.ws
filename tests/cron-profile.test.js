@@ -49,6 +49,10 @@ describe('ESSENTIAL_CRONS', () => {
 		expect(tick.enabled.map((c) => c.path)).toEqual(['/api/cron/teams-forge-sweep']);
 	});
 
+	it('keeps the MCP connector probe running with no CRON_EXTRA, as probe-cron.sh relies on', () => {
+		expect(isCronEnabled('/api/cron/mcp-probe', {})).toBe(true);
+	});
+
 	it('keeps the seed generators, GPU keepwarm and the x402 seed ring off', () => {
 		for (const id of ['forge-seed-cron', 'forge-seed-vision-cron', 'avaturn-seed-cron', 'gpu-keepwarm', 'x402-seed-cron']) {
 			expect(isCronEnabled(id, {})).toBe(false);

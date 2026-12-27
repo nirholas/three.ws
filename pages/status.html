@@ -843,7 +843,7 @@
 				const w = s.windows || {};
 				const day = w['24h'] || {};
 				const detail = `${s.path} · last probe ${agoWord(s.last.checkedAt)}${
-					!s.last.ok && s.last.failedStep ? ` · ${s.last.failedStep} failed` : ''
+					!stale && !s.last.ok && s.last.failedStep ? ` · ${s.last.failedStep} failed` : ''
 				}`;
 				const pill = (k, v, title) =>
 					`<span class="st-metric" title="${esc(title)}"><span class="st-metric-k">${esc(k)}</span><b class="st-metric-v">${esc(v)}</b></span>`;

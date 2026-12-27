@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
+			"title": "Honest waits in the Forge, honest uptime on the Grok page",
+			"summary": "After the free 3D engine ran out of its daily time and came back, a short pause could still tell you to return in several hours. It now states the real wait. The Reliability section on the Grok page and the connector list on the status page also say when the five-minute check has stopped running, instead of showing its last result as if it were current.",
+			"tags": ["fix"],
+			"link": "/grok"
+		},
+		{
+			"date": "2026-12-27",
 			"title": "Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU",
 			"summary": "Gaussian splats, auto-rig and artist-mesh retopology can run on free Hugging Face GPU time when no GPU worker is connected, within a daily allowance; when it runs out the tool says when it is back. Animate from text now runs on an ordinary server CPU, and the Magic Brush does its texture work on the server with only the painting step on a free GPU.",
 			"tags": ["improvement"],

@@ -666,7 +666,8 @@ function uptimeCard(row) {
 	head.className = 'gk-up-head';
 	head.append(textEl('h3', '', row.name), textEl('code', '', row.path));
 	const facts = document.createElement('dl');
-	const last = textEl('span', 'gk-up-last', row.lastAt ? `${row.lastOk ? 'Passed' : 'Failed'}, ${formatAgo(row.lastAt)}` : 'Not probed yet');
+	const lastText = !row.lastAt ? 'Not probed yet' : row.stale ? `Ran ${formatAgo(row.lastAt)}` : `${row.lastOk ? 'Passed' : 'Failed'}, ${formatAgo(row.lastAt)}`;
+	const last = textEl('span', 'gk-up-last', lastText);
 	if (row.lastOk != null) last.dataset.ok = String(row.lastOk);
 	for (const [term, value] of [
 		['Last 24 hours', row.up24h],
@@ -696,6 +697,7 @@ async function loadUptime() {
 	if (rows) {
 		grid.replaceChildren(...rows.map(uptimeCard));
 		grid.setAttribute('aria-busy', 'false');
+		if (rows.some((row) => row.stale)) note.append('The five-minute probe is not running right now, so these are its last recorded results, not the current state. ');
 		note.append('Every server three.ws runs, with its own history, is on the ', statusLink(), '.');
 	} else {
 		grid.hidden = true;
