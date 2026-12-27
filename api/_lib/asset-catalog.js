@@ -18,7 +18,7 @@
 //
 // `id` is `<kind>:<name>` and is the stable handle every consumer quotes back.
 
-import { getPublicObjectBuffer } from './r2.js';
+import { getPublicObjectBuffer, workerReadableUrl } from './r2.js';
 
 // Each source: the R2 manifest key, the array field inside it, and the kind the
 // rows become. The generated animation catalog is a separate object that may not
@@ -109,8 +109,10 @@ function normalize(row, kind) {
 		categories,
 		tags: cleanList(row?.tags),
 		license: String(row?.license || '').trim() || null,
-		url: typeof row?.url === 'string' ? row.url : null,
-		thumb: typeof row?.thumb === 'string' ? row.thumb : null,
+		// The manifests were published with the bucket's raw public domain, which
+		// no longer serves files; the same keys load through /cdn/.
+		url: typeof row?.url === 'string' ? workerReadableUrl(row.url) : null,
+		thumb: typeof row?.thumb === 'string' ? workerReadableUrl(row.thumb) : null,
 		bytes: Number.isFinite(row?.bytes) ? row.bytes : null,
 	};
 	if (collection) base.collection = collection;

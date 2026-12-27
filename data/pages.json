@@ -1779,6 +1779,14 @@
 					"changefreq": "weekly"
 				},
 				{
+					"path": "/print",
+					"title": "3D print anything",
+					"description": "Describe it, photograph it, upload it or pick a free model, then print it at home or have it made and shipped to you.",
+					"priority": 0.9,
+					"changefreq": "weekly",
+					"added": "2026-12-27"
+				},
+				{
 					"path": "/materialize",
 					"title": "Materialize",
 					"description": "Turn any 3D model into a real printed object. Live printability analysis and automatic repair, a true-scale AR preview on your own desk, an itemized price from the mesh's own measured volume, and USDC checkout on Solana.",

@@ -7383,16 +7383,13 @@
 		},
 		{
 			"src": "/print/?",
-			"status": 301,
-			"headers": {
-				"Location": "/materialize"
-			}
+			"dest": "/print.html"
 		},
 		{
 			"src": "/3d-print/?",
 			"status": 301,
 			"headers": {
-				"Location": "/materialize"
+				"Location": "/print"
 			}
 		},
 		{

@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
+			"title": "3D print anything from one page",
+			"summary": "The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Open it in Bambu Studio or OrcaSlicer, download the STL, or compare live prices to have it shipped.",
+			"tags": ["feature"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-27",
 			"title": "Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU",
 			"summary": "Gaussian splats, auto-rig and artist-mesh retopology can run on free Hugging Face GPU time when no GPU worker is connected, within a daily allowance; when it runs out the tool says when it is back. Animate from text now runs on an ordinary server CPU, and the Magic Brush does its texture work on the server with only the painting step on a free GPU.",
 			"tags": ["improvement"],
