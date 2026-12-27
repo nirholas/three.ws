@@ -31,7 +31,9 @@ GPU lane (forwarder.py) while remaining the single URL callers use.
 
 Environment variables:
   API_KEY                 shared bearer secret (required)
-  GCS_BUCKET              Cloud Storage bucket for output PNGs (required)
+  GCS_BUCKET              Cloud Storage bucket for output PNGs, or
+  FILES_DIR               output directory served at GET /files, with
+  PUBLIC_FILES_BASE       its https URL (see result_store.py)
   MODEL                   default model name (default: isnet-general-use)
   MAX_CONCURRENT          in-flight removals allowed at once (default: 4)
   INFERENCE_BACKEND       onnxruntime | triton (default: onnxruntime)
@@ -60,6 +62,8 @@ import httpx
 from fastapi import FastAPI, HTTPException, Header, BackgroundTasks
 from google.api_core import exceptions as gcs_errors
 from google.cloud import storage
+
+import result_store
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
@@ -91,7 +95,8 @@ logging.basicConfig(
 log = logging.getLogger("rembg")
 
 API_KEY = os.environ["API_KEY"]
-GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
+result_store.require_storage_config()
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "4"))
 
 # The startup default, pre-baked into the image (see Dockerfile), so warming it
@@ -115,7 +120,7 @@ METRICS_LOCATION = os.environ.get("METRICS_LOCATION", "").strip()
 
 _sessions: dict[str, object] = {}
 _sessions_lock = threading.Lock()
-_bucket: Optional[storage.Bucket] = None
+_bucket = None  # a GCS bucket, or result_store.LocalBucket
 _sem: Optional[asyncio.Semaphore] = None
 _tasks: dict[str, dict] = {}
 _triton_client = None
@@ -156,7 +161,7 @@ def _execution_providers() -> list:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _bucket, _sem, _triton_client, _metrics_exporter, _forward_client
-    _bucket = storage.Client().bucket(GCS_BUCKET)
+    _bucket = result_store.open_bucket(GCS_BUCKET)
     _sem = asyncio.Semaphore(MAX_CONCURRENT)
     loop = asyncio.get_event_loop()
     if INFERENCE_BACKEND == "triton":
@@ -185,6 +190,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="rembg-service", lifespan=lifespan)
+result_store.mount_files_route(app, lambda: _bucket)
 install_tracing(app, "rembg")
 
 
@@ -309,7 +315,7 @@ async def _process_inner(task_id: str, image_src: str, model_name: str) -> None:
                 None,
                 lambda: blob.upload_from_string(png_bytes, content_type="image/png"),
             )
-            result_url = f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}"
+            result_url = result_store.public_url(_bucket, blob_name)
 
             elapsed = time.time() - t0
             _tasks[task_id].update({
@@ -398,7 +404,7 @@ async def get_task(task_id: str, authorization: Optional[str] = Header(default=N
     loop = asyncio.get_event_loop()
     try:
         return await loop.run_in_executor(
-            None, lambda: load_task(_bucket, task_id, not_found=(gcs_errors.NotFound,))
+            None, lambda: load_task(_bucket, task_id, not_found=(gcs_errors.NotFound, result_store.LocalNotFound))
         )
     except TaskNotFound:
         raise HTTPException(status_code=404, detail="task not found")

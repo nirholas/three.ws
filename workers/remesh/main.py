@@ -49,7 +49,9 @@ API contract:
 
 Environment variables:
   API_KEY       , bearer secret (required)
-  GCS_BUCKET    , output bucket (required)
+  GCS_BUCKET    , output bucket, or
+  FILES_DIR     , output directory served at GET /files, with
+  PUBLIC_FILES_BASE, its https URL (see result_store.py)
   MAX_CONCURRENT, default 2
   QUADRIFLOW_BIN, path to the quadriflow executable (default: "quadriflow")
   AUTOREMESHER_BIN, path to the autoremesher-cli executable (default: "autoremesher-cli")
@@ -75,9 +77,9 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Header, BackgroundTasks
-from google.cloud import storage
 from pydantic import BaseModel, Field, field_validator
 
+import result_store
 from gltf_meshopt import decode_if_meshopt
 from worker_security import (
     UnsafeUrlError,
@@ -93,7 +95,8 @@ logging.basicConfig(
 log = logging.getLogger("remesh")
 
 API_KEY = os.environ["API_KEY"]
-GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
+result_store.require_storage_config()
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 QUADRIFLOW_BIN = os.environ.get("QUADRIFLOW_BIN", "quadriflow")
 MANIFOLD_BIN = os.environ.get("MANIFOLD_BIN", "manifold")
@@ -115,7 +118,7 @@ QUAD_ENGINES = {"auto", "autoremesher", "quadriflow"}
 # Both are centimetre files with the conversion baked into the vertices.
 FBX_ENGINES = {"unity", "unreal"}
 
-_bucket: Optional[storage.Bucket] = None
+_bucket = None  # a GCS bucket, or result_store.LocalBucket
 _sem: Optional[asyncio.Semaphore] = None
 _tasks: dict[str, dict] = {}
 
@@ -159,7 +162,7 @@ class InputFormatError(ValueError):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _bucket, _sem
-    _bucket = storage.Client().bucket(GCS_BUCKET)
+    _bucket = result_store.open_bucket(GCS_BUCKET)
     _sem = asyncio.Semaphore(MAX_CONCURRENT)
     import trimesh
     import open3d
@@ -172,6 +175,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="remesh-service", lifespan=lifespan)
+result_store.mount_files_route(app, lambda: _bucket)
 
 
 def _require_api_key(authorization: str) -> None:
@@ -1282,7 +1286,7 @@ async def _process(
                     None,
                     lambda b=blob, a=art: b.upload_from_string(a.data, content_type=a.content_type),
                 )
-                url = f"https://storage.googleapis.com/{GCS_BUCKET}/remesh/{art.name}"
+                url = result_store.public_url(_bucket, f"remesh/{art.name}")
                 urls[art.role] = url
 
             total_bytes = sum(len(a.data) for a in artifacts)

@@ -31,7 +31,9 @@ API contract:
 
 Environment variables:
   API_KEY        — bearer secret (required)
-  GCS_BUCKET     — output bucket (required)
+  GCS_BUCKET     — output bucket, or
+  FILES_DIR      — output directory served at GET /files, with
+  PUBLIC_FILES_BASE — its https URL (see result_store.py)
   MAX_CONCURRENT — default 2
 """
 
@@ -54,6 +56,7 @@ from google.cloud.storage.retry import DEFAULT_RETRY
 from pydantic import BaseModel, Field, field_validator
 
 import oin
+import result_store
 from gltf_meshopt import decode_if_meshopt
 from oin_upload import make_result_sink
 from worker_security import (
@@ -70,10 +73,12 @@ logging.basicConfig(
 log = logging.getLogger("stylize")
 
 API_KEY = os.environ["API_KEY"]
-GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
+if not os.environ.get("OIN_RESULT_DIR"):
+    result_store.require_storage_config()
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 
-_bucket: Optional[storage.Bucket] = None
+_bucket = None  # a GCS bucket, or result_store.LocalBucket
 _sem: Optional[asyncio.Semaphore] = None
 _tasks: dict[str, dict] = {}
 
@@ -172,7 +177,7 @@ async def lifespan(app: FastAPI):
     # A local OIN run (OIN_RESULT_DIR set) stores artifacts on disk instead of
     # GCS, so the bucket client is skipped: no credentials needed on a laptop.
     if not os.environ.get("OIN_RESULT_DIR"):
-        _bucket = storage.Client().bucket(GCS_BUCKET)
+        _bucket = result_store.open_bucket(GCS_BUCKET)
     else:
         log.info("OIN_RESULT_DIR set: skipping GCS client (bucket %s unused)", GCS_BUCKET)
     _sem = asyncio.Semaphore(MAX_CONCURRENT)
@@ -182,6 +187,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="stylize-service", lifespan=lifespan)
+result_store.mount_files_route(app, lambda: _bucket)
 
 
 def _require_api_key(authorization: Optional[str]) -> None:
@@ -696,7 +702,7 @@ async def _process(task_id: str, mesh_url: str, style: str, resolution: int, out
             await loop.run_in_executor(
                 None, lambda: _upload_result(blob, out_bytes, content_type)
             )
-            result_url = f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}"
+            result_url = result_store.public_url(_bucket, blob_name)
 
             elapsed = time.time() - t0
             _tasks[task_id].update({

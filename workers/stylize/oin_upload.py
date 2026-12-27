@@ -16,6 +16,8 @@ from typing import Optional
 from google.cloud import storage
 from google.cloud.storage.retry import DEFAULT_RETRY
 
+import result_store
+
 log = logging.getLogger("oin-upload")
 
 
@@ -40,7 +42,7 @@ class ResultSink:
         # Same retry policy as the native path: a transient TLS failure must not
         # discard a finished job.
         blob.upload_from_string(data, content_type=content_type, retry=DEFAULT_RETRY, timeout=120)
-        url = f"https://storage.googleapis.com/{self._bucket.name}/{blob_name}"
+        url = result_store.public_url(self._bucket, blob_name)
         return OINResult(url=url, data=data, content_type=content_type)
 
 

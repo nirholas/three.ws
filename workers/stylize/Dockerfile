@@ -39,6 +39,7 @@ COPY worker_security.py /app/worker_security.py
 COPY gltf_meshopt.py /app/gltf_meshopt.py
 COPY oin.py /app/oin.py
 COPY oin_upload.py /app/oin_upload.py
+COPY result_store.py test_result_store.py /app/
 COPY main.py /app/main.py
 COPY test_stylize.py /app/test_stylize.py
 COPY test_gltf_meshopt.py /app/test_gltf_meshopt.py
@@ -48,7 +49,7 @@ COPY test_gltf_meshopt.py /app/test_gltf_meshopt.py
 # unit suite or the image does not ship. This is also the only place open3d's
 # decimation path (used by voronoi + lowpoly) and the gltfpack meshopt decode are
 # exercised; the local run falls back to trimesh and skips the meshopt case.
-RUN python /app/test_stylize.py && python /app/test_gltf_meshopt.py
+RUN python /app/test_stylize.py && python /app/test_gltf_meshopt.py && python /app/test_result_store.py
 
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

@@ -25,10 +25,10 @@ RUN python -c "import rembg; rembg.new_session('u2net')" && \
 RUN python -c "import rembg; rembg.new_session('birefnet-general-lite')"
 
 WORKDIR /app
-COPY worker_security.py rembg_policy.py main.py task_store.py forwarder.py /app/
+COPY worker_security.py rembg_policy.py main.py task_store.py forwarder.py result_store.py /app/
 COPY tracing.py test_tracing.py triton_backend.py /app/
 COPY test_rembg_policy.py test_rembg_smoke.py test_task_store.py test_forwarder.py \
-     test_task_routes.py test_result_checks.py /app/
+     test_task_routes.py test_result_checks.py test_result_store.py /app/
 
 # Build gate: the image does not ship unless the request policy holds, task
 # records survive a cross-instance poll, the traffic split falls back safely,
@@ -36,6 +36,7 @@ COPY test_rembg_policy.py test_rembg_smoke.py test_task_store.py test_forwarder.
 # and a real cutout comes out of both baked-in models. API_KEY/GCS_BUCKET are import-time
 # requirements of main.py; nothing here touches GCS or the network.
 RUN python test_rembg_policy.py && python test_task_store.py && python test_forwarder.py && \
+    python test_result_store.py && \
     API_KEY=build-gate GCS_BUCKET=build-gate python test_rembg_smoke.py && \
     API_KEY=build-gate GCS_BUCKET=build-gate python test_task_routes.py && \
     API_KEY=build-gate GCS_BUCKET=build-gate python test_result_checks.py

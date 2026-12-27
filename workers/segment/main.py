@@ -35,7 +35,9 @@ API contract:
 
 Environment variables:
   API_KEY        — bearer secret (required)
-  GCS_BUCKET     — output bucket (required)
+  GCS_BUCKET     — output bucket, or
+  FILES_DIR      — output directory served at GET /files, with
+  PUBLIC_FILES_BASE — its https URL (see result_store.py)
   MAX_CONCURRENT — default 2
 """
 
@@ -54,6 +56,8 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Header, BackgroundTasks
 from google.cloud import storage
 from google.cloud.storage.retry import DEFAULT_RETRY
+
+import result_store
 from pydantic import BaseModel, Field, field_validator
 
 from gltf_meshopt import decode_if_meshopt
@@ -72,7 +76,8 @@ logging.basicConfig(
 log = logging.getLogger("segment")
 
 API_KEY = os.environ["API_KEY"]
-GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
+result_store.require_storage_config()
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 # Wall-clock ceiling for one segmentation. Before the 2026-08-11 merge-pass
 # rewrite, pathological meshes ran for 2.9 to 4 HOURS while the caller had long
@@ -83,7 +88,7 @@ JOB_TIMEOUT_S = float(os.environ.get("JOB_TIMEOUT_S", "600"))
 # GCS outlives it, so eviction only costs a read on a late poll.
 TASK_TTL_S = float(os.environ.get("TASK_TTL_S", "3600"))
 
-_bucket: Optional[storage.Bucket] = None
+_bucket = None  # a GCS bucket, or result_store.LocalBucket
 _sem: Optional[asyncio.Semaphore] = None
 _tasks: dict[str, dict] = {}
 
@@ -116,7 +121,7 @@ UPLOAD_RETRY = DEFAULT_RETRY.with_timeout(120.0)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _bucket, _sem
-    _bucket = storage.Client().bucket(GCS_BUCKET)
+    _bucket = result_store.open_bucket(GCS_BUCKET)
     _sem = asyncio.Semaphore(MAX_CONCURRENT)
     import trimesh
     log.info("segment service ready — trimesh %s", trimesh.__version__)
@@ -124,6 +129,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="segment-service", lifespan=lifespan)
+result_store.mount_files_route(app, lambda: _bucket)
 install_tracing(app, "segment")
 
 
@@ -324,8 +330,8 @@ async def _process(
                 ),
             )
 
-            result_url = f"https://storage.googleapis.com/{GCS_BUCKET}/{glb_name}"
-            manifest_url = f"https://storage.googleapis.com/{GCS_BUCKET}/{manifest_name}"
+            result_url = result_store.public_url(_bucket, glb_name)
+            manifest_url = result_store.public_url(_bucket, manifest_name)
 
             elapsed = time.time() - t0
             _tasks[task_id].update({

@@ -82,6 +82,7 @@ RUN pip install -r /app/requirements.txt
 
 WORKDIR /app
 COPY worker_security.py /app/worker_security.py
+COPY result_store.py test_result_store.py /app/
 COPY gltf_meshopt.py /app/gltf_meshopt.py
 COPY blender_fbx.py /app/blender_fbx.py
 COPY verify_fbx.py /app/verify_fbx.py
@@ -97,7 +98,8 @@ COPY test_gltf_meshopt.py /app/test_gltf_meshopt.py
 RUN API_KEY=build-gate GCS_BUCKET=build-gate python test_remesh.py \
     && python test_quad_budget.py \
     && python test_quad_engines.py \
-    && python test_gltf_meshopt.py
+    && python test_gltf_meshopt.py \
+    && python test_result_store.py
 
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

@@ -37,6 +37,10 @@ const VENDORED = [
 	// engines must emit the same track names, rotation basis and root convention.
 	'motion_decode.py',
 	'smpl_to_clip.py',
+	// Local result storage for the CPU workers that run beside the site
+	// (deploy/oracle/cpu-workers.sh): remesh, stylize, segment, rembg.
+	'result_store.py',
+	'test_result_store.py',
 ];
 
 const WORKERS_DIR = 'workers';
