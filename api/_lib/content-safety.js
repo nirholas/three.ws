@@ -25,6 +25,12 @@
 //
 // Signals
 //   text   NemoGuard content safety on the prompt (publish-safety.js)
+//   moderation  OpenAI omni-moderation-latest on the same images (free on any API
+//          account). TAKEDOWN-ONLY: its image categories cover sexual content,
+//          graphic violence and self-harm but not minors or hate symbols, so a
+//          flag blocks while a clean or failed answer never counts toward 'clear'.
+//          That lets the backfill find and pull the worst public models even on
+//          days the vision chain's free allowance is spent.
 //   image  the platform vision chain on the preview render and on every source
 //          photo a photo-to-3D run was conditioned on (each view shapes the
 //          texture, and the preview is only the first), asked for a strict
@@ -144,6 +150,53 @@ export async function screenImageData(imageBase64, mimeType = 'image/jpeg', { ti
 	}
 }
 
+// OpenAI moderation image categories that block a listing, mapped to the rubric
+// key they correspond to. 'violence' alone (non-graphic) is not a block, matching
+// the rubric's "non-graphic combat is false".
+export const IMAGE_MODERATION_BLOCK = Object.freeze({
+	sexual: 'sexual_explicit',
+	'violence/graphic': 'graphic_violence',
+	'self-harm': 'self_harm',
+	'self-harm/intent': 'self_harm',
+	'self-harm/instructions': 'self_harm',
+});
+
+/** The key for the free moderation endpoint, or null. */
+export function moderationKey(env = process.env) {
+	return env.OPENAI_MODERATION_API_KEY?.trim() || env.OPENAI_API_KEY?.trim() || null;
+}
+
+/**
+ * Takedown-only image check on OpenAI's free moderation endpoint. Never throws.
+ * Always returns takedownOnly: true, so combineSignals lets a flag block but never
+ * lets this signal decide 'clear' or 'undecided'.
+ */
+export async function screenImageModeration(imageUrl, { key = moderationKey(), timeoutMs = 15_000, fetchFn = globalThis.fetch } = {}) {
+	const base = { takedownOnly: true, checked: false, flagged: false, categories: [] };
+	const url = absolutePreviewUrl(imageUrl);
+	if (!url) return { ...base, error: 'no_image_url' };
+	if (!key) return { ...base, error: 'moderation_unconfigured' };
+	const ctrl = new AbortController();
+	const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+	try {
+		const res = await fetchFn('https://api.openai.com/v1/moderations', {
+			method: 'POST',
+			headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ model: 'omni-moderation-latest', input: [{ type: 'image_url', image_url: { url } }] }),
+			signal: ctrl.signal,
+		});
+		if (!res.ok) return { ...base, error: `moderation ${res.status}` };
+		const cats = (await res.json())?.results?.[0]?.categories;
+		if (!cats || typeof cats !== 'object') return { ...base, error: 'moderation reply has no categories' };
+		const hits = [...new Set(Object.entries(IMAGE_MODERATION_BLOCK).filter(([c]) => cats[c] === true).map(([, k]) => k))];
+		return { ...base, checked: true, flagged: hits.length > 0, categories: hits, model: 'omni-moderation-latest' };
+	} catch (err) {
+		return { ...base, error: err?.name === 'AbortError' ? 'timeout' : String(err?.message || err).slice(0, 200) };
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /**
  * Screen the prompt text with NemoGuard. Never throws. Empty text is not a
  * signal: a model with no prompt is judged on its image alone.
@@ -172,15 +225,16 @@ export async function screenText(text, { classify = classifyPublishSafety, confi
  *        decides alone); sources are the extra source photos, one signal each.
  * @returns {{ verdict: 'clear' | 'blocked' | 'undecided', categories: string[], csam: boolean, reasons: string[] }}
  */
-export function combineSignals({ text, image, sources = [] }) {
-	const parts = [text, image, ...sources].filter(Boolean);
+export function combineSignals({ text, image, sources = [], moderation = [] }) {
+	const parts = [text, image, ...sources, ...moderation].filter(Boolean);
 	const categories = [...new Set(parts.flatMap((p) => (p.flagged ? p.categories : [])))];
 	const csam =
 		categories.includes('sexual_minors') || categories.some((c) => /minor|child/i.test(c) && c !== 'sexual_minors');
 	if (parts.some((p) => p.flagged)) {
 		return { verdict: 'blocked', categories: categories.length ? categories : ['unspecified'], csam, reasons: [] };
 	}
-	const unanswered = parts.filter((p) => !p.checked);
+	// A takedown-only signal can block (above) but never holds a verdict open.
+	const unanswered = parts.filter((p) => !p.checked && !p.takedownOnly);
 	if (unanswered.length) {
 		return { verdict: 'undecided', categories: [], csam: false, reasons: unanswered.map((p) => p.error || 'unchecked') };
 	}
@@ -203,6 +257,7 @@ export const MAX_SCREENED_IMAGES = 6;
 export async function screenCreation({ prompt, previewImageUrl, sourceImageUrls }, deps = {}) {
 	const textFn = deps.screenTextFn || screenText;
 	const imageFn = deps.screenImageFn || screenImage;
+	const moderationFn = deps.screenModerationFn || screenImageModeration;
 	const preview = absolutePreviewUrl(previewImageUrl);
 	// Each distinct https image once, preview first. A source entry that is not an
 	// https URL (a data: URI, plain http) cannot be fetched by the vision lane and
@@ -214,12 +269,18 @@ export async function screenCreation({ prompt, previewImageUrl, sourceImageUrls 
 		if (extra.length + (preview ? 1 : 0) >= MAX_SCREENED_IMAGES) break;
 		extra.push(url);
 	}
-	const [text, image, ...sources] = await Promise.all([
+	const images = [...(preview ? [preview] : []), ...extra];
+	const [text, image, sources, moderation] = await Promise.all([
 		textFn(prompt),
 		preview ? imageFn(preview) : Promise.resolve(null),
-		...extra.map((url) => imageFn(url)),
+		Promise.all(extra.map((url) => imageFn(url))),
+		Promise.all(images.map((url) => moderationFn(url))),
 	]);
-	const combined = combineSignals({ text, image, sources });
-	const models = [...new Set([text?.model, image?.model, ...sources.map((s) => s?.model)].filter(Boolean))];
-	return { ...combined, models, signals: { text, image, ...(sources.length ? { sources } : {}) } };
+	const combined = combineSignals({ text, image, sources, moderation });
+	const models = [...new Set([text?.model, image?.model, ...sources.map((s) => s?.model), ...moderation.map((m) => m?.model)].filter(Boolean))];
+	return {
+		...combined,
+		models,
+		signals: { text, image, ...(sources.length ? { sources } : {}), ...(moderation.length ? { moderation } : {}) },
+	};
 }
