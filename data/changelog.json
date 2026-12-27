@@ -2,6 +2,13 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-27",
+			"title": "New agent skills for consistent characters, reference sheets, sprite packs and roster pages",
+			"summary": "Four new three.ws agent skills: design-a-3d-character keeps one character the same across avatars and variants, render-a-character-sheet renders a turnaround or pose sheet from one model, make-a-2d-sprite-pack turns a 3D character into an engine-ready sprite atlas from the Asset Studio and checks it with measurements, and build-a-character-select-scene builds a Three.js roster page. They ship in the skill pack and the Cursor and Grok plugins (2.1.0), adapted from fal-ai-community/skills under the MIT licence. Home and agent-registration thumbnails now crop around the model instead of the frame's centre.",
+			"tags": ["feature"],
+			"link": "/skills/3d-studio/"
+		},
+		{
 			"date": "2026-12-26",
 			"title": "Short links for selfies, printing, export and more now work",
 			"summary": "Addresses people guess no longer end on a page not found. /selfie opens Selfie to Avatar, /avatar opens Avatar Studio, /print and /3d-print open Materialize, /export and /text-to-3d open the Forge, /workflows opens Forge Workflows, and /trellis and /trellis-lab open the TRELLIS.2 Lab.",

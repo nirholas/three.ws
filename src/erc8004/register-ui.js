@@ -67,6 +67,7 @@ import { log } from '../shared/log.js';
 import { resolveURI } from '../ipfs.js';
 import { shortAddress } from '../shared/address.js';
 import { buildEmbedCredit } from '../../api/_lib/embed.js';
+import { smartCropLocal } from '../lib/smart-crop.js';
 
 ensureOnchainBadgeStyles();
 
@@ -1415,13 +1416,12 @@ export class RegisterUI {
 		if (btn) { btn.disabled = true; btn.textContent = '📸 Capturing…'; }
 		try {
 			renderer.render(scene, camera);
-			const w = srcCanvas.width, h = srcCanvas.height;
-			const size = Math.min(w, h);
-			const sx = (w - size) >> 1, sy = (h - size) >> 1;
+			// Square crop centred on the avatar (alpha or edge-energy focal point), not the canvas centre.
+			const { crop } = smartCropLocal(srcCanvas, 1);
 			const out = document.createElement('canvas');
-			out.width = out.height = Math.min(1024, size);
+			out.width = out.height = Math.min(1024, Math.round(crop.width));
 			const ctx = out.getContext('2d');
-			ctx.drawImage(srcCanvas, sx, sy, size, size, 0, 0, out.width, out.height);
+			ctx.drawImage(srcCanvas, crop.x, crop.y, crop.width, crop.height, 0, 0, out.width, out.height);
 			const blob = await new Promise((r) => out.toBlob(r, 'image/png'));
 			if (!blob) throw new Error('canvas toBlob failed');
 

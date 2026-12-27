@@ -54,6 +54,17 @@ rewritten to drive three.ws's own tools; each carries the notice in its body:
   .agents/skills/build-a-character-select-scene/ from fal-regenerate-3d
   (and their generated copies under public/, integrations/)
 
+fal-ai-community smart-crop (https://github.com/fal-ai-community/smart-crop),
+MIT License, Copyright (c) 2025 fal.ai, and fal-grok-plugin
+(https://github.com/fal-ai-community/fal-grok-plugin), MIT License,
+Copyright (c) 2026 fal.ai:
+
+  src/lib/smart-crop.js               calculateCrop and the Moondream focal
+                                      point request (notice in its header)
+  integrations/{cursor,grok}/three-ws/evals/
+                                      the hero-workflows / non-invocation
+                                      eval layout (cases written for three.ws)
+
   Permission is hereby granted, free of charge, to any person obtaining a
   copy of this software and associated documentation files (the "Software"),
   to deal in the Software without restriction, including without limitation
