@@ -131,7 +131,7 @@ describe('the Space lanes', () => {
 		expect(enqueue.auth).toBe('Bearer hf_test');
 	});
 
-	it('keeps a generator step's file when later steps send only "no change" updates and diffs', async () => {
+	it("keeps a generator step's file when later steps send only 'no change' updates and diffs", async () => {
 		process.env.HF_TOKEN = 'hf_test';
 		const rigged = { path: '/tmp/gradio/9/model_rigged.glb', meta: { _type: 'gradio.FileData' } };
 		const update = { __type__: 'update' };
