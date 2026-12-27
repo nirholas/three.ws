@@ -181,7 +181,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/ffmpegwasm/ffmpeg.wasm",
 			"funding": null,
-			"version": "0.12.15",
+			"version": "0.13.0",
 			"powers": "In-browser video/audio transcoding for capture and export flows."
 		},
 		{
@@ -192,7 +192,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/ffmpegwasm/ffmpeg.wasm",
 			"funding": null,
-			"version": "0.12.2",
+			"version": "0.13.0",
 			"powers": "Helper utilities for the @ffmpeg/ffmpeg WASM build."
 		},
 		{
@@ -348,7 +348,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/elalish/manifold",
 			"funding": null,
-			"version": "3.5.5",
+			"version": "4.0.0",
 			"powers": "Boolean mesh operations (union, difference, intersection) in the mesh-ops pipeline."
 		},
 		{
@@ -572,7 +572,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "4.0.105",
+			"version": "4.0.126",
 			"powers": null
 		},
 		{
@@ -583,7 +583,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "4.0.134",
+			"version": "4.0.141",
 			"powers": null
 		},
 		{
@@ -605,7 +605,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1190.0",
+			"version": "3.1194.0",
 			"powers": null
 		},
 		{
@@ -616,7 +616,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1189.0",
+			"version": "3.1195.0",
 			"powers": null
 		},
 		{
@@ -627,7 +627,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1189.0",
+			"version": "3.1194.0",
 			"powers": null
 		},
 		{
@@ -946,7 +946,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Kamino-Finance/klend-sdk",
 			"funding": null,
-			"version": "14.0.1",
+			"version": "14.1.1",
 			"powers": null
 		},
 		{
@@ -957,7 +957,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/Kamino-Finance/scope-sdk",
 			"funding": null,
-			"version": "14.0.0",
+			"version": "14.1.0",
 			"powers": null
 		},
 		{
@@ -1133,7 +1133,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/paulmillr/noble-curves",
 			"funding": "https://paulmillr.com/funding/",
-			"version": "2.5.0",
+			"version": "2.5.1",
 			"powers": null
 		},
 		{
@@ -1199,7 +1199,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/microsoft/playwright",
 			"funding": null,
-			"version": "1.66.0",
+			"version": "1.66.1",
 			"powers": null
 		},
 		{
@@ -1210,7 +1210,7 @@
 			"license": "Apache-2.0",
 			"repo": null,
 			"funding": null,
-			"version": "0.82.2",
+			"version": "0.83.0",
 			"powers": null
 		},
 		{
@@ -1232,7 +1232,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/pump-fun/pump-sdk",
 			"funding": null,
-			"version": "4.3.1",
+			"version": "4.3.2",
 			"powers": null
 		},
 		{
@@ -1309,7 +1309,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/solana-program/stake",
 			"funding": null,
-			"version": "0.11.0",
+			"version": "0.11.1",
 			"powers": null
 		},
 		{
@@ -1331,7 +1331,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/solana-program/token",
 			"funding": null,
-			"version": "0.18.0",
+			"version": "0.19.0",
 			"powers": null
 		},
 		{
@@ -1606,7 +1606,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.34.0",
+			"version": "2.35.0",
 			"powers": null
 		},
 		{
@@ -1749,7 +1749,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/axios/axios",
 			"funding": null,
-			"version": "1.21.0",
+			"version": "1.23.0",
 			"powers": null
 		},
 		{
@@ -1903,7 +1903,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/vasturiano/d3-force-3d",
 			"funding": null,
-			"version": "3.0.8",
+			"version": "3.0.9",
 			"powers": null
 		},
 		{
@@ -1947,7 +1947,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/e2b-dev/e2b",
 			"funding": null,
-			"version": "2.67.1",
+			"version": "2.68.0",
 			"powers": null
 		},
 		{
@@ -1958,7 +1958,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/guybedford/es-module-lexer",
 			"funding": null,
-			"version": "3.0.4",
+			"version": "3.0.6",
 			"powers": null
 		},
 		{
@@ -1980,7 +1980,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/ethers-io/ethers.js",
 			"funding": "https://github.com/sponsors/ethers-io/",
-			"version": "6.17.0",
+			"version": "6.18.0",
 			"powers": "EVM transaction building for the Base and other EVM-chain lanes."
 		},
 		{
@@ -2145,7 +2145,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/jsdom/jsdom",
 			"funding": null,
-			"version": "31.0.1",
+			"version": "31.3.0",
 			"powers": null
 		},
 		{
@@ -2211,7 +2211,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/livekit/client-sdk-js",
 			"funding": null,
-			"version": "2.26.2",
+			"version": "2.26.3",
 			"powers": "Real-time audio/video for the LiveKit avatar presence lane."
 		},
 		{
@@ -2318,10 +2318,10 @@
 			"kind": "npm",
 			"name": "n8ao",
 			"area": "infrastructure",
-			"license": "ISC",
+			"license": "CC0-1.0",
 			"repo": "https://github.com/N8python/n8ao",
 			"funding": null,
-			"version": "2.1.1",
+			"version": "2.1.2",
 			"powers": null
 		},
 		{
@@ -2341,9 +2341,9 @@
 			"name": "node-html-parser",
 			"area": "infrastructure",
 			"license": "MIT",
-			"repo": "https://github.com/taoqf/node-fast-html-parser",
+			"repo": "https://github.com/taoqf/node-html-parser",
 			"funding": null,
-			"version": "9.0.7",
+			"version": "9.0.22",
 			"powers": null
 		},
 		{
@@ -2365,7 +2365,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/node-opcua/node-opcua",
 			"funding": "https://github.com/sponsors/erossignon",
-			"version": "2.191.0",
+			"version": "2.196.0",
 			"powers": null
 		},
 		{
@@ -2442,7 +2442,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/microsoft/playwright",
 			"funding": null,
-			"version": "1.66.0",
+			"version": "1.66.1",
 			"powers": null
 		},
 		{
@@ -2453,7 +2453,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/prettier/prettier",
 			"funding": "https://github.com/prettier/prettier?sponsor=1",
-			"version": "3.10.1",
+			"version": "3.10.3",
 			"powers": null
 		},
 		{
@@ -2508,7 +2508,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/resend/resend-node",
 			"funding": null,
-			"version": "6.39.0",
+			"version": "6.50.0",
 			"powers": null
 		},
 		{
@@ -2552,7 +2552,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/nolimits4web/Swiper",
 			"funding": "https://sponsors.nolimits4web.com",
-			"version": "14.4.0",
+			"version": "14.5.0",
 			"powers": null
 		},
 		{
@@ -2860,7 +2860,7 @@
 			"license": "Apache-2.0",
 			"repo": "http://mediapipe.dev",
 			"funding": null,
-			"version": "1.3.0",
+			"version": "1.5.0",
 			"powers": "Pose, hand, and face landmark detection behind video-to-motion capture and the home voice camera lane."
 		},
 		{
@@ -3055,7 +3055,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/pixiv/three-vrm",
 			"funding": null,
-			"version": "3.6.0",
+			"version": "3.6.1",
 			"powers": "VRM avatar import and rendering across the viewer and avatar pipeline."
 		},
 		{
@@ -3198,7 +3198,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/mrdoob/three.js",
 			"funding": "https://github.com/sponsors/mrdoob",
-			"version": "0.187.0",
+			"version": "0.188.0",
 			"powers": "The 3D engine behind every viewer: the Forge stage, AR Studio, the agent embeds, and the Entity Studio."
 		},
 		{
@@ -3297,7 +3297,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/elevenlabs/elevenlabs-js",
 			"funding": null,
-			"version": "2.83.0",
+			"version": "2.85.0",
 			"powers": "The agent's text-to-speech voice in chat, calls, and the home voice loop."
 		},
 		{
