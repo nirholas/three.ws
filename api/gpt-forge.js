@@ -76,6 +76,7 @@ import { preflightRig, refundFailedRigJob } from './_lib/rig-preflight.js';
 import { textToImage, synthesizeTurnaroundViews, ladderBudgetMs } from './_mcp3d/text-to-image.js';
 import { createRegenProvider } from './_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from './_providers/gcp.js';
+import { createHfToolProvider, isHfToolJob } from './_providers/hf-tools.js';
 import { BYOK_PROVIDER_FACTORIES } from './_providers/byok-registry.js';
 import {
 	PATHS,
@@ -3153,15 +3154,24 @@ async function startRigJob(req, res) {
 	// not only when the highest-precedence provider happens to be the rigger.
 	let provider = null;
 	let providerName = 'replicate';
-	if (process.env.GCP_RECONSTRUCTION_KEY) {
-		try {
-			const gcp = createGcpProvider();
-			if (gcp.supportsMode('rerig')) {
-				provider = gcp;
-				providerName = 'gcp';
-			}
-		} catch {
-			// fall through to Replicate
+	// The rig worker may hold its own GCP_UNIRIG_KEY; createGcpProvider() throws
+	// when no key of any kind is set.
+	try {
+		const gcp = createGcpProvider();
+		if (gcp.supportsMode('rerig')) {
+			provider = gcp;
+			providerName = 'gcp';
+		}
+	} catch {
+		// fall through to the free Space lane, then Replicate
+	}
+	// No rig worker: the free Make-It-Animatable Space before paid Replicate, the
+	// same order as api/forge.js. Its "hft_" job id rides the gcp job token.
+	if (!provider) {
+		const hf = createHfToolProvider();
+		if (hf.supportsMode('rerig')) {
+			provider = hf;
+			providerName = 'gcp';
 		}
 	}
 	if (!provider) {
@@ -3567,6 +3577,9 @@ async function pollJob(req, res, jobId) {
 		} else if (provider === 'pollinations') {
 			const { createRegenProvider: createPollinations } = await import('./_providers/pollinations.js');
 			result = await createPollinations().status(upstreamId);
+		} else if (provider === 'gcp' && isHfToolJob(upstreamId)) {
+			// A rig job on the free Space lane: its record lives with the Space provider.
+			result = await createHfToolProvider().status(upstreamId);
 		} else if (provider === 'gcp') {
 			// Serves every self-host lane (Hunyuan3D, TripoSG sketch), the job
 			// envelope carries the worker URL it was submitted to.
