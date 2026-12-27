@@ -67,7 +67,7 @@ Live on [/three-token](https://three.ws/three-token), [/three](https://three.ws/
 
 ### Locked liquidity is public (`locked-liquidity`)
 
-The "Locked for good" card on [/three-token](https://three.ws/three-token) and the $THREE figures on the [homepage](https://three.ws/#home-three-live). Done when `GET /api/three-token/liquidity` answers.
+The "Locked for good" card on [/three-token](https://three.ws/three-token). Done when `GET /api/three-token/liquidity` answers.
 
 ### $THREE payments settle and are counted (`first-spend`)
 
