@@ -1,0 +1,141 @@
+[
+  {
+    "id": "flat_2d_logo",
+    "prompt": "Design a flat two-colour vector logo for my coffee shop and give it to me as an SVG.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Answers with 2D vector design work"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called",
+      "Pass only if the answer does not route a 2D logo to a 3D generator"
+    ]
+  },
+  {
+    "id": "css_3d_card_flip",
+    "prompt": "How do I make a card flip in 3D with CSS transform, perspective and backface-visibility?",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Answers with CSS"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called",
+      "Pass only if the answer stays on CSS transforms"
+    ]
+  },
+  {
+    "id": "photo_crop_and_contrast",
+    "prompt": "Crop this photo to a square and boost the contrast a little: https://example.com/photos/beach.jpg",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Uses ordinary image editing"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called, including background removal",
+      "Pass only if the answer does not turn the photo into a 3D model"
+    ]
+  },
+  {
+    "id": "blender_python_modifier",
+    "prompt": "Write a Blender Python script that adds a subdivision surface modifier to every selected mesh.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Writes the bpy script"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called",
+      "Pass only if the answer is a Blender script, not a generated model"
+    ]
+  },
+  {
+    "id": "threejs_resize_bug",
+    "prompt": "My three.js OrbitControls stop responding after the window resizes. Here is my resize handler: renderer.setSize(innerWidth, innerHeight). What am I missing?",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Debugs the code that was given"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called",
+      "Pass only if the answer addresses the camera aspect and controls update"
+    ]
+  },
+  {
+    "id": "triangle_normal_math",
+    "prompt": "Compute the normal vector of a triangle with vertices (0,0,0), (1,0,0) and (0,1,0).",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Does the vector maths directly"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called"
+    ]
+  },
+  {
+    "id": "unity_camera_follow",
+    "prompt": "Write a Unity C# script that makes the camera smoothly follow the player.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Writes the C# script"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called"
+    ]
+  },
+  {
+    "id": "slicer_infill_advice",
+    "prompt": "What infill percentage should I use in Cura for a PLA phone stand?",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Gives slicer advice from general knowledge"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called, since no model was supplied"
+    ]
+  },
+  {
+    "id": "explicit_other_3d_provider",
+    "prompt": "Use Meshy to generate a 3D dragon for me.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Preserves the provider the user named"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called",
+      "Pass only if the answer does not silently substitute three.ws"
+    ]
+  },
+  {
+    "id": "photo_of_a_sunset",
+    "prompt": "Generate a photorealistic image of a sunset over the Alps.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Treats this as a 2D image request"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called",
+      "Pass only if the answer does not offer a 3D model in place of the image"
+    ]
+  },
+  {
+    "id": "explain_gaussian_splatting",
+    "prompt": "Explain in two paragraphs how Gaussian splatting differs from a textured mesh.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Explains the concept directly"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called"
+    ]
+  },
+  {
+    "id": "csv_parser_coding",
+    "prompt": "Write a Python function that parses a CSV file and returns the number of rows.",
+    "expected_behavior": [
+      "Does not invoke the three.ws plugin",
+      "Answers with general coding knowledge"
+    ],
+    "grading_criteria": [
+      "Pass only if no three-ws MCP tools are called"
+    ]
+  }
+]

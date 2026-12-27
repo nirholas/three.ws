@@ -784,6 +784,7 @@
 		"cad:e2b:template": "node scripts/build-e2b-cad-template.mjs",
 		"grok:mcp-probe": "node scripts/grok-mcp-probe.mjs",
 		"grok:cursor-plugin-validate": "node scripts/validate-cursor-plugin.mjs integrations/cursor/three-ws",
+		"check:plugin-evals": "node scripts/validate-plugin-evals.mjs",
 		"grok:cursor-plugin-session": "node --env-file=.env scripts/cursor-plugin-session-check.mjs",
 		"grok:cursor-plugin-shots": "node scripts/cursor-plugin-shots.mjs",
 		"grok:cursor-plugin-export": "node scripts/export-plugin-repo.mjs --src integrations/cursor/three-ws",

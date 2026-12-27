@@ -15,7 +15,7 @@ Configuration plus Markdown, no local code:
   registration). It serves every 3D tool three.ws runs and takes a free account
   only: it never answers 402, never quotes a price and leaves out the platform's
   on-chain and purchase tools.
-- `rules/` (3 agent-requested rules), `skills/` (4 skills) and `commands/`
+- `rules/` (3 agent-requested rules), `skills/` (8 skills) and `commands/`
   (13, from `/make-3d` to `/print`) teach the agent when to use which tool.
 - No hooks, no shell commands, no background processes, no telemetry.
 

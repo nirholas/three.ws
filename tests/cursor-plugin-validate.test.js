@@ -84,7 +84,7 @@ describe('validate-cursor-plugin on the real plugin', () => {
 		expect(res.errors).toEqual([]);
 		expect(res.ok).toBe(true);
 		expect(res.manifest.name).toBe('three-ws');
-		expect(res.components.skills).toHaveLength(4);
+		expect(res.components.skills).toHaveLength(8);
 		expect(res.components.rules.length).toBeGreaterThan(0);
 		expect(res.mcpServers).toEqual([{ name: 'three-ws', url: 'https://three.ws/mcp/3d' }]);
 	});
