@@ -13,9 +13,13 @@ import { gatherSubsystemHealth } from './_lib/ops/subsystem-health.js';
 import { ttsConfigured, nvidiaAsrConfigured } from './_lib/ai-speech.js';
 import { alertChannels } from './_lib/alert-channels.js';
 import { redactPublicHealth } from './_lib/ops/public-redact.js';
+import { releaseCommit } from './_lib/runtime-info.js';
 
 const STARTED_AT = Date.now();
-const VERSION = process.env.VERCEL_GIT_COMMIT_SHA || process.env.npm_package_version || 'dev';
+// The commit the build stamped into dist/build-info.json (runtime-info.js). It
+// read VERCEL_GIT_COMMIT_SHA, then npm_package_version; production sets neither
+// (no Vercel, and the container starts with plain `node`), so it answered "dev".
+const VERSION = releaseCommit() || process.env.npm_package_version || 'dev';
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const RESEND_CACHE_TTL_MS = CACHE_TTL_MS;

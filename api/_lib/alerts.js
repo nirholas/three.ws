@@ -37,6 +37,7 @@ import { createHash } from 'node:crypto';
 import { cacheGet, cacheSet } from './cache.js';
 import { fetchUpstream } from './upstream-fetch.js';
 import { alertChannels, emailAlertConfig, telegramConfig } from './alert-channels.js';
+import { deploymentEnvironment } from './runtime-info.js';
 
 export { alertChannels } from './alert-channels.js';
 
@@ -232,7 +233,9 @@ export function createOpsAlerter(deps = {}) {
 	const persist = deps.persist || persistAlert;
 	const now = deps.now || Date.now;
 	const envDep = deps.environment;
-	const envOf = typeof envDep === 'function' ? envDep : () => envDep || process.env.VERCEL_ENV || 'development';
+	// The label comes from NODE_ENV (runtime-info.js). It read VERCEL_ENV, which
+	// nothing sets on the Oracle server, so every production alert said `development`.
+	const envOf = typeof envDep === 'function' ? envDep : () => envDep || deploymentEnvironment();
 
 	async function cacheRead(key) {
 		try {
@@ -472,7 +475,7 @@ export async function sendWarnDigest(deps = {}) {
 	const load = deps.load || loadDigestRows;
 	const cache = deps.cache || defaultCache;
 	const t = (deps.now || Date.now)();
-	const environment = deps.environment || process.env.VERCEL_ENV || 'development';
+	const environment = deps.environment || deploymentEnvironment();
 	if (!transport) return { sent: false, reason: 'email_unconfigured' };
 
 	const key = `alert:digest:email:${Math.floor(t / HOUR_MS)}`;

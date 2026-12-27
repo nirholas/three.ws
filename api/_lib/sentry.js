@@ -1,6 +1,7 @@
-// Sentry error reporting for Vercel serverless functions.
+// Sentry error reporting for the API server.
 // Required env: SENTRY_DSN
-// Optional env: SENTRY_ENVIRONMENT (defaults to VERCEL_ENV), SENTRY_RELEASE (defaults to VERCEL_GIT_COMMIT_SHA)
+// Optional env: SENTRY_ENVIRONMENT (defaults to NODE_ENV), SENTRY_RELEASE (defaults to the
+// commit stamped into dist/build-info.json; see runtime-info.js)
 //
 // Usage: import { captureException } from './_lib/sentry.js'
 // serverError() in http.js calls this automatically for 5xx errors.
@@ -19,6 +20,7 @@
 // Spec: https://develop.sentry.dev/sdk/envelopes/
 
 import { webcrypto } from 'node:crypto';
+import { deploymentEnvironment, releaseCommit } from './runtime-info.js';
 
 const crypto = globalThis.crypto || webcrypto;
 
@@ -81,9 +83,8 @@ function baseEvent(level) {
 		platform: 'node',
 		level,
 		logger: 'three.ws',
-		environment: process.env.SENTRY_ENVIRONMENT || process.env.VERCEL_ENV || 'development',
-		release: process.env.SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA || undefined,
-		server_name: process.env.VERCEL_REGION || undefined,
+		environment: process.env.SENTRY_ENVIRONMENT || deploymentEnvironment(),
+		release: process.env.SENTRY_RELEASE || releaseCommit() || undefined,
 		sdk: { name: 'threews.fetch', version: '1.0.0' },
 	};
 }

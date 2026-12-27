@@ -6,6 +6,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('../../api/_lib/zauth.js', () => ({ instrument: () => {}, drain: async () => {} }));
 vi.mock('../../api/_lib/sentry.js', () => ({ captureException: () => {} }));
+// The release healthz reports is the commit stamped into dist/build-info.json
+// (runtime-info.js). Production has no VERCEL_GIT_COMMIT_SHA and starts with
+// plain `node`, so the old Vercel-first lookup answered "dev" on 2026-12-27.
+const { RELEASE_SHA } = vi.hoisted(() => ({ RELEASE_SHA: '50b5d875c3cb9ab2910b68ae89f3324b06620a0a' }));
+vi.mock('../../api/_lib/runtime-info.js', () => ({
+	releaseCommit: () => RELEASE_SHA,
+	deploymentEnvironment: () => 'production',
+}));
 // Keep the suite hermetic: with no DB, probeMonitor falls back to the
 // serverless-liveness signal (running: true) and the x402 sub-probes degrade
 // gracefully. Without this mock the build would query the production DB, where
@@ -67,6 +75,11 @@ describe('GET /api/healthz', () => {
 		expect(typeof body.uptime).toBe('number');
 		expect(typeof body.uptimeMs).toBe('number');
 		expect(body.monitor.running).toBe(true);
+	});
+
+	it('reports the stamped release as its version, not "dev"', async () => {
+		const { body } = await callHealthz();
+		expect(body.version).toBe(RELEASE_SHA);
 	});
 
 	// Ops alerts always persist to the ops_alerts table; the table is the primary

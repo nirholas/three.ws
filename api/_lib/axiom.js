@@ -1,4 +1,4 @@
-// Axiom event ingest for Vercel serverless functions — payment/business metrics.
+// Axiom event ingest for the API server: payment/business metrics.
 // Optional env: AXIOM_TOKEN (API token), AXIOM_DATASET (dataset name).
 //               AXIOM_URL (override host, e.g. https://api.eu.axiom.co for EU).
 //
@@ -17,6 +17,8 @@
 //
 // Ingest API: POST {host}/v1/datasets/{dataset}/ingest  (Bearer token, JSON array)
 // Docs: https://axiom.co/docs/restapi/ingest
+
+import { deploymentEnvironment, releaseCommit } from './runtime-info.js';
 
 const DEFAULT_HOST = 'https://api.axiom.co';
 
@@ -42,13 +44,12 @@ export function axiomEnabled() {
 }
 
 // Common envelope fields, mirroring sentry.js: Axiom keys on `_time`, and we tag
-// every row with environment / release / region so dashboards can slice by deploy.
+// every row with environment and release so dashboards can slice by deploy.
 function envelope(fields) {
 	return {
 		_time: new Date().toISOString(),
-		environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'development',
-		release: process.env.VERCEL_GIT_COMMIT_SHA || undefined,
-		region: process.env.VERCEL_REGION || undefined,
+		environment: deploymentEnvironment(),
+		release: releaseCommit() || undefined,
 		...fields,
 	};
 }
