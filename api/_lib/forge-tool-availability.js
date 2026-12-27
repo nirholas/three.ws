@@ -28,6 +28,7 @@
 
 import { createRegenProvider } from '../_providers/gcp.js';
 import { createRegenProvider as createReplicateProvider } from '../_providers/replicate.js';
+import { createHfToolProvider, laneCooldownSeconds, LANES as SPACE_LANES } from '../_providers/hf-tools.js';
 import { usdWorkerConfig } from './usd-export.js';
 import { xaiImageConfigured } from './xai-image.js';
 
@@ -48,7 +49,7 @@ export const FORGE_TOOLS = Object.freeze([
 	Object.freeze({ id: 'segment', urlEnv: 'GCP_SEGMENT_URL', host: 'cpu', label: 'Segment into parts', mode: 'segment', worker: 'workers/segment', handler: 'api/forge-segment.js' }),
 	Object.freeze({ id: 'rembg', urlEnv: 'GCP_REMBG_URL', host: 'cpu', label: 'Background removal', mode: 'rembg', worker: 'workers/rembg', handler: 'api/forge-rembg.js' }),
 	Object.freeze({ id: 'rig', urlEnv: 'GCP_UNIRIG_URL', host: 'gpu', label: 'Auto-rig', mode: 'rerig', replicateFallback: true, worker: 'workers/rig', handler: 'api/forge.js?action=rig' }),
-	Object.freeze({ id: 'text2motion', urlEnv: 'GCP_TEXT2MOTION_URL', host: 'gpu', label: 'Animate from text', mode: 'text2motion', worker: 'workers/model-text2motion', handler: 'api/forge-motion.js' }),
+	Object.freeze({ id: 'text2motion', urlEnv: 'GCP_TEXT2MOTION_URL', host: 'cpu', cpuName: 'text2motion', label: 'Animate from text', mode: 'text2motion', worker: 'workers/model-text2motion', handler: 'api/forge-motion.js' }),
 	Object.freeze({ id: 'texture', urlEnv: 'GCP_TEXTURE_URL', host: 'gpu', label: 'Magic Brush region retexture', mode: 'retex_region', worker: 'workers/texture', handler: 'api/studio/retexture-region.js' }),
 	Object.freeze({ id: 'holopart', urlEnv: 'MODEL_HOLOPART_URL', host: 'gpu', label: 'Regenerate a part (HoloPart)', mode: 'holopart', worker: 'workers/model-holopart', handler: 'api/forge-holopart.js' }),
 	Object.freeze({ id: 'sam3d', urlEnv: 'MODEL_SAM3D_URL', host: 'gpu', label: 'Photo to scene objects', mode: 'sam3d', worker: 'workers/model-sam3d-objects', handler: 'api/forge-scene-objects.js' }),
@@ -79,6 +80,16 @@ function replicateSupports(mode) {
 	}
 }
 
+// The free ZeroGPU Space lane for a mode (api/_providers/hf-tools.js): on with
+// HF_TOKEN, off while its daily quota is spent.
+function spaceSupports(mode) {
+	try {
+		return createHfToolProvider().supportsMode(mode);
+	} catch {
+		return false;
+	}
+}
+
 function usdAvailable() {
 	try {
 		const cfg = usdWorkerConfig();
@@ -100,7 +111,9 @@ export function forgeToolAvailability() {
 					? xaiImageConfigured()
 					: t.usd
 						? usdAvailable()
-						: Boolean(provider?.supportsMode(t.mode)) || Boolean(t.replicateFallback && replicateSupports(t.mode)),
+						: Boolean(provider?.supportsMode(t.mode)) ||
+							spaceSupports(t.mode) ||
+							Boolean(t.replicateFallback && replicateSupports(t.mode)),
 			},
 		]),
 	);
@@ -169,6 +182,9 @@ export async function forgeToolAvailabilityLive({ fetchImpl = globalThis.fetch, 
 			// Auto-rig with a Replicate lane stays offered even if its worker is down:
 			// POST /api/forge?action=rig falls through to Replicate on its own.
 			if (t.replicateFallback && replicateRig) return;
+			// Likewise a tool with a free Space lane: the handler uses it when the
+			// worker is not there, and the Space is https, so it is never probed.
+			if (spaceSupports(t.mode)) return;
 			const base = workerBaseUrl(t);
 			if (!base || !probeable(base)) return;
 			if (!(await probeHealth(base, fetchImpl, now))) tools[t.id] = { ...tools[t.id], available: false };
@@ -190,13 +206,20 @@ export function toolFix(id) {
 	if (!tool) return null;
 	if (tool.xai) return null;
 	if (tool.usd) return 'Operator: run `sudo bash /opt/three-ws/usd-export.sh up` on the server (deploy/oracle/usd-export.sh).';
-	const name = workerName(tool);
+	const name = tool.cpuName || workerName(tool);
 	if (tool.host === 'cpu') {
 		return `Operator: run \`sudo bash /opt/three-ws/cpu-workers.sh up ${name}\` on the server (deploy/oracle/cpu-workers.sh). It builds ${tool.worker}, starts it next to the site and connects it.`;
 	}
 	const urlVar = tool.urlEnv;
 	const keyVar = tool.urlEnv.replace(/_URL$/, '_KEY');
 	const rig = tool.replicateFallback ? ' Or set REPLICATE_RERIG_MODEL to a Replicate rigging model.' : '';
+	if (tool.mode && Object.hasOwn(SPACE_LANES, tool.mode)) {
+		const wait = laneCooldownSeconds(tool.mode);
+		const free = wait
+			? `Its free lane (the ${SPACE_LANES[tool.mode].space} Space) has used today's GPU quota and is back in about ${Math.max(1, Math.round(wait / 60))} minutes.`
+			: `Free lane: set HF_TOKEN (a Hugging Face read token) on the API service and it runs on the ${SPACE_LANES[tool.mode].space} Space within the account's daily ZeroGPU quota.`;
+		return `${free} Without a daily limit: deploy ${tool.worker} on an NVIDIA GPU (docs/ops/forge-editing-tools.md) and set ${urlVar} and ${keyVar}.${rig}`;
+	}
 	return `Operator: ${tool.worker} needs an NVIDIA GPU. Deploy it (docs/ops/forge-editing-tools.md), then set ${urlVar} and ${keyVar} on the API service.${rig}`;
 }
 

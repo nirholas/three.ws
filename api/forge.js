@@ -76,6 +76,7 @@ import { actingForOf, chargeSubjectGeneration, refundSubjectGeneration, subjectQ
 import { textToImage, synthesizeTurnaroundViews } from './_mcp3d/text-to-image.js';
 import { createRegenProvider } from './_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from './_providers/gcp.js';
+import { createHfToolProvider, isHfToolJob } from './_providers/hf-tools.js';
 import { BYOK_PROVIDER_FACTORIES } from './_providers/byok-registry.js';
 import { tripoModelVersion } from './_providers/tripo.js';
 import {
@@ -3341,15 +3342,26 @@ async function startRigJob(req, res) {
 	// not only when the highest-precedence provider happens to be the rigger.
 	let provider = null;
 	let providerName = 'replicate';
-	if (process.env.GCP_RECONSTRUCTION_KEY) {
-		try {
-			const gcp = createGcpProvider();
-			if (gcp.supportsMode('rerig')) {
-				provider = gcp;
-				providerName = 'gcp';
-			}
-		} catch {
-			// fall through to Replicate
+	// No key check up front: the rig worker may hold its own GCP_UNIRIG_KEY
+	// instead of the shared one, and createGcpProvider() throws when neither is set.
+	try {
+		const gcp = createGcpProvider();
+		if (gcp.supportsMode('rerig')) {
+			provider = gcp;
+			providerName = 'gcp';
+		}
+	} catch {
+		// fall through to the free Space lane, then Replicate
+	}
+	// No rig worker: the free Make-It-Animatable Space (the model workers/rig
+	// wraps) before paid Replicate, so a free deployment never routes to a paid
+	// rigger on its own. Its jobs ride the gcp job token like a worker's, and the
+	// status poll hands an "hft_" id to the Space lane (api/_providers/hf-tools.js).
+	if (!provider) {
+		const hf = createHfToolProvider();
+		if (hf.supportsMode('rerig')) {
+			provider = hf;
+			providerName = 'gcp';
 		}
 	}
 	if (!provider) {
@@ -3748,6 +3760,10 @@ async function pollJob(req, res, jobId) {
 		} else if (provider === 'pollinations') {
 			const { createRegenProvider: createPollinations } = await import('./_providers/pollinations.js');
 			result = await createPollinations().status(upstreamId);
+		} else if (provider === 'gcp' && isHfToolJob(upstreamId)) {
+			// A rig job on the free Space lane (startRigJob): its record lives with
+			// the Space provider, not behind a worker URL.
+			result = await createHfToolProvider().status(upstreamId);
 		} else if (provider === 'gcp') {
 			// Serves every self-host lane (Hunyuan3D, TripoSG sketch), the job
 			// envelope carries the worker URL it was submitted to.

@@ -18,7 +18,9 @@ import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from
 import { requireCreator } from './_lib/creator-account.js';
 import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
-import { createRegenProvider } from './_providers/gcp.js';
+// The splat worker when one is connected, else the free TripoSplat Space lane
+// (api/_lib/edit-provider.js): same contract, same result fields.
+import { createEditProvider as createRegenProvider } from './_lib/edit-provider.js';
 import { verifySplatResult } from './_lib/splat-result.js';
 
 const JOB_ID_RE = /^[A-Za-z0-9_-]{20,600}$/;
