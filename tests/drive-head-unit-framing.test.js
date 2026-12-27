@@ -45,8 +45,11 @@ describe('/drive framing for the open head unit', () => {
 
 	it('does not widen framing for any other page', () => {
 		for (const path of ['/', '/pricing', '/wallet', '/drive-anything']) {
-			const csp = headersFor(path)['content-security-policy'] || '';
-			for (const origin of LOOPBACK) expect(csp, path).not.toContain(origin);
+			// Only frame-ancestors is about framing: connect-src lists loopback for
+			// the local Modly/Ollama bridges, which is a different question.
+			const policy = parsePolicy(headersFor(path)['content-security-policy'] || '');
+			const ancestors = [...(policy.get('frame-ancestors') || [])];
+			for (const origin of LOOPBACK) expect(ancestors, path).not.toContain(origin);
 		}
 	});
 });

@@ -30,6 +30,8 @@ export const SECURITY_HEADERS = [
 	'x-xss-protection',
 	'referrer-policy',
 	'permissions-policy',
+	// Names the endpoint the CSP `report-to csp` directive delivers to.
+	'reporting-endpoints',
 ];
 
 /** The `frame-ancestors` sources of a CSP value, or null when it sets none. */

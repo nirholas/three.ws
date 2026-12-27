@@ -56,8 +56,8 @@ panel framed from `https://three.ws/sperax/iframe`, the same URL SperaxOS itself
 frames. Not a screenshot: the actual plugin panel, running in the post.
 
 That is possible because three.ws already serves
-`frame-ancestors 'self' https://ibm.com https://*.ibm.com`, so community.ibm.com
-is allowlisted to frame it.
+`frame-ancestors 'self' https://ibm.com https://www.ibm.com https://community.ibm.com`,
+so community.ibm.com is allowlisted to frame it.
 
 Two prerequisites, both real:
 

@@ -31,9 +31,45 @@ export const GUARDED_FEATURES = ['camera', 'microphone', 'geolocation', 'usb', '
 /**
  * Paths whose CSP may keep `'unsafe-eval'`, each for a reason recorded at the
  * route in vercel.json. /scene runs user-authored scene scripts in a sandboxed
- * evaluator. Anything else gaining it is a weakening.
+ * evaluator. /usd runs the OpenUSD WebAssembly build, whose embind glue creates
+ * its bindings with `new Function`; it is isolated to its own route for that
+ * reason. Anything else gaining it is a weakening.
  */
-export const UNSAFE_EVAL_PATHS = [/^\/scene\/?$/];
+export const UNSAFE_EVAL_PATHS = [/^\/scene\/?$/, /^\/usd\/?$/];
+
+/**
+ * Script hosts that must never be allowlisted by host alone. A CSP that trusts
+ * one of these trusts whatever it serves, and each serves a known bypass:
+ * ajax.googleapis.com and a bare cdnjs.cloudflare.com both host old AngularJS
+ * builds whose template expressions execute without an inline script. cdnjs is
+ * fine pinned to the libraries we load (`https://cdnjs.cloudflare.com/ajax/libs/<lib>/`).
+ */
+export const BYPASS_SCRIPT_HOSTS = ['https://ajax.googleapis.com', 'https://cdnjs.cloudflare.com', 'https://cdnjs.cloudflare.com/'];
+
+/**
+ * Host apps whose framing contract names wildcard subdomains: Microsoft Teams,
+ * Outlook and Office for the web load tabs and add-ins from tenant and regional
+ * subdomains we cannot enumerate. A wildcard on any other third-party domain
+ * lets every subdomain of it (user content, other tenants) frame the page.
+ */
+export const FRAME_ANCESTOR_WILDCARD_DOMAINS = [
+	'teams.microsoft.com',
+	'cloud.microsoft',
+	'office.com',
+	'office365.com',
+	'microsoft365.com',
+	'officeapps.live.com',
+	'officeapps.microsoft.com',
+	'sharepoint.com',
+];
+
+/**
+ * Responses allowed to omit form-action, each for a reason recorded in the
+ * handler. The OAuth consent form posts to us and we answer with a redirect to
+ * the client's own redirect_uri; Chrome applies form-action to that redirect,
+ * so any value short of every origin breaks the flow (api/oauth/[action].js).
+ */
+export const FORM_ACTION_EXEMPT_PATHS = [/^\/api\/oauth\/authorize\/?$/];
 
 function parsePolicy(value) {
 	const directives = new Map();
@@ -66,10 +102,19 @@ function checkCsp(value, { path, isHtml, production }, problems) {
 	const baseUri = policy.get('base-uri');
 	if (!baseUri || !baseUri.every((s) => s === "'self'" || s === "'none'")) problems.push("CSP base-uri is not 'self' or 'none'");
 	if (!policy.has('frame-ancestors')) problems.push('CSP sets no frame-ancestors');
+	for (const src of policy.get('frame-ancestors') || []) {
+		const m = /^https:\/\/\*\.(.+)$/.exec(src);
+		if (m && !FRAME_ANCESTOR_WILDCARD_DOMAINS.includes(m[1]))
+			problems.push(`CSP frame-ancestors lets every subdomain of ${m[1]} frame the page`);
+	}
+	if (isHtml && !policy.has('default-src')) problems.push('CSP sets no default-src');
+	if (isHtml && !policy.has('form-action') && !FORM_ACTION_EXEMPT_PATHS.some((re) => re.test(path)))
+		problems.push('CSP sets no form-action');
 	const script = policy.get('script-src') || policy.get('default-src');
 	if (!script) return;
 	if (script.some((s) => s === '*' || s === 'https:' || s === 'http:' || s === 'data:'))
 		problems.push('CSP script-src allows any host');
+	for (const host of BYPASS_SCRIPT_HOSTS) if (script.includes(host)) problems.push(`CSP script-src trusts all of ${host}`);
 	if (script.includes("'unsafe-eval'") && !UNSAFE_EVAL_PATHS.some((re) => re.test(path)))
 		problems.push("CSP script-src allows 'unsafe-eval'");
 	// Production rewrites 'unsafe-inline' into per-page sha256 hashes
