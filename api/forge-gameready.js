@@ -41,7 +41,9 @@ import { limits, clientIp } from './_lib/rate-limit.js';
 import { requireCreator, resolveCreator } from './_lib/creator-account.js';
 import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
-import { createRegenProvider } from './_providers/gcp.js';
+// The remesh worker, plus the artist topology from the LATO.2 worker or, with
+// none connected, the free LATO.2 Space lane (api/_lib/edit-provider.js).
+import { createEditProvider as createRegenProvider } from './_lib/edit-provider.js';
 import { mirrorToR2 } from './_lib/mirror-r2.js';
 import { getObjectBuffer, putObject, publicUrl } from './_lib/r2.js';
 import { fetchModel } from './_lib/fetch-model.js';

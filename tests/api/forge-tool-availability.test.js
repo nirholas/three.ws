@@ -331,7 +331,8 @@ describe('toolUnavailableBody', () => {
 		const { toolUnavailableBody } = await import('../../api/_lib/forge-tool-availability.js');
 		expect(toolUnavailableBody('holopart').fix).toMatch(/workers\/model-holopart needs an NVIDIA GPU.*MODEL_HOLOPART_URL and MODEL_HOLOPART_KEY/);
 		expect(toolUnavailableBody('rig').fix).toMatch(/GCP_UNIRIG_URL and GCP_UNIRIG_KEY.*REPLICATE_RERIG_MODEL/);
-		expect(toolUnavailableBody('text2motion').fix).toMatch(/GCP_TEXT2MOTION_URL and GCP_TEXT2MOTION_KEY/);
+		// Animate from text runs on the server's CPU now (MoMask, Dockerfile.cpu).
+		expect(toolUnavailableBody('text2motion').fix).toContain('sudo bash /opt/three-ws/cpu-workers.sh up text2motion');
 	});
 
 	it('is what the editing endpoints answer when their worker is missing', async () => {

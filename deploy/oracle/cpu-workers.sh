@@ -6,6 +6,7 @@
 #   stylize  Stylize (voxel, low-poly, Voronoi, ... filters)
 #   segment  Segment into parts
 #   rembg    Background removal
+#   text2motion  Animate from text (MoMask on CPU: workers/model-text2motion/Dockerfile.cpu)
 #
 # They were Cloud Run services until the Google Cloud billing account closed on
 # 2026-12-10, which took the services and their GCS result bucket with it. None
@@ -45,7 +46,7 @@ REPO="${THREE_WS_REPO:-https://github.com/nirholas/three.ws}"
 BASE="${ROOT}/forge-workers"
 NET="three-ws"
 DOMAIN="${FORGE_WORKERS_DOMAIN:-three.ws}"
-WORKERS=(remesh stylize segment rembg)
+WORKERS=(remesh stylize segment rembg text2motion)
 
 log() { printf '[cpu-workers] %s\n' "$*"; }
 die() { printf '[cpu-workers] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -54,7 +55,11 @@ running() { [[ -n "$(docker ps -q --filter "name=^$1\$")" ]]; }
 # Per worker: memory cap, CPU cap, jobs at once, and extra env. One job at a
 # time each: the server has 2 OCPUs and also runs the site. A job that waits is
 # better than four that thrash.
-memory_for() { case "$1" in remesh) echo 4g ;; *) echo 3g ;; esac; }
+memory_for() { case "$1" in remesh|text2motion) echo 4g ;; *) echo 3g ;; esac; }
+# The source directory and Dockerfile per worker: text2motion is the CPU image
+# of the GPU worker's directory.
+worker_dir() { case "$1" in text2motion) echo model-text2motion ;; *) echo "$1" ;; esac; }
+dockerfile_for() { case "$1" in text2motion) echo Dockerfile.cpu ;; *) echo Dockerfile ;; esac; }
 cpus_for() { echo "${FORGE_WORKER_CPUS:-1.5}"; }
 upper() { tr '[:lower:]' '[:upper:]' <<<"$1"; }
 container() { echo "forge-$1"; }
@@ -87,6 +92,8 @@ start() {
     # HOME stays /root so it finds them on the read-only root filesystem (with
     # HOME=/tmp it would try to download them again on every start).
     rembg) extra=(-e INFERENCE_BACKEND=onnxruntime) ;;
+    # MoMask's text encoder (CLIP) is baked under /root/.cache/clip.
+    text2motion) extra=() ;;
     *) extra=(-e HOME=/tmp) ;;
   esac
   docker rm -f "${name}" >/dev/null 2>&1 || true
@@ -159,7 +166,9 @@ fetch_source() {
     git -C "${src}" config remote.origin.promisor true
     git -C "${src}" config remote.origin.partialclonefilter blob:none
   fi
-  git -C "${src}" sparse-checkout set --no-cone $(printf '/workers/%s/ ' "${WORKERS[@]}")
+  local w dirs=()
+  for w in "${WORKERS[@]}"; do dirs+=("/workers/$(worker_dir "${w}")/"); done
+  git -C "${src}" sparse-checkout set --no-cone "${dirs[@]}"
   git -C "${src}" fetch -q --depth 1 --filter=blob:none origin "${ref}" || die "could not fetch ${ref}"
   git -C "${src}" checkout -q -f FETCH_HEAD
 }
@@ -173,8 +182,8 @@ up_one() {
   # build gate), so a broken worker stops here, before it replaces a good one.
   log "${w}: building ${image} (the build runs the worker's tests)"
   # Explicit checks throughout: up_one runs in a subshell on the left of ||, where set -e is off.
-  docker build -q -t "${image}" "${src}/workers/${w}" >/dev/null \
-    || die "${w}: ${image} did not build (a test in its build gate failed?). Rerun without -q to see why: docker build ${src}/workers/${w}"
+  docker build -q -t "${image}" -f "${src}/workers/$(worker_dir "${w}")/$(dockerfile_for "${w}")" "${src}/workers/$(worker_dir "${w}")" >/dev/null \
+    || die "${w}: ${image} did not build (a test in its build gate failed?). Rerun without -q to see why: docker build -f $(dockerfile_for "${w}") ${src}/workers/$(worker_dir "${w}")"
 
   [[ -s "${dir}/worker.env" ]] || printf 'API_KEY=%s\n' "$(head -c 48 /dev/urandom | base64 -w0 | tr '+/' '-_' | tr -d '=')" > "${dir}/worker.env"
   old="$(docker inspect -f '{{.Config.Image}}' "${name}" 2>/dev/null || true)"
