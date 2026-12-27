@@ -10,9 +10,11 @@ https://three.ws/api/mcp-studio.
 | [`anatomy`](anatomy/SKILL.md) | Explain how a machine works as an interactive isometric 3D cutaway. |
 | [`create-3d-avatar`](create-3d-avatar/SKILL.md) | Turn a text prompt (or reference image) into a rigged, animation-ready 3D avatar (GLB). |
 | [`dance-video-to-avatars`](dance-video-to-avatars/SKILL.md) | Turn a video of one to four people into 3D character animation, one avatar per person, with files to download (MP4, GLB, BVH, FBX). |
+| [`design-a-3d-character`](design-a-3d-character/SKILL.md) | Design an original character once and keep it the same character across every three.ws avatar, variant and render. |
 | [`embed-three-ws-avatar`](embed-three-ws-avatar/SKILL.md) | Embed a live, animated three.ws 3D avatar in any website with the &lt;agent-3d&gt; web component. |
 | [`find-3d-assets`](find-3d-assets/SKILL.md) | Search about 1,300 ready-made 3D assets on three.ws (CC0 props and objects, rigged humanoid characters under the Mixamo licence, motion clips) and get paste-ready code or a downloaded file. |
 | [`generate-3d-model`](generate-3d-model/SKILL.md) | Turn a text prompt into a downloadable, textured 3D model (GLB). |
+| [`make-a-2d-sprite-pack`](make-a-2d-sprite-pack/SKILL.md) | Produce an engine-ready 2D sprite pack (transparent PNG atlas plus TexturePacker JSON with measured frame rectangles, one animation per facing direction) from a 3D character or prop, using the three.ws Asset Studio, then verify it with measured checks. |
 | [`rig-a-model`](rig-a-model/SKILL.md) | Auto-rig a static 3D GLB model into an animation-ready one. |
 
 ## Use them

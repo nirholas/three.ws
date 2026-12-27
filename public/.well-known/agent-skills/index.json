@@ -16,6 +16,15 @@
 			"category": "3d/creative"
 		},
 		{
+			"name": "build-a-character-select-scene",
+			"type": "skill-md",
+			"description": "Build an interactive Three.js character-select (roster) page from three.ws 3D characters, with rigged, animated, compressed GLBs on a reflective floor with a seamless PBR texture per character, a colour palette that themes the UI, and portrait cards. Use when the user wants a character selector, a roster or lineup screen, a \"choose your fighter\" page, a cast page for a game or brand, or several generated characters presented together in one 3D scene, for example \"make a character select screen with five cyberpunk operatives\", \"a roster page for my game's heroes\".",
+			"url": "https://three.ws/.well-known/agent-skills/build-a-character-select-scene/SKILL.md",
+			"digest": "sha256:0b67254a83c17e60c5aa993f0ea834e95619f5847edc8a168dbdac68c9f8acd4",
+			"license": "MIT",
+			"category": "3d/creative"
+		},
+		{
 			"name": "create-3d-avatar",
 			"type": "skill-md",
 			"description": "Turn a text prompt (or reference image) into a rigged, animation-ready 3D avatar (GLB). Use when you or the user want to create, generate, or make a 3D avatar, character, or humanoid figure that can be posed and animated, for example \"make a 3D avatar of a knight\", \"generate a character I can animate\", \"create a rigged astronaut\". Generates the mesh and adds a humanoid skeleton in one step. Returns a GLB URL plus a pose-studio link.",
@@ -30,6 +39,15 @@
 			"description": "Turn a video of one to four people into 3D character animation, one avatar per person, with files to download (MP4, GLB, BVH, FBX). Use when the user has a dance, K-pop, fight, sport or acting clip and wants it performed by 3D characters or avatars, asks for motion capture or mocap from a video, wants several dancers tracked at once, or mentions MOV2RIG. Covers the three.ws page that does it in the browser and the open-source MOV2RIG pipeline for local, scriptable work.",
 			"url": "https://three.ws/.well-known/agent-skills/dance-video-to-avatars/SKILL.md",
 			"digest": "sha256:3f0d42418fe3385da066be1f8452f386d64de6e0b423152515cc4967f35f12c0",
+			"license": "MIT",
+			"category": "3d/creative"
+		},
+		{
+			"name": "design-a-3d-character",
+			"type": "skill-md",
+			"description": "Design an original character once and keep it the same character across every three.ws avatar, variant and render. Use when the user wants a consistent character, mascot or hero rather than one throwaway avatar, for example \"design a main character for my game\", \"make the same character in a winter outfit\", \"keep her face and hair exactly the same\", \"turn my character description into a 3D model I can reuse\". Writes a reusable identity anchor, generates a rigged avatar from it, checks the result against the anchor from four angles, and fixes drift instead of starting over.",
+			"url": "https://three.ws/.well-known/agent-skills/design-a-3d-character/SKILL.md",
+			"digest": "sha256:9a78cd87b27bb6499ef15a3e793591637e743089a0872d87302a8c543b81f0f4",
 			"license": "MIT",
 			"category": "3d/creative"
 		},
@@ -57,6 +75,24 @@
 			"description": "Turn a text prompt into a downloadable, textured 3D model (GLB). Use when you or the user want to generate, create, make, or forge a 3D model, asset, object, mesh, or prop from a text description, for example \"make a 3D model of a robot\", \"generate a GLB of a sword\", \"I need a 3D chair\". Runs on the FREE text→3D lane (free of charge; needs a free three.ws account or API key). Returns a GLB URL plus a browser viewer link.",
 			"url": "https://three.ws/.well-known/agent-skills/generate-3d-model/SKILL.md",
 			"digest": "sha256:76e3dab04ecdde25f3759e49adba0900a7db1456e58fbf1252ad43a80435fc2b",
+			"license": "MIT",
+			"category": "3d/creative"
+		},
+		{
+			"name": "make-a-2d-sprite-pack",
+			"type": "skill-md",
+			"description": "Produce an engine-ready 2D sprite pack (transparent PNG atlas plus TexturePacker JSON with measured frame rectangles, one animation per facing direction) from a 3D character or prop, using the three.ws Asset Studio, then verify it with measured checks. Use when the user wants game sprites, a sprite sheet, a sprite atlas, 8-direction or isometric walk cycles, or 2D icons of a 3D asset for Phaser, PixiJS, Godot, Unity or another 2D engine, for example \"make a walking sprite sheet of my character\", \"8-direction sprites for an isometric game\", \"icons of these props for my inventory UI\".",
+			"url": "https://three.ws/.well-known/agent-skills/make-a-2d-sprite-pack/SKILL.md",
+			"digest": "sha256:fe471b920ea7199cb222afad6929c143d0bd54be2e3207ab56907ab65e2da97f",
+			"license": "MIT",
+			"category": "3d/creative"
+		},
+		{
+			"name": "render-a-character-sheet",
+			"type": "skill-md",
+			"description": "Render a character reference sheet (turnaround, pose sheet or expression sheet) from one three.ws 3D character, as a single image plus the individual frames. Use when the user wants a model sheet, turnaround, front/side/back views, a character bible page, a pose sheet, or reference images of their character to hand to an artist, an animator or another AI model, for example \"make a turnaround of my avatar\", \"give me front, side and back views\", \"a character sheet for my knight\". Every panel is rendered from the same GLB, so the views cannot disagree.",
+			"url": "https://three.ws/.well-known/agent-skills/render-a-character-sheet/SKILL.md",
+			"digest": "sha256:557172a8da7fbe5199046ff2daf7375eda10f0eaa21d59d7b1343997be2378ae",
 			"license": "MIT",
 			"category": "3d/creative"
 		},

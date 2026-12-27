@@ -39,6 +39,16 @@
 			"displayName": "three.ws Avatar Embed",
 			"categories": ["development", "creative"],
 			"topics": ["3d", "avatar", "web-components", "threejs", "websites"]
+		},
+		"design-a-3d-character": {
+			"displayName": "three.ws Consistent 3D Character",
+			"categories": ["creative", "integrations"],
+			"topics": ["3d", "characters", "avatar", "character-design", "glb"]
+		},
+		"make-a-2d-sprite-pack": {
+			"displayName": "three.ws 2D Sprite Pack",
+			"categories": ["creative", "development"],
+			"topics": ["sprites", "sprite-sheet", "game-assets", "2d", "texture-atlas"]
 		}
 	}
 }

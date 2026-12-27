@@ -12,7 +12,7 @@
 		"ops/production": "Operating the three.ws production fleet. For maintainers, not for end users of the platform."
 	},
 	"counts": {
-		"3d/creative": 7,
+		"3d/creative": 11,
 		"intel/trading": 13,
 		"ops/production": 1,
 		"platform/agents": 5,
@@ -27,6 +27,15 @@
 			"origin": "three.ws",
 			"crossPlatformSafe": true,
 			"path": ".agents/skills/anatomy"
+		},
+		{
+			"name": "build-a-character-select-scene",
+			"description": "Build an interactive Three.js character-select (roster) page from three.ws 3D characters, with rigged, animated, compressed GLBs on a reflective floor with a seamless PBR texture per character, a colour palette that themes the UI, and portrait cards. Use when the user wants a character selector, a roster or lineup screen, a \"choose your fighter\" page, a cast page for a game or brand, or several generated characters presented together in one 3D scene, for example \"make a character select screen with five cyberpunk operatives\", \"a roster page for my game's heroes\".",
+			"whenToUse": "The deliverable is a web page that shows several 3D characters and lets the viewer switch between them. For one avatar on an existing site, use embed-three-ws-avatar. For the characters alone, use design-a-3d-character or create-3d-avatar. For 2D sprites of them, use make-a-2d-sprite-pack.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/build-a-character-select-scene"
 		},
 		{
 			"name": "create-3d-avatar",
@@ -45,6 +54,15 @@
 			"origin": "three.ws",
 			"crossPlatformSafe": true,
 			"path": ".agents/skills/dance-video-to-avatars"
+		},
+		{
+			"name": "design-a-3d-character",
+			"description": "Design an original character once and keep it the same character across every three.ws avatar, variant and render. Use when the user wants a consistent character, mascot or hero rather than one throwaway avatar, for example \"design a main character for my game\", \"make the same character in a winter outfit\", \"keep her face and hair exactly the same\", \"turn my character description into a 3D model I can reuse\". Writes a reusable identity anchor, generates a rigged avatar from it, checks the result against the anchor from four angles, and fixes drift instead of starting over.",
+			"whenToUse": "The user cares that a character stays recognisably the same across several outputs (variants, outfits, a reference sheet, a roster, a sprite pack). For one quick avatar with no reuse, use create-3d-avatar. For a turnaround or pose sheet of a character that already exists as a GLB, use render-a-character-sheet.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/design-a-3d-character"
 		},
 		{
 			"name": "embed-three-ws-avatar",
@@ -72,6 +90,24 @@
 			"origin": "three.ws",
 			"crossPlatformSafe": true,
 			"path": ".agents/skills/generate-3d-model"
+		},
+		{
+			"name": "make-a-2d-sprite-pack",
+			"description": "Produce an engine-ready 2D sprite pack (transparent PNG atlas plus TexturePacker JSON with measured frame rectangles, one animation per facing direction) from a 3D character or prop, using the three.ws Asset Studio, then verify it with measured checks. Use when the user wants game sprites, a sprite sheet, a sprite atlas, 8-direction or isometric walk cycles, or 2D icons of a 3D asset for Phaser, PixiJS, Godot, Unity or another 2D engine, for example \"make a walking sprite sheet of my character\", \"8-direction sprites for an isometric game\", \"icons of these props for my inventory UI\".",
+			"whenToUse": "The deliverable is 2D frames a game engine loads, not a 3D model. Start here even when the character does not exist yet (this skill routes to the avatar tools first). For a 3D model to ship as-is, use generate-3d-model or create-3d-avatar; for a reference sheet for artists, use render-a-character-sheet.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/make-a-2d-sprite-pack"
+		},
+		{
+			"name": "render-a-character-sheet",
+			"description": "Render a character reference sheet (turnaround, pose sheet or expression sheet) from one three.ws 3D character, as a single image plus the individual frames. Use when the user wants a model sheet, turnaround, front/side/back views, a character bible page, a pose sheet, or reference images of their character to hand to an artist, an animator or another AI model, for example \"make a turnaround of my avatar\", \"give me front, side and back views\", \"a character sheet for my knight\". Every panel is rendered from the same GLB, so the views cannot disagree.",
+			"whenToUse": "A character already exists as a GLB (or will, via design-a-3d-character or create-3d-avatar) and the user wants still reference images of it laid out as a sheet. To design the character or keep it consistent across variants, use design-a-3d-character. For a video or turntable to share, the render_model_video tool alone is enough.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/render-a-character-sheet"
 		},
 		{
 			"name": "rig-a-model",

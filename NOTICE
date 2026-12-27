@@ -44,6 +44,16 @@ JavaScript; its GPL Blender adapter and its artwork are not used:
                                       scripts/constraints.py)
   src/group-mocap/capture.js          two-pass capture plan
 
+fal-ai-community skills (https://github.com/fal-ai-community/skills), MIT
+License, Copyright (c) 2026 fal.ai. three.ws adapts four of its skills,
+rewritten to drive three.ws's own tools; each carries the notice in its body:
+
+  .agents/skills/design-a-3d-character/         from character-design
+  .agents/skills/render-a-character-sheet/      from character-sheet
+  .agents/skills/make-a-2d-sprite-pack/         from game-asset-production
+  .agents/skills/build-a-character-select-scene/ from fal-regenerate-3d
+  (and their generated copies under public/, integrations/)
+
   Permission is hereby granted, free of charge, to any person obtaining a
   copy of this software and associated documentation files (the "Software"),
   to deal in the Software without restriction, including without limitation
