@@ -1,0 +1,83 @@
+# CPU image of the text-to-motion worker: MoMask only, no GPU.
+#
+# MoMask's transformers are small enough to sample on a CPU: its own Hugging
+# Face demo (MeYourHint/MoMask) runs on the free 2-vCPU tier, and measured on
+# 2026-12-27 it generated a 6-second, 120-frame clip in about 9 s there. This
+# image is what deploy/oracle/cpu-workers.sh runs next to the site, so "Animate
+# from text" needs no GPU host at all. The CUDA image (Dockerfile) stays for a
+# GPU deploy that also wants MDM.
+#
+#   docker build -f Dockerfile.cpu -t text2motion-cpu workers/model-text2motion
+#
+# Everything the worker needs at runtime is baked in, so the container starts
+# with a read-only root filesystem and downloads nothing:
+#   - momask-codes at a pinned commit (MIT)
+#   - the released HumanML3D checkpoint set, from a pinned Hugging Face mirror
+#     of the authors' archive, verified by SHA-256 (the same archive and hash
+#     the MoMask Space itself pins)
+#   - CLIP ViT-B/32, MoMask's text encoder, under /root/.cache/clip
+#
+# The build gate samples a real clip with the baked checkpoints, so an image
+# whose weights or imports are broken never ships.
+
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TEXT2MOTION_DEVICE=cpu \
+    TEXT2MOTION_MODELS=momask \
+    TEXT2MOTION_DEFAULT_MODEL=momask \
+    MOMASK_MODEL_DIR=/weights/momask \
+    OMP_NUM_THREADS=2
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git curl unzip ca-certificates libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# CPU wheels: a fraction of the CUDA build's size.
+RUN pip install torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cpu
+
+ARG MOMASK_COMMIT=94a6636c9c463b7a9414c3401a6f1b67e6c51824
+RUN git clone https://github.com/EricGuo5513/momask-codes.git /opt/momask \
+    && git -C /opt/momask checkout -q "${MOMASK_COMMIT}" \
+    && rm -rf /opt/momask/.git
+
+ARG CLIP_COMMIT=d05afc436d78f1c48dc0dbf8e5980a9d471f35f6
+RUN pip install einops scipy tqdm ftfy regex matplotlib "git+https://github.com/openai/CLIP.git@${CLIP_COMMIT}"
+
+ARG MODELS_URL=https://huggingface.co/camenduru/MoMask/resolve/349c4f5ffdb6dbf9861f1f25fb45e91215c4b5ae/humanml3d_models.zip
+ARG MODELS_SHA256=3ed737fe352c4cdc671b0c133d6c0090690468d58832bd883686188d5f333ec7
+RUN curl -fsSL --retry 3 -o /tmp/humanml3d_models.zip "${MODELS_URL}" \
+    && echo "${MODELS_SHA256}  /tmp/humanml3d_models.zip" | sha256sum -c - \
+    && mkdir -p /weights/momask/t2m \
+    && unzip -q /tmp/humanml3d_models.zip -d /weights/momask/t2m \
+    && rm /tmp/humanml3d_models.zip \
+    && chmod -R a+rX /weights
+
+RUN python -c "import clip; clip.load('ViT-B/32', device='cpu', jit=False)"
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install -r /app/requirements.txt
+
+WORKDIR /app
+COPY worker_security.py result_store.py smpl_to_clip.py motion_decode.py momask_sampler.py main.py /app/
+COPY test_momask_import.py test_model_selector.py test_smpl_to_clip.py test_result_store.py test_cpu_models.py /app/
+
+# Build gate: the unit suites, then a real 2-second clip from the baked
+# checkpoints (about 10 s on two cores).
+RUN python test_momask_import.py && python test_smpl_to_clip.py && python test_result_store.py \
+    && TEXT2MOTION_MODELS=mdm,momask TEXT2MOTION_DEFAULT_MODEL=mdm API_KEY=build-gate GCS_BUCKET=build-gate python test_model_selector.py \
+    && python test_cpu_models.py \
+    && python - <<'PY'
+import time
+from momask_sampler import MomaskSampler
+t = time.time()
+sampler = MomaskSampler(model_dir="/weights/momask", device="cpu")
+poses, trans = sampler.sample(prompt="a person walks forward and waves", n_frames=60)
+assert poses.shape == (60, 22, 3) and trans.shape == (60, 3), (poses.shape, trans.shape)
+print("momask cpu build gate: 60 frames in %.1f s" % (time.time() - t))
+PY
+
+EXPOSE 8080
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--timeout-keep-alive", "300"]
