@@ -816,6 +816,7 @@ export const FORGE_ERROR_COPY = Object.freeze({
 	no_objects_found: badInput('No objects found', 'The scene tool did not find separate objects in this image.', 'Try an image with clearly separated objects, or draw boxes around them.'),
 	ambiguous_objects: badInput('Pick the objects', 'The tool found more objects than it can tell apart.', 'Draw a box around each object you want, then run it again.'),
 	too_many_objects: badInput('Too many objects', 'This request asks for more objects than the tool handles at once.', 'Pick fewer objects and run it again.'),
+	masks_need_worker: badInput('Masks need the scene worker', 'The free scene lane finds objects from boxes, not from masks.', 'Draw boxes around the objects instead, or leave both empty to find them automatically.'),
 	invalid_boxes: badInput('Check the boxes', 'One of the boxes drawn on the image is not valid.', 'Redraw the boxes, then run it again.'),
 	invalid_max_objects: badInput('Check the object count', 'The number of objects to find is out of range.', 'Pick a number between 1 and 12.'),
 	invalid_num_gaussians: badInput('Check the detail level', 'The splat detail setting is out of range.', 'Pick one of the listed detail levels.'),
