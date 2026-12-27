@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
+			"title": "Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU",
+			"summary": "Gaussian splats, auto-rig and artist-mesh retopology can run on free Hugging Face GPU time when no GPU worker is connected, within a daily allowance; when it runs out the tool says when it is back. Animate from text now runs on an ordinary server CPU, and the Magic Brush does its texture work on the server with only the painting step on a free GPU.",
+			"tags": ["improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-27",
 			"title": "Forge editing tools say plainly when they are offline",
 			"summary": "The Forge only offers an editing tool (Optimize, Stylize, Segment, Background removal and the rest) when its worker is actually running, and checks the ones on our own server every 30 seconds instead of trusting a setting. A tool that is offline now says so in one sentence, keeps your model untouched, and tells whoever runs the server the one command that brings it back.",
 			"tags": ["fix"],

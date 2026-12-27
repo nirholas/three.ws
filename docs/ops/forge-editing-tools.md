@@ -37,28 +37,54 @@ Oracle server's environment, the shared key was not, so every Cloud Run tool
 read as unconfigured. That was accurate: those URLs point at services that no
 longer exist.
 
-| Tool id | Tool | Why it was off | Host | Fix |
+| Tool id | Tool | Why it was off | Runs on | Fix |
 | --- | --- | --- | --- | --- |
 | `remesh` | Optimize and Game-Ready export | Cloud Run `remesh-service` and its GCS bucket are gone. Triangle optimize of a GLB never needed it: it runs inside the API (`api/_lib/glb-optimize.js`) and stays offered. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up remesh` |
 | `stylize` | Stylize | Cloud Run `stylize-service` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up stylize` |
 | `segment` | Segment into parts | Cloud Run `segment-service` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up segment` |
 | `rembg` | Background removal | Cloud Run `rembg-service` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up rembg` |
 | `usd_export` | OpenUSD export | Not off: runs on the server since 2026-12-18 (`usd.three.ws`). | CPU | `sudo bash /opt/three-ws/usd-export.sh up` |
-| `lato2` | Artist-mesh retopology | Never deployed (no `MODEL_LATO2_URL` since 2026-11-27). LATO.2 needs CUDA 12.4. Without it, Game-Ready hides the Artist topology and keeps QuadriFlow. | GPU (L4) | `PROJECT_ID=<p> SERVICES=lato2 bash workers/deploy/deploy-editing.sh` |
-| `rig` | Auto-rig | Cloud Run `model-rig` (UniRig, CUDA) gone, and no `REPLICATE_RERIG_MODEL` for the Replicate lane. | GPU (L4) | `PROJECT_ID=<p> SERVICES=rig bash workers/deploy/deploy-editing.sh`, or set `REPLICATE_RERIG_MODEL` |
-| `text2motion` | Animate from text | Cloud Run `model-text2motion` (MDM / MoMask) gone. | GPU (L4) | `PROJECT_ID=<p> SERVICES=text2motion bash workers/deploy/deploy-editing.sh` |
-| `texture` | Magic Brush region retexture | Never deployed (no `GCP_TEXTURE_URL` since 2026-11-27). SDXL inpainting. | GPU (L4) | `PROJECT_ID=<p> SERVICES=texture bash workers/deploy/deploy-editing.sh` |
-| `holopart` | Regenerate a part | Never deployed (no `MODEL_HOLOPART_URL` since 2026-11-27). | GPU (L4) | `PROJECT_ID=<p> SERVICES=holopart bash workers/deploy/deploy-editing.sh` |
+| `lato2` | Artist-mesh retopology | Never deployed (no `MODEL_LATO2_URL` since 2026-11-27). LATO.2 needs CUDA 12.4. | Free Space lane | `HF_TOKEN` on the site: runs on the `0x4c48/lato2-mesh-generation` ZeroGPU Space (measured 14 s). Unlimited: `SERVICES=lato2` GPU deploy |
+| `rig` | Auto-rig | Cloud Run `model-rig` gone, and no `REPLICATE_RERIG_MODEL`. | Free Space lane | `HF_TOKEN` on the site: runs on `jasongzy/Make-It-Animatable`, the model `workers/rig` wraps (measured 18 s); tried before paid Replicate. Unlimited: `SERVICES=rig` GPU deploy |
+| `text2motion` | Animate from text | Cloud Run `model-text2motion` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up text2motion`: MoMask on CPU (`Dockerfile.cpu`; its build gate samples 60 frames in about 16 s) |
+| `texture` | Magic Brush region retexture | Never deployed (no `GCP_TEXTURE_URL` since 2026-11-27). | CPU + free Space | `sudo bash /opt/three-ws/cpu-workers.sh up texture-region`: the GLB surgery on the server, the SDXL inpaint on `diffusers/stable-diffusion-xl-inpainting` (same checkpoint) with the site's `HF_TOKEN` |
+| `holopart` | Regenerate a part | Never deployed. No free path: every public HoloPart Space asks for a 300-600 s GPU slot, longer than a free caller may request. Restyle falls back to the segment worker's split parts. | GPU (L4) | `PROJECT_ID=<p> SERVICES=holopart bash workers/deploy/deploy-editing.sh` |
 | `sam3d` | Photo to scene objects | Never deployed. SAM 3D Objects needs a 32 GB+ GPU. | GPU (RTX PRO 6000) | `PROJECT_ID=<p> SERVICES=sam3d bash workers/deploy/deploy-editing.sh` |
-| `triposplat` | Gaussian splat from an image | Cloud Run `model-triposplat` gone. | GPU (L4) | `PROJECT_ID=<p> SERVICES=triposplat bash workers/deploy/deploy-editing.sh` |
+| `triposplat` | Gaussian splat from an image | Cloud Run `model-triposplat` gone. | Free Space lane | `HF_TOKEN` on the site: runs on `VAST-AI/TripoSplat` (measured 24 s, 11 s of GPU; `.splat` + `.ply`). Unlimited: `SERVICES=triposplat` GPU deploy |
 | `grok_image` | Grok image editing | The xAI key is held on purpose (owner decision 2026-11-21, see `CLAUDE.md`). | xAI | (none) |
 
 `SERVICES=gpu` deploys all seven GPU workers at once. The script prints the
 `set-env.sh` lines that connect each one to the site.
 
+## Free GPU lanes (Hugging Face ZeroGPU Spaces)
+
+Three GPU tools come back for free on public ZeroGPU Spaces that run the same
+models (`api/_providers/hf-tools.js`), and the Magic Brush sends only its
+inpaint to one (`workers/texture/inpaint_space.py`). They turn on with
+`HF_TOKEN` on the site (a read token; the account's daily ZeroGPU quota is
+what is spent: 5 GPU-minutes for a free account, 40 for PRO). When that quota
+is used up a job retries once anonymously on the server's own per-IP quota (2
+minutes); when both are spent the tool reads unavailable in the catalog until
+the reset time the Space stated, and its endpoint says when it is back. A
+connected worker always wins over a Space (no daily limit).
+
+| Variable | Effect |
+| --- | --- |
+| `HF_TOKEN` | turns the Space lanes on (already set for the photo-to-3D lane) |
+| `HF_TOOL_LANES=off` | turns them off |
+| `HF_SPACE_TRIPOSPLAT`, `HF_SPACE_LATO2`, `HF_SPACE_RERIG` | use another Space, for example our own duplicate (a free account may host 2 ZeroGPU Spaces), so a stranger's Space going down does not take the tool with it |
+| `INPAINT_SPACE` (on the `texture-region` worker) | the inpainting Space |
+
+How it runs: the input is uploaded into the Space (newer Gradio will not fetch a
+URL), the job runs through Gradio's queue protocol (its `/call` route reports a
+spent quota as a bare null), the outputs are copied to first-party storage the
+moment they exist (a Space's temporary files vanish within minutes), and the job
+record is stored beside them, so a poll after a restart still finds a finished
+job.
+
 ## CPU workers on the server (`deploy/oracle/cpu-workers.sh`)
 
-remesh, stylize, segment and rembg need no GPU. They run in their own
+remesh, stylize, segment, rembg, text2motion (MoMask) and texture-region (the Magic Brush, inpaint on a Space) need no GPU. They run in their own
 containers next to the site, one job at a time each (the server has 2 OCPUs),
 with a read-only root filesystem, no capabilities, and memory caps (4 GB for
 remesh, 3 GB for the others). Each keeps its results on the server's disk under
@@ -70,7 +96,7 @@ same arrangement as `usd.three.ws`), and prunes files older than 72 hours
 Once, from the operator machine (Cloudflare token with Tunnel and DNS edit):
 
 ```bash
-for w in remesh stylize segment rembg; do
+for w in remesh stylize segment rembg text2motion texture-region; do
   CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh $w.three.ws http://forge-$w:8080
 done
 for f in set-env.sh cpu-workers.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
@@ -101,12 +127,12 @@ Weights are staged once per bucket before the first deploy:
 
 | Worker | Stage once |
 | --- | --- |
-| `texture` | `python3 workers/texture/stage_weights.py` |
-| `text2motion` | the MDM checkpoint (`model.pt` + `args.json`) copied by hand to `gs://$WEIGHTS_BUCKET/mdm/` (source in `workers/deploy/stage-weights.sh`'s header) |
-| `lato2` | `bash workers/model-lato2/stage_weights.sh` |
-| `rig` | `bash workers/rig/stage-assets.sh` |
-| `holopart` | `bash workers/model-holopart/stage-assets.sh` |
-| `triposplat` | `bash workers/model-triposplat/stage-assets.sh` |
+| `texture` | Magic Brush region retexture | Never deployed (no `GCP_TEXTURE_URL` since 2026-11-27). | CPU + free Space | `sudo bash /opt/three-ws/cpu-workers.sh up texture-region`: the GLB surgery on the server, the SDXL inpaint on `diffusers/stable-diffusion-xl-inpainting` (same checkpoint) with the site's `HF_TOKEN` |
+| `text2motion` | Animate from text | Cloud Run `model-text2motion` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up text2motion`: MoMask on CPU (`Dockerfile.cpu`; its build gate samples 60 frames in about 16 s) |
+| `lato2` | Artist-mesh retopology | Never deployed (no `MODEL_LATO2_URL` since 2026-11-27). LATO.2 needs CUDA 12.4. | Free Space lane | `HF_TOKEN` on the site: runs on the `0x4c48/lato2-mesh-generation` ZeroGPU Space (measured 14 s). Unlimited: `SERVICES=lato2` GPU deploy |
+| `rig` | Auto-rig | Cloud Run `model-rig` gone, and no `REPLICATE_RERIG_MODEL`. | Free Space lane | `HF_TOKEN` on the site: runs on `jasongzy/Make-It-Animatable`, the model `workers/rig` wraps (measured 18 s); tried before paid Replicate. Unlimited: `SERVICES=rig` GPU deploy |
+| `holopart` | Regenerate a part | Never deployed. No free path: every public HoloPart Space asks for a 300-600 s GPU slot, longer than a free caller may request. Restyle falls back to the segment worker's split parts. | GPU (L4) | `PROJECT_ID=<p> SERVICES=holopart bash workers/deploy/deploy-editing.sh` |
+| `triposplat` | Gaussian splat from an image | Cloud Run `model-triposplat` gone. | Free Space lane | `HF_TOKEN` on the site: runs on `VAST-AI/TripoSplat` (measured 24 s, 11 s of GPU; `.splat` + `.ply`). Unlimited: `SERVICES=triposplat` GPU deploy |
 | `sam3d` | `HF_TOKEN=... npm run stage:sam3d-objects -- --accept-sam-license` (the SAM License must be accepted on Hugging Face first) |
 
 The old project's bucket names (`three-ws-avatar-reconstructions`,
