@@ -50,3 +50,16 @@ export function gcpCredentialsAvailable(source = globalThis.process?.env || {}) 
 export function vertexGeminiConfigured(source = globalThis.process?.env || {}) {
 	return Boolean(read(source, 'GOOGLE_CLOUD_PROJECT')) && gcpCredentialsAvailable(source);
 }
+
+/**
+ * True when the Vertex text-to-image rung can run: a project, a credential, and
+ * VERTEX_IMAGEN_ENABLED not switched off (0/false/no/off; unset means on). The
+ * ladder (text-to-image.js), its health view (image-rung-breaker.js) and the
+ * image-lane report (ai-image-lanes.js) all read this one gate, so a rung that
+ * could only fail its token exchange is unconfigured everywhere, not a tripped
+ * breaker.
+ */
+export function vertexImageConfigured(source = globalThis.process?.env || {}) {
+	if (/^(0|false|no|off)$/i.test(read(source, 'VERTEX_IMAGEN_ENABLED'))) return false;
+	return vertexGeminiConfigured(source);
+}

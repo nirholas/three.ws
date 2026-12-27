@@ -449,7 +449,7 @@ location (un-prefixed host).
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `VERTEX_IMAGEN_ENABLED` | unset ⇒ **on when `GOOGLE_CLOUD_PROJECT` set** | Explicit lane switch, decoupled from the shared project var (which Vertex Claude + workers also need). Set `0`/`false`/`no`/`off` to force the image lane off without unsetting the project. |
+| `VERTEX_IMAGEN_ENABLED` | unset ⇒ **on when `GOOGLE_CLOUD_PROJECT` and a GCP credential are set** (a project alone leaves the rung out) | Explicit lane switch, decoupled from the shared project var (which Vertex Claude + workers also need). Set `0`/`false`/`no`/`off` to force the image lane off without unsetting the project. |
 | `VERTEX_IMAGEN_MODEL` | `gemini-3.1-flash-image` (falls back to `gemini-2.5-flash-image` on model-not-found) | Generation model. An `imagen-*` value uses the legacy `:predict` path and has no fallback. |
 | `VERTEX_IMAGEN_EDIT_MODEL` | `gemini-3.1-flash-image` (same fallback) | Edit model (`editImage()`); `imagen-*` routes to `:predict` inpainting. |
 

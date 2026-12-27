@@ -58,6 +58,7 @@
 // after the window exactly one request probes. A safety block never cools.
 
 import { getGcpAccessToken } from '../_lib/gcp-auth.js';
+import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import { imageModelChain, isModelNotFound } from '../_lib/image-model.js';
 import { validateGeneratedImage } from '../_lib/image-validate.js';
 import {
@@ -200,9 +201,10 @@ function isKnobRejection(err) {
   return err?.providerStatus === 400 && classifyVertexFailure(err) !== 'safety';
 }
 
-// Return true if the Vertex image lane is configured (GCP project present).
+// Return true if the Vertex image lane can run: a GCP project, a credential to
+// mint a token with, and the lane not switched off (gcp-credentials.js).
 export function isConfigured() {
-  return Boolean(readEnv('GOOGLE_CLOUD_PROJECT'));
+  return vertexImageConfigured();
 }
 
 // Generate an image from a text prompt.

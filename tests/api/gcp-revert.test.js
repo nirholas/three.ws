@@ -137,6 +137,7 @@ describe('vertex claude chat lane: reverts by unsetting the VERTEX_CLAUDE_* flag
 describe('imagen text→image: reverts to free NIM FLUX by unsetting GOOGLE_CLOUD_PROJECT', () => {
 	it('isConfigured() flips with the project gate', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'three-ws-prod';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 		expect(imagenIsConfigured()).toBe(true);
 		delete process.env.GOOGLE_CLOUD_PROJECT;
 		expect(imagenIsConfigured()).toBe(false);

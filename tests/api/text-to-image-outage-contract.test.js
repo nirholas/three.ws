@@ -57,7 +57,7 @@ const hang = (init) =>
 		signal?.addEventListener('abort', fail, { once: true });
 	});
 
-const ENV = ['NVIDIA_API_KEY', 'HF_TOKEN', 'GOOGLE_CLOUD_PROJECT', 'REPLICATE_API_TOKEN', 'VERTEX_IMAGEN_FIRST', 'VERTEX_IMAGEN_ENABLED', 'LIVEPEER_FEDERATION_ENABLED', 'TEXT_TO_IMAGE_BUDGET_MS'];
+const ENV = ['NVIDIA_API_KEY', 'HF_TOKEN', 'GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON', 'REPLICATE_API_TOKEN', 'VERTEX_IMAGEN_FIRST', 'VERTEX_IMAGEN_ENABLED', 'LIVEPEER_FEDERATION_ENABLED', 'TEXT_TO_IMAGE_BUDGET_MS'];
 const ORIGINAL_ENV = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 const ORIGINAL_FETCH = globalThis.fetch;
 
@@ -83,6 +83,7 @@ function routeFetch() {
 function vertexFails(err) {
 	vertexState.configured = true;
 	process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 	vertexState.generate = vi.fn(async () => {
 		throw err;
 	});
@@ -411,6 +412,7 @@ describe('the time budget leaves the keyless rung enough to finish', () => {
 		process.env.HF_TOKEN = 'hf-test';
 		vertexState.configured = true;
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 		vertexState.generate = vi.fn(
 			(_p, { timeoutMs }) =>
 				new Promise((_, reject) =>

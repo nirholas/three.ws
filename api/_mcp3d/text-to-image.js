@@ -1,7 +1,9 @@
 // Text → image helper for the 3D Studio MCP.
 //
 // The ladder, walked in this order (first that serves wins):
-//   1. Vertex AI Gemini image (GOOGLE_CLOUD_PROJECT; leads unless VERTEX_IMAGEN_FIRST=0)
+//   1. Vertex AI Gemini image (GOOGLE_CLOUD_PROJECT and a GCP credential, see
+//      gcp-credentials.js; VERTEX_IMAGEN_ENABLED=0 turns it off; leads unless
+//      VERTEX_IMAGEN_FIRST=0)
 //   2. NVIDIA NIM FLUX.2 klein 4B (NVIDIA_API_KEY, free)
 //   3. Vertex in its legacy position (only when VERTEX_IMAGEN_FIRST=0)
 //   4. Hugging Face routed fal-ai, then 5. WaveSpeed (HF_TOKEN)
@@ -24,6 +26,7 @@
 // The image-to-3D backend (TRELLIS / Hunyuan3D / TripoSR) reconstructs a
 // textured GLB from the generated image. Both steps share the same call site.
 
+import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import {
 	IMAGE_RUNG_KEYS,
 	readRungStates,
@@ -193,18 +196,6 @@ const NIM_DIMENSIONS = {
 function readEnv(name) {
 	if (typeof process !== 'undefined' && process.env && process.env[name]) return process.env[name];
 	return null;
-}
-
-// Explicit on/off gate for the Vertex image lane, independent of
-// GOOGLE_CLOUD_PROJECT (which Vertex Claude and the workers also need — too blunt
-// to double as this lane's switch). Unset ⇒ today's behavior: the lane is active
-// whenever the project is set. Set VERTEX_IMAGEN_ENABLED to 0/false/no/off to
-// force the lane off without unsetting the shared GCP project; anything else
-// (1/true/…) keeps it on.
-function vertexImagenEnabled() {
-	const raw = readEnv('VERTEX_IMAGEN_ENABLED');
-	if (raw == null) return true; // unset ⇒ preserve current behavior
-	return !/^(0|false|no|off)$/i.test(String(raw).trim());
 }
 
 // Record which provider actually served an image so spend attribution and
@@ -777,7 +768,7 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 	// Vertex/Gemini image API have no seed input, so it is not sent there.
 	const hasSeed = Number.isInteger(seed) && seed >= 0;
 	const token = readEnv('REPLICATE_API_TOKEN');
-	const hasVertex = !!readEnv('GOOGLE_CLOUD_PROJECT') && vertexImagenEnabled();
+	const hasVertex = vertexImageConfigured();
 	const { livepeerFederationEnabled, livepeerTextToImage } = await import('../_providers/livepeer.js');
 	const hasLivepeer = livepeerFederationEnabled();
 	// Quality-first ordering: the Vertex Gemini image model outdraws 4-step
@@ -1126,7 +1117,7 @@ const TURNAROUND_VIEW_INSTRUCTIONS = [
 async function vertexTurnaroundPainter() {
 	try {
 		const vertex = await import('./vertex-imagen.js');
-		if (!vertex.isConfigured() || !vertexImagenEnabled()) return null;
+		if (!vertex.isConfigured()) return null;
 		return (url, instruction) => vertex.editImage(url, instruction).then(persistDataUriImage);
 	} catch {
 		return null;

@@ -17,7 +17,7 @@ vi.mock('../api/_lib/gcp-auth.js', () => ({
 }));
 vi.mock('../api/_lib/redis.js', () => ({ getRedis: () => null }));
 
-const ENV = ['GOOGLE_CLOUD_PROJECT', 'NVIDIA_API_KEY', 'REPLICATE_API_TOKEN', 'HF_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'];
+const ENV = ['GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON', 'NVIDIA_API_KEY', 'REPLICATE_API_TOKEN', 'HF_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'];
 const ORIGINAL_ENV = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 const ORIGINAL_FETCH = globalThis.fetch;
 
@@ -34,6 +34,7 @@ const BILLING_HOLD = Object.assign(
 beforeEach(async () => {
 	for (const k of ENV) delete process.env[k];
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 	globalThis.fetch = vi.fn(async (url) => {
 		const u = String(url);
 		if (u.includes('aiplatform.googleapis.com')) return new Response('{}', { status: 200 });

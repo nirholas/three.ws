@@ -31,6 +31,7 @@ beforeEach(async () => {
 	// A failure in one case parks the shared Vertex breaker; start each closed.
 	await resetVertexBreaker();
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 	delete process.env.VERTEX_IMAGEN_MODEL;
 	delete process.env.VERTEX_IMAGEN_EDIT_MODEL;
 	calls = [];
@@ -44,6 +45,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	delete process.env.GOOGLE_CLOUD_PROJECT;
+	delete process.env.GCP_SERVICE_ACCOUNT_JSON;
 });
 
 describe('image model resolution', () => {

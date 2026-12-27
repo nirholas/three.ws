@@ -201,7 +201,7 @@ const VARS = [
 	'REPLICATE_API_TOKEN',
 	'FORGE_SELFHOST_PRIMARY',
 	'FORGE_PREFER_FREE',
-	'GOOGLE_CLOUD_PROJECT',
+	'GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON',
 	'VERTEX_IMAGEN_ENABLED',
 	'VERTEX_IMAGEN_FIRST',
 	'LIVEPEER_FEDERATION_ENABLED',
@@ -599,6 +599,7 @@ describe('protected lane trellis_selfhost: the request POST /api/forge sends its
 
 	it('appends the two turnaround views after the photo when the Vertex edit lane serves them', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'protected-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 		vertexEdit.serves = true;
 		const calls = captureFetch();
 		await forgeHandler(makeReq({ image_urls: [PHOTO] }), makeRes());
@@ -772,6 +773,7 @@ function rungOrder() {
 
 function enableEveryImageRung() {
 	process.env.GOOGLE_CLOUD_PROJECT = 'protected-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 	process.env.NVIDIA_API_KEY = 'nvidia-protected';
 	process.env.HF_TOKEN = 'hf-protected';
 	process.env.LIVEPEER_FEDERATION_ENABLED = '1';
