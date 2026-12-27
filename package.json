@@ -235,6 +235,8 @@
 		"build:plugin-tools": "node scripts/build-plugin-tool-tables.mjs",
 		"check:plugin-tools": "node scripts/build-plugin-tool-tables.mjs --check",
 		"check:landing-meta": "node scripts/check-landing-meta.mjs",
+		"sync:remote-mcp": "node scripts/sync-remote-mcp-tools.mjs",
+		"check:remote-mcp": "node scripts/sync-remote-mcp-tools.mjs --check",
 		"build:globe-geometry": "node scripts/build-globe-geometry.mjs",
 		"fetch:splat-avatars": "node scripts/fetch-splat-avatar-samples.mjs sample4 sample7",
 		"build:splat-avatar-fixture": "node scripts/build-splat-avatar-perf-fixture.mjs",

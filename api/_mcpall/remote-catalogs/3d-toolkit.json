@@ -1,0 +1,629 @@
+{
+	"$comment": "The upstream catalog this server proxies, committed so tools/list never waits on another origin. Written by npm run sync:remote-mcp; npm run check:remote-mcp compares it with the live server. Do not edit by hand.",
+	"id": "3d-toolkit",
+	"endpoint": "https://3d-toolkit.three.ws/mcp",
+	"server": {
+		"name": "three-ws-3d-toolkit",
+		"title": "three.ws 3D Toolkit",
+		"version": "0.1.1"
+	},
+	"tools": [
+		{
+			"name": "inspect_model",
+			"title": "Inspect a 3D model",
+			"description": "Read a 3D model and report the facts an agent needs before touching it: scene graph tree, counts (nodes, meshes, primitives, triangles, vertices), draw-call estimate, materials (PBR factors, alpha mode, double-sided), textures (resolution, format, file size, estimated GPU memory, which material slot uses them), animations (names, durations, channels), skins and joint counts, morph targets, bounds, likely units and up axis (warns when a model is tiny, huge or Z-up), extensions used/required (flags ones three.js cannot load), missing files, and mesh topology (open and non-manifold edges). No rendering; fast.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"source_units": {
+						"description": "OBJ/STL/PLY only: units the file is in (STL from CAD is usually \"mm\"). glTF is always meters.",
+						"type": "string",
+						"enum": [
+							"m",
+							"cm",
+							"mm",
+							"in",
+							"ft"
+						]
+					},
+					"source_up": {
+						"description": "OBJ/STL/PLY only: up axis of the file (\"z\" for most CAD/3D-printing exports).",
+						"type": "string",
+						"enum": [
+							"y",
+							"z"
+						]
+					},
+					"tree_limit": {
+						"description": "Max scene graph lines (default 120).",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2000
+					}
+				},
+				"required": [
+					"model"
+				]
+			},
+			"annotations": {
+				"title": "Inspect a 3D model",
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "validate_model",
+			"title": "Validate glTF with the Khronos validator",
+			"description": "Run the official Khronos glTF-Validator on a .glb or .gltf (external .bin and textures are loaded too). Returns VALID/INVALID, issues grouped by severity (error, warning, info, hint) with counts and JSON pointers, and a plain-language fix for common codes. Use before shipping, and when a model fails to load or renders wrong.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"max_issues": {
+						"description": "Stop after this many issues (default 500).",
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 5000
+					}
+				},
+				"required": [
+					"model"
+				]
+			},
+			"annotations": {
+				"title": "Validate glTF",
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "check_budget",
+			"title": "Check a model against a performance budget",
+			"description": "Compare a model with a named platform budget and list exactly what is over (triangles, file size, draw calls, materials, texture size, texture GPU memory, joints, animation length, and platform-specific rules such as Scene Viewer's ban on morph targets and vertex colors). Budgets: mobile-web (Mobile web (mid-range phone, three.js / model-viewer)); desktop-web (Desktop web (integrated GPU laptop, three.js)); ar-quick-look (Apple AR Quick Look (iOS, via USDZ)); ar-scene-viewer (Google Scene Viewer (Android AR)); vr-quest (Standalone VR (Meta Quest 2 baseline, whole scene per frame)). Each budget cites its source.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"budget": {
+						"type": "string",
+						"enum": [
+							"mobile-web",
+							"desktop-web",
+							"ar-quick-look",
+							"ar-scene-viewer",
+							"vr-quest"
+						],
+						"description": "Which platform budget to check against."
+					}
+				},
+				"required": [
+					"model",
+					"budget"
+				]
+			},
+			"annotations": {
+				"title": "Check budget",
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "render_model",
+			"title": "Render a 3D model to images",
+			"description": "Render a model with three.js in headless Chromium and return images you can look at: a labelled contact sheet of 6 views by default (front, right, back, left, top, three-quarter), auto-framed to the bounds, under neutral studio lighting with an environment map. Modes: shaded (what users see), wireframe (topology density), normals (flipped or broken normals show as wrong colors), uv (checker texture; reveals missing or stretched UVs). Optional turntable animation (WebP or GIF). Use it to check what a model looks like, whether it is upright, and whether textures load. Rendering is CPU-only, so keep sizes small (default 400 px per view).",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"views": {
+						"description": "Views to render (default: the six standard views).",
+						"maxItems": 8,
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "string",
+									"enum": [
+										"front",
+										"right",
+										"back",
+										"left",
+										"top",
+										"bottom",
+										"three-quarter",
+										"three-quarter-back"
+									]
+								},
+								{
+									"type": "object",
+									"properties": {
+										"name": {
+											"type": "string",
+											"maxLength": 40
+										},
+										"azimuth": {
+											"type": "number",
+											"description": "Degrees around the vertical axis; 0 looks at the front (+Z), 90 at the right side."
+										},
+										"elevation": {
+											"description": "Degrees above the horizon.",
+											"type": "number",
+											"minimum": -90,
+											"maximum": 90
+										}
+									},
+									"required": [
+										"azimuth"
+									]
+								}
+							]
+						}
+					},
+					"size": {
+						"description": "Pixels per view, square (default 400).",
+						"type": "integer",
+						"minimum": 64,
+						"maximum": 1024
+					},
+					"mode": {
+						"description": "Default shaded.",
+						"type": "string",
+						"enum": [
+							"shaded",
+							"wireframe",
+							"normals",
+							"uv"
+						]
+					},
+					"background": {
+						"description": "\"#rrggbb\" or \"transparent\" (default #dfe2e6).",
+						"type": "string"
+					},
+					"animation": {
+						"description": "Pose the model at this animation and time (seconds). Default: bind pose.",
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string"
+							},
+							"index": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"time": {
+								"type": "number",
+								"minimum": 0
+							}
+						}
+					},
+					"turntable": {
+						"description": "Also return a turntable animation (default 24 frames, 320 px, WebP).",
+						"type": "object",
+						"properties": {
+							"frames": {
+								"type": "integer",
+								"minimum": 4,
+								"maximum": 36
+							},
+							"size": {
+								"type": "integer",
+								"minimum": 64,
+								"maximum": 1024
+							},
+							"elevation": {
+								"type": "number",
+								"minimum": -89,
+								"maximum": 89
+							},
+							"fps": {
+								"type": "number",
+								"minimum": 1,
+								"maximum": 30
+							},
+							"format": {
+								"type": "string",
+								"enum": [
+									"webp",
+									"gif"
+								]
+							}
+						}
+					},
+					"source_units": {
+						"description": "OBJ/STL/PLY only: units of the file.",
+						"type": "string",
+						"enum": [
+							"m",
+							"cm",
+							"mm",
+							"in",
+							"ft"
+						]
+					},
+					"source_up": {
+						"description": "OBJ/STL/PLY only: up axis of the file.",
+						"type": "string",
+						"enum": [
+							"y",
+							"z"
+						]
+					}
+				},
+				"required": [
+					"model"
+				]
+			},
+			"annotations": {
+				"title": "Render a 3D model",
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "compare_models",
+			"title": "Compare two 3D models",
+			"description": "Render two models side by side from the same cameras, with a red difference image and an SSIM similarity score per view, plus a table of how their stats differ (file size, triangles, draw calls, materials, textures, GPU memory, bounds, extensions). Use it to check a re-export, a LOD, or someone else's optimization.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"a": {
+						"type": "string",
+						"minLength": 1,
+						"description": "First model. https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"b": {
+						"type": "string",
+						"minLength": 1,
+						"description": "Second model, same rules as a."
+					},
+					"views": {
+						"description": "Default: front, right, top, three-quarter.",
+						"maxItems": 8,
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "string",
+									"enum": [
+										"front",
+										"right",
+										"back",
+										"left",
+										"top",
+										"bottom",
+										"three-quarter",
+										"three-quarter-back"
+									]
+								},
+								{
+									"type": "object",
+									"properties": {
+										"name": {
+											"type": "string",
+											"maxLength": 40
+										},
+										"azimuth": {
+											"type": "number",
+											"description": "Degrees around the vertical axis; 0 looks at the front (+Z), 90 at the right side."
+										},
+										"elevation": {
+											"description": "Degrees above the horizon.",
+											"type": "number",
+											"minimum": -90,
+											"maximum": 90
+										}
+									},
+									"required": [
+										"azimuth"
+									]
+								}
+							]
+						}
+					},
+					"size": {
+						"description": "Pixels per view (default 320).",
+						"type": "integer",
+						"minimum": 64,
+						"maximum": 1024
+					},
+					"mode": {
+						"type": "string",
+						"enum": [
+							"shaded",
+							"wireframe",
+							"normals",
+							"uv"
+						]
+					},
+					"background": {
+						"type": "string"
+					},
+					"framing": {
+						"description": "shared (default): one camera framed to both, so size differences show and SSIM is computed. each: each model framed to itself.",
+						"type": "string",
+						"enum": [
+							"shared",
+							"each"
+						]
+					}
+				},
+				"required": [
+					"a",
+					"b"
+				]
+			},
+			"annotations": {
+				"title": "Compare two models",
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "optimize_model",
+			"title": "Optimize a model for the web, with visual proof",
+			"description": "Shrink a glTF/GLB with glTF-Transform and prove nothing visible broke. Presets: web (dedupe, prune, weld, meshopt geometry compression, WebP textures resized to max 2048), mobile (also simplifies geometry and resizes textures to 1024), ar (keeps PNG/JPEG and uncompressed geometry for Scene Viewer/Quick Look; simplifies to 100k triangles and 2048 textures), custom (choose each step). Always writes a new file (never the input unless overwrite is set). Then renders before and after from the same cameras and returns an SSIM score per view plus a side-by-side image with a difference column. If any view falls below min_ssim the result is rejected (or kept with a warning when on_regression is \"warn\"). Reports file size, triangles and texture GPU memory before and after.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"preset": {
+						"description": "Default web.",
+						"type": "string",
+						"enum": [
+							"web",
+							"mobile",
+							"ar",
+							"custom"
+						]
+					},
+					"custom": {
+						"description": "Steps for preset \"custom\" (also overrides individual settings of other presets).",
+						"type": "object",
+						"properties": {
+							"dedup": {
+								"type": "boolean"
+							},
+							"prune": {
+								"type": "boolean"
+							},
+							"weld": {
+								"type": "boolean"
+							},
+							"join": {
+								"description": "Merge meshes that share a material (fewer draw calls).",
+								"type": "boolean"
+							},
+							"instance": {
+								"description": "Use GPU instancing for repeated meshes.",
+								"type": "boolean"
+							},
+							"simplify_ratio": {
+								"description": "Target fraction of triangles to keep (meshoptimizer).",
+								"type": "number",
+								"minimum": 0.01,
+								"maximum": 1
+							},
+							"simplify_error": {
+								"description": "Max simplification error as a fraction of the model size (default 0.001).",
+								"type": "number",
+								"minimum": 0.0001,
+								"maximum": 0.5
+							},
+							"compression": {
+								"type": "string",
+								"enum": [
+									"none",
+									"meshopt",
+									"draco",
+									"quantize"
+								]
+							},
+							"texture_format": {
+								"type": "string",
+								"enum": [
+									"keep",
+									"webp",
+									"jpeg",
+									"png",
+									"avif"
+								]
+							},
+							"texture_max_size": {
+								"type": "integer",
+								"minimum": 16,
+								"maximum": 8192
+							},
+							"texture_quality": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 100
+							}
+						}
+					},
+					"min_ssim": {
+						"description": "Lowest acceptable SSIM per view (default 0.97 for web/ar, 0.93 for mobile).",
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1
+					},
+					"on_regression": {
+						"description": "What to do when a view is below min_ssim (default refuse: delete the output and report).",
+						"type": "string",
+						"enum": [
+							"refuse",
+							"warn"
+						]
+					},
+					"size": {
+						"description": "Render size per view for the proof (default 320).",
+						"type": "integer",
+						"minimum": 64,
+						"maximum": 1024
+					}
+				},
+				"required": [
+					"model"
+				]
+			},
+			"annotations": {
+				"title": "Optimize a model",
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "convert_model",
+			"title": "Convert between 3D formats",
+			"description": "Convert OBJ (+MTL and textures), STL or PLY to GLB, pack a multi-file .gltf into one GLB, or unpack a GLB into .gltf + .bin + texture files. Can fix units (e.g. STL in millimeters to glTF meters) and Z-up to Y-up while converting. FBX, USD/USDZ, DAE and .blend are out of scope; the error explains how to convert them.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"to": {
+						"type": "string",
+						"enum": [
+							"glb",
+							"gltf"
+						],
+						"description": "glb: one self-contained file. gltf: .gltf JSON plus separate .bin and textures (local mode only)."
+					},
+					"source_units": {
+						"description": "OBJ/STL/PLY: units of the source file; the output is in meters.",
+						"type": "string",
+						"enum": [
+							"m",
+							"cm",
+							"mm",
+							"in",
+							"ft"
+						]
+					},
+					"source_up": {
+						"description": "OBJ/STL/PLY: up axis of the source; the output is Y-up.",
+						"type": "string",
+						"enum": [
+							"y",
+							"z"
+						]
+					}
+				},
+				"required": [
+					"model",
+					"to"
+				]
+			},
+			"annotations": {
+				"title": "Convert a model",
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		},
+		{
+			"name": "generate_embed",
+			"title": "Generate embed code for a model",
+			"description": "Write correct, copy-paste code that shows a model on a web page: vanilla three.js (ES module + import map, or bundler imports), React Three Fiber with drei, or <model-viewer>. The camera is framed from the model's real bounds, lighting is a neutral studio environment, the loader includes Draco/meshopt/KTX2 decoders only when the model needs them, an AnimationMixer plays clips when the model has them, and attribution from the asset's copyright is included. Pass where the model will be served (model_url) so paths are right.",
+			"inputSchema": {
+				"$schema": "http://json-schema.org/draft-07/schema#",
+				"type": "object",
+				"properties": {
+					"model": {
+						"type": "string",
+						"minLength": 1,
+						"description": "https URL of the model. Formats: .glb, .gltf (with its .bin/textures beside it), .obj, .stl, .ply. This server is hosted, so local file paths are not accepted."
+					},
+					"target": {
+						"type": "string",
+						"enum": [
+							"three",
+							"r3f",
+							"model-viewer"
+						],
+						"description": "three: vanilla three.js. r3f: React Three Fiber + drei. model-viewer: Google's <model-viewer> web component (also gives AR on phones)."
+					},
+					"model_url": {
+						"description": "URL the page will load the model from, e.g. \"/models/robot.glb\" (default: /<file name>).",
+						"type": "string",
+						"maxLength": 500
+					},
+					"style": {
+						"description": "three only: \"html\" = full standalone HTML with an import map (default); \"module\" = an ES module for a bundler (Vite, webpack).",
+						"type": "string",
+						"enum": [
+							"html",
+							"module"
+						]
+					},
+					"animation": {
+						"description": "Clip to play (default: the first clip, if any).",
+						"type": "string"
+					},
+					"auto_rotate": {
+						"type": "boolean"
+					},
+					"background": {
+						"description": "\"#rrggbb\" or \"transparent\" (default transparent).",
+						"type": "string"
+					}
+				},
+				"required": [
+					"model",
+					"target"
+				]
+			},
+			"annotations": {
+				"title": "Generate embed code",
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			}
+		}
+	]
+}

@@ -63,6 +63,17 @@
 			"what": "A sentence to a compiled Three.js scene with a GLB, a USDZ and a play link. Validate, render, simulate, convert and share three-live scripts, rebuild a scene from a photo, and step an agent through a scene episode."
 		},
 		{
+			"label": "Dioramas",
+			"tools": [
+				"compose_scene",
+				"build_world",
+				"export_scene",
+				"get_scene",
+				"list_scenes"
+			],
+			"what": "One sentence to a placed diorama plan (mood, palette, ground and single-object prompts), or the whole world forged and merged into one GLB in a single call. Read saved worlds from the gallery."
+		},
+		{
 			"label": "Edit and refine",
 			"tools": [
 				"refine_model",
@@ -100,6 +111,21 @@
 			"what": "Add a humanoid skeleton and skin weights, put library motions on a rig or generate a new motion from a sentence, measure and match clips, and turn a sentence into a pose."
 		},
 		{
+			"label": "Motion capture",
+			"tools": [
+				"mocap_create_motion_from_video",
+				"mocap_create_upload_url",
+				"mocap_get_motion_job",
+				"mocap_make_loop",
+				"mocap_retarget_motion",
+				"mocap_list_sample_motions",
+				"mocap_list_rigs",
+				"mocap_cancel_motion_job",
+				"mocap_delete_motion"
+			],
+			"what": "A video of one person to an animated character GLB, BVH and a seamless game-ready loop, retargeted onto your own humanoid. Upload a local clip first, collect a running job with `mocap_get_motion_job`, and cancel or delete a job with the `delete_token` its creation returned."
+		},
+		{
 			"label": "See and render",
 			"tools": [
 				"look_at_model",
@@ -116,9 +142,24 @@
 				"inspect_model",
 				"optimize_model",
 				"diff_models",
-				"verify_provenance"
+				"verify_provenance",
+				"validate_spatial_response"
 			],
-			"what": "Khronos glTF validation, structure and triangle counts, size and draw-call advice, a diff of two models, and content-credential checks."
+			"what": "Khronos glTF validation, structure and triangle counts, size and draw-call advice, a diff of two models, and content-credential checks, and a check of a 3D scene payload against the open Spatial MCP artifact shape."
+		},
+		{
+			"label": "Model toolkit",
+			"tools": [
+				"toolkit_inspect_model",
+				"toolkit_validate_model",
+				"toolkit_check_budget",
+				"toolkit_render_model",
+				"toolkit_compare_models",
+				"toolkit_optimize_model",
+				"toolkit_convert_model",
+				"toolkit_generate_embed"
+			],
+			"what": "The 3D toolkit on any https model (GLB, glTF, OBJ, STL, PLY): scene graph and stats, glTF validation, a size budget for web, mobile or AR, rendered views and turntables, a visual diff of two models, optimization checked against the original by image similarity, format conversion, and embed code for three.js, React Three Fiber or `<model-viewer>`."
 		},
 		{
 			"label": "Export",
@@ -129,6 +170,18 @@
 				"grade_sim_readiness"
 			],
 			"what": "A one-tap AR link for iPhone, Android and desktop QR, simulation-ready OpenUSD, and a physics-readiness grade."
+		},
+		{
+			"label": "AR studio",
+			"tools": [
+				"ar_export_ar",
+				"ar_compose_ar_scene",
+				"ar_create_ar_page",
+				"ar_search_models",
+				"ar_generate_3d_model",
+				"ar_check_generation"
+			],
+			"what": "Put models in a person's room: a device-aware AR link per model, several models arranged in one AR scene link, a self-contained AR page for any static host, the CC0 prop catalogue, and a generator whose model comes back with its AR links."
 		},
 		{
 			"label": "3D printing",
@@ -166,9 +219,10 @@
 				"get_catalog_item",
 				"get_item_source",
 				"search_docs",
-				"get_embed_code"
+				"get_embed_code",
+				"read_resource"
 			],
-			"what": "Search about 1,300 ready-made props (CC0), rigged characters (Mixamo licence) and motion clips, get paste-ready source, search the docs, and get embed code."
+			"what": "Search about 1,300 ready-made props (CC0), rigged characters (Mixamo licence) and motion clips, get paste-ready source, search the docs, and get embed code, and read a `three://assets/<id>` link."
 		},
 		{
 			"label": "Anatomy cutaways",
@@ -193,6 +247,14 @@
 			"what": "Turn a GLB into a named talking character that lip-syncs a reply, and walk an avatar around a scene."
 		},
 		{
+			"label": "Websites as worlds",
+			"tools": [
+				"walk_site",
+				"site_shape"
+			],
+			"what": "Any public web page as a walkable 3D world (a district per section, a door per link, a billboard per image) with a walk link and a GLB, or just its heading structure and the weight of each section."
+		},
+		{
 			"label": "Sign language",
 			"tools": [
 				"sign_text",
@@ -211,6 +273,24 @@
 				"get_workspace_asset"
 			],
 			"what": "Run a saved Forge workflow headless, and search and fetch assets from a team library."
+		},
+		{
+			"label": "Studio for teams",
+			"tools": [
+				"teams_create_model",
+				"teams_get_job",
+				"teams_edit_model",
+				"teams_restyle_model",
+				"teams_make_game_ready",
+				"teams_rig_and_animate",
+				"teams_make_printable",
+				"teams_make_poster",
+				"teams_make_turntable",
+				"teams_ar_link",
+				"teams_list_my_models",
+				"teams_get_photo_upload_url"
+			],
+			"what": "A workflow-shaped studio for business teams, with a daily allowance per workspace: create from text, photos or a sketch, edit in plain words, restyle, make game-ready or printable versions, rig and animate, posters and turntable videos, AR links, the workspace's model list and photo upload links. `teams_get_job` collects their pending work."
 		}
 	]
 }

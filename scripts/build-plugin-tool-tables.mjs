@@ -14,9 +14,15 @@
 //     in the groups file.
 // Nothing here states a tool count, so adding a tool never leaves a stale number.
 //
+// The check is stricter than the build: the groups file must name exactly the
+// tools /mcp/3d serves, one row each, so a tool added to the server without a
+// curated home, or a row left behind by a removed tool, fails the release gate
+// (scripts/test-gate.mjs) instead of only printing a warning.
+//
 // Usage:
 //   npm run build:plugin-tools     rewrite the tables
-//   npm run check:plugin-tools     exit 1 if a table is out of date
+//   npm run check:plugin-tools     exit 1 if a table is out of date, or the groups
+//                                  file and the served tools are not 1:1
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -78,6 +84,23 @@ export function renderToolTable(spec, tools) {
 	return { table: rows.join('\n'), stale, uncategorized };
 }
 
+/**
+ * Where the groups file and the served tools differ: names in no row, names a
+ * row lists that the server does not serve, and names listed more than once.
+ * @param {{ groups: { tools: string[] }[] }} spec
+ * @param {{ name: string }[]} tools
+ */
+export function groupsDrift(spec, tools) {
+	const served = new Set(tools.map((t) => t.name));
+	const seen = new Map();
+	for (const g of spec.groups) for (const n of g.tools) seen.set(n, (seen.get(n) || 0) + 1);
+	return {
+		uncategorized: [...served].filter((n) => !seen.has(n)).sort(),
+		stale: [...seen.keys()].filter((n) => !served.has(n)).sort(),
+		duplicated: [...seen].filter(([, c]) => c > 1).map(([n]) => n).sort(),
+	};
+}
+
 /** A README with the text between the markers replaced by the table. */
 export function spliceTable(markdown, table, file = 'README') {
 	const a = markdown.indexOf(START);
@@ -104,11 +127,21 @@ async function main() {
 			console.log(`[plugin-tools] wrote ${rel(file)}`);
 		}
 	}
+	const drift = groupsDrift(spec, await servedTools());
+	const driftLines = [
+		drift.uncategorized.length ? `served by /mcp/3d but in no row of ${rel(GROUPS_FILE)}: ${drift.uncategorized.join(', ')}` : '',
+		drift.stale.length ? `in ${rel(GROUPS_FILE)} but not served by /mcp/3d: ${drift.stale.join(', ')}` : '',
+		drift.duplicated.length ? `listed in more than one row of ${rel(GROUPS_FILE)}: ${drift.duplicated.join(', ')}` : '',
+	].filter(Boolean);
+	if (check && driftLines.length) {
+		console.error(`[plugin-tools] ${rel(GROUPS_FILE)} and /mcp/3d are not 1:1:\n  ${driftLines.join('\n  ')}`);
+		process.exit(1);
+	}
 	if (outdated.length) {
 		console.error(`[plugin-tools] out of date: ${outdated.join(', ')}. Run npm run build:plugin-tools.`);
 		process.exit(1);
 	}
-	if (check) console.log('[plugin-tools] plugin tool tables match the 3D suite registry');
+	if (check) console.log('[plugin-tools] plugin tool tables match the 3D suite registry, and the groups file names every served tool once');
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

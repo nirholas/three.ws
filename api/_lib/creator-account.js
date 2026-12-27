@@ -113,6 +113,10 @@ export async function resolveCreator(req, res) {
  * is attributed to, rate-limited as, and authorised by the same person.
  */
 export function forwardCreatorAuth(req) {
+	// A request built in-process for a caller the MCP layer already verified
+	// (api/_mcpall/local-api.js) has no credential of its own; it carries the
+	// forge headers that layer resolved for the caller (creatorForgeAuth).
+	if (req?.__twxForgeAuth) return { ...req.__twxForgeAuth };
 	const out = {};
 	const cookie = req?.headers?.cookie;
 	const authorization = req?.headers?.authorization;

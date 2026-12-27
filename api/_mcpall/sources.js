@@ -1,4 +1,7 @@
-// The hosted MCP servers the unified endpoint (/mcp, /api/mcp/all) mounts.
+// The hosted MCP servers the unified endpoint (/mcp, /api/mcp/all) mounts:
+// the seven legacy endpoints below, then the hosted 3D tool sets of
+// ./sources-3d.js (motion.three.ws and 3d-toolkit.three.ws proxied, the scene,
+// portal and AR studio packages, 3D Studio for teams).
 //
 // Each source adapts one existing server to a single shape, reading that
 // server's own catalog, handlers, pricing and access rules. Nothing is copied:
@@ -40,6 +43,7 @@ import { CREATOR_TOOL_NAMES as STUDIO_CREATOR_TOOLS, toolCatalogFor as studioCat
 import { creatorForgeAuth, signInToolResult } from '../_mcp/creator-gate.js';
 import { isGenerationTool } from '../_mcp-studio/handler.js';
 import { listPumpFunTools, pumpFunToolEntry } from '../pump-fun-mcp.js';
+import { THREE_D_SOURCES } from './sources-3d.js';
 
 /** An MCP tool error result the model can read and act on. */
 export function toolError(text, structured) {
@@ -323,6 +327,7 @@ export const SOURCES = [
 		isPublic: (name) => isIbmFree(name),
 		x402Amount: (name) => graniteX402Amount(name),
 	},
+	...THREE_D_SOURCES,
 ];
 
 export const SOURCE_BY_ID = new Map(SOURCES.map((s) => [s.id, s]));

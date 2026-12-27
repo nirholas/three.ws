@@ -1,0 +1,518 @@
+{
+	"$comment": "The upstream catalog this server proxies, committed so tools/list never waits on another origin. Written by npm run sync:remote-mcp; npm run check:remote-mcp compares it with the live server. Do not edit by hand.",
+	"id": "motion",
+	"endpoint": "https://motion.three.ws/mcp",
+	"server": {
+		"name": "three-ws-video-to-motion",
+		"title": "three.ws Video to Motion",
+		"version": "0.1.0"
+	},
+	"tools": [
+		{
+			"name": "create_motion_from_video",
+			"title": "Create motion from video",
+			"description": "Start capturing 3D motion from a video of a person. Returns a job_id immediately; capture takes about 1 to 3 minutes for a 10 s clip. Then call get_motion_job(job_id), which waits on the server, again right away until done. Clips over 30 s are trimmed to their first 30 s (or the trim window) with a warning. Output: an animated GLB character, an animation-only GLB for game engines, BVH, a quality report and a preview page link. Best input: one person, whole body visible, steady camera, plain background, 5 to 10 seconds.",
+			"inputSchema": {
+				"properties": {
+					"video_url": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Public https:// link to an MP4, MOV or WebM file (direct file link, not a web page). Up to 200 MB; the first 30 s are used.",
+						"title": "Video Url"
+					},
+					"upload_id": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Instead of video_url: an upload_id from create_upload_url after the file was PUT.",
+						"title": "Upload Id"
+					},
+					"person": {
+						"anyOf": [
+							{
+								"maximum": 7,
+								"minimum": 0,
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Which person to capture when several are in view, numbered left to right from 0. Default: the most central, steadiest person.",
+						"title": "Person"
+					},
+					"trim": {
+						"anyOf": [
+							{
+								"$ref": "#/$defs/Trim"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Optional window of the video to capture, in seconds."
+					},
+					"fps": {
+						"default": 30,
+						"description": "Animation frame rate. Default 30; capped at the video's own rate.",
+						"maximum": 60,
+						"minimum": 10,
+						"title": "Fps",
+						"type": "integer"
+					},
+					"rig": {
+						"default": "mannequin",
+						"description": "Bundled character to animate (see list_rigs).",
+						"enum": [
+							"mannequin",
+							"blocky"
+						],
+						"title": "Rig",
+						"type": "string"
+					},
+					"loop": {
+						"default": false,
+						"description": "Also make a seamless in-place loop (best window found automatically), returned as extra loop_* files; the full capture is kept.",
+						"title": "Loop",
+						"type": "boolean"
+					},
+					"quality": {
+						"default": "best",
+						"description": "best (default): the most accurate pose model; holds up on hard clips (side-on, a moving phone camera, a body cut off by the frame) and takes about twice as long. fast: a lighter model, fine for a clean front-on clip with the whole body in view.",
+						"enum": [
+							"best",
+							"fast"
+						],
+						"title": "Quality",
+						"type": "string"
+					},
+					"idempotency_key": {
+						"anyOf": [
+							{
+								"maxLength": 100,
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Optional key; repeating a call with the same key returns the same job instead of starting a new one.",
+						"title": "Idempotency Key"
+					}
+				},
+				"type": "object",
+				"$defs": {
+					"Trim": {
+						"properties": {
+							"start": {
+								"default": 0.0,
+								"description": "Start time in seconds within the video.",
+								"maximum": 3600,
+								"minimum": 0,
+								"title": "Start",
+								"type": "number"
+							},
+							"end": {
+								"anyOf": [
+									{
+										"exclusiveMinimum": 0,
+										"maximum": 3600,
+										"type": "number"
+									},
+									{
+										"type": "null"
+									}
+								],
+								"default": null,
+								"description": "End time in seconds; at most 30 s after start.",
+								"title": "End"
+							}
+						},
+						"title": "Trim",
+						"type": "object"
+					}
+				},
+				"title": "create_motion_from_videoArguments"
+			},
+			"annotations": {
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true,
+				"readOnlyHint": false
+			}
+		},
+		{
+			"name": "get_motion_job",
+			"title": "Get motion job",
+			"description": "Status of a capture, loop or retarget job. One call waits on the server for up to 25 s and answers as soon as the job finishes, so while status is queued or running just call it again right away (no pause needed). While running: progress (0 to 1), stage, queue position and estimated seconds left. When done: download links (character GLB, animation-only GLB, BVH, quality report), the preview page URL, a thumbnail image of key poses and quality warnings in plain language. Links expire after 24 hours.",
+			"inputSchema": {
+				"properties": {
+					"job_id": {
+						"description": "job_id returned by create_motion_from_video, make_loop or retarget_motion.",
+						"maxLength": 64,
+						"minLength": 8,
+						"title": "Job Id",
+						"type": "string"
+					},
+					"wait": {
+						"default": true,
+						"description": "Wait on the server (up to 25 s) for the job to finish or change status before answering. Default true; false answers at once.",
+						"title": "Wait",
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"job_id"
+				],
+				"type": "object",
+				"title": "get_motion_jobArguments"
+			},
+			"annotations": {
+				"idempotentHint": true,
+				"openWorldHint": false,
+				"readOnlyHint": true
+			}
+		},
+		{
+			"name": "retarget_motion",
+			"title": "Retarget motion to an avatar",
+			"description": "Put a captured motion onto another humanoid character and return that character as an animated GLB. The skeleton is mapped automatically (VRM humanoid data, common bone names, or body structure), A-pose and T-pose binds both work, and feet are re-planted for the new proportions. Usually finishes within a few seconds; if not, call get_motion_job (it waits for the job). A GLB keeps its own animations (the new clip is added first); a VRM comes back as a GLB that keeps its VRM data (VRMC_vrm).",
+			"inputSchema": {
+				"properties": {
+					"motion_id": {
+						"description": "motion_id from a finished capture or loop job, or a sample id from list_sample_motions.",
+						"maxLength": 64,
+						"minLength": 8,
+						"title": "Motion Id",
+						"type": "string"
+					},
+					"avatar_url": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "https:// link to a humanoid .glb or .vrm (self-contained, up to 64 MB). Mixamo, Unreal, VRoid/VRM, Ready Player Me-style and most humanoid rigs are recognised.",
+						"title": "Avatar Url"
+					},
+					"avatar_upload_id": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Instead of avatar_url: an upload_id from create_upload_url(kind='avatar').",
+						"title": "Avatar Upload Id"
+					},
+					"rig": {
+						"anyOf": [
+							{
+								"enum": [
+									"mannequin",
+									"blocky"
+								],
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Instead of an avatar: one of the bundled characters.",
+						"title": "Rig"
+					},
+					"root_motion": {
+						"default": true,
+						"description": "Keep the travel through space (true) or animate in place (false).",
+						"title": "Root Motion",
+						"type": "boolean"
+					},
+					"idempotency_key": {
+						"anyOf": [
+							{
+								"maxLength": 100,
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"title": "Idempotency Key"
+					}
+				},
+				"required": [
+					"motion_id"
+				],
+				"type": "object",
+				"title": "retarget_motionArguments"
+			},
+			"annotations": {
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true,
+				"readOnlyHint": false
+			}
+		},
+		{
+			"name": "make_loop",
+			"title": "Make a seamless loop",
+			"description": "Make a seamless, game-ready loop from a captured motion: finds the window whose end matches its start in pose and velocity (or uses start/end), then blends the seam. Returns a new motion (GLB, animation-only GLB, BVH, preview) with the seam error measured. Usually finishes within a few seconds.",
+			"inputSchema": {
+				"properties": {
+					"motion_id": {
+						"description": "motion_id from a finished capture, or a sample id.",
+						"maxLength": 64,
+						"minLength": 8,
+						"title": "Motion Id",
+						"type": "string"
+					},
+					"start": {
+						"anyOf": [
+							{
+								"minimum": 0,
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Loop start in seconds. Omit start and end to find the best loop automatically.",
+						"title": "Start"
+					},
+					"end": {
+						"anyOf": [
+							{
+								"exclusiveMinimum": 0,
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Loop end in seconds.",
+						"title": "End"
+					},
+					"in_place": {
+						"default": true,
+						"description": "Remove travel and turning per cycle (typical game idle/dance loop). false keeps root motion for locomotion.",
+						"title": "In Place",
+						"type": "boolean"
+					},
+					"min_seconds": {
+						"default": 0.8,
+						"description": "Shortest loop to consider when searching.",
+						"maximum": 20,
+						"minimum": 0.3,
+						"title": "Min Seconds",
+						"type": "number"
+					},
+					"rig": {
+						"anyOf": [
+							{
+								"enum": [
+									"mannequin",
+									"blocky"
+								],
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "Character for the looped GLB; defaults to the source's.",
+						"title": "Rig"
+					},
+					"idempotency_key": {
+						"anyOf": [
+							{
+								"maxLength": 100,
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"title": "Idempotency Key"
+					}
+				},
+				"required": [
+					"motion_id"
+				],
+				"type": "object",
+				"title": "make_loopArguments"
+			},
+			"annotations": {
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": false,
+				"readOnlyHint": false
+			}
+		},
+		{
+			"name": "list_rigs",
+			"title": "List bundled characters",
+			"description": "The bundled humanoid characters motions can be put on (value for the rig parameter), with a link to each character's GLB. All are CC0 (free for any use).",
+			"inputSchema": {
+				"properties": {},
+				"type": "object",
+				"title": "list_rigsArguments"
+			},
+			"annotations": {
+				"idempotentHint": true,
+				"openWorldHint": false,
+				"readOnlyHint": true
+			}
+		},
+		{
+			"name": "list_sample_motions",
+			"title": "List sample motions",
+			"description": "Ready-made CC0 motions captured with this service. Each sample id works as motion_id for make_loop and retarget_motion, and comes with direct download links and a preview page, so you can show results at once.",
+			"inputSchema": {
+				"properties": {},
+				"type": "object",
+				"title": "list_sample_motionsArguments"
+			},
+			"annotations": {
+				"idempotentHint": true,
+				"openWorldHint": false,
+				"readOnlyHint": true
+			}
+		},
+		{
+			"name": "create_upload_url",
+			"title": "Create an upload URL",
+			"description": "Get a one-time URL to upload a local file with HTTP PUT (raw bytes as the request body). The URL is valid for 15 minutes. Then pass the upload_id to create_motion_from_video (kind=video) or retarget_motion (kind=avatar) in the same session.",
+			"inputSchema": {
+				"properties": {
+					"kind": {
+						"default": "video",
+						"description": "video (MP4/MOV/WebM, up to 95 MB by upload; a video_url link allows up to 200 MB) or avatar (GLB/VRM, up to 64 MB).",
+						"enum": [
+							"video",
+							"avatar"
+						],
+						"title": "Kind",
+						"type": "string"
+					}
+				},
+				"type": "object",
+				"title": "create_upload_urlArguments"
+			},
+			"annotations": {
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": false,
+				"readOnlyHint": false
+			}
+		},
+		{
+			"name": "cancel_motion_job",
+			"title": "Cancel a job",
+			"description": "Cancel a queued or running job. Its input is deleted. Only the caller that created the job (same session or API key, or anyone holding its delete_token) can cancel it.",
+			"inputSchema": {
+				"properties": {
+					"job_id": {
+						"maxLength": 64,
+						"minLength": 8,
+						"title": "Job Id",
+						"type": "string"
+					},
+					"delete_token": {
+						"anyOf": [
+							{
+								"maxLength": 100,
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "The delete_token returned when the job was created; needed when calling from a different session than the one that created it.",
+						"title": "Delete Token"
+					}
+				},
+				"required": [
+					"job_id"
+				],
+				"type": "object",
+				"title": "cancel_motion_jobArguments"
+			},
+			"annotations": {
+				"destructiveHint": true,
+				"idempotentHint": true,
+				"openWorldHint": false,
+				"readOnlyHint": false
+			}
+		},
+		{
+			"name": "delete_motion",
+			"title": "Delete a motion now",
+			"description": "Delete a job's results and preview right away instead of waiting for the 24-hour expiry. Only the caller that created the job (same session or API key, or anyone holding its delete_token) can delete it.",
+			"inputSchema": {
+				"properties": {
+					"job_id": {
+						"maxLength": 64,
+						"minLength": 8,
+						"title": "Job Id",
+						"type": "string"
+					},
+					"delete_token": {
+						"anyOf": [
+							{
+								"maxLength": 100,
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"default": null,
+						"description": "The delete_token returned when the job was created; needed when calling from a different session than the one that created it.",
+						"title": "Delete Token"
+					}
+				},
+				"required": [
+					"job_id"
+				],
+				"type": "object",
+				"title": "delete_motionArguments"
+			},
+			"annotations": {
+				"destructiveHint": true,
+				"idempotentHint": true,
+				"openWorldHint": false,
+				"readOnlyHint": false
+			}
+		}
+	]
+}

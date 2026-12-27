@@ -30,6 +30,7 @@ tests/_helpers/*
 !tests/api/three-token-leaderboard.test.js
 !tests/api/healthz.test.js
 !tests/mcp-3d-suite.test.js
+!tests/mcp-3d-sources.test.js
 !tests/cursor-plugin.test.js
 !tests/cursor-plugin-validate.test.js
 !tests/cursor-plugin-export.test.js

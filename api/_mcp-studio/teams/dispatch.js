@@ -79,7 +79,16 @@ function fieldsOf(name, args) {
 	return out;
 }
 
-async function callTool(params, req, opts) {
+/**
+ * One tools/call, with every check above. Exported for the unified registry
+ * (api/_mcpall/sources-3d.js), which serves these tools on /mcp and /mcp/3d
+ * through this same path, so a workspace's allowance and the content policy
+ * hold on every door.
+ * @param {{ name: string, arguments?: object }} params
+ * @param {object} req
+ * @param {{ account?: object|null, ip?: string|null }} opts
+ */
+export async function callTeamsTool(params, req, opts = {}) {
 	const { name, arguments: args = {} } = params || {};
 	const tool = typeof name === 'string' && Object.hasOwn(TEAMS_TOOLS, name) ? TEAMS_TOOLS[name] : null;
 	if (!tool) throw rpcError(-32602, `unknown tool: ${name}`);
@@ -193,7 +202,7 @@ export async function dispatchTeams(msg, req, opts = {}) {
 		if (method === 'ping') return ok(id, {});
 		if (typeof method === 'string' && method.startsWith('notifications/')) return null;
 		if (method === 'tools/list') return ok(id, { tools: teamsToolList() });
-		if (method === 'tools/call') return ok(id, await callTool(msg.params, req, opts));
+		if (method === 'tools/call') return ok(id, await callTeamsTool(msg.params, req, opts));
 		if (method === 'prompts/list') return ok(id, { prompts: [] });
 		if (method === 'resources/list') return ok(id, { resources: [] });
 		if (method === 'resources/templates/list') return ok(id, { resourceTemplates: [] });

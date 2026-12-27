@@ -33,7 +33,7 @@ vi.mock('../api/_lib/usage.js', async (importOriginal) => ({
 
 const { default: handler } = await import('../api/mcp/3d.js');
 const { dispatch, unified, viewOf } = await import('../api/_mcpall/server.js');
-const { THREE_D_VIEW, THREE_D_PHRASE_EDITS } = await import('../api/_mcpall/views.js');
+const { THREE_D_VIEW, THREE_D_PHRASE_EDITS, THREE_D_SOURCES_AUDIT } = await import('../api/_mcpall/views.js');
 const { hostedMcpPath, mcpResourceFor } = await import('../api/_lib/mcp-resources.js');
 const { scopesForResource } = await import('../api/_lib/oauth-scopes.js');
 const { spendSurfaceHits, readmeToolTable, calledTools } = await import('../scripts/lib/plugin-mcp.mjs');
@@ -89,7 +89,7 @@ describe('which tools the 3D suite carries', () => {
 		for (const n of left) expect(registry.byName.has(n), `${n} still exists in the registry`).toBe(true);
 	});
 
-	it('adds embed code, the docs search and the studio personas, and nothing else from outside the assets group', () => {
+	it('adds embed code, the docs search, the studio personas and the Spatial MCP validator, and nothing else from outside the assets group', () => {
 		const outside = v.tools.filter((t) => t.group !== 'assets').map((t) => t.name);
 		expect(outside.sort()).toEqual([
 			'agents_create_agent_persona',
@@ -97,7 +97,51 @@ describe('which tools the 3D suite carries', () => {
 			'agents_persona_say',
 			'integrations_get_embed_code',
 			'utility_search_docs',
+			'utility_validate_spatial_response',
 		]);
+	});
+
+	it('carries every hosted 3D set its audit record mounts, and nothing from a set it excludes', () => {
+		const sourcesOf = (t) => [t.source, ...t.alsoOn];
+		for (const id of Object.keys(THREE_D_SOURCES_AUDIT.mounted)) {
+			expect(v.tools.some((t) => sourcesOf(t).includes(id)), `mounted source ${id} has no tool in the view`).toBe(true);
+		}
+		for (const id of Object.keys(THREE_D_SOURCES_AUDIT.excluded)) {
+			expect(v.tools.filter((t) => t.source === id).map((t) => t.name), `excluded source ${id}`).toEqual([]);
+		}
+		for (const t of v.tools) expect(Object.hasOwn(THREE_D_SOURCES_AUDIT.mounted, t.source), `${t.name} comes from ${t.source}, which the audit record does not name`).toBe(true);
+	});
+
+	it('mounts the hosted sets that live outside the legacy endpoints', () => {
+		for (const n of [
+			'mocap_create_motion_from_video',
+			'mocap_get_motion_job',
+			'mocap_delete_motion',
+			'toolkit_inspect_model',
+			'toolkit_render_model',
+			'toolkit_optimize_model',
+			'compose_scene',
+			'build_world',
+			'walk_site',
+			'site_shape',
+			'ar_export_ar',
+			'ar_generate_3d_model',
+			'teams_create_model',
+			'teams_get_job',
+			'validate_spatial_response',
+			'read_resource',
+		]) {
+			expect(v.byPublished.has(n), n).toBe(true);
+		}
+		// Local-only desktop tools never reach a hosted endpoint.
+		for (const t of v.tools) expect(['blender-mcp', 'forge-desktop'].includes(t.source), t.name).toBe(false);
+	});
+
+	it('reads only the 3D asset resource through its read_resource', async () => {
+		const t = v.byPublished.get('read_resource');
+		expect(t.source).toBe('3d-suite');
+		const r = await t.run({ uri: 'three://me' }, { userId: 'u1', scope: '' }, bare());
+		expect(r.isError).toBe(true);
 	});
 
 	it('keeps every tool the free studio serves, so the suite is a superset of what the plugin had', async () => {
@@ -146,6 +190,23 @@ describe('tools/list on the 3D suite', () => {
 			expect(t.pricing, t.name).toBeUndefined();
 			expect(t.inputSchema?.type, t.name).toBe('object');
 		}
+	});
+
+	it('gives every tool an input schema that compiles', async () => {
+		const { default: Ajv } = await import('ajv');
+		const { default: addFormats } = await import('ajv-formats');
+		const ajv = new Ajv({ allErrors: true, strict: false });
+		addFormats(ajv);
+		const r = await dispatch(list, signedIn, bare(), VIEW);
+		const broken = [];
+		for (const t of r.result.tools) {
+			try {
+				ajv.compile(t.inputSchema);
+			} catch (err) {
+				broken.push(`${t.name}: ${err.message}`);
+			}
+		}
+		expect(broken).toEqual([]);
 	});
 
 	it('names nothing that reads as a wallet, transfer, swap, trade, launch or payment surface', async () => {

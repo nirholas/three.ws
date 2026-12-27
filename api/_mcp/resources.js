@@ -1026,9 +1026,13 @@ const SERVER_RESOURCES = {
 	// servers do. It is not in RESOURCE_SERVERS because it has no catalog of its
 	// own: its read_resource tool is `utility_read_resource`.
 	'mcp-all': ['me', 'agents', 'agent', 'wallet', 'usage', 'chat', 'runs', 'run', 'orders', 'dca', 'intents', 'earnings', 'marketplace', 'models', 'wallets', 'launches', 'x402-services', 'asset'],
+	// The 3D suite's read_resource (api/_mcpall/sources-3d.js) reads the 3D
+	// asset resource only. Like mcp-all it has no resource catalog of its own:
+	// the /mcp/3d view serves tools only.
+	'mcp-3d-suite': ['asset'],
 };
 
-const READ_RESOURCE_TOOL = { 'mcp-all': 'utility_read_resource' };
+const READ_RESOURCE_TOOL = { 'mcp-all': 'utility_read_resource', 'mcp-3d-suite': 'read_resource' };
 
 /** The resource definitions a server exposes. */
 export function resourcesFor(server) {

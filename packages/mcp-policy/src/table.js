@@ -627,6 +627,72 @@ export const POLICY = {
 		...WORKFLOW_TOOLS,
 	},
 
+	// The hosted 3D tool sets the unified registry mounts beside the legacy
+	// endpoints (api/_mcpall/sources-3d.js), served on /mcp and /mcp/3d.
+	// Tiers follow each tool's own annotations: a call that starts a job, makes
+	// a file or changes one is a write. The scene set uses the 'scene-mcp' rows
+	// below (the same package, the same names).
+
+	// motion.three.ws, proxied: video to 3D animation.
+	'threews-motion': {
+		mocap_create_motion_from_video: w('assets'),
+		mocap_get_motion_job: r('assets'),
+		mocap_retarget_motion: w('assets'),
+		mocap_make_loop: w('assets'),
+		mocap_list_rigs: r('assets'),
+		mocap_list_sample_motions: r('assets'),
+		mocap_create_upload_url: w('assets'),
+		mocap_cancel_motion_job: w('assets'),
+		mocap_delete_motion: w('assets'),
+	},
+	// 3d-toolkit.three.ws, proxied: model inspection, validation, rendering,
+	// optimization and conversion.
+	'threews-3d-toolkit': {
+		toolkit_inspect_model: r('assets'),
+		toolkit_validate_model: r('assets'),
+		toolkit_check_budget: r('assets'),
+		toolkit_render_model: r('assets'),
+		toolkit_compare_models: r('assets'),
+		toolkit_optimize_model: w('assets'),
+		toolkit_convert_model: w('assets'),
+		toolkit_generate_embed: r('assets'),
+	},
+	// @three-ws/portal: a website as a walkable 3D world.
+	'threews-portal': {
+		walk_site: r('assets'),
+		site_shape: r('assets'),
+	},
+	// 3d-ar-studio: models in a person's room through AR links. Collecting a
+	// generation moves the studio job on, like check_job.
+	'threews-ar-studio': {
+		ar_generate_3d_model: w('assets'),
+		ar_check_generation: w('assets'),
+		ar_search_models: r('assets'),
+		ar_compose_ar_scene: r('assets'),
+		ar_export_ar: r('assets'),
+		ar_create_ar_page: r('assets'),
+	},
+	// 3D Studio for teams (/api/mcp-studio/teams). get_job renders a preview and
+	// bakes a motion on a finished job, so it is a write (teams/dispatch.js).
+	'threews-3d-studio-teams': {
+		teams_create_model: w('assets'),
+		teams_get_job: w('assets'),
+		teams_edit_model: w('assets'),
+		teams_restyle_model: w('assets'),
+		teams_make_game_ready: w('assets'),
+		teams_rig_and_animate: w('assets'),
+		teams_make_printable: w('assets'),
+		teams_make_poster: w('assets'),
+		teams_make_turntable: w('assets'),
+		teams_ar_link: r('assets'),
+		teams_list_my_models: r('assets'),
+		teams_get_photo_upload_url: w('assets'),
+	},
+	// The 3D suite's read_resource: the 3D asset resource only.
+	'threews-3d-suite': {
+		read_resource: r('assets'),
+	},
+
 	// /api/mcp-bazaar
 	'threews-x402-bazaar': {
 		...GETTING_STARTED,
@@ -993,6 +1059,12 @@ export const SERVERS = {
 	'threews-x402-bazaar': { title: 'x402 Bazaar', endpoint: '/api/mcp-bazaar', transport: 'remote' },
 	'ibm-x402-mcp-remote': { title: 'IBM Granite', endpoint: '/api/ibm-mcp', transport: 'remote' },
 	'threews-pumpfun': { title: 'pump.fun data', endpoint: '/api/pump-fun-mcp', transport: 'remote' },
+	'threews-motion': { title: 'Video to Motion', endpoint: '/mcp/3d', transport: 'remote' },
+	'threews-3d-toolkit': { title: '3D Toolkit', endpoint: '/mcp/3d', transport: 'remote' },
+	'threews-portal': { title: 'Portal', endpoint: '/mcp/3d', transport: 'remote' },
+	'threews-ar-studio': { title: 'AR Studio', endpoint: '/mcp/3d', transport: 'remote' },
+	'threews-3d-studio-teams': { title: '3D Studio for teams', endpoint: '/api/mcp-studio/teams', transport: 'remote' },
+	'threews-3d-suite': { title: '3D suite', endpoint: '/mcp/3d', transport: 'remote' },
 	...Object.fromEntries(
 		Object.keys(POLICY)
 			.filter((id) => id.endsWith('-mcp'))

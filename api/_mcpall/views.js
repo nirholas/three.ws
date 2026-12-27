@@ -32,11 +32,50 @@ const ONCHAIN_ASSET_TOOLS = Object.freeze(new Set(['assets_mint_3d_asset', 'asse
 const PURCHASE_ASSET_TOOLS = Object.freeze(new Set(['assets_generate_synthetic_dataset', 'assets_print_quote']));
 
 // Tools from other groups that belong in a 3D workflow: paste-ready embed code
-// for a model, the docs search, and the free studio's personas, which turn a
-// generated GLB into a named talking 3D character.
+// for a model, the docs search, the free studio's personas, which turn a
+// generated GLB into a named talking 3D character, and the Spatial MCP
+// validator (validate_spatial_response), which checks a 3D scene payload a
+// tool returns, or one being built, against the open artifact shape.
 const THREE_D_EXTRAS = Object.freeze(
-	new Set(['integrations_get_embed_code', 'utility_search_docs', 'agents_create_agent_persona', 'agents_get_agent_persona', 'agents_persona_say']),
+	new Set([
+		'integrations_get_embed_code',
+		'utility_search_docs',
+		'agents_create_agent_persona',
+		'agents_get_agent_persona',
+		'agents_persona_say',
+		'utility_validate_spatial_response',
+	]),
 );
+
+// Every hosted MCP server in this repository that serves 3D tools, and how the
+// suite carries it. Mounted sets arrive through the registry (assets group),
+// so they need no line in includes(); this list is the audit record, and
+// tests/mcp-3d-suite.test.js holds it to the registry: a mounted source must
+// have tools in the view, and an excluded one none.
+export const THREE_D_SOURCES_AUDIT = Object.freeze({
+	mounted: Object.freeze({
+		'mcp-3d': 'the 3D Studio: generation, editing, rigging, rendering, export, print, scenes',
+		'mcp-studio': 'the free 3D Studio: forge lanes, jobs, catalog, panoramas, personas, workflows',
+		mcp: 'the 3D tools of the main server: avatars, wardrobe, animation, sign language, embed code',
+		motion: 'motion.three.ws, proxied: video to 3D animation, loops and retargeting',
+		'3d-toolkit': '3d-toolkit.three.ws, proxied: inspect, validate, budget, render, compare, optimize, convert, embed',
+		scene: '@three-ws/scene-mcp: a sentence to a 3D diorama, its export and the saved gallery',
+		portal: '@three-ws/portal: a website as a walkable 3D world, and its structure',
+		'ar-studio': '3d-ar-studio: AR links, AR scenes, an AR page, catalogue search and generation',
+		teams: '3D Studio for teams: create, edit, restyle, game-ready, rig, print, posters, turntables, AR',
+		'3d-suite': 'read_resource over the 3D asset resource',
+	}),
+	excluded: Object.freeze({
+		'mcp-3d-library':
+			'/api/mcp-3d-library: speak_as_guide and view_3d_model render through MCP Apps widgets (ui:// resources), which a view does not serve; ' +
+			'the other six are second copies of suite tools over the same modules (search_catalog, get_embed_code, inspect_model, print_analyze, sign_text, list_sign_vocabulary)',
+		'chat-mcp': '/api/chat/mcp: viewer-control intents relayed to an embedded three.ws viewer through the LobeHub bridge; they do nothing without it',
+		'blender-mcp': 'local only: drives a Blender on the caller\'s machine',
+		'forge-desktop': 'local only: the desktop app\'s own server',
+		'3d-toolkit-local': 'the toolkit\'s local-only tools (screenshot_scene, audit_models, save_to): they read the caller\'s disk and dev server; its hosted tools are mounted',
+		'mcp-agent': 'agent wallets: not 3D (list_my_agents, call_agent and the rest stay on /mcp)',
+	}),
+});
 
 // Exact phrases the suite words differently, because a caller here is always
 // signed in and never pays. Each one is checked against the live registry by
@@ -89,10 +128,11 @@ export const THREE_D_VIEW = Object.freeze({
 		return out;
 	},
 	instructions: [
-		'The whole three.ws 3D suite on one endpoint: generate models, avatars, materials, textures, CAD parts and scenes; edit, retexture, remesh, segment and rig them;',
-		'animate, pose and render them; inspect, validate, optimize and print-check any GLB; export to AR and OpenUSD; and search a free catalog of ready-made assets.',
+		'The whole three.ws 3D suite on one endpoint: generate models, avatars, materials, textures, CAD parts, dioramas and scenes; edit, retexture, remesh, segment and rig them;',
+		'animate, pose and render them, or capture motion from a video (mocap_*); inspect, validate, optimize, convert and print-check any GLB (toolkit_* for renders and size budgets);',
+		'export to AR and OpenUSD and build AR links and pages (ar_*); walk any website as a 3D world (walk_site); and search a free catalog of ready-made assets.',
 		'Search the catalog (search_catalog) before generating, and look at a finished model (look_at_model) before calling it done.',
-		'A generation that returns status "pending" carries a job id: collect it with check_job (generation_status for text_to_3d and image_to_3d).',
+		'A generation that returns status "pending" carries a job id: collect it with check_job (generation_status for text_to_3d and image_to_3d, mocap_get_motion_job for motion, teams_get_job for teams_* tools).',
 		'Every tool runs on your free three.ws account; nothing here costs money.',
 	].join(' '),
 });
