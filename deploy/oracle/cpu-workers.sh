@@ -7,6 +7,9 @@
 #   segment  Segment into parts
 #   rembg    Background removal
 #   text2motion  Animate from text (MoMask on CPU: workers/model-text2motion/Dockerfile.cpu)
+#   texture-region  Magic Brush region retexture (workers/texture/Dockerfile.region): the
+#            GLB surgery here, the SDXL inpaint on a free ZeroGPU Space with the
+#            server's HF_TOKEN (read from app.env; it spends that account's quota)
 #
 # They were Cloud Run services until the Google Cloud billing account closed on
 # 2026-12-10, which took the services and their GCS result bucket with it. None
@@ -46,7 +49,7 @@ REPO="${THREE_WS_REPO:-https://github.com/nirholas/three.ws}"
 BASE="${ROOT}/forge-workers"
 NET="three-ws"
 DOMAIN="${FORGE_WORKERS_DOMAIN:-three.ws}"
-WORKERS=(remesh stylize segment rembg text2motion)
+WORKERS=(remesh stylize segment rembg text2motion texture-region)
 
 log() { printf '[cpu-workers] %s\n' "$*"; }
 die() { printf '[cpu-workers] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -55,13 +58,13 @@ running() { [[ -n "$(docker ps -q --filter "name=^$1\$")" ]]; }
 # Per worker: memory cap, CPU cap, jobs at once, and extra env. One job at a
 # time each: the server has 2 OCPUs and also runs the site. A job that waits is
 # better than four that thrash.
-memory_for() { case "$1" in remesh|text2motion) echo 4g ;; *) echo 3g ;; esac; }
+memory_for() { case "$1" in remesh|text2motion) echo 4g ;; texture-region) echo 2g ;; *) echo 3g ;; esac; }
 # The source directory and Dockerfile per worker: text2motion is the CPU image
 # of the GPU worker's directory.
-worker_dir() { case "$1" in text2motion) echo model-text2motion ;; *) echo "$1" ;; esac; }
-dockerfile_for() { case "$1" in text2motion) echo Dockerfile.cpu ;; *) echo Dockerfile ;; esac; }
+worker_dir() { case "$1" in text2motion) echo model-text2motion ;; texture-region) echo texture ;; *) echo "$1" ;; esac; }
+dockerfile_for() { case "$1" in text2motion) echo Dockerfile.cpu ;; texture-region) echo Dockerfile.region ;; *) echo Dockerfile ;; esac; }
 cpus_for() { echo "${FORGE_WORKER_CPUS:-1.5}"; }
-upper() { tr '[:lower:]' '[:upper:]' <<<"$1"; }
+upper() { tr '[:lower:]-' '[:upper:]_' <<<"$1"; }
 container() { echo "forge-$1"; }
 internal_url() { echo "http://$(container "$1"):8080"; }
 public_base() { echo "https://$1.${DOMAIN}"; }
@@ -94,6 +97,9 @@ start() {
     rembg) extra=(-e INFERENCE_BACKEND=onnxruntime) ;;
     # MoMask's text encoder (CLIP) is baked under /root/.cache/clip.
     text2motion) extra=() ;;
+    # The inpaint runs on a ZeroGPU Space as the site's own Hugging Face account.
+    # (Its HF_TOKEN reaches it through worker.env, never the command line.)
+    texture-region) extra=(-e HOME=/tmp) ;;
     *) extra=(-e HOME=/tmp) ;;
   esac
   docker rm -f "${name}" >/dev/null 2>&1 || true
@@ -186,6 +192,15 @@ up_one() {
     || die "${w}: ${image} did not build (a test in its build gate failed?). Rerun without -q to see why: docker build -f $(dockerfile_for "${w}") ${src}/workers/$(worker_dir "${w}")"
 
   [[ -s "${dir}/worker.env" ]] || printf 'API_KEY=%s\n' "$(head -c 48 /dev/urandom | base64 -w0 | tr '+/' '-_' | tr -d '=')" > "${dir}/worker.env"
+  if [[ "${w}" == texture-region ]]; then
+    # The inpaint runs on a ZeroGPU Space as the site's Hugging Face account, so
+    # the worker gets the site's HF_TOKEN, kept in its mode-600 env file.
+    local tok
+    tok="$(sed -n 's/^HF_TOKEN=//p' "${ROOT}/app.env" | tail -1)"
+    [[ -n "${tok}" ]] || die "${w}: HF_TOKEN is not set in ${ROOT}/app.env; the Magic Brush inpaint needs a Hugging Face read token"
+    { grep -v '^HF_TOKEN=' "${dir}/worker.env" || true; printf 'HF_TOKEN=%s\n' "${tok}"; } > "${dir}/worker.env.new"
+    mv "${dir}/worker.env.new" "${dir}/worker.env"
+  fi
   old="$(docker inspect -f '{{.Config.Image}}' "${name}" 2>/dev/null || true)"
   start "${w}" "${image}"
   if ! probe "${w}"; then

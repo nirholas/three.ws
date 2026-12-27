@@ -76,6 +76,7 @@ COPY worker_security.py /app/worker_security.py
 COPY gltf_meshopt.py /app/gltf_meshopt.py
 COPY texture_projection.py /app/texture_projection.py
 COPY glb_region.py /app/glb_region.py
+COPY region_edit.py /app/region_edit.py
 COPY tileable.py /app/tileable.py
 COPY test_tileable.py /app/test_tileable.py
 COPY test_glb_region.py /app/test_glb_region.py

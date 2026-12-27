@@ -128,6 +128,7 @@ from PIL import Image, ImageFilter
 from pydantic import BaseModel, Field, field_validator
 
 import glb_region
+import region_edit
 import texture_projection as tp
 import tileable as tl
 from gltf_meshopt import decode_if_meshopt
@@ -244,10 +245,10 @@ def _resolve_cache_dir() -> str:
 
 # Hard caps for the region-retexture mask payload — a UV mask is a small 1-channel
 # PNG; anything larger is malformed or hostile.
-MAX_MASK_BYTES = 8 * 1024 * 1024
+MAX_MASK_BYTES = region_edit.MAX_MASK_BYTES
 # SDXL inpainting is trained at 1024²; we always run inference there and resample
 # to the working atlas size so fine texture detail outside the region survives.
-INPAINT_INFER_SIZE = 1024
+INPAINT_INFER_SIZE = region_edit.INPAINT_INFER_SIZE
 
 _pipe = None
 _inpaint_pipe = None
@@ -590,72 +591,19 @@ def _run_texturing(
 
 # ── Region retexture (magic brush) ───────────────────────────────────────────────
 
-def _parse_hex_color(value: Optional[str]) -> Optional[tuple[int, int, int]]:
-    """Parse "#rrggbb" / "rrggbb" → (r, g, b). Returns None for falsy/invalid."""
-    if not value:
-        return None
-    s = value.strip().lstrip("#")
-    if len(s) == 3:
-        s = "".join(c * 2 for c in s)
-    if len(s) != 6:
-        return None
-    try:
-        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
-    except ValueError:
-        return None
+# Mask handling, colour parsing and the composite live in region_edit.py, shared
+# with the CPU region worker (region_app.py); only the diffusion call is here.
+_parse_hex_color = region_edit.parse_hex_color
 
 
 def _decode_mask_bytes(mask_b64: Optional[str], mask_url: Optional[str]) -> bytes:
-    """Resolve the UV mask payload from inline base64 or a public URL."""
-    if mask_b64:
-        raw = mask_b64.strip()
-        # Tolerate a data: URL prefix from the browser canvas toDataURL().
-        if raw.startswith("data:"):
-            raw = raw.split(",", 1)[-1]
-        try:
-            data = base64.b64decode(raw, validate=False)
-        except (binascii.Error, ValueError) as exc:
-            raise ValueError("mask_b64 is not valid base64") from exc
-        if not data:
-            raise ValueError("mask_b64 decoded to empty bytes")
-        if len(data) > MAX_MASK_BYTES:
-            raise ValueError("mask exceeds size limit")
-        return data
-    if mask_url:
-        return fetch_remote_bytes(mask_url, timeout=30, max_bytes=MAX_MASK_BYTES)
-    raise ValueError("a region mask is required (mask_b64 or mask)")
+    return region_edit.decode_mask_bytes(mask_b64, mask_url, fetch_remote_bytes)
 
 
 def _build_masks(
     mask_bytes: bytes, size: tuple[int, int], feather: int
 ) -> tuple[Image.Image, Image.Image]:
-    """Turn a raw mask PNG into (inpaint_mask, blend_alpha) at `size`.
-
-    inpaint_mask — a slightly dilated hard mask (white = regenerate). The dilation
-      gives SDXL a margin past the painted edge so the new content transitions
-      into the surrounding texture instead of butting hard against it.
-    blend_alpha  — a feathered 0–255 ramp used to composite the inpaint result
-      back over the untouched base, so the interior is fully replaced and the
-      boundary fades out smoothly (invisible seam). Texels at alpha 0 are left
-      bit-identical.
-    """
-    src = tp.open_bounded_image(mask_bytes).convert("L").resize(size, Image.LANCZOS)
-    arr = np.asarray(src, dtype=np.uint8)
-    hard = (arr > 127).astype(np.uint8) * 255
-    if not hard.any():
-        raise ValueError("mask is empty — paint a region before applying")
-
-    feather = max(1, int(feather))
-    hard_img = Image.fromarray(hard, mode="L")
-
-    # Dilate via MaxFilter (odd kernel) then a light blur for the inpaint mask.
-    k = max(3, (feather // 2) * 2 + 1)
-    inpaint_mask = hard_img.filter(ImageFilter.MaxFilter(min(k, 25)))
-    inpaint_mask = inpaint_mask.point(lambda p: 255 if p > 40 else 0)
-
-    # Feathered alpha for the final composite.
-    blend_alpha = hard_img.filter(ImageFilter.GaussianBlur(radius=feather))
-    return inpaint_mask, blend_alpha
+    return region_edit.build_masks(mask_bytes, size, feather, tp.open_bounded_image)
 
 
 def _inpaint_region(
@@ -670,18 +618,7 @@ def _inpaint_region(
 ) -> Image.Image:
     """Run SDXL inpainting on the masked region and composite it back over the
     base atlas through the feathered alpha. Returns the new full-size atlas."""
-    work_size = base_rgb.size  # (w, h) of the working atlas
-
-    init = base_rgb.copy()
-    # A colour hint primes the region so SDXL respects the requested hue.
-    if color is not None:
-        tint = Image.new("RGB", work_size, color)
-        init = Image.composite(tint, init, inpaint_mask)
-
-    infer = (INPAINT_INFER_SIZE, INPAINT_INFER_SIZE)
-    init_small = init.resize(infer, Image.LANCZOS)
-    mask_small = inpaint_mask.resize(infer, Image.NEAREST)
-
+    init_small, mask_small = region_edit.prepare_inpaint(base_rgb, inpaint_mask, color)
     generator = torch.Generator(device="cuda").manual_seed(seed)
     result = _inpaint_pipe(
         prompt=prompt,
@@ -691,14 +628,11 @@ def _inpaint_region(
         strength=float(strength),
         num_inference_steps=40,  # 30→40, same steps-for-detail tradeoff as the full retexture pass above
         guidance_scale=7.5,
-        width=infer[0],
-        height=infer[1],
+        width=INPAINT_INFER_SIZE,
+        height=INPAINT_INFER_SIZE,
         generator=generator,
     )
-    painted = result.images[0].resize(work_size, Image.LANCZOS).convert("RGB")
-
-    # Composite: interior fully painted, boundary ramps, exterior untouched.
-    return Image.composite(painted, base_rgb, blend_alpha.resize(work_size, Image.LANCZOS))
+    return region_edit.composite(result.images[0], base_rgb, blend_alpha)
 
 
 def _run_region_texturing(
@@ -722,14 +656,12 @@ def _run_region_texturing(
     data, suffix = decode_if_meshopt(data, suffix)
     gltf, _ = glb_region.read_glb(data)
     tp.assert_face_budget(glb_region.triangle_count(gltf))
-    mask_bytes = _decode_mask_bytes(mask_b64, mask_url)
+    mask_bytes = region_edit.decode_mask_bytes(mask_b64, mask_url, fetch_remote_bytes)
 
-    full_prompt = prompt
-    if color is not None and prompt:
-        full_prompt = f"{prompt}, predominantly {color_hex} colour"
+    full_prompt = region_edit.full_prompt(prompt, color_hex)
 
     def paint(base_rgb: Image.Image, work: int) -> Image.Image:
-        inpaint_mask, blend_alpha = _build_masks(mask_bytes, (work, work), feather)
+        inpaint_mask, blend_alpha = region_edit.build_masks(mask_bytes, (work, work), feather, tp.open_bounded_image)
         log.info(
             "Region inpaint: atlas=%dpx feather=%d strength=%.2f color=%s",
             work, feather, strength, color_hex or "none",
