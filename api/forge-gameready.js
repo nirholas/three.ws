@@ -36,6 +36,7 @@
 
 import { createHash } from 'node:crypto';
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
+import { toolUnavailableBody } from './_lib/forge-tool-availability.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { requireCreator, resolveCreator } from './_lib/creator-account.js';
 import { withToolIdempotency } from './_lib/forge-idempotency.js';
@@ -106,13 +107,10 @@ const SOURCE_MAX_BYTES = 200 * 1024 * 1024;
 // so a request that died mid-shape cannot hold the job forever.
 const PACKAGING_LEASE_MS = 3 * 60 * 1000;
 
+// The worker is not deployed here: the shared, actionable body (who it is for,
+// and the one command that brings it back).
 function unconfigured(res) {
-	return json(res, 503, {
-		error: 'unconfigured',
-		message:
-			'Game-Ready export is not configured. Set GCP_REMESH_URL and GCP_RECONSTRUCTION_KEY ' +
-			'to the URL and bearer secret of your deployed workers/remesh Cloud Run service.',
-	});
+	return json(res, 503, toolUnavailableBody('remesh'));
 }
 
 function packJob(payload) {

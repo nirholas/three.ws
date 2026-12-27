@@ -24,6 +24,7 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
+import { toolUnavailableBody } from './_lib/forge-tool-availability.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
@@ -39,13 +40,10 @@ export const HOLOPART_FALLBACK_NOTE =
 	'HoloPart (the slower model that fills in hidden surfaces) is not available right now, so these parts ' +
 	'came from the fast splitter: each piece is as it was in the model, with hidden faces left open.';
 
+// The worker is not deployed here: the shared, actionable body (who it is for,
+// and the one command that brings it back).
 function unconfigured(res) {
-	return json(res, 503, {
-		error: 'unconfigured',
-		message:
-			'Hidden-part completion is not configured. Set MODEL_HOLOPART_URL and GCP_RECONSTRUCTION_KEY ' +
-			'to the URL and bearer secret of your deployed workers/model-holopart Cloud Run service.',
-	});
+	return json(res, 503, toolUnavailableBody('holopart'));
 }
 
 async function startJob(req, res) {

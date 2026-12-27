@@ -174,7 +174,7 @@ import {
 	refundCredits,
 } from './_lib/credits.js';
 import { providersInCooldown } from './_lib/provider-health.js';
-import { forgeToolAvailability } from './_lib/forge-tool-availability.js';
+import { forgeToolAvailabilityLive } from './_lib/forge-tool-availability.js';
 import {
 	NIM_TRELLIS_COOLDOWN_KEY,
 	noteNimLaneFailure,
@@ -3956,7 +3956,8 @@ export default wrap(async (req, res) => {
 	// Public, no secrets; lets the UI communicate the time/cost trade-off and
 	// which backends are live before the user commits. The payload only changes
 	// on a redeploy (tiers/backends are static; `configured` reflects env
-	// presence), so it is heavily CDN-cacheable: one of the hottest GETs on the
+	// presence; `tools` also asks each worker on the server's own network for
+	// its /health, cached 30 s), so it is heavily CDN-cacheable: one of the hottest GETs on the
 	// site (every /forge load), now served almost entirely from the edge instead
 	// of recomputing per request. stale-while-revalidate keeps it instant even as
 	// the cache refreshes in the background.
@@ -3966,7 +3967,7 @@ export default wrap(async (req, res) => {
 		// time and whether new photos are currently routed to the standard engine.
 		const pixalEntry = catalogBody.backends?.find((b) => b.id === 'pixal3d');
 		if (pixalEntry?.configured) pixalEntry.health = await pixal3dLaneHealth();
-		return json(res, 200, { ...catalogBody, tools: forgeToolAvailability() }, {
+		return json(res, 200, { ...catalogBody, tools: await forgeToolAvailabilityLive() }, {
 			'cache-control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400',
 		});
 	}

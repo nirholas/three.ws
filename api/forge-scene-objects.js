@@ -74,7 +74,7 @@ const SEED_MAX = 4_294_967_295;
 
 const UNCONFIGURED_MESSAGE =
 	'Scene-from-a-photo is not switched on yet. It needs the SAM 3D Objects worker (a 32 GB+ GPU): ' +
-	'deploy workers/model-sam3d-objects and set MODEL_SAM3D_URL and GCP_RECONSTRUCTION_KEY.';
+	'deploy workers/model-sam3d-objects and set MODEL_SAM3D_URL and MODEL_SAM3D_KEY (or the shared GCP_RECONSTRUCTION_KEY).';
 const REGION_MESSAGE =
 	'This model is licensed to exclude comprehensively sanctioned jurisdictions, so it is not available from your region.';
 

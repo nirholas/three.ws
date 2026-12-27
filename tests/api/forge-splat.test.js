@@ -217,7 +217,10 @@ describe('POST /api/forge-splat', () => {
 		const res = makeRes();
 		await handler(makeReq({ body: { image_url: IMAGE } }), res);
 		expect(res.statusCode).toBe(503);
-		expect(JSON.parse(res.body).message).toMatch(/MODEL_TRIPOSPLAT_URL/);
+		const body = JSON.parse(res.body);
+		// The visitor reads that the tool is offline; the operator reads what to set.
+		expect(body.message).toMatch(/Gaussian splat from an image is offline/);
+		expect(body.fix).toMatch(/MODEL_TRIPOSPLAT_URL and MODEL_TRIPOSPLAT_KEY/);
 	});
 });
 

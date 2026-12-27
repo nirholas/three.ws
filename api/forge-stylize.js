@@ -17,6 +17,7 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
+import { toolUnavailableBody } from './_lib/forge-tool-availability.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
@@ -35,13 +36,10 @@ const JOB_ID_RE = /^[A-Za-z0-9_-]{20,600}$/;
 const VALID_FORMATS = new Set(['glb', 'obj', 'stl', 'ply']);
 
 
+// The worker is not deployed here: the shared, actionable body (who it is for,
+// and the one command that brings it back).
 function unconfigured(res) {
-	return json(res, 503, {
-		error: 'unconfigured',
-		message:
-			'Stylization is not configured. Set GCP_STYLIZE_URL and GCP_RECONSTRUCTION_KEY ' +
-			'to the URL and bearer secret of your deployed workers/stylize Cloud Run service.',
-	});
+	return json(res, 503, toolUnavailableBody('stylize'));
 }
 
 async function startJob(req, res) {

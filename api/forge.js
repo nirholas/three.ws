@@ -198,7 +198,7 @@ import {
 	refundCredits,
 } from './_lib/credits.js';
 import { providersInCooldown } from './_lib/provider-health.js';
-import { forgeToolAvailability } from './_lib/forge-tool-availability.js';
+import { forgeToolAvailabilityLive, toolFix } from './_lib/forge-tool-availability.js';
 import {
 	NIM_TRELLIS_COOLDOWN_KEY,
 	noteNimLaneFailure,
@@ -3464,8 +3464,9 @@ async function startRigJob(req, res) {
 const RIG_LANE_ID = 'rig';
 
 // No rig worker on this deployment (no GCP_UNIRIG_URL and no Replicate
-// rigger). Nothing a caller does changes that, so it offers no retry and names
-// no setting; the 501 hands the allowance back like every refusal.
+// rigger). Nothing a caller does changes that, so it offers no retry and its
+// message names no setting; `fix` is for the operator (MCP clients and logs
+// show it), and the 501 hands the allowance back like every refusal.
 function rigUnconfigured(res) {
 	return json(res, 501, {
 		error: 'rig_unconfigured',
@@ -3473,6 +3474,7 @@ function rigUnconfigured(res) {
 		message:
 			'Auto-rig is switched off on this deployment: no rig worker is configured, so trying again will not help. Your model is unchanged and this did not count against your rig allowance.',
 		retryable: false,
+		fix: toolFix('rig'),
 	});
 }
 
@@ -4120,7 +4122,8 @@ export default wrap(async (req, res) => {
 	// Public, no secrets; lets the UI communicate the time/cost trade-off and
 	// which backends are live before the user commits. The payload only changes
 	// on a redeploy (tiers/backends are static; `configured` reflects env
-	// presence), so it is heavily CDN-cacheable: one of the hottest GETs on the
+	// presence; `tools` also asks each worker on the server's own network for
+	// its /health, cached 30 s), so it is heavily CDN-cacheable: one of the hottest GETs on the
 	// site (every /forge load), now served almost entirely from the edge instead
 	// of recomputing per request. stale-while-revalidate keeps it instant even as
 	// the cache refreshes in the background.
@@ -4130,7 +4133,7 @@ export default wrap(async (req, res) => {
 		// time and whether new photos are currently routed to the standard engine.
 		const pixalEntry = catalogBody.backends?.find((b) => b.id === 'pixal3d');
 		if (pixalEntry?.configured) pixalEntry.health = await pixal3dLaneHealth();
-		return json(res, 200, { ...catalogBody, tools: forgeToolAvailability() }, {
+		return json(res, 200, { ...catalogBody, tools: await forgeToolAvailabilityLive() }, {
 			'cache-control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400',
 		});
 	}

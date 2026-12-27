@@ -46,6 +46,12 @@ const WORKER_ENV = [
 	'REPLICATE_RERIG_MODEL',
 	'GROK_API_KEY',
 	'XAI_API_KEY',
+	'GCP_REMESH_KEY',
+	'GCP_STYLIZE_KEY',
+	'GCP_SEGMENT_KEY',
+	'GCP_REMBG_KEY',
+	'MODEL_HOLOPART_KEY',
+	'USD_EXPORT_KEY',
 ];
 
 const saved = Object.fromEntries(WORKER_ENV.map((k) => [k, process.env[k]]));
@@ -189,5 +195,166 @@ describe('GET /api/forge?catalog', () => {
 
 		const trellis2 = res.body.backends.find((b) => b.id === 'trellis2');
 		expect(trellis2.configured).toBe(false);
+	});
+});
+
+// 2026-12-27: the Cloud Run fleet is gone, but its URLs were carried into the
+// Oracle server's env and the shared key was not. The CPU workers come back on
+// the server (deploy/oracle/cpu-workers.sh) with a key each, so connecting one
+// must not light up the dead Cloud Run URLs beside it.
+const DEAD_CLOUD_RUN_URLS = {
+	GCP_STYLIZE_URL: 'https://stylize.example.run.app',
+	GCP_UNIRIG_URL: 'https://rig.example.run.app',
+	MODEL_TRELLIS2_URL: 'https://trellis2.example.run.app',
+	MODEL_HOLOPART_URL: 'https://holopart.example.run.app',
+};
+
+describe('per-worker keys', () => {
+	it('connects exactly the worker that holds its own key', async () => {
+		const { forgeToolAvailability } = await import('../../api/_lib/forge-tool-availability.js');
+		setEnv({ ...DEAD_CLOUD_RUN_URLS, GCP_REMESH_URL: 'http://forge-remesh:8080', GCP_REMESH_KEY: 'remesh-key' });
+		const tools = forgeToolAvailability();
+		expect(tools.remesh.available).toBe(true);
+		for (const id of ['stylize', 'rig', 'holopart', 'segment', 'rembg']) expect(tools[id].available, id).toBe(false);
+	});
+
+	it('leaves the generation engines with dead URLs not configured', async () => {
+		setEnv({ ...DEAD_CLOUD_RUN_URLS, GCP_REMESH_URL: 'http://forge-remesh:8080', GCP_REMESH_KEY: 'remesh-key' });
+		const { buildCatalog } = await import('../../api/_lib/forge-tiers.js');
+		const trellis2 = buildCatalog().backends.find((b) => b.id === 'trellis2');
+		expect(trellis2.configured).toBe(false);
+	});
+
+	it('sends each worker its own key, and the shared key to the rest', async () => {
+		setEnv({
+			GCP_RECONSTRUCTION_KEY: 'shared-key',
+			GCP_REMESH_URL: 'http://forge-remesh:8080',
+			GCP_REMESH_KEY: 'remesh-key',
+			GCP_STYLIZE_URL: 'http://forge-stylize:8080',
+		});
+		const { createRegenProvider } = await import('../../api/_providers/gcp.js');
+		const seen = [];
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn(async (url, init) => {
+			seen.push({ url: String(url), auth: init?.headers?.authorization });
+			const body = String(url).includes('/tasks/')
+				? { status: 'done', result_url: 'https://remesh.three.ws/files/remesh/x.glb' }
+				: { task_id: 'abc', status: 'queued' };
+			return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+		});
+		try {
+			const provider = createRegenProvider();
+			const remeshJob = await provider.submit({ mode: 'remesh', sourceUrl: 'https://cdn.example/m.glb', params: {} });
+			await provider.submit({ mode: 'stylize', sourceUrl: 'https://cdn.example/m.glb', params: { style: 'voxel' } });
+			const polled = await provider.status(remeshJob.extJobId);
+			expect(polled.status).toBe('done');
+		} finally {
+			globalThis.fetch = realFetch;
+		}
+		const byHost = (host) => seen.filter((s) => s.url.includes(host)).map((s) => s.auth);
+		expect(byHost('forge-remesh')).toEqual(['Bearer remesh-key', 'Bearer remesh-key']);
+		expect(byHost('forge-stylize')).toEqual(['Bearer shared-key']);
+	});
+
+	it('still throws "not configured" with no key of any kind', async () => {
+		setEnv(DEAD_CLOUD_RUN_URLS);
+		const { createRegenProvider } = await import('../../api/_providers/gcp.js');
+		expect(() => createRegenProvider()).toThrow(/GCP_RECONSTRUCTION_KEY/);
+	});
+});
+
+describe('forgeToolAvailabilityLive', () => {
+	it('reports a self-hosted worker that fails /health as unavailable, and a healthy one as available', async () => {
+		const mod = await import('../../api/_lib/forge-tool-availability.js');
+		mod.resetToolProbesForTests();
+		setEnv({
+			GCP_REMESH_URL: 'http://forge-remesh:8080',
+			GCP_REMESH_KEY: 'k1',
+			GCP_SEGMENT_URL: 'http://forge-segment:8080',
+			GCP_SEGMENT_KEY: 'k2',
+		});
+		const fetchImpl = vi.fn(async (url) => {
+			if (String(url) === 'http://forge-remesh:8080/health') return new Response('{"ok":true}', { status: 200 });
+			throw new TypeError('fetch failed: ECONNREFUSED');
+		});
+		const tools = await mod.forgeToolAvailabilityLive({ fetchImpl, now: 1_000 });
+		expect(tools.remesh.available).toBe(true);
+		expect(tools.segment.available).toBe(false);
+		expect(fetchImpl).toHaveBeenCalledTimes(2);
+
+		// Cached: a second catalog read inside the window asks nobody.
+		await mod.forgeToolAvailabilityLive({ fetchImpl, now: 2_000 });
+		expect(fetchImpl).toHaveBeenCalledTimes(2);
+	});
+
+	it('never probes an https worker, so no scale-to-zero GPU is woken', async () => {
+		const mod = await import('../../api/_lib/forge-tool-availability.js');
+		mod.resetToolProbesForTests();
+		setEnv({ MODEL_HOLOPART_URL: 'https://holopart.example.run.app', MODEL_HOLOPART_KEY: 'k' });
+		const fetchImpl = vi.fn();
+		const tools = await mod.forgeToolAvailabilityLive({ fetchImpl, now: 1_000 });
+		expect(tools.holopart.available).toBe(true);
+		expect(fetchImpl).not.toHaveBeenCalled();
+	});
+
+	it('probes the OpenUSD worker on the site network too', async () => {
+		const mod = await import('../../api/_lib/forge-tool-availability.js');
+		mod.resetToolProbesForTests();
+		setEnv({ GCP_USD_EXPORT_URL: 'http://usd-export:8080', USD_EXPORT_KEY: 'k' });
+		const down = await mod.forgeToolAvailabilityLive({ fetchImpl: async () => new Response('', { status: 503 }), now: 1_000 });
+		expect(down.usd_export.available).toBe(false);
+	});
+});
+
+describe('FORGE_TOOLS worker variables', () => {
+	it('match the variables the GCP provider reads for each mode', async () => {
+		const { FORGE_TOOLS } = await import('../../api/_lib/forge-tool-availability.js');
+		const { serviceUrlEnvForMode, workerKeyEnvForMode } = await import('../../api/_providers/gcp.js');
+		for (const t of FORGE_TOOLS.filter((x) => x.mode)) {
+			expect(t.urlEnv, t.id).toBe(serviceUrlEnvForMode(t.mode));
+			expect(t.urlEnv.replace(/_URL$/, '_KEY'), t.id).toBe(workerKeyEnvForMode(t.mode));
+		}
+	});
+});
+
+describe('toolUnavailableBody', () => {
+	it('tells the visitor what is off and the operator the one command for a CPU worker', async () => {
+		const { toolUnavailableBody } = await import('../../api/_lib/forge-tool-availability.js');
+		const body = toolUnavailableBody('segment');
+		expect(body.error).toBe('unconfigured');
+		expect(body.tool).toBe('segment');
+		expect(body.message).toMatch(/Segment into parts is offline/);
+		expect(body.fix).toContain('sudo bash /opt/three-ws/cpu-workers.sh up segment');
+	});
+
+	it('names the GPU worker and the exact variables for a GPU tool', async () => {
+		const { toolUnavailableBody } = await import('../../api/_lib/forge-tool-availability.js');
+		expect(toolUnavailableBody('holopart').fix).toMatch(/workers\/model-holopart needs an NVIDIA GPU.*MODEL_HOLOPART_URL and MODEL_HOLOPART_KEY/);
+		expect(toolUnavailableBody('rig').fix).toMatch(/GCP_UNIRIG_URL and GCP_UNIRIG_KEY.*REPLICATE_RERIG_MODEL/);
+		expect(toolUnavailableBody('text2motion').fix).toMatch(/GCP_TEXT2MOTION_URL and GCP_TEXT2MOTION_KEY/);
+	});
+
+	it('is what the editing endpoints answer when their worker is missing', async () => {
+		setEnv({});
+		const { default: handler } = await import('../../api/forge-segment.js');
+		const res = {
+			statusCode: 200,
+			headers: {},
+			body: null,
+			setHeader(n, v) {
+				this.headers[String(n).toLowerCase()] = v;
+			},
+			getHeader(n) {
+				return this.headers[String(n).toLowerCase()];
+			},
+			end(b) {
+				this.body = b ? JSON.parse(b) : null;
+			},
+		};
+		await handler({ method: 'GET', url: '/api/forge-segment?job=' + 'a'.repeat(40), headers: {}, on() {} }, res);
+		expect(res.statusCode).toBe(503);
+		expect(res.body.error).toBe('unconfigured');
+		expect(res.body.tool).toBe('segment');
+		expect(res.body.fix).toContain('cpu-workers.sh up segment');
 	});
 });

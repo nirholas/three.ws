@@ -15,6 +15,7 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
+import { toolUnavailableBody } from './_lib/forge-tool-availability.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
@@ -27,13 +28,10 @@ import { createRegenProvider } from './_providers/gcp.js';
 const JOB_ID_RE = /^[A-Za-z0-9_-]{20,600}$/;
 const VALID_MODELS = new Set(['rmbg2', 'birefnet', 'u2net', 'isnet', 'u2net_human_seg', 'silueta']);
 
+// The worker is not deployed here: the shared, actionable body (who it is for,
+// and the one command that brings it back).
 function unconfigured(res) {
-	return json(res, 503, {
-		error: 'unconfigured',
-		message:
-			'Background removal is not configured. Set GCP_REMBG_URL and GCP_RECONSTRUCTION_KEY ' +
-			'to the URL and bearer secret of your deployed workers/rembg Cloud Run service.',
-	});
+	return json(res, 503, toolUnavailableBody('rembg'));
 }
 
 async function startJob(req, res) {

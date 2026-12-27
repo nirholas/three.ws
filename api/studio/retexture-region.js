@@ -71,7 +71,8 @@ async function resolveUser(req, scope) {
 }
 
 const UNCONFIGURED_HINT =
-	'Region retexture requires the GCP texture worker. Set GCP_RECONSTRUCTION_KEY and GCP_TEXTURE_URL.';
+	'Magic Brush region retexture is offline on this server: it needs the texture worker (workers/texture, an NVIDIA GPU). ' +
+	'Deploy it and set GCP_TEXTURE_URL and GCP_TEXTURE_KEY (or the shared GCP_RECONSTRUCTION_KEY) on the API service.';
 
 // The lane needs BOTH the shared worker bearer secret and the texture worker's
 // base URL. Check them together so submit and status give the same 501 with the

@@ -37,6 +37,7 @@
  */
 
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
+import { toolUnavailableBody } from './_lib/forge-tool-availability.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
@@ -75,13 +76,10 @@ const FETCH_TIMEOUT_MS = 30_000;
 
 const mb = (n) => `${Math.round(n / 1048576)} MB`;
 
+// The worker is not deployed here: the shared, actionable body (who it is for,
+// and the one command that brings it back).
 function unconfigured(res) {
-	return json(res, 503, {
-		error: 'unconfigured',
-		message:
-			'Mesh processing is not configured. Set GCP_REMESH_URL and GCP_RECONSTRUCTION_KEY ' +
-			'to the URL and bearer secret of your deployed workers/remesh Cloud Run service.',
-	});
+	return json(res, 503, toolUnavailableBody('remesh'));
 }
 
 async function startJob(req, res) {

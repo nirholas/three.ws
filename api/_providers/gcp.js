@@ -143,100 +143,100 @@ export const GCP_WORKER_MODES = Object.freeze([
 	'video2motion', 'rerig',
 ]);
 
-function serviceUrlForMode(mode) {
+export function serviceUrlEnvForMode(mode) {
 	switch (mode) {
 		case 'reconstruct':
-			return readEnv('GCP_RECONSTRUCTION_URL');
+			return 'GCP_RECONSTRUCTION_URL';
 		case 'remesh':
-			return readEnv('GCP_REMESH_URL');
+			return 'GCP_REMESH_URL';
 		case 'lato2':
-			return readEnv('MODEL_LATO2_URL');
+			return 'MODEL_LATO2_URL';
 		case 'stylize':
-			return readEnv('GCP_STYLIZE_URL');
+			return 'GCP_STYLIZE_URL';
 		case 'retex':
 		case 'retex_region':
 		case 'tile':
 			// Region (magic-brush) edits and seamless tiles run on the same
 			// texture worker as the full retexture.
-			return readEnv('GCP_TEXTURE_URL');
+			return 'GCP_TEXTURE_URL';
 		case 'retex_ultratex':
-			return readEnv('GCP_TEXTURE_ULTRATEX_URL');
+			return 'GCP_TEXTURE_ULTRATEX_URL';
 		case 'rembg':
-			return readEnv('GCP_REMBG_URL');
+			return 'GCP_REMBG_URL';
 		case 'segment':
-			return readEnv('GCP_SEGMENT_URL');
+			return 'GCP_SEGMENT_URL';
 		case 'sketch':
 		case 'triposg':
 			// One TripoSG worker (workers/model-triposg) serves both: `sketch` is its
 			// scribble pipeline, `triposg` its photo pipeline.
-			return readEnv('GCP_TRIPOSG_URL');
+			return 'GCP_TRIPOSG_URL';
 		case 'trellis':
 			// Self-hosted Microsoft TRELLIS image→3D worker (workers/model-trellis):
 			// native single-image reconstruction, no FLUX intermediate. Distinct from
 			// the avatar pipeline's `reconstruct` (face-only, /reconstruct + /jobs/:id);
 			// this worker speaks the standard /infer + /tasks/:id task shape.
-			return readEnv('MODEL_TRELLIS_URL');
+			return 'MODEL_TRELLIS_URL';
 		case 'trellis2':
 			// Self-hosted Microsoft TRELLIS.2 image→3D worker (workers/model-trellis2),
 			// the default image lane. Same /infer + /tasks/:id task shape.
-			return readEnv('MODEL_TRELLIS2_URL');
+			return 'MODEL_TRELLIS2_URL';
 		case 'pixal3d':
 			// Self-hosted TencentARC Pixal3D worker (workers/model-pixal3d): the
 			// "Match my photo" lane. Unlike every other image lane above, it fuses
 			// every one of its 1-4 reference views instead of reading the first.
 			// Same /infer + /tasks/:id task shape.
-			return readEnv('MODEL_PIXAL3D_URL');
+			return 'MODEL_PIXAL3D_URL';
 		case 'anigen':
 			// Self-hosted VAST-AI-Research AniGen worker (workers/model-anigen):
 			// the only image lane that hands back an already-rigged GLB (mesh +
 			// skeleton + skin weights in one pass), so a caller can skip the
 			// separate rerig step. Same /infer + /tasks/:id task shape; conditions
 			// on the first reference image only.
-			return readEnv('MODEL_ANIGEN_URL');
+			return 'MODEL_ANIGEN_URL';
 		case 'partcrafter':
 			// Self-hosted PartCrafter worker (workers/model-partcrafter): the
 			// editable-parts image lane. One reference view decoded into N named
 			// part nodes in a single pass. Same /infer + /tasks/:id task shape.
-			return readEnv('MODEL_PARTCRAFTER_URL');
+			return 'MODEL_PARTCRAFTER_URL';
 		case 'holopart':
 			// Self-hosted HoloPart worker (workers/model-holopart): completes the
 			// occluded geometry of an already part-segmented mesh (e.g. the
 			// output of `segment`), preserving part node names. Same
 			// /infer + /tasks/:id task shape.
-			return readEnv('MODEL_HOLOPART_URL');
+			return 'MODEL_HOLOPART_URL';
 		case 'sam3d':
 			// Self-hosted SAM 3D Objects worker (workers/model-sam3d-objects).
-			return readEnv('MODEL_SAM3D_URL');
+			return 'MODEL_SAM3D_URL';
 		case 'triposplat':
 			// Self-hosted TripoSplat worker (workers/model-triposplat): image to
 			// Gaussian splat. Same /infer + /tasks/:id task shape.
-			return readEnv('MODEL_TRIPOSPLAT_URL');
+			return 'MODEL_TRIPOSPLAT_URL';
 		case 'modly':
 		case 'modly_hunyuan':
 			// Self-hosted Modly worker (workers/modly): one service, two models.
 			// Same /infer + /tasks/:id task shape as the TRELLIS workers.
-			return readEnv('MODEL_MODLY_URL');
+			return 'MODEL_MODLY_URL';
 		case 'hunyuan':
 			// Self-hosted Hunyuan3D-2 image→3D worker (workers/model-hunyuan3d).
 			// Same standard /infer + /tasks/:id task shape as the TRELLIS worker.
-			return readEnv('GCP_HUNYUAN3D_URL');
+			return 'GCP_HUNYUAN3D_URL';
 		case 'text2motion':
-			return readEnv('GCP_TEXT2MOTION_URL');
+			return 'GCP_TEXT2MOTION_URL';
 		case 'text2motion_kimodo':
 			// NVIDIA Kimodo (workers/model-kimodo): the backup motion engine,
 			// reached only by api/forge-motion.js after text2motion has failed a
 			// request. Same /infer + /tasks contract and clip JSON.
-			return readEnv('GCP_KIMODO_URL');
+			return 'GCP_KIMODO_URL';
 		case 'video2scene':
 			// Streaming video → 3D point-cloud worker (workers/model-video2scene,
 			// LingBot-Map). Standard /infer + /tasks/:id task shape; result is a PLY.
-			return readEnv('GCP_VIDEO2SCENE_URL');
+			return 'GCP_VIDEO2SCENE_URL';
 		case 'video2motion':
 			// Video of a person → animation clip + body-swap plates
 			// (workers/model-video2motion, MediaPipe pose + segmentation). Standard
 			// /infer + /tasks/:id task shape; result is an AnimationClip JSON plus
 			// mask/video/meta sidecar URLs.
-			return readEnv('GCP_VIDEO2MOTION_URL');
+			return 'GCP_VIDEO2MOTION_URL';
 		case 'rerig':
 			// Rigging: the standalone rig worker only (workers/rig, Cloud Run
 			// `model-rig`: /rig + /tasks/:id, `mesh_gcs_url` request schema).
@@ -247,10 +247,34 @@ function serviceUrlForMode(mode) {
 			// which silently downgraded reconstructions to unrigged meshes.
 			// With no GCP_UNIRIG_URL the mode is honestly unsupported and the
 			// finalize stage skips the rig chain cleanly.
-			return readEnv('GCP_UNIRIG_URL');
+			return 'GCP_UNIRIG_URL';
 		default:
 			return null;
 	}
+}
+
+function serviceUrlForMode(mode) {
+	const name = serviceUrlEnvForMode(mode);
+	return name ? readEnv(name) : null;
+}
+
+// Each worker may hold its own bearer secret: the URL variable's name with _KEY
+// in place of _URL (GCP_REMESH_URL -> GCP_REMESH_KEY). Without one, the worker
+// takes the fleet's shared GCP_RECONSTRUCTION_KEY exactly as before.
+//
+// Why it exists: the Cloud Run fleet died with the Google Cloud billing account
+// on 2026-12-10, but its URLs were carried into the server's env. Setting the
+// shared key again to connect one self-hosted worker would have reported every
+// one of those dead URLs as a working lane. A per-worker key connects exactly
+// the worker it belongs to (deploy/oracle/cpu-workers.sh sets the pair).
+export function workerKeyEnvForMode(mode) {
+	const name = serviceUrlEnvForMode(mode);
+	return name ? name.replace(/_URL$/, '_KEY') : null;
+}
+
+function workerKeyForMode(mode) {
+	const own = workerKeyEnvForMode(mode);
+	return (own && readEnv(own)) || readEnv('GCP_RECONSTRUCTION_KEY');
 }
 
 // Rewrite every string in a worker request body through workerReadableUrl, so
@@ -841,14 +865,19 @@ const MODE_ETA = {
 // Polling needs no override: the job envelope packs the base URL it was
 // submitted to.
 export function createRegenProvider({ reconstructUrl } = {}) {
-	const apiKey = readEnv('GCP_RECONSTRUCTION_KEY');
-	if (!apiKey) {
+	// The shared key, or at least one worker's own key (workerKeyEnvForMode).
+	// With neither, nothing here can be called, and callers read the throw as
+	// "the GCP provider is not configured", as they always have.
+	if (!readEnv('GCP_RECONSTRUCTION_KEY') && !GCP_WORKER_MODES.some((m) => readEnv(workerKeyEnvForMode(m)))) {
 		throw new Error('GCP_RECONSTRUCTION_KEY env var is required for the gcp provider');
 	}
 
-	const authHeaders = {
-		authorization: `Bearer ${apiKey}`,
-		'content-type': 'application/json',
+	// A worker counts only with both its URL and a key to call it with.
+	const supports = (mode) => Boolean(urlForMode(mode) && workerKeyForMode(mode));
+
+	const authHeadersFor = (mode) => {
+		const key = workerKeyForMode(mode);
+		return key ? { authorization: `Bearer ${key}`, 'content-type': 'application/json' } : null;
 	};
 
 	const urlForMode = (mode) =>
@@ -872,20 +901,20 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 
 	return {
 		supportsMode(mode) {
-			return Boolean(urlForMode(mode));
+			return supports(mode);
 		},
 
 		// Whether any worker URL is set at all. The platform enumeration uses it
 		// to leave out an adapter that holds the key but has nothing to call.
 		hasAnyMode() {
-			return GCP_WORKER_MODES.some((mode) => Boolean(urlForMode(mode)));
+			return GCP_WORKER_MODES.some(supports);
 		},
 
 		// The reconstruction worker accepts an `images` array and fuses every
 		// supplied view, so multi-view conditioning is available whenever the
 		// reconstruct service is configured.
 		supportsMultiview() {
-			return Boolean(urlForMode('reconstruct'));
+			return supports('reconstruct');
 		},
 
 		// One span per lane attempt, tagged with the mode, so a failover walk reads as a
@@ -897,7 +926,8 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 		async submitUntraced(request) {
 			const { mode } = request;
 			const baseUrl = urlForRequest(request);
-			if (!baseUrl) {
+			const authHeaders = authHeadersFor(mode);
+			if (!baseUrl || !authHeaders) {
 				throw Object.assign(
 					new Error(`gcp provider: no service URL configured for mode "${mode}"`),
 					{ code: 'mode_unconfigured', status: 501 },
@@ -989,6 +1019,10 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 			}
 
 			const { mode, taskId, baseUrl, resultKey } = job;
+			const authHeaders = authHeadersFor(mode);
+			if (!authHeaders) {
+				return { status: 'failed', error: `gcp ${mode} worker has no key configured` };
+			}
 
 			// The job id is unsigned and client-supplied, and the poll carries the
 			// worker bearer key, so only a configured worker URL may be polled.

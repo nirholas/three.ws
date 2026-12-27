@@ -18,6 +18,7 @@ import { limits } from '../../_lib/rate-limit.js';
 import { resolveOrigin } from '../origin.js';
 import { fetchModel, FetchModelError } from '../../_lib/fetch-model.js';
 import { createRegenProvider } from '../../_providers/gcp.js';
+import { toolUnavailableBody } from '../../_lib/forge-tool-availability.js';
 import {
 	canonicalNodeMapFromObject,
 	retargetClip,
@@ -765,10 +766,12 @@ export const toolDefs = [
 			try {
 				provider = createRegenProvider();
 			} catch {
-				throw rpcError(-32001, 'text-to-animation is not configured on this deployment');
+				const off = toolUnavailableBody('text2motion');
+				throw rpcError(-32001, `${off.message} ${off.fix}`);
 			}
 			if (!provider.supportsMode('text2motion')) {
-				throw rpcError(-32001, 'text-to-animation is not configured (GCP_TEXT2MOTION_URL unset)');
+				const off = toolUnavailableBody('text2motion');
+				throw rpcError(-32001, `${off.message} ${off.fix}`);
 			}
 
 			// Fetch and check the rig before the GPU runs: an unrigged mesh can never

@@ -95,7 +95,7 @@ describe('GCP_WORKER_MODES', () => {
 		const { readFileSync } = await import('node:fs');
 		const { GCP_WORKER_MODES } = await import('../api/_providers/gcp.js');
 		const src = readFileSync(new URL('../api/_providers/gcp.js', import.meta.url), 'utf8');
-		const start = src.indexOf('function serviceUrlForMode(mode) {');
+		const start = src.indexOf('function serviceUrlEnvForMode(mode) {');
 		const body = src.slice(start, src.indexOf('\n}\n', start));
 		const cases = [...body.matchAll(/case '([a-z0-9_]+)':/g)].map((m) => m[1]);
 		expect(cases.length).toBeGreaterThan(20);
