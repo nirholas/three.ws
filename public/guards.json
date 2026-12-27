@@ -2315,6 +2315,27 @@
 				"kind": "live",
 				"reason": "Fetches live pages and their og:image bytes from the deployed site with a crawler user agent, and the sampled URLs come from live API data, so there is no offline input to mutate."
 			}
+		},
+		{
+			"id": "check-landing-meta",
+			"script": "scripts/check-landing-meta.mjs",
+			"npm": "check:landing-meta",
+			"title": "No retired provider branding in landing-page metadata",
+			"protects": "The <title>, the <meta> descriptions and their translated catalog values on the homepage, /forge, /create, /anatomy and /grok never name watsonx or Granite again.",
+			"why": "For weeks after it stopped describing the product, the homepage metadata told X link cards and search snippets that agents had an IBM watsonx.ai (Granite) brain built in, and nothing failed. Only landing-page head metadata is checked: the real IBM integration pages keep naming IBM, and Granite is matched case-sensitively so a granite material is never a hit. It runs in scripts/test-gate.mjs, so the Oracle release stops before the build.",
+			"stages": [
+				"gate"
+			],
+			"needs": "none",
+			"proof": {
+				"summary": "The /grok landing page title names Granite again.",
+				"violation": {
+					"write": {
+						"pages/grok.html": "<!doctype html>\n<html lang=\"en\">\n<head><meta charset=\"utf-8\"><title>Grok agents with a Granite brain</title><meta name=\"description\" content=\"Proof page.\"></head>\n<body></body>\n</html>\n"
+					}
+				},
+				"expect": "contains \"Granite\""
+			}
 		}
 	],
 	"exempt": [

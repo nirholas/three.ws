@@ -72,6 +72,14 @@ const STAGE_SOURCES = {
 	manual: { kind: 'none', label: 'nothing (on demand)' },
 };
 
+// `npm run gate` runs `npm run test:gate`, and scripts/test-gate.mjs runs a few
+// drift checks by path before its tests (and is what the Oracle release runs
+// first), so a guard listed there runs in gate without a second entry in the
+// chain. Only while gate still calls test:gate.
+const testGateSource =
+	/npm run test:gate(\s|$|&)/.test(scripts.gate || '') && existsSync(path.join(root, 'scripts/test-gate.mjs'))
+		? read('scripts/test-gate.mjs')
+		: '';
 const hookTemplate = existsSync(path.join(root, 'scripts/setup-git-hooks.mjs'))
 	? read('scripts/setup-git-hooks.mjs')
 	: '';
@@ -148,7 +156,11 @@ for (const g of registry.guards || []) {
 		if (src.kind === 'none') continue;
 		let wired = false;
 		if (src.kind === 'path') wired = src.chain.includes(g.script);
-		else if (src.kind === 'npm') wired = npmNames.some((n) => new RegExp(`npm run ${n}(\\s|$|&)`).test(src.chain));
+		else if (src.kind === 'npm') {
+			wired =
+				npmNames.some((n) => new RegExp(`npm run ${n}(\\s|$|&)`).test(src.chain)) ||
+				(stage === 'gate' && testGateSource.includes(`'${g.script}'`));
+		}
 		else if (src.kind === 'hook') wired = hookTemplate.includes(path.basename(g.script));
 		if (!wired) {
 			note(
