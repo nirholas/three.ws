@@ -88,6 +88,23 @@ def prepare_upstream_imports(repo_dir: str = MOMASK_REPO) -> None:
         sys.path.remove(repo_dir)
     sys.path.insert(0, repo_dir)
 
+def _point_at_model_dir(opt, model_dir: str) -> None:
+    """Resolve a checkpoint's paths against `model_dir`, not the working directory.
+
+    Upstream's get_opt reads `checkpoints_dir: ./checkpoints` from each opt.txt
+    and ignores the keyword arguments it accepts, so every checkpoint path it
+    derives (save_root, model_dir, meta_dir) is relative to whatever directory
+    the process happens to run in. The checkpoints live under `model_dir`
+    (`<model_dir>/t2m/<name>/...`), so the paths are rebuilt from there.
+    """
+    import os
+
+    opt.checkpoints_dir = model_dir
+    opt.save_root = os.path.join(model_dir, opt.dataset_name, opt.name)
+    opt.model_dir = os.path.join(opt.save_root, "model")
+    opt.meta_dir = os.path.join(opt.save_root, "meta")
+
+
 # Generation hyperparameters: upstream's own EvalT2MOptions CLI defaults
 # (options/eval_option.py), not tuned here.
 TIME_STEPS = 18
@@ -130,6 +147,7 @@ class MomaskSampler:
 
         vq_opt_path = os.path.join(self.model_dir, "t2m", VQ_NAME, "opt.txt")
         vq_opt = get_opt(vq_opt_path, device=device)
+        _point_at_model_dir(vq_opt, self.model_dir)
         vq_opt.dim_pose = 263
 
         vq_model = RVQVAE(
@@ -156,6 +174,7 @@ class MomaskSampler:
 
         model_opt_path = os.path.join(self.model_dir, "t2m", T2M_NAME, "opt.txt")
         model_opt = get_opt(model_opt_path, device=device)
+        _point_at_model_dir(model_opt, self.model_dir)
         model_opt.num_tokens = vq_opt.nb_code
         model_opt.num_quantizers = vq_opt.num_quantizers
         model_opt.code_dim = vq_opt.code_dim
@@ -186,6 +205,7 @@ class MomaskSampler:
 
         res_opt_path = os.path.join(self.model_dir, "t2m", RES_NAME, "opt.txt")
         res_opt = get_opt(res_opt_path, device=device)
+        _point_at_model_dir(res_opt, self.model_dir)
         res_opt.num_quantizers = vq_opt.num_quantizers
         res_opt.num_tokens = vq_opt.nb_code
 

@@ -81,6 +81,7 @@ RUN pip install -r /app/requirements.txt
 
 WORKDIR /app
 COPY worker_security.py /app/worker_security.py
+COPY result_store.py /app/result_store.py
 COPY smpl_to_clip.py /app/smpl_to_clip.py
 COPY motion_decode.py /app/motion_decode.py
 COPY mdm_sampler.py /app/mdm_sampler.py

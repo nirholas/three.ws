@@ -29,7 +29,14 @@ API contract (identical shape to the other model-* workers):
 
 Environment:
   API_KEY            bearer secret (required)
-  GCS_BUCKET         output bucket (required)
+  GCS_BUCKET         output bucket, or
+  FILES_DIR          output directory served at GET /files, with
+  PUBLIC_FILES_BASE  its https URL (see result_store.py)
+  TEXT2MOTION_DEVICE cuda | cpu (default: cuda when torch sees a GPU, else cpu)
+  TEXT2MOTION_MODELS comma list of backends this image carries (default: mdm,momask)
+  TEXT2MOTION_DEFAULT_MODEL  default backend (default: mdm). The CPU image
+                     (Dockerfile.cpu) carries MoMask only and sets both to momask:
+                     MoMask samples a 4 s clip in about 7 s on two CPU cores.
   MAX_CONCURRENT     default 2
   MOTION_MODEL_DIR   directory of MDM checkpoints (mounted from GCS)
   MOMASK_MODEL_DIR   directory of MoMask checkpoints (mounted from GCS)
@@ -49,7 +56,7 @@ from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
-from google.cloud import storage
+import result_store
 from pydantic import BaseModel, Field
 
 from smpl_to_clip import smpl_motion_to_clip
@@ -59,7 +66,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("text2motion")
 
 API_KEY = os.environ["API_KEY"]
-GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
+result_store.require_storage_config()
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 MOTION_MODEL_DIR = os.environ.get("MOTION_MODEL_DIR", "/weights/mdm")
 MOMASK_MODEL_DIR = os.environ.get("MOMASK_MODEL_DIR", "/weights/momask")
@@ -69,10 +77,14 @@ DEFAULT_FPS = 30
 # Canonical backend names. The default is warmed at container start; the rest
 # load lazily on first use (same pattern as workers/rembg's multi-model
 # selector, see rembg_policy.canonical_model).
-CANONICAL_MODELS = ("mdm", "momask")
-DEFAULT_MODEL = "mdm"
+CANONICAL_MODELS = tuple(
+    m for m in (s.strip().lower() for s in os.environ.get("TEXT2MOTION_MODELS", "mdm,momask").split(",")) if m in ("mdm", "momask")
+) or ("mdm", "momask")
+DEFAULT_MODEL = os.environ.get("TEXT2MOTION_DEFAULT_MODEL", "mdm").strip().lower()
+if DEFAULT_MODEL not in CANONICAL_MODELS:
+    DEFAULT_MODEL = CANONICAL_MODELS[0]
 
-_bucket: Optional[storage.Bucket] = None
+_bucket = None  # a GCS bucket, or result_store.LocalBucket
 _sem: Optional[asyncio.Semaphore] = None
 _tasks: dict[str, dict] = {}
 _models: dict[str, object] = {}  # lazily-loaded samplers, keyed by canonical name
@@ -103,7 +115,7 @@ async def _load_model_bg(name: str) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _bucket, _sem
-    _bucket = storage.Client().bucket(GCS_BUCKET)
+    _bucket = result_store.open_bucket(GCS_BUCKET)
     _sem = asyncio.Semaphore(MAX_CONCURRENT)
     # Load the DEFAULT checkpoint in the BACKGROUND and yield immediately:
     # uvicorn runs the ASGI lifespan before binding the socket, and the full
@@ -119,6 +131,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="model-text2motion", lifespan=lifespan)
+result_store.mount_files_route(app, lambda: _bucket)
 
 
 def _require_api_key(authorization: str) -> None:
@@ -126,6 +139,16 @@ def _require_api_key(authorization: str) -> None:
         require_api_key(authorization, API_KEY)
     except PermissionError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+def _device() -> str:
+    """cuda or cpu: TEXT2MOTION_DEVICE when set, else whatever torch can see."""
+    wanted = os.environ.get("TEXT2MOTION_DEVICE", "").strip().lower()
+    if wanted in ("cuda", "cpu"):
+        return wanted
+    import torch
+
+    return "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def _load_model(name: str) -> None:
@@ -139,12 +162,12 @@ def _load_model(name: str) -> None:
     if name == "momask":
         from momask_sampler import MomaskSampler  # provided in the GPU image (see Dockerfile)
 
-        _models[name] = MomaskSampler(model_dir=MOMASK_MODEL_DIR, device="cuda")
+        _models[name] = MomaskSampler(model_dir=MOMASK_MODEL_DIR, device=_device())
         log.info("MoMask checkpoints loaded from %s", MOMASK_MODEL_DIR)
     else:
         from mdm_sampler import MdmSampler  # provided in the GPU image (see Dockerfile)
 
-        _models[name] = MdmSampler(model_dir=MOTION_MODEL_DIR, device="cuda")
+        _models[name] = MdmSampler(model_dir=MOTION_MODEL_DIR, device=_device())
         log.info("MDM checkpoint loaded from %s", MOTION_MODEL_DIR)
 
 
@@ -258,7 +281,7 @@ async def _run_inference(task_id: str, model_name: str, prompt: str, n_frames: i
                 None,
                 lambda: blob.upload_from_string(payload, content_type="application/json"),
             )
-            url = f"https://storage.googleapis.com/{GCS_BUCKET}/{blob_name}"
+            url = result_store.public_url(_bucket, blob_name)
             _tasks[task_id].update(
                 {
                     "status": "done",
