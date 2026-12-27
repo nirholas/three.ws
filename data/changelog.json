@@ -2,6 +2,13 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-27",
+			"title": "Forge skips an engine that is out of credit or down instead of making you wait on it",
+			"summary": "When a paid 3D engine runs out of credit or rejects its key, Forge now takes it out of rotation for half an hour and sends generations to the free engines at once, instead of trying it again every few minutes. A free engine that keeps timing out is backed off for longer each time, so text prompts reach the engine that is working without a 30 second wait first. The status report also counts the free AI providers that answer, so it no longer calls AI features down while they work.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
 			"date": "2026-12-26",
 			"title": "Short links for selfies, printing, export and more now work",
 			"summary": "Addresses people guess no longer end on a page not found. /selfie opens Selfie to Avatar, /avatar opens Avatar Studio, /print and /3d-print open Materialize, /export and /text-to-3d open the Forge, /workflows opens Forge Workflows, and /trellis and /trellis-lab open the TRELLIS.2 Lab.",

@@ -486,6 +486,49 @@ enforces:
   through one visually hidden `role="alert"` region (`announceForgeError`),
   since the error panel is revealed by toggling a class.
 
+## Breakers that take a lane out of rotation
+
+Every breaker lives in the shared cache (`api/_lib/provider-health.js`), so one
+instance's discovery protects every other one. `GET /api/forge?health=1` shows
+each lane's `rotation`, `cooling_reason` and `cooling_until`, read from the same
+keys the router reads.
+
+| Lane | Trips on | Window | Clears |
+| --- | --- | --- | --- |
+| `trellis` (platform Replicate account) | 402, 401, 403 or `invalid_key` on a submit, or on the health probe | 30 min (`PAID_ACCOUNT_COOLDOWN_SECONDS`), reason `auth` | the first probe the account passes |
+| `nvidia` (hosted TRELLIS) | 5xx, timeout, throttle | 30 s, doubling on each consecutive failure up to 30 min; a stated Retry-After is honored | the first job the lane takes |
+| `nvidia` | 401, 402, 403 | the auth window | when it ends |
+| `huggingface` and the self-host lanes | a failed submit | 90 s (5 min, or 30 min on GPU quota, for `huggingface`) | when it ends |
+
+When every free lane is cooling, the router keeps the leading free lane rather
+than the paid default if the paid account is tripped: a cooling free lane
+answers at once with its real wait, while a tripped paid lane can only repeat
+its 402. With the paid account healthy, it stays the documented last resort.
+
+The LLM chain (`api/_lib/llm.js`) keeps its own per-instance rung memory: 401,
+402, 403, 404, 410 and any billing refusal (including OpenAI's 429
+`billing_not_active`) sit out 30 minutes; a plain 429 sits out as long as the
+provider asks. A Vertex rung joins the chain only with a GCP credential beside
+`GOOGLE_CLOUD_PROJECT` (`api/_lib/gcp-credentials.js`); the health probe reports
+it `skipped` otherwise, and an xAI key the server holds closed reads `held`.
+Neither counts as a failure. The probe also pings the first rung of each keyed
+free provider (`tier: "free"`), so `llm.overall` reads `down` only when nothing
+the chain can reach answers.
+
+## Which environment variables Forge needs
+
+```bash
+npm run forge:env-audit -- --health                        # this env, plus live health from production
+sudo node scripts/forge-env-audit.mjs --env-file /opt/three-ws/app.env --health   # on the server
+```
+
+[scripts/forge-env-audit.mjs](../../scripts/forge-env-audit.mjs) lists every
+variable the 3D lanes (read from `BACKENDS` in `forge-tiers.js`), the reference
+image ladder, the LLM chain and the shared store need, whether each is set, what
+live health says about the provider behind it, and a "To do" list (set, top up,
+replace key, fix billing). It never prints a value. Production's env is
+`/opt/three-ws/app.env` on the Oracle server; there is no Vercel project.
+
 ## Credentials
 
 The script reads `DATABASE_URL` from `.env.local`, then `.env`, then the shell,
