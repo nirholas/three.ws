@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
+			"title": "Forge editing tools say plainly when they are offline",
+			"summary": "The Forge only offers an editing tool (Optimize, Stylize, Segment, Background removal and the rest) when its worker is actually running, and checks the ones on our own server every 30 seconds instead of trusting a setting. A tool that is offline now says so in one sentence, keeps your model untouched, and tells whoever runs the server the one command that brings it back.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-27",
 			"title": "New agent skills for consistent characters, reference sheets, sprite packs and roster pages",
 			"summary": "Four new three.ws agent skills: design-a-3d-character keeps one character the same across avatars and variants, render-a-character-sheet renders a turnaround or pose sheet from one model, make-a-2d-sprite-pack turns a 3D character into an engine-ready sprite atlas from the Asset Studio and checks it with measurements, and build-a-character-select-scene builds a Three.js roster page. They ship in the skill pack and the Cursor and Grok plugins (2.1.0), adapted from fal-ai-community/skills under the MIT licence. Home and agent-registration thumbnails now crop around the model instead of the frame's centre.",
 			"tags": ["feature"],

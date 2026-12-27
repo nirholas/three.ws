@@ -1,0 +1,126 @@
+# Forge editing tools: where each one runs and how to bring it back
+
+The Forge's editing tools (everything that works on a model after it is made)
+each need a worker. `GET /api/forge?catalog=1` reports them in its `tools` map,
+one `{ label, available }` per tool, and every page hides or disables a tool
+whose flag is `false` (`src/forge-tool-availability.js`). This page says why a
+tool is off and the one command that turns it on.
+
+## How `available` is decided
+
+`api/_lib/forge-tool-availability.js` applies the same gate the tool's own
+endpoint applies before it dispatches:
+
+1. **Configured.** The worker's URL variable is set, and there is a key to call
+   it with: the worker's own `<URL variable>` with `_KEY` in place of `_URL`
+   (for example `GCP_REMESH_KEY`), else the fleet's shared
+   `GCP_RECONSTRUCTION_KEY` (`workerKeyEnvForMode` in `api/_providers/gcp.js`).
+   OpenUSD export reads `GCP_USD_EXPORT_URL` and `USD_EXPORT_KEY`; Grok image
+   editing reads the xAI key.
+2. **Running**, for a worker on the site's own Docker network (an `http://`
+   URL such as `http://forge-remesh:8080`): its `/health` answered within the
+   last 30 seconds (15 seconds after a failure). Such a worker is always on, so
+   asking costs nothing. An `https://` worker (Cloud Run and other
+   scale-to-zero hosts) is never probed, so the catalog never wakes a GPU.
+
+When a tool is off, its endpoint answers 503 with
+`{ error: "unconfigured", code: "tool_unavailable", tool, message, fix }`
+(`toolUnavailableBody`): `message` is for the person using it (the Forge pages
+show their "Not available on this site right now" panel), `fix` is the
+operator's command. MCP tools that call these endpoints pass both through.
+
+## The 13 tools (state on 2026-12-27)
+
+The Google Cloud billing account closed on 2026-12-10 and took every Cloud Run
+worker and the GCS result bucket with it. The worker URLs were carried into the
+Oracle server's environment, the shared key was not, so every Cloud Run tool
+read as unconfigured. That was accurate: those URLs point at services that no
+longer exist.
+
+| Tool id | Tool | Why it was off | Host | Fix |
+| --- | --- | --- | --- | --- |
+| `remesh` | Optimize and Game-Ready export | Cloud Run `remesh-service` and its GCS bucket are gone. Triangle optimize of a GLB never needed it: it runs inside the API (`api/_lib/glb-optimize.js`) and stays offered. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up remesh` |
+| `stylize` | Stylize | Cloud Run `stylize-service` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up stylize` |
+| `segment` | Segment into parts | Cloud Run `segment-service` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up segment` |
+| `rembg` | Background removal | Cloud Run `rembg-service` gone. | CPU | `sudo bash /opt/three-ws/cpu-workers.sh up rembg` |
+| `usd_export` | OpenUSD export | Not off: runs on the server since 2026-12-18 (`usd.three.ws`). | CPU | `sudo bash /opt/three-ws/usd-export.sh up` |
+| `lato2` | Artist-mesh retopology | Never deployed (no `MODEL_LATO2_URL` since 2026-11-27). LATO.2 needs CUDA 12.4. Without it, Game-Ready hides the Artist topology and keeps QuadriFlow. | GPU (L4) | `PROJECT_ID=<p> SERVICES=lato2 bash workers/deploy/deploy-editing.sh` |
+| `rig` | Auto-rig | Cloud Run `model-rig` (UniRig, CUDA) gone, and no `REPLICATE_RERIG_MODEL` for the Replicate lane. | GPU (L4) | `PROJECT_ID=<p> SERVICES=rig bash workers/deploy/deploy-editing.sh`, or set `REPLICATE_RERIG_MODEL` |
+| `text2motion` | Animate from text | Cloud Run `model-text2motion` (MDM / MoMask) gone. | GPU (L4) | `PROJECT_ID=<p> SERVICES=text2motion bash workers/deploy/deploy-editing.sh` |
+| `texture` | Magic Brush region retexture | Never deployed (no `GCP_TEXTURE_URL` since 2026-11-27). SDXL inpainting. | GPU (L4) | `PROJECT_ID=<p> SERVICES=texture bash workers/deploy/deploy-editing.sh` |
+| `holopart` | Regenerate a part | Never deployed (no `MODEL_HOLOPART_URL` since 2026-11-27). | GPU (L4) | `PROJECT_ID=<p> SERVICES=holopart bash workers/deploy/deploy-editing.sh` |
+| `sam3d` | Photo to scene objects | Never deployed. SAM 3D Objects needs a 32 GB+ GPU. | GPU (RTX PRO 6000) | `PROJECT_ID=<p> SERVICES=sam3d bash workers/deploy/deploy-editing.sh` |
+| `triposplat` | Gaussian splat from an image | Cloud Run `model-triposplat` gone. | GPU (L4) | `PROJECT_ID=<p> SERVICES=triposplat bash workers/deploy/deploy-editing.sh` |
+| `grok_image` | Grok image editing | The xAI key is held on purpose (owner decision 2026-11-21, see `CLAUDE.md`). | xAI | (none) |
+
+`SERVICES=gpu` deploys all seven GPU workers at once. The script prints the
+`set-env.sh` lines that connect each one to the site.
+
+## CPU workers on the server (`deploy/oracle/cpu-workers.sh`)
+
+remesh, stylize, segment and rembg need no GPU. They run in their own
+containers next to the site, one job at a time each (the server has 2 OCPUs),
+with a read-only root filesystem, no capabilities, and memory caps (4 GB for
+remesh, 3 GB for the others). Each keeps its results on the server's disk under
+`/opt/three-ws/forge-workers/<worker>/files`, serves them itself at
+`https://<worker>.three.ws/files/...` (`workers/<worker>/result_store.py`, the
+same arrangement as `usd.three.ws`), and prunes files older than 72 hours
+(`FILES_TTL_HOURS`). Callers that keep a result copy it to first-party storage.
+
+Once, from the operator machine (Cloudflare token with Tunnel and DNS edit):
+
+```bash
+for w in remesh stylize segment rembg; do
+  CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh $w.three.ws http://forge-$w:8080
+done
+for f in set-env.sh cpu-workers.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
+```
+
+Then on the server:
+
+```bash
+sudo bash /opt/three-ws/cpu-workers.sh up all       # or one worker: up remesh
+sudo bash /opt/three-ws/cpu-workers.sh status
+```
+
+`up` builds each image from `main` (the build runs the worker's tests, so a
+broken worker never replaces a good one), starts it, checks that `/health`
+answers and that a call without the key is refused, rolls back to the previous
+image if not, and checks that the public hostname reaches the worker. Only then
+does it write `GCP_<WORKER>_URL` and `GCP_<WORKER>_KEY` into `app.env`, which
+restarts the site's container once. One worker failing does not stop the rest.
+`down <worker>` stops one; the API reports it offline within 30 seconds, and the catalog served from Cloudflare's edge within its 10-minute cache (`s-maxage=600`). The tool's own endpoint answers its 503 at once either way.
+
+## GPU workers (`workers/deploy/deploy-editing.sh`)
+
+Each GPU worker has a `Dockerfile`, a `cloudbuild.yaml` that builds and deploys
+it to Cloud Run with a GPU, and a `/health` route. `deploy-editing.sh` provisions
+a project (APIs, service accounts, the result bucket, the shared bearer secret
+`avatar-reconstruction-key`) and builds and deploys the services you name.
+Weights are staged once per bucket before the first deploy:
+
+| Worker | Stage once |
+| --- | --- |
+| `texture` | `python3 workers/texture/stage_weights.py` |
+| `text2motion` | the MDM checkpoint (`model.pt` + `args.json`) copied by hand to `gs://$WEIGHTS_BUCKET/mdm/` (source in `workers/deploy/stage-weights.sh`'s header) |
+| `lato2` | `bash workers/model-lato2/stage_weights.sh` |
+| `rig` | `bash workers/rig/stage-assets.sh` |
+| `holopart` | `bash workers/model-holopart/stage-assets.sh` |
+| `triposplat` | `bash workers/model-triposplat/stage-assets.sh` |
+| `sam3d` | `HF_TOKEN=... npm run stage:sam3d-objects -- --accept-sam-license` (the SAM License must be accepted on Hugging Face first) |
+
+The old project's bucket names (`three-ws-avatar-reconstructions`,
+`three-ws-model-weights`) still belong to the closed project, so a new project
+passes its own: `OUTPUT_BUCKET=<name> WEIGHTS_BUCKET=<name>`. Add the output
+bucket to `GCS_RESULT_BUCKETS` on the site. GPU time costs money: get the
+owner's approval before deploying.
+
+## Checking it
+
+```bash
+curl -s https://three.ws/api/forge?catalog=1 | jq '.tools | map_values(.available)'
+```
+
+A tool that reads `true` has a key, a URL and (on the server's network) a
+worker that answered its health check in the last 30 seconds when the origin
+built that copy of the catalog (the edge keeps a copy for up to 10 minutes).

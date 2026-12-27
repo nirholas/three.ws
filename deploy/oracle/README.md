@@ -20,6 +20,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [cad-forge.sh](cad-forge.sh) | the server, as root | Runs the CAD Forge builder in its own container with no internet access, tests it with a real part, and connects the site to it. Needs the current `up.sh` and `set-env.sh` on the server. |
 | [multiplayer.sh](multiplayer.sh) | the server, as root | Runs the multiplayer game server (Colyseus) in its own container on the site's network, checks its health, and points the site at it. Rolls back to the previous image if the new one does not start. |
 | [usd-export.sh](usd-export.sh) | the server, as root | Runs the OpenUSD export worker in its own container, keeps finished packages on the server's disk and serves them at `usd.three.ws`, and points the site at it. Rolls back to the previous image if the new one fails its health check. |
+| [cpu-workers.sh](cpu-workers.sh) | the server, as root | Runs the four CPU-only Forge editing workers (remesh, stylize, segment, rembg) in their own containers, keeps their results on the server's disk and serves them at `<worker>.three.ws`, and gives each one its own key in `app.env`. Rolls back a worker whose new image fails its health check, and does not connect one whose public hostname is not routed. |
 | [redis.sh](redis.sh) | the server, as root | Runs the site's Redis on the server: Valkey plus an Upstash-compatible REST proxy on the site's network, so the app and the game server keep using `UPSTASH_REDIS_REST_URL`/`_TOKEN` with no command quota. `switch --migrate` copies every key from the current Redis and points the site at it; `rollback` points it back. |
 | [staging.sh](staging.sh) | the server, as root | Runs a built release as a test copy next to the live site, on a temporary `trycloudflare.com` URL, rehearses its pending migrations in a transaction that is rolled back, and sweeps its pages, so a release is tried before `up.sh` switches to it. `down` removes it. |
 | (own repos) `motion.sh`, `3d-toolkit.sh` | the server, as root | The Video to Motion and 3D Toolkit MCP servers, which live in their own repos. See [Side services](#side-services-from-their-own-repos). |
@@ -110,6 +111,20 @@ ssh ubuntu@<server> 'sudo bash /opt/three-ws/usd-export.sh up'
 ```
 
 The image runs the exporter's tests while it builds (a few minutes). It uses up to 4 GB of memory and 1.5 cores (`USD_EXPORT_MEMORY`, `USD_EXPORT_CPUS`) and runs one export at a time (`USD_EXPORT_CONCURRENT`). The worker has its own key (`USD_EXPORT_KEY` in `app.env`), not the key the Google Cloud workers shared, so setting it switches on nothing else.
+
+## Forge editing workers (CPU)
+
+Optimize (quad, low-poly, repair, every non-GLB format) and Game-Ready export, Stylize, Segment into parts and Background removal need the four CPU workers. Route each hostname once, then start them:
+
+```bash
+for w in remesh stylize segment rembg; do
+  CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh $w.three.ws http://forge-$w:8080
+done
+for f in set-env.sh cpu-workers.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/cpu-workers.sh up all'
+```
+
+Each image runs its worker's tests while it builds. Each worker uses up to 1.5 cores (`FORGE_WORKER_CPUS`), 4 GB (remesh) or 3 GB of memory, and runs one job at a time (`FORGE_WORKER_CONCURRENT`). Results live in `/opt/three-ws/forge-workers/<worker>/files` for 72 hours. Each worker's key is its own (`GCP_<WORKER>_KEY`), so setting it connects nothing else. Which tool needs which worker, and the GPU ones: [docs/ops/forge-editing-tools.md](../../docs/ops/forge-editing-tools.md).
 
 
 ## Side services from their own repos

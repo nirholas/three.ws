@@ -20,7 +20,12 @@
 #   PROJECT_ID        required: target GCP project
 #   REGION            default us-central1
 #   SERVICES          default "stylize remesh segment rembg" (all CPU).
-#                     GPU extras (need L4 quota): texture text2motion.
+#                     The CPU four also run without Google Cloud, next to the
+#                     site: deploy/oracle/cpu-workers.sh (production since
+#                     2026-12-27). GPU editing workers (need GPU quota):
+#                     texture text2motion lato2 rig holopart sam3d triposplat,
+#                     or SERVICES=gpu for all seven. sam3d needs a 32 GB+ GPU
+#                     (_GPU_TYPE nvidia-rtx-pro-6000 in its cloudbuild.yaml).
 #                     texture needs its SDXL checkpoints staged first with
 #                     workers/texture/stage_weights.py; text2motion needs the MDM
 #                     checkpoint staged by hand at gs://$WEIGHTS_BUCKET/mdm/
@@ -44,6 +49,8 @@ set -euo pipefail
 PROJECT_ID="${PROJECT_ID:?set PROJECT_ID to your GCP project}"
 REGION="${REGION:-us-central1}"
 SERVICES="${SERVICES:-stylize remesh segment rembg}"
+GPU_EDITING="texture text2motion lato2 rig holopart sam3d triposplat"
+[ "$SERVICES" = gpu ] && SERVICES="$GPU_EDITING"
 OUTPUT_BUCKET="${OUTPUT_BUCKET:-three-ws-avatar-reconstructions}"
 WEIGHTS_BUCKET="${WEIGHTS_BUCKET:-three-ws-model-weights}"
 SECRET_NAME="avatar-reconstruction-key"
@@ -62,10 +69,11 @@ command -v gcloud >/dev/null 2>&1 || die "gcloud not found on PATH"
 gcloud auth print-access-token >/dev/null 2>&1 || die "gcloud is not authenticated — run 'gcloud auth login'"
 
 # service key -> worker dir | Cloud Run service name | site env var | needs GPU
-svc_dir()    { case "$1" in stylize) echo stylize;; remesh) echo remesh;; segment) echo segment;; rembg) echo rembg;; texture) echo texture;; text2motion) echo model-text2motion;; *) echo "";; esac; }
-svc_run()    { case "$1" in stylize) echo stylize-service;; remesh) echo remesh-service;; segment) echo segment-service;; rembg) echo rembg-service;; texture) echo texture-service;; text2motion) echo model-text2motion;; *) echo "";; esac; }
-svc_envvar() { case "$1" in stylize) echo GCP_STYLIZE_URL;; remesh) echo GCP_REMESH_URL;; segment) echo GCP_SEGMENT_URL;; rembg) echo GCP_REMBG_URL;; texture) echo GCP_TEXTURE_URL;; text2motion) echo GCP_TEXT2MOTION_URL;; *) echo "";; esac; }
-svc_gpu()    { case "$1" in texture|text2motion) echo yes;; *) echo no;; esac; }
+svc_dir()    { case "$1" in stylize) echo stylize;; remesh) echo remesh;; segment) echo segment;; rembg) echo rembg;; texture) echo texture;; text2motion) echo model-text2motion;; lato2) echo model-lato2;; rig) echo rig;; holopart) echo model-holopart;; sam3d) echo model-sam3d-objects;; triposplat) echo model-triposplat;; *) echo "";; esac; }
+svc_run()    { case "$1" in stylize) echo stylize-service;; remesh) echo remesh-service;; segment) echo segment-service;; rembg) echo rembg-service;; texture) echo texture-service;; text2motion) echo model-text2motion;; lato2) echo model-lato2;; rig) echo model-rig;; holopart) echo model-holopart;; sam3d) echo model-sam3d-objects;; triposplat) echo model-triposplat;; *) echo "";; esac; }
+svc_envvar() { case "$1" in stylize) echo GCP_STYLIZE_URL;; remesh) echo GCP_REMESH_URL;; segment) echo GCP_SEGMENT_URL;; rembg) echo GCP_REMBG_URL;; texture) echo GCP_TEXTURE_URL;; text2motion) echo GCP_TEXT2MOTION_URL;; lato2) echo MODEL_LATO2_URL;; rig) echo GCP_UNIRIG_URL;; holopart) echo MODEL_HOLOPART_URL;; sam3d) echo MODEL_SAM3D_URL;; triposplat) echo MODEL_TRIPOSPLAT_URL;; *) echo "";; esac; }
+svc_gpu()    { case "$1" in stylize|remesh|segment|rembg) echo no;; *) echo yes;; esac; }
+for svc in $SERVICES; do [ -n "$(svc_dir "$svc")" ] || die "unknown service '$svc' (CPU: stylize remesh segment rembg; GPU: $GPU_EDITING, or SERVICES=gpu)"; done
 
 for svc in $SERVICES; do
   [ -n "$(svc_dir "$svc")" ] || die "unknown service '$svc' (valid: stylize remesh segment rembg texture text2motion)"
@@ -84,6 +92,21 @@ esac
 case " $SERVICES " in
   *" texture "*)
     warn "'texture' loads SDXL from gs://${WEIGHTS_BUCKET}/sdxl-texture; run 'python3 workers/texture/stage_weights.py' first or its first request burns the 600s timeout downloading weights" ;;
+esac
+# The other GPU workers stage their weights once into the same bucket.
+for svc in lato2 rig holopart triposplat; do
+  case " $SERVICES " in
+    *" $svc "*)
+      case "$svc" in
+        lato2) stage="bash workers/model-lato2/stage_weights.sh" ;;
+        *) stage="bash workers/$(svc_dir "$svc")/stage-assets.sh" ;;
+      esac
+      warn "'$svc' reads its weights from gs://${WEIGHTS_BUCKET}; run '$stage' first (once per bucket)" ;;
+  esac
+done
+case " $SERVICES " in
+  *" sam3d "*)
+    warn "'sam3d' needs its checkpoints staged first: HF_TOKEN=... npm run stage:sam3d-objects -- --accept-sam-license" ;;
 esac
 
 TAG="$(git rev-parse --short HEAD 2>/dev/null || echo manual)"
@@ -234,6 +257,21 @@ cat <<EOF
    gcloud run services update ${SITE_SERVICE} --region ${REGION} \\
      --project ${PROJECT_ID} \\
      --update-env-vars ${SITE_ENV}
+
+ The site runs on the Oracle server since 2026-12-12, not Cloud Run. There,
+ set each URL and the workers' bearer key (Secret Manager '${SECRET_NAME}')
+ with set-env.sh, one variable at a time (the value is read from stdin):
+EOF
+for svc in $SERVICES; do
+  urlvar="$(svc_envvar "$svc")"
+  keyvar="${urlvar%_URL}_KEY"
+  printf '   echo %s | ssh ubuntu@<server> sudo bash /opt/three-ws/set-env.sh %s --replace --no-restart\n' "${SERVICE_URL[$svc]}" "$urlvar"
+  printf '   gcloud secrets versions access latest --secret %s --project %s | ssh ubuntu@<server> sudo bash /opt/three-ws/set-env.sh %s --replace\n' "$SECRET_NAME" "$PROJECT_ID" "$keyvar"
+done
+cat <<EOF
+ If OUTPUT_BUCKET is not three-ws-avatar-reconstructions, add it to
+ GCS_RESULT_BUCKETS on the site too (the rig result allowlist reads it).
+ GET /api/forge?catalog=1 then reports each tool "available": true.
 
  Verify once the new revision is serving (expect 202 with a job_id, then a
  result GLB):
