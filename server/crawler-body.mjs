@@ -1,5 +1,5 @@
-// Crawler-visible bodies for the two shared shells whose content is fetched
-// client-side: /tutorials/<slug> and /walkthroughs/<slug>.
+// Crawler-visible bodies for the shared shells whose content is fetched
+// client-side: /tutorials/<slug>, /walkthroughs/<slug> and /docs/<slug>.
 //
 // Both routes resolve to one shell (pages/tutorial.html, pages/walkthrough.html)
 // whose body is empty markup the player fills after fetching its content. That
@@ -33,6 +33,26 @@ const root = path.resolve(__dirname, '..');
 const cache = new Map();
 
 const SLUG = /^[a-z0-9-]+$/;
+
+// Docs slugs may nest (agent-abilities/chapters/02-motion) and keep upper case
+// and underscores (pumpfun-program/docs/CPI_README). Same rule as
+// server/shell-pages.mjs: no dot, so `..` and `foo.md` never reach the disk.
+const DOC_SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]*(\/[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
+
+// Docs render from the built copy in dist/docs, never the repo's docs/ folder:
+// the copy-static-docs plugin in vite.config.js leaves docs/internal, docs/ops
+// and docs/security out of dist on purpose, and reading the source tree would
+// publish them. Same env override server/index.mjs honours for tests.
+const DIST_ROOT = process.env.THREE_WS_DIST_ROOT
+	? path.resolve(process.env.THREE_WS_DIST_ROOT)
+	: path.join(root, 'dist');
+const DOCS_REPO = 'https://github.com/nirholas/three.ws/blob/main';
+const REPO_ONLY_DOCS = new Set(['internal', 'ops', 'security']);
+const FRONTMATTER = /^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/;
+// public/tutorial-figures.js DIRECTIVE_RE: a `figure:` image becomes the same
+// inert slot the browser's preprocess() writes, so no <img src="figure:…"> ever
+// fires a request for an unknown URL scheme.
+const FIGURE = /!\[([^\]]*)\]\((figure:[^)\s]+)\)/g;
 
 function esc(s) {
 	return String(s ?? '')
@@ -81,6 +101,47 @@ function tutorialBody(slug) {
 	const { title, body } = splitTitle(md);
 	if (!title) return null;
 	return { title, blurb: firstParagraph(body), html: renderMarkdown(body) };
+}
+
+/**
+ * Where a link in /docs/<slug> points once it leaves the markdown. Mirrors the
+ * rewrite in docs/index.html, except a doc-to-doc link becomes the crawlable
+ * /docs/<doc> URL rather than the in-page `#doc` hash the browser viewer uses.
+ */
+function docHref(href, slug) {
+	if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('#') || href.startsWith('/')) return href;
+	const hashAt = href.indexOf('#');
+	const target = hashAt === -1 ? href : href.slice(0, hashAt);
+	const section = hashAt === -1 ? '' : href.slice(hashAt);
+	if (!target.endsWith('.md') && !target.startsWith('.')) return href;
+	const abs = new URL(target, `https://three.ws/docs/${slug}`).pathname;
+	const inDocs = abs.startsWith('/docs/') && !REPO_ONLY_DOCS.has(abs.slice(6).split('/')[0]);
+	if (target.endsWith('.md') && inDocs) return abs.replace(/\.md$/, '') + section;
+	if (!inDocs) return DOCS_REPO + abs + section;
+	return href;
+}
+
+function docBody(slug) {
+	if (!DOC_SLUG.test(slug) || REPO_ONLY_DOCS.has(slug.split('/')[0])) return null;
+	const docsRoot = path.join(DIST_ROOT, 'docs');
+	const file = path.join(docsRoot, `${slug}.md`);
+	if (!file.startsWith(docsRoot + path.sep)) return null;
+	let md;
+	try {
+		md = readFileSync(file, 'utf8');
+	} catch {
+		return null; // no article: server/shell-pages.mjs 404s this path anyway
+	}
+	md = md.replace(FRONTMATTER, '').replace(FIGURE, (whole, alt, raw) =>
+		alt.trim() ? `<div class="tfig-slot" data-figure="${esc(raw)}" data-alt="${esc(alt.trim())}"></div>` : whole,
+	);
+	if (!md.trim()) return null;
+	const html = renderMarkdown(md).replace(/(<a\s[^>]*?href=")([^"]*)(")/g, (_m, a, href, b) => {
+		const raw = href.replace(/&amp;/g, '&');
+		const next = docHref(raw, slug);
+		return next === raw ? _m : a + esc(next) + b;
+	});
+	return { html };
 }
 
 let walkthroughs = null;
@@ -142,6 +203,13 @@ function injectTutorial(html, content) {
 		);
 }
 
+function injectDoc(html, content) {
+	return html.replace(
+		/(<div class="docs-content" id="docs-content">)[\s\S]*?(<\/div>\s*<\/main>)/,
+		(_m, open, close) => `${open}${content.html}${close}`,
+	);
+}
+
 function injectWalkthrough(html, content) {
 	return html.replace(
 		/(<div id="wt-root" data-state="loading">)[\s\S]*?(<\/div>)/,
@@ -160,13 +228,19 @@ function injectWalkthrough(html, content) {
 export function renderCrawlerBody(pathname, html) {
 	if (!pathname || !html) return null;
 	const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-	const m = clean.match(/^\/(tutorials|walkthroughs)\/([^/]+)$/);
+	const m = clean.match(/^\/(tutorials|walkthroughs)\/([^/]+)$/) || clean.match(/^\/(docs)\/(.+)$/);
 	if (!m) return null;
 
+	// /docs/world, /docs/walk/* and /docs/widgets resolve to their own pages,
+	// not the docs shell: nothing to fill, and nothing worth logging.
+	if (m[1] === 'docs' && !html.includes('id="docs-content"')) return null;
+
 	const key = `${m[1]}/${m[2]}`;
+	const build = { tutorials: tutorialBody, walkthroughs: walkthroughBody, docs: docBody }[m[1]];
+	const inject = { tutorials: injectTutorial, walkthroughs: injectWalkthrough, docs: injectDoc }[m[1]];
 	if (!cache.has(key)) {
 		try {
-			cache.set(key, m[1] === 'tutorials' ? tutorialBody(m[2]) : walkthroughBody(m[2]));
+			cache.set(key, build(m[2]));
 		} catch (err) {
 			console.error(`[crawler-body] ${clean} fell back to the shell:`, err.message);
 			cache.set(key, null);
@@ -175,7 +249,7 @@ export function renderCrawlerBody(pathname, html) {
 	const content = cache.get(key);
 	if (!content) return null;
 
-	const out = m[1] === 'tutorials' ? injectTutorial(html, content) : injectWalkthrough(html, content);
+	const out = inject(html, content);
 	// A shell that changed shape would silently start serving the empty body
 	// again; saying so beats shipping a blank page that still returns 200.
 	if (out === html) {

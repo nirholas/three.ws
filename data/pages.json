@@ -348,7 +348,8 @@
 					"description": "Play a Scene Forge scene full screen from a link that carries the whole scene, view it in AR on iPhone and Android, enter it in VR on a headset, or remix it.",
 					"priority": 0.5,
 					"changefreq": "weekly",
-					"added": "2026-12-02"
+					"added": "2026-12-02",
+					"indexable": false
 				},
 				{
 					"path": "/reality-capture",
