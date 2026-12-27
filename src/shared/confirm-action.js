@@ -229,7 +229,13 @@ export function attachHold(button, { label, holdMs = DEFAULT_HOLD_MS, segments =
 	button.addEventListener('pointerdown', (e) => {
 		if (e.button !== 0 || state === 'done') return;
 		pressed = true;
-		button.setPointerCapture?.(e.pointerId);
+		// Capture throws NotFoundError when the pointer is no longer active (a press
+		// dispatched by script, or one already lifted). The hold must start anyway.
+		try {
+			button.setPointerCapture?.(e.pointerId);
+		} catch {
+			// Without capture, pointerup still lands on the button for a normal press.
+		}
 		start();
 	});
 	button.addEventListener('pointerup', release);
