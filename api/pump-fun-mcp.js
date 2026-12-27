@@ -1,5 +1,5 @@
 // /api/pump-fun-mcp — pump.fun MCP server (Streamable HTTP transport, MCP 2025-06-18).
-// POST — JSON-RPC (single + batch)   GET/HEAD — SSE handshake   DELETE — terminate.
+// POST — JSON-RPC (single + batch)   GET/HEAD — 405 (no server stream)   DELETE — terminate.
 //
 // Real, in-house MCP server exposing read-only pump.fun tools to remote MCP
 // connectors, the npm bridge (@three-ws/pumpfun-mcp), and the in-page
@@ -1639,20 +1639,21 @@ function gatedAuthFailureEnvelope(res, id, failure) {
 	});
 }
 
-// GET/HEAD — the Streamable HTTP SSE handshake. This server never initiates
-// server→client messages (stateless, request-scoped lambda), so the stream
-// opens with the correct content-type and closes immediately; the spec allows
-// the server to close the SSE stream at any time. All tools that don't carry
-// an auth gate are free, so unlike /api/mcp-3d the handshake itself requires
-// no credentials.
+// GET/HEAD — this server never initiates server→client messages (stateless,
+// request-scoped), so it offers no SSE stream and answers 405, which the
+// Streamable HTTP spec defines as "no stream here". It used to open a
+// text/event-stream and close it at once; MCP clients read that as a dropped
+// stream and reconnect immediately. On 2026-12-26 one codex-mcp-client made
+// 217,108 GETs in 24 h that way (about 5,600 an hour, against 105 POSTs).
+// /api/mcp-studio already answers 405 and sees no such loop.
 function handleSseHandshake(req, res) {
-	res.statusCode = 200;
-	res.setHeader('content-type', 'text/event-stream');
+	res.statusCode = 405;
+	res.setHeader('allow', 'POST, DELETE, OPTIONS');
 	res.setHeader('cache-control', 'no-store');
 	res.setHeader('mcp-protocol-version', PROTOCOL_VERSION);
 	if (req.method === 'HEAD') return res.end();
-	res.write(`: ${SERVER_INFO.name} streamable-http — POST JSON-RPC 2.0 to this URL\n\n`);
-	return res.end();
+	res.setHeader('content-type', 'application/json; charset=utf-8');
+	return res.end(JSON.stringify({ error: 'method_not_allowed', error_description: `POST JSON-RPC 2.0 to this URL (${SERVER_INFO.name}, no server-initiated stream)` }));
 }
 
 // Dispatch ONE JSON-RPC message. Returns null for notifications (no response
