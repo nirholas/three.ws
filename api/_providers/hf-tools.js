@@ -96,6 +96,24 @@ export const LANES = Object.freeze({
 		result: (urls) => ({ resultGlbUrl: urls.glb, rigged: true }),
 		required: ['glb'],
 	},
+	// Scene from a photo: several Space calls per job (the handler finds the
+	// objects; here, one TRELLIS object per box and the merge), so the lane
+	// brings its own `run` instead of input -> one call -> files (hf-scene.js).
+	// hf-scene.js loads on the first scene job, not here: it pulls in sharp,
+	// gltf-transform and the vision chain, and this module is loaded by every
+	// catalog answer and by api/forge.js. The slug matches hf-scene's TRELLIS_SPACE.
+	sam3d: {
+		space: 'trellis-community/TRELLIS',
+		eta: 150,
+		run: async (req, { token }) => {
+			if (!req.sourceUrl) throw new SpaceError('no photo to send');
+			const boxes = Array.isArray(req.params?.boxes) ? req.params.boxes : [];
+			if (!boxes.length) throw new SpaceError('no objects to rebuild');
+			const photoBytes = Buffer.from((await fetchModel(req.sourceUrl, { maxBytes: INPUT_MAX_BYTES, timeoutMs: 60_000 })).bytes);
+			const { runScene } = await import('./hf-scene.js');
+			return runScene({ photoBytes, boxes, labels: req.params?.labels || [], seed: Number(req.params?.seed) || 0, token });
+		},
+	},
 });
 
 function clampInt(value, min, max, fallback) {
@@ -168,6 +186,18 @@ async function run(job, req) {
 	const space = spaceFor(job.mode);
 	job.status = 'running';
 	try {
+		if (lane.run) {
+			// A lane that runs several calls itself (sam3d): it retries anonymously
+			// per call, and hands back the scene to store.
+			const out = await lane.run(req, { token: process.env.HF_TOKEN });
+			const key = `${STORE_PREFIX}/${job.id}/scene.glb`;
+			await putObject({ key, body: out.glb, contentType: 'model/gltf-binary', metadata: { source: 'forge-hf-tools' } });
+			const result = { resultGlbUrl: publicUrl(key), objects: out.objects, objectCount: out.objects.length };
+			if (out.skipped?.length) result.skipped = out.skipped;
+			Object.assign(job, { status: 'done', result, finishedAt: Date.now() });
+			await persist(job);
+			return;
+		}
 		const { url } = lane.input(req);
 		if (!url) throw new SpaceError('no input to send');
 		const inputBytes = Buffer.from((await fetchModel(url, { maxBytes: INPUT_MAX_BYTES, timeoutMs: 60_000 })).bytes);
@@ -199,7 +229,13 @@ async function run(job, req) {
 			});
 		} else {
 			console.warn(`[hf-tools] ${job.mode} on ${space} failed: ${err?.message || err}`);
-			Object.assign(job, { status: 'failed', error: `The free GPU lane for this tool failed: ${String(err?.message || err).slice(0, 200)}`, errorKind: 'internal' });
+			Object.assign(job, {
+				status: 'failed',
+				error: `The free GPU lane for this tool failed: ${String(err?.message || err).slice(0, 200)}`,
+				errorKind: 'internal',
+				// The unwrapped words, for a handler that classifies them (forge-scene-objects).
+				cause: String(err?.message || err).slice(0, 300),
+			});
 		}
 		job.finishedAt = Date.now();
 	}
@@ -239,7 +275,9 @@ export function createHfToolProvider() {
 				}
 			}
 			if (job.status === 'done') return { status: 'done', ...job.result, backend: 'hf-space' };
-			if (job.status === 'failed') return { status: 'failed', error: job.error, ...(job.errorKind ? { errorKind: job.errorKind } : {}) };
+			if (job.status === 'failed') {
+				return { status: 'failed', error: job.error, ...(job.errorKind ? { errorKind: job.errorKind } : {}), ...(job.cause ? { cause: job.cause } : {}) };
+			}
 			return { status: job.status === 'queued' ? 'queued' : 'running' };
 		},
 	};

@@ -37,8 +37,15 @@
  * The scene GLB has one named node per object (object_01, ...) laid out like the
  * photo, and `objects` carries each node's position and size.
  *
- * Until MODEL_SAM3D_URL points at a deployed worker this answers 503
- * backend_unconfigured (the worker needs a 32 GB+ GPU). The SAM License refuses
+ * Two lanes, chosen by api/_lib/edit-provider.js: the SAM 3D Objects worker when
+ * MODEL_SAM3D_URL points at one (it needs a 32 GB+ GPU), else, with HF_TOKEN set,
+ * the free lane (api/_providers/hf-scene.js): each object cropped from the photo
+ * and rebuilt by TRELLIS on a ZeroGPU Space, laid out on a picture plane. The free
+ * lane takes boxes, not masks, makes at most HF_SCENE_MAX_OBJECTS (default 4)
+ * objects, and reports a spent daily quota as error_code 'quota'. With neither,
+ * this answers 503 backend_unconfigured.
+ *
+ * Finding the objects: the vision chain, else Florence-2 on a ZeroGPU Space. The SAM License refuses
  * comprehensively sanctioned jurisdictions, so those requests are turned away
  * before any work is queued.
  */
@@ -54,7 +61,10 @@ import {
 import { requireCreator } from './_lib/creator-account.js';
 import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
-import { createRegenProvider } from './_providers/gcp.js';
+// The worker when connected, else the free ZeroGPU lane: same contract.
+import { createEditProvider as createRegenProvider } from './_lib/edit-provider.js';
+import { detectWithFlorence, sceneMaxObjects, uprightPhoto } from './_providers/hf-scene.js';
+import { fetchModel } from './_lib/fetch-model.js';
 import { requestTerritory } from './_lib/forge-territory.js';
 import {
 	DEFAULT_SCENE_OBJECTS,
@@ -74,7 +84,10 @@ const SEED_MAX = 4_294_967_295;
 
 const UNCONFIGURED_MESSAGE =
 	'Scene-from-a-photo is not switched on yet. It needs the SAM 3D Objects worker (a 32 GB+ GPU): ' +
-	'deploy workers/model-sam3d-objects and set MODEL_SAM3D_URL and MODEL_SAM3D_KEY (or the shared GCP_RECONSTRUCTION_KEY).';
+	'deploy workers/model-sam3d-objects and set MODEL_SAM3D_URL and MODEL_SAM3D_KEY (or the shared GCP_RECONSTRUCTION_KEY), ' +
+	'or set HF_TOKEN for the free lane (fewer objects a day, laid out flat).';
+const MASKS_NEED_WORKER_MESSAGE =
+	'This server makes scenes on its free lane, which works from boxes, not masks. Send boxes, or neither to find the objects automatically.';
 const REGION_MESSAGE =
 	'This model is licensed to exclude comprehensively sanctioned jurisdictions, so it is not available from your region.';
 
@@ -90,17 +103,46 @@ function laneConfigured() {
 	}
 }
 
+const hfLanesOn = () => Boolean(process.env.HF_TOKEN) && String(process.env.HF_TOOL_LANES || '').toLowerCase() !== 'off';
+
+// 'worker', 'space' (the free lane), or null.
+function sceneLane() {
+	try {
+		return createRegenProvider().laneFor('sam3d');
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Box the objects: the vision chain first, then Florence-2 on a ZeroGPU Space
+ * (the vision chain has had whole days down). Throws when both fail.
+ */
+async function findObjects(imageUrl, maxObjects) {
+	try {
+		return await detectObjectBoxes(imageUrl, maxObjects);
+	} catch (err) {
+		// Only a deployment that turned the free Space lanes on (HF_TOKEN) reaches out to one.
+		if (!hfLanesOn()) throw err;
+		console.warn('[forge-scene-objects] vision chain could not box the objects, trying Florence-2:', err?.message || err);
+	}
+	const { bytes } = await fetchModel(imageUrl, { maxBytes: 32 * 1024 * 1024, timeoutMs: 30_000 });
+	return detectWithFlorence(await uprightPhoto(Buffer.from(bytes)), maxObjects, { token: process.env.HF_TOKEN || null });
+}
+
 function availability(req, res) {
 	let reason = null;
 	if (isSanctionedTerritory(requestTerritory(req))) reason = 'unavailable_in_region';
 	else if (!laneConfigured()) reason = 'backend_unconfigured';
 	res.setHeader('cache-control', 'no-store');
+	// The free lane makes fewer objects per scene; the page sizes its choice by this.
+	const cap = sceneLane() === 'space' ? sceneMaxObjects() : MAX_SCENE_OBJECTS;
 	return json(res, 200, {
 		available: reason === null,
 		reason,
 		message: reason === 'unavailable_in_region' ? REGION_MESSAGE : reason ? UNCONFIGURED_MESSAGE : null,
-		max_objects: MAX_SCENE_OBJECTS,
-		default_objects: DEFAULT_SCENE_OBJECTS,
+		max_objects: cap,
+		default_objects: Math.min(DEFAULT_SCENE_OBJECTS, cap),
 	});
 }
 
@@ -196,6 +238,15 @@ async function startJob(req, res) {
 
 	const request = await parseSceneRequest(body);
 	if (request.error) return json(res, 400, { error: request.error, message: request.message });
+	const onFreeLane = provider.laneFor?.('sam3d') === 'space';
+	if (onFreeLane) {
+		const cap = sceneMaxObjects();
+		if (request.source === 'masks') return json(res, 400, { error: 'masks_need_worker', message: MASKS_NEED_WORKER_MESSAGE });
+		if (request.source === 'boxes' && request.params.boxes.length > cap) {
+			return json(res, 400, { error: 'too_many_objects', message: `${request.params.boxes.length} boxes sent but this server's free lane makes at most ${cap} objects per scene.` });
+		}
+		request.params.maxObjects = Math.min(request.params.maxObjects, cap);
+	}
 
 	const rateKey = who.user ? `user:${who.user.id}` : clientIp(req);
 	const rl = await limits.mcp3dGenerate(rateKey);
@@ -210,7 +261,7 @@ async function startJob(req, res) {
 	if (request.detect) {
 		let boxes;
 		try {
-			boxes = await detectObjectBoxes(imageUrl, params.maxObjects);
+			boxes = await findObjects(imageUrl, params.maxObjects);
 		} catch (err) {
 			// The vision chain's error names its providers and their billing
 			// state: that goes to the log, a plain sentence goes to the page.
@@ -233,6 +284,8 @@ async function startJob(req, res) {
 		params.boxes = boxes.map((b) => b.box);
 		objects = boxes;
 	}
+	// The free lane names each object node after what it is.
+	if (onFreeLane) params.labels = objects.map((o) => o.label || null);
 
 	try {
 		const job = await provider.submit({ mode: 'sam3d', sourceUrl: imageUrl, params });
@@ -295,8 +348,17 @@ async function pollJob(req, res, jobId) {
 	}
 	const chargeId = `tool:${jobId}`;
 
+	if (result.status === 'failed' && result.errorKind === 'quota') {
+		// The free lane's daily GPU time is spent: say so and when it comes back.
+		await refundFailedGeneration(chargeId, 'free GPU quota spent');
+		return json(res, 200, pollAnswer(jobId, {
+			status: 'failed', error: result.error, error_code: 'quota', retryable: false, message: result.error,
+		}));
+	}
+
 	if (result.status === 'failed') {
-		const failure = classifySceneFailure(result.error, result.code);
+		// `cause` is the free lane's unwrapped wording, classified like the worker's.
+		const failure = classifySceneFailure(result.cause || result.error, result.code);
 		// Every failure hands its charge back once, except a photo the worker
 		// could not read: that is the caller's input, as the ledger rules.
 		if (failure.code !== 'bad_photo') await refundFailedGeneration(chargeId, result.error);

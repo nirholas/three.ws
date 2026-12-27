@@ -221,7 +221,13 @@ export async function readQueueEvents(body, { eventId, protocol = 'sse_v3', time
  * Run `api` on `space` with `data`. Resolves { output, base, prefix }.
  * Throws SpaceError; `quota` is set when the caller's ZeroGPU quota is spent.
  */
-export async function callSpace({ space, api, data, token = null, timeoutMs = 280_000, fetchImpl = globalThis.fetch }) {
+export function newSessionHash() {
+	return Math.random().toString(36).slice(2, 13);
+}
+
+// `sessionHash`: pass the same one to several calls when the Space keeps state
+// per session (TRELLIS writes its files under a directory start_session makes).
+export async function callSpace({ space, api, data, token = null, timeoutMs = 280_000, sessionHash: session = null, fetchImpl = globalThis.fetch }) {
 	const base = spaceUrl(space);
 	const fail = (message, extra = {}) => new SpaceError(message, { space, api, ...extra });
 	let config;
@@ -237,7 +243,7 @@ export async function callSpace({ space, api, data, token = null, timeoutMs = 28
 	if (index < 0) throw fail(`the Space has no "${api}" endpoint (it may have been changed)`);
 	const fnIndex = Number.isInteger(deps[index].id) ? deps[index].id : index;
 	const protocol = typeof config?.protocol === 'string' ? config.protocol : 'sse_v3';
-	const sessionHash = Math.random().toString(36).slice(2, 13);
+	const sessionHash = session || newSessionHash();
 
 	let res;
 	try {

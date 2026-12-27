@@ -36,6 +36,18 @@ vi.mock('../../api/_providers/gcp.js', () => ({
 	}),
 }));
 
+// The free lane's detector and photo fetch, so its fallback is tested offline.
+const florence = vi.fn();
+vi.mock('../../api/_providers/hf-scene.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	detectWithFlorence: (...a) => florence(...a),
+	uprightPhoto: async () => ({ photo: Buffer.from('png'), width: 400, height: 200 }),
+}));
+vi.mock('../../api/_lib/fetch-model.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	fetchModel: async () => ({ bytes: new Uint8Array([1, 2, 3]) }),
+}));
+
 const detect = vi.fn();
 vi.mock('../../api/_lib/vision.js', async (importOriginal) => ({
 	VISION_TASK_LEAD: (await importOriginal()).VISION_TASK_LEAD,
@@ -105,7 +117,10 @@ beforeEach(() => {
 	limits.mcp3dGenerate.mockClear();
 	limits.mcp3dGenerateRefund.mockClear();
 	detect.mockReset();
+	florence.mockReset();
 	supportsSam3d = true;
+	delete process.env.HF_TOKEN;
+	delete process.env.HF_SCENE_MAX_OBJECTS;
 });
 
 describe('POST /api/forge-scene-objects', () => {
@@ -492,5 +507,67 @@ describe('POST /api/forge-scene-objects: a start that fails', () => {
 		expect(body.message).toMatch(/try again/i);
 		expect(submit).not.toHaveBeenCalled();
 		expect(limits.mcp3dGenerateRefund).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('the free lane (no worker, HF_TOKEN set)', () => {
+	beforeEach(() => {
+		supportsSam3d = false;
+		process.env.HF_TOKEN = 'hf_test';
+	});
+
+	it('is offered, with the smaller per-scene cap', async () => {
+		const res = makeRes();
+		await handler(makeReq({ method: 'GET', url: '/api/forge-scene-objects?status' }), res);
+		expect(JSON.parse(res.body)).toMatchObject({ available: true, reason: null, max_objects: 4, default_objects: 4 });
+	});
+
+	it('turns masks away with a reason, before any allowance is spent', async () => {
+		const res = makeRes();
+		await handler(makeReq({ body: { image_url: PHOTO, mask_urls: ['https://storage.googleapis.com/bucket/m1.png'] } }), res);
+		expect(res.statusCode).toBe(400);
+		expect(JSON.parse(res.body).error).toBe('masks_need_worker');
+		expect(limits.mcp3dGenerate).not.toHaveBeenCalled();
+	});
+
+	it('refuses more boxes than the free lane makes', async () => {
+		const boxes = [[0, 0, 0.2, 0.2], [0.25, 0, 0.45, 0.2], [0.5, 0, 0.7, 0.2], [0.75, 0, 0.95, 0.2], [0, 0.5, 0.2, 0.7]];
+		const res = makeRes();
+		await handler(makeReq({ body: { image_url: PHOTO, boxes } }), res);
+		expect(res.statusCode).toBe(400);
+		expect(JSON.parse(res.body)).toMatchObject({ error: 'too_many_objects' });
+	});
+
+	it('finds the objects with Florence-2 when the vision chain is down, at most the cap', async () => {
+		detect.mockRejectedValue(new Error('every vision provider failed'));
+		florence.mockResolvedValue([{ label: 'chair', box: [0.1, 0.1, 0.5, 0.9] }]);
+		const res = makeRes();
+		await handler(makeReq({ body: { image_url: PHOTO, max_objects: 10 } }), res);
+		expect(florence).toHaveBeenCalledTimes(1);
+		expect(florence.mock.calls[0][1]).toBe(4);
+		expect(florence.mock.calls[0][2]).toEqual({ token: 'hf_test' });
+		expect(JSON.parse(res.body).objects).toEqual([{ label: 'chair', box: [0.1, 0.1, 0.5, 0.9] }]);
+	});
+
+	it('reports a spent free quota as itself, with the time it comes back, and gives the allowance back', async () => {
+		status.mockResolvedValueOnce({
+			status: 'failed',
+			errorKind: 'quota',
+			error: "Today's free GPU time for this tool is used up. It comes back in about 20 minutes.",
+		});
+		const res = makeRes();
+		await handler(makeReq({ method: 'GET', url: '/api/forge-scene-objects?job=abcdefghijklmnopqrstuvwxyz' }), res);
+		expect(JSON.parse(res.body)).toMatchObject({ status: 'failed', error_code: 'quota', retryable: false, message: expect.stringMatching(/about 20 minutes/) });
+	});
+});
+
+describe('the Florence-2 fallback without HF_TOKEN', () => {
+	it('stays off: a vision outage is still a plain detect_failed', async () => {
+		detect.mockRejectedValue(new Error('every vision provider failed'));
+		const res = makeRes();
+		await handler(makeReq({ body: { image_url: PHOTO } }), res);
+		expect(res.statusCode).toBe(502);
+		expect(JSON.parse(res.body).error).toBe('detect_failed');
+		expect(florence).not.toHaveBeenCalled();
 	});
 });
