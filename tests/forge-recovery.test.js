@@ -141,7 +141,8 @@ describe.each([
 
 	it('Try again on a job still being made picks it back up, even after a reload', () => {
 		const retryLastJob = code.match(/^function retryLastJob\(\) \{[\s\S]*?^\}/m)[0];
-		expect(retryLastJob).toMatch(/readInflight\(\)\)\s*\{\s*resumeInflight\(\)/);
+		// Comment lines between the check and the call are allowed.
+		expect(retryLastJob).toMatch(/readInflight\(\)\)\s*\{\s*(?:\/\/[^\n]*\n\s*)*resumeInflight\(\)/);
 	});
 
 	it('asks the recovery step before replaying the job', () => {

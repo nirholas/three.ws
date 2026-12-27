@@ -197,14 +197,16 @@ describe('homepage Forge says what the main page says', () => {
 	it('an outage says so and offers the full Forge with the prompt carried over', async () => {
 		await submitWith(() => reply(503, { error: 'free_lane_unavailable', retry_after: 30 }));
 		expect($('[data-hf-error] h3').textContent).toBe('The free engines are busy');
-		const handoff = document.querySelector('[data-hf-error] a[href^="/forge"]');
+		// /forge?..., not the /forge-local on-device offer the same panel can carry.
+		const handoff = document.querySelector('[data-hf-error] a[href^="/forge?"]');
 		expect(handoff.getAttribute('href')).toBe('/forge?prompt=a+sci-fi+combat+helmet');
 	});
 
 	it('a place in the waiting line hands off to /forge, which can hold it', async () => {
 		await submitWith(() => reply(429, { error: 'forge_queued', position: 3, ahead: 2, depth: 4, eta_seconds: 90, check_again_seconds: 10 }));
 		expect($('[data-hf-error] h3').textContent).toBe('You are in line');
-		const handoff = document.querySelector('[data-hf-error] a[href^="/forge"]');
+		// /forge?..., not the /forge-local on-device offer the same panel can carry.
+		const handoff = document.querySelector('[data-hf-error] a[href^="/forge?"]');
 		expect(handoff.getAttribute('href')).toBe('/forge?prompt=a+sci-fi+combat+helmet');
 		expect(handoff.textContent).toMatch(/hold your place/i);
 	});
