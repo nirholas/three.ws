@@ -34,23 +34,35 @@ const ENV = ['HF_TOKEN', 'HF_TOOL_LANES', 'HF_SPACE_TRIPOSPLAT', 'GCP_RECONSTRUC
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
 const realFetch = globalThis.fetch;
 
-function sse(events) {
-	const text = events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join('');
+// Queue messages for one event, as Gradio's /queue/data stream sends them.
+function sse(messages) {
+	const text = messages.map((m) => `data: ${JSON.stringify({ event_id: 'evt1', ...m })}\n\n`).join('');
 	return new Response(new Blob([text]).stream(), { status: 200, headers: { 'content-type': 'text/event-stream' } });
 }
+const completed = (data) => ({ msg: 'process_completed', success: true, output: { data } });
+const QUOTA_MESSAGE = 'You have exceeded your ZeroGPU quota (60s requested vs. 0s left). Try again in 0:20:00.';
 
-// A fake Space: upload, enqueue, the event stream, and its /file= route.
-function fakeSpace({ outputs, events, quotaFor = new Set(), seen = [] }) {
+// A fake Space: config, upload, queue join, the queue stream, and its /file= route.
+// A caller in `quotaFor` gets ZeroGPU's refusal the way it really arrives: a
+// failed process_completed carrying the message.
+function fakeSpace({ outputs, messages, quotaFor = new Set(), seen = [] }) {
+	let lastAuth = null;
 	return vi.fn(async (url, init = {}) => {
 		const u = String(url);
 		const auth = init.headers?.authorization || null;
 		seen.push({ url: u, auth });
+		if (u.endsWith('/config')) {
+			return Response.json({ api_prefix: '/gradio_api', protocol: 'sse_v3', dependencies: [{ id: 0, api_name: 'generate' }, { id: 3, api_name: 'pipeline' }] });
+		}
 		if (u.endsWith('/gradio_api/upload')) return Response.json(['/tmp/gradio/abc/input.png']);
-		if (/\/gradio_api\/call\/[a-z_]+$/.test(u)) {
-			if (quotaFor.has(auth)) return new Response('You have exceeded your ZeroGPU quota (60s requested vs. 0s left). Try again in 0:20:00.', { status: 429 });
+		if (u.endsWith('/gradio_api/queue/join')) {
+			lastAuth = auth;
 			return Response.json({ event_id: 'evt1' });
 		}
-		if (u.includes('/call/') && u.endsWith('/evt1')) return sse(events || [['complete', outputs]]);
+		if (u.includes('/gradio_api/queue/data?session_hash=')) {
+			if (quotaFor.has(lastAuth)) return sse([{ msg: 'process_completed', success: false, output: { error: QUOTA_MESSAGE } }]);
+			return sse(messages || [{ msg: 'process_starts' }, completed(outputs)]);
+		}
 		if (u.includes('/file=')) return new Response(Buffer.from(`bytes of ${u.split('/').pop()}`), { status: 200 });
 		return new Response('not found', { status: 404 });
 	});
@@ -70,6 +82,7 @@ beforeEach(async () => {
 	for (const k of ENV) delete process.env[k];
 	const { resetHfToolsForTests } = await import('../../api/_providers/hf-tools.js');
 	resetHfToolsForTests();
+	(await import('../../api/_lib/gradio-space.js')).resetSpaceConfigCache();
 });
 
 afterEach(() => {
@@ -114,16 +127,28 @@ describe('the Space lanes', () => {
 		// The bytes were copied to our storage, not left on the Space.
 		expect([...stored.keys()].some((k) => k.endsWith('/splat.splat'))).toBe(true);
 		// The input was uploaded (newer Gradio will not fetch a URL), then the call carried its path.
-		const enqueue = seen.find((s) => /\/call\/generate$/.test(s.url));
+		const enqueue = seen.find((s) => s.url.endsWith('/queue/join'));
 		expect(enqueue.auth).toBe('Bearer hf_test');
 	});
 
-	it('keeps outputs from generator events when the final event carries only empty updates', async () => {
+	it('keeps a generator step's file when later steps send only "no change" updates and diffs', async () => {
 		process.env.HF_TOKEN = 'hf_test';
 		const rigged = { path: '/tmp/gradio/9/model_rigged.glb', meta: { _type: 'gradio.FileData' } };
 		const update = { __type__: 'update' };
-		const generating = [null, null, null, null, null, null, null, rigged, null];
-		globalThis.fetch = fakeSpace({ events: [['generating', generating], ['complete', Array(9).fill(update)]] });
+		// Step 1 sends full outputs, later steps diffs against them (sse_v3), and
+		// the generator closes with bare updates for every slot: what
+		// Make-It-Animatable's /pipeline does.
+		const first = Array(9).fill(update);
+		const diffs = Array(9).fill([]);
+		diffs[7] = [['replace', [], rigged]];
+		globalThis.fetch = fakeSpace({
+			messages: [
+				{ msg: 'process_generating', output: { data: first } },
+				{ msg: 'process_generating', output: { data: diffs } },
+				{ msg: 'process_generating', output: { data: Array(9).fill([['replace', [], update]]) } },
+				completed(Array(9).fill(update)),
+			],
+		});
 		const { createHfToolProvider } = await import('../../api/_providers/hf-tools.js');
 		const p = createHfToolProvider();
 		const job = await p.submit({ mode: 'rerig', sourceUrl: 'https://cdn.example/man.glb', params: {} });
@@ -141,7 +166,7 @@ describe('the Space lanes', () => {
 		const p = hf.createHfToolProvider();
 		const ok = await waitDone(p, (await p.submit({ mode: 'triposplat', sourceUrl: 'https://cdn.example/a.png' })).extJobId);
 		expect(ok.status).toBe('done');
-		expect(seen.filter((s) => /\/call\/generate$/.test(s.url)).map((s) => s.auth)).toEqual(['Bearer hf_test', null]);
+		expect(seen.filter((s) => s.url.endsWith('/queue/join')).map((s) => s.auth)).toEqual(['Bearer hf_test', null]);
 
 		globalThis.fetch = fakeSpace({ outputs: SPLAT_OUTPUTS, quotaFor: new Set(['Bearer hf_test', null]) });
 		const spent = await waitDone(p, (await p.submit({ mode: 'triposplat', sourceUrl: 'https://cdn.example/b.png' })).extJobId);

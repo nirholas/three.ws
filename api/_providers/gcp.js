@@ -153,11 +153,16 @@ export function serviceUrlEnvForMode(mode) {
 			return 'MODEL_LATO2_URL';
 		case 'stylize':
 			return 'GCP_STYLIZE_URL';
-		case 'retex':
 		case 'retex_region':
+			// The CPU region worker (workers/texture/region_app.py, run next to the
+			// site by deploy/oracle/cpu-workers.sh) does only the magic brush, so it
+			// has its own variable; it wins when set, and its key follows
+			// (GCP_TEXTURE_REGION_KEY). Otherwise the GPU texture worker serves it.
+			if (readEnv('GCP_TEXTURE_REGION_URL')) return 'GCP_TEXTURE_REGION_URL';
+			return 'GCP_TEXTURE_URL';
+		case 'retex':
 		case 'tile':
-			// Region (magic-brush) edits and seamless tiles run on the same
-			// texture worker as the full retexture.
+			// Seamless tiles run on the same texture worker as the full retexture.
 			return 'GCP_TEXTURE_URL';
 		case 'retex_ultratex':
 			return 'GCP_TEXTURE_ULTRATEX_URL';

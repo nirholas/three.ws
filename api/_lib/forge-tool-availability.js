@@ -26,7 +26,7 @@
 // The payload is public (it rides on the CDN-cached catalog), so it carries a
 // tool id, a label and a boolean. No env var name and no worker address.
 
-import { createRegenProvider } from '../_providers/gcp.js';
+import { createRegenProvider, serviceUrlEnvForMode } from '../_providers/gcp.js';
 import { createRegenProvider as createReplicateProvider } from '../_providers/replicate.js';
 import { createHfToolProvider, laneCooldownSeconds, LANES as SPACE_LANES } from '../_providers/hf-tools.js';
 import { usdWorkerConfig } from './usd-export.js';
@@ -50,7 +50,7 @@ export const FORGE_TOOLS = Object.freeze([
 	Object.freeze({ id: 'rembg', urlEnv: 'GCP_REMBG_URL', host: 'cpu', label: 'Background removal', mode: 'rembg', worker: 'workers/rembg', handler: 'api/forge-rembg.js' }),
 	Object.freeze({ id: 'rig', urlEnv: 'GCP_UNIRIG_URL', host: 'gpu', label: 'Auto-rig', mode: 'rerig', replicateFallback: true, worker: 'workers/rig', handler: 'api/forge.js?action=rig' }),
 	Object.freeze({ id: 'text2motion', urlEnv: 'GCP_TEXT2MOTION_URL', host: 'cpu', cpuName: 'text2motion', label: 'Animate from text', mode: 'text2motion', worker: 'workers/model-text2motion', handler: 'api/forge-motion.js' }),
-	Object.freeze({ id: 'texture', urlEnv: 'GCP_TEXTURE_URL', host: 'gpu', label: 'Magic Brush region retexture', mode: 'retex_region', worker: 'workers/texture', handler: 'api/studio/retexture-region.js' }),
+	Object.freeze({ id: 'texture', urlEnv: 'GCP_TEXTURE_URL', host: 'cpu', cpuName: 'texture-region', label: 'Magic Brush region retexture', mode: 'retex_region', worker: 'workers/texture', handler: 'api/studio/retexture-region.js' }),
 	Object.freeze({ id: 'holopart', urlEnv: 'MODEL_HOLOPART_URL', host: 'gpu', label: 'Regenerate a part (HoloPart)', mode: 'holopart', worker: 'workers/model-holopart', handler: 'api/forge-holopart.js' }),
 	Object.freeze({ id: 'sam3d', urlEnv: 'MODEL_SAM3D_URL', host: 'gpu', label: 'Photo to scene objects', mode: 'sam3d', worker: 'workers/model-sam3d-objects', handler: 'api/forge-scene-objects.js' }),
 	Object.freeze({ id: 'triposplat', urlEnv: 'MODEL_TRIPOSPLAT_URL', host: 'gpu', label: 'Gaussian splat from an image', mode: 'triposplat', worker: 'workers/model-triposplat', handler: 'api/forge-splat.js' }),
@@ -132,7 +132,10 @@ function workerBaseUrl(tool) {
 			return null;
 		}
 	}
-	const value = tool.urlEnv ? process.env[tool.urlEnv] : null;
+	// The variable gcp.js really reads for the mode (the magic brush prefers its
+	// CPU worker's GCP_TEXTURE_REGION_URL), so the probe checks the worker in use.
+	const name = (tool.mode && serviceUrlEnvForMode(tool.mode)) || tool.urlEnv;
+	const value = name ? process.env[name] : null;
 	return value ? String(value).replace(/\/+$/, '') : null;
 }
 

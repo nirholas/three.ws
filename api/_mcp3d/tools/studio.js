@@ -24,6 +24,7 @@ import { limits } from '../../_lib/rate-limit.js';
 import { assertSafePublicUrl, fetchSafePublicUrlPinned, MaxBytesExceededError } from '../../_lib/ssrf-guard.js';
 import { createRegenProvider as createReplicateProvider } from '../../_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from '../../_providers/gcp.js';
+import { toolUnavailableBody } from '../../_lib/forge-tool-availability.js';
 import { isFbxMeshUrl, SEGMENT_FBX_MESSAGE, STYLIZE_FBX_MESSAGE } from '../../_lib/mesh-input.js';
 import { BYOK_PROVIDER_FACTORIES, isByokGeometryBackend } from '../../_providers/byok-registry.js';
 import { textToImage } from '../text-to-image.js';
@@ -121,14 +122,14 @@ async function enforce(limiter, auth) {
 // GCP takes priority when the service URL is configured for that mode;
 // falls back to Replicate for the standard reconstruct/remesh/retex/rerig modes.
 function regenProvider(mode = 'reconstruct') {
-	const gcpKey = process.env?.GCP_RECONSTRUCTION_KEY;
-	if (gcpKey) {
-		try {
-			const gcp = createGcpProvider();
-			if (gcp.supportsMode(mode)) return boundedSubmit(gcp);
-		} catch {
-			// fall through to Replicate
-		}
+	// No shared-key check up front: a worker may hold its own key
+	// (workerKeyEnvForMode in _providers/gcp.js); createGcpProvider throws when
+	// no key of any kind is set.
+	try {
+		const gcp = createGcpProvider();
+		if (gcp.supportsMode(mode)) return boundedSubmit(gcp);
+	} catch {
+		// fall through to Replicate
 	}
 	try {
 		return boundedSubmit(createReplicateProvider());
@@ -143,31 +144,25 @@ function regenProvider(mode = 'reconstruct') {
 // path has no masked-inpaint model, so we never silently fall back to it and
 // drop the mask. Require GCP explicitly and fail with a clear message otherwise.
 function regionProvider() {
-	if (process.env?.GCP_RECONSTRUCTION_KEY) {
-		try {
-			const gcp = createGcpProvider();
-			if (gcp.supportsMode('retex_region')) return boundedSubmit(gcp);
-		} catch {
-			// fall through to the explicit error below
-		}
+	try {
+		const gcp = createGcpProvider();
+		if (gcp.supportsMode('retex_region')) return boundedSubmit(gcp);
+	} catch {
+		// fall through to the explicit error below
 	}
-	throw rpcError(
-		-32000,
-		'Region retexture requires the GCP texture worker (set GCP_RECONSTRUCTION_KEY and GCP_TEXTURE_URL).',
-	);
+	const off = toolUnavailableBody('texture');
+	throw rpcError(-32000, `${off.message} ${off.fix}`);
 }
 
 // Seamless tiles likewise exist only on the GCP texture worker: no Replicate
 // model makes a periodic texture, and an ordinary image passed off as a tile
 // would show its seams the moment it repeats.
 function tileProvider() {
-	if (process.env?.GCP_RECONSTRUCTION_KEY) {
-		try {
-			const gcp = createGcpProvider();
-			if (gcp.supportsMode('tile')) return boundedSubmit(gcp);
-		} catch {
-			// fall through to the explicit error below
-		}
+	try {
+		const gcp = createGcpProvider();
+		if (gcp.supportsMode('tile')) return boundedSubmit(gcp);
+	} catch {
+		// fall through to the explicit error below
 	}
 	throw rpcError(
 		-32000,

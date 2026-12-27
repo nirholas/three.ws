@@ -1,0 +1,36 @@
+# gltfpack (zeux/meshoptimizer, MIT) decodes EXT_meshopt_compression, which
+# trimesh cannot read and which most three.ws avatars ship as. Pinned by release
+# tag and checksum so the image never picks up a binary we did not audit.
+FROM python:3.11-slim AS gltfpack
+ARG GLTFPACK_VERSION=v1.2
+ARG GLTFPACK_SHA256=ebc236f5f6c08c7e5c5750476a187d24805d44d8c680449c4b7369c333f817b1
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+    && curl -fsSL -o /tmp/gltfpack.zip \
+        https://github.com/zeux/meshoptimizer/releases/download/${GLTFPACK_VERSION}/gltfpack-ubuntu.zip \
+    && echo "${GLTFPACK_SHA256}  /tmp/gltfpack.zip" | sha256sum -c - \
+    && unzip -j /tmp/gltfpack.zip gltfpack -d /usr/local/bin \
+    && chmod +x /usr/local/bin/gltfpack \
+    && /usr/local/bin/gltfpack -v
+
+
+# CPU image of the Magic Brush region edit (region_app.py): everything but the
+# diffusion runs here, and the SDXL inpaint goes to a free ZeroGPU Space running
+# the same checkpoint as main.py (inpaint_space.py). No torch, no GPU. This is
+# what deploy/oracle/cpu-workers.sh runs as `texture`.
+#
+#   docker build -f Dockerfile.region -t texture-region workers/texture
+FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+COPY --from=gltfpack /usr/local/bin/gltfpack /usr/local/bin/gltfpack
+RUN pip install fastapi==0.115.5 "uvicorn[standard]==0.32.1" numpy==1.26.4 Pillow==13.0.0 httpx==0.27.2 pydantic==2.10.3
+
+WORKDIR /app
+COPY worker_security.py result_store.py gltf_meshopt.py glb_region.py region_edit.py inpaint_space.py texture_projection.py region_app.py /app/
+COPY test_glb_region.py test_result_store.py test_region_app.py /app/
+
+# Build gate: the GLB surgery, the result store, and the
+# whole region edit with the Space mocked (test_region_app.py).
+RUN python test_glb_region.py && python test_result_store.py && python test_region_app.py
+
+EXPOSE 8080
+CMD ["uvicorn", "region_app:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

@@ -8,11 +8,16 @@
 // file type, and generator endpoints whose last useful output arrives in a
 // `generating` event before `complete`.
 //
-// The protocol (Gradio 4 at the root, Gradio 5+ under /gradio_api):
-//   POST {space}{prefix}/call/{api}   { data: [...] }  -> { event_id }
-//   GET  {space}{prefix}/call/{api}/{event_id}         -> SSE: generating*, complete | error
-// A file input is a FileData object whose `path`/`url` is a public URL; the
-// Space downloads it itself.
+// The protocol is Gradio's queue, the one gradio_client speaks:
+//   GET  {space}/config                                  -> api_prefix, protocol, dependencies (api_name -> fn_index)
+//   POST {space}{prefix}/queue/join  { data, fn_index, session_hash } -> { event_id }
+//   GET  {space}{prefix}/queue/data?session_hash=...     -> SSE: estimation, process_starts,
+//                                                           process_generating*, process_completed
+// Not the shorter /call/{api} route: it reports every failure as a bare `null`
+// error, so a spent ZeroGPU quota ("You have exceeded your ZeroGPU runs limit")
+// could not be told from a crash. Measured on 2026-12-27 against
+// diffusers/stable-diffusion-xl-inpainting: /call said null, the queue said why.
+// File inputs are uploaded first (uploadToSpace); newer Gradio will not fetch a URL.
 
 // Seconds until a ZeroGPU quota comes back, from "Try again in 3:12:00" (or
 // "1 day, 0:20:00"); the same parse as huggingface.js, kept here so loading an
@@ -53,67 +58,119 @@ export class SpaceError extends Error {
 
 const QUOTA_TEXT = /quota|runs limit|exceeded your gpu|zerogpu/i;
 
-async function enqueue(base, prefix, api, data, token, fetchImpl) {
-	return fetchImpl(`${base}${prefix}/call/${api}`, {
-		method: 'POST',
-		headers: { ...authHeaders(token), 'content-type': 'application/json' },
-		body: JSON.stringify({ data }),
-		signal: AbortSignal.timeout(ENQUEUE_TIMEOUT_MS),
-	});
+const CONFIG_TTL_MS = 10 * 60_000;
+const configCache = new Map(); // base -> { at, config }
+
+async function spaceConfig(base, token, fetchImpl) {
+	const hit = configCache.get(base);
+	if (hit && Date.now() - hit.at < CONFIG_TTL_MS) return hit.config;
+	const res = await fetchImpl(`${base}/config`, { headers: authHeaders(token), signal: AbortSignal.timeout(ENQUEUE_TIMEOUT_MS) });
+	if (!res.ok) throw new SpaceError(`the Space's config answered ${res.status}`, { status: res.status === 404 ? 502 : 503 });
+	const config = await res.json();
+	configCache.set(base, { at: Date.now(), config });
+	return config;
 }
 
-// Read the SSE stream to its end. For a generator endpoint every `generating`
-// event carries the outputs so far; the last non-null value per output slot is
-// kept, because the final `complete` may carry only the generator's closing
-// (empty) update.
-export async function readEvents(body, { timeoutMs }) {
-	const merged = [];
-	let completed = false;
-	let errorText = null;
-	const take = (raw) => {
-		let data;
-		try {
-			data = JSON.parse(raw);
-		} catch {
-			return;
+export function resetSpaceConfigCache() {
+	configCache.clear();
+}
+
+// Gradio's own diff format for generator steps (sse_v2 and later): a list of
+// [action, path, value] edits against the previous value of the same output.
+// The same algorithm as gradio_client.utils.apply_diff.
+export function applyDiff(obj, diff) {
+	let target = obj === undefined ? null : structuredClone(obj);
+	for (const [action, path, value] of diff) {
+		if (!path.length) {
+			if (action === 'replace') target = value;
+			else if (action === 'append') target = target + value;
+			else throw new SpaceError(`unsupported diff action ${action} at the root`);
+			continue;
 		}
-		if (!Array.isArray(data)) return;
+		let current = target;
+		for (const key of path.slice(0, -1)) current = current[key];
+		const last = path[path.length - 1];
+		if (action === 'replace') current[last] = value;
+		else if (action === 'append') current[last] += value;
+		else if (action === 'add') {
+			if (Array.isArray(current)) current.splice(Number(last), 0, value);
+			else current[last] = value;
+		} else if (action === 'delete') {
+			if (Array.isArray(current)) current.splice(Number(last), 1);
+			else delete current[last];
+		} else throw new SpaceError(`unknown diff action ${action}`);
+	}
+	return target;
+}
+
+// The value an output slot actually holds: null for "nothing here", and an
+// update object stands for its `value` if it carries one, else for no change.
+// Make-It-Animatable's generator answers {"__type__":"update"} for every slot a
+// step leaves alone, which must not overwrite the file an earlier step made.
+function meaningful(value) {
+	if (value === null || value === undefined) return undefined;
+	if (typeof value === 'object' && !Array.isArray(value) && value.__type__ === 'update') {
+		return Object.hasOwn(value, 'value') && value.value !== null ? value.value : undefined;
+	}
+	return value;
+}
+
+const DIFF_PROTOCOLS = new Set(['sse_v2', 'sse_v2.1', 'sse_v3']);
+
+/**
+ * Read the queue's SSE stream until our event completes. Returns
+ * { output, completed, errorText }: `output` keeps, per slot, the last
+ * meaningful value any step produced, because a generator's final message may
+ * carry only its closing (empty) updates.
+ */
+export async function readQueueEvents(body, { eventId, protocol = 'sse_v3', timeoutMs }) {
+	const merged = [];
+	let state = null; // the generator's outputs as of the last step (diff base)
+	const keep = (data) => {
 		data.forEach((value, i) => {
-			if (value !== null && value !== undefined) merged[i] = value;
+			const v = meaningful(value);
+			if (v !== undefined) merged[i] = v;
 		});
 	};
 	const decoder = new TextDecoder('utf-8');
 	let buffer = '';
-	let event = null;
 	const deadline = Date.now() + timeoutMs;
 	for await (const chunk of body) {
 		if (Date.now() > deadline) throw new SpaceError('the Space did not finish in time', { status: 504 });
 		buffer += decoder.decode(chunk, { stream: true });
-		let nl;
-		while ((nl = buffer.indexOf('\n')) >= 0) {
-			const line = buffer.slice(0, nl).replace(/\r$/, '');
-			buffer = buffer.slice(nl + 1);
-			if (line === '') {
-				event = null;
+		let sep;
+		while ((sep = buffer.search(/\r?\n\r?\n/)) >= 0) {
+			const block = buffer.slice(0, sep);
+			buffer = buffer.slice(sep).replace(/^\r?\n\r?\n/, '');
+			const line = block.split(/\r?\n/).find((l) => l.startsWith('data:'));
+			if (!line) continue;
+			let msg;
+			try {
+				msg = JSON.parse(line.slice(5));
+			} catch {
 				continue;
 			}
-			if (line.startsWith('event:')) {
-				event = line.slice(6).trim();
-				continue;
-			}
-			if (!line.startsWith('data:')) continue;
-			const raw = line.slice(5).trim();
-			if (event === 'generating') take(raw);
-			else if (event === 'complete') {
-				take(raw);
-				completed = true;
-			} else if (event === 'error') {
-				errorText = raw && raw !== 'null' ? raw : 'the Space reported an error without detail';
+			if (msg?.msg === 'close_stream') return { output: merged, completed: false, errorText: 'the Space closed the stream' };
+			if (msg?.event_id && msg.event_id !== eventId) continue;
+			if (msg?.message === 'Server stopped unexpectedly.') return { output: merged, completed: false, errorText: msg.message };
+			const data = Array.isArray(msg?.output?.data) ? msg.output.data : null;
+			if (msg?.msg === 'process_generating' && data) {
+				if (DIFF_PROTOCOLS.has(protocol)) {
+					if (state === null) state = [...data];
+					else data.forEach((d, i) => (state[i] = applyDiff(state[i], d)));
+					keep(state);
+				} else keep(data);
+			} else if (msg?.msg === 'process_completed') {
+				if (msg.success === false || (msg.output?.error !== undefined && msg.output?.error !== null)) {
+					const e = msg.output?.error;
+					return { output: merged, completed: true, errorText: e ? String(e) : 'the Space reported an error without detail' };
+				}
+				if (data) keep(data);
+				return { output: merged, completed: true, errorText: null };
 			}
 		}
-		if (completed || errorText) break;
 	}
-	return { output: merged, completed, errorText };
+	return { output: merged, completed: false, errorText: null };
 }
 
 /**
@@ -123,14 +180,29 @@ export async function readEvents(body, { timeoutMs }) {
 export async function callSpace({ space, api, data, token = null, timeoutMs = 280_000, fetchImpl = globalThis.fetch }) {
 	const base = spaceUrl(space);
 	const fail = (message, extra = {}) => new SpaceError(message, { space, api, ...extra });
-	let prefix = GRADIO_5_PREFIX;
+	let config;
+	try {
+		config = await spaceConfig(base, token, fetchImpl);
+	} catch (err) {
+		if (err instanceof SpaceError) throw Object.assign(err, { space, api });
+		throw fail(`could not reach the Space: ${err?.message || err}`);
+	}
+	const prefix = typeof config?.api_prefix === 'string' ? config.api_prefix.replace(/\/+$/, '') : '';
+	const deps = Array.isArray(config?.dependencies) ? config.dependencies : [];
+	const index = deps.findIndex((d) => d?.api_name === api || d?.api_name === `/${api}`);
+	if (index < 0) throw fail(`the Space has no "${api}" endpoint (it may have been changed)`);
+	const fnIndex = Number.isInteger(deps[index].id) ? deps[index].id : index;
+	const protocol = typeof config?.protocol === 'string' ? config.protocol : 'sse_v3';
+	const sessionHash = Math.random().toString(36).slice(2, 13);
+
 	let res;
 	try {
-		res = await enqueue(base, prefix, api, data, token, fetchImpl);
-		if (res.status === 404) {
-			prefix = '';
-			res = await enqueue(base, prefix, api, data, token, fetchImpl);
-		}
+		res = await fetchImpl(`${base}${prefix}/queue/join`, {
+			method: 'POST',
+			headers: { ...authHeaders(token), 'content-type': 'application/json' },
+			body: JSON.stringify({ data, fn_index: fnIndex, session_hash: sessionHash, event_data: null, trigger_id: null }),
+			signal: AbortSignal.timeout(ENQUEUE_TIMEOUT_MS),
+		});
 	} catch (err) {
 		throw fail(`could not reach the Space: ${err?.message || err}`);
 	}
@@ -144,7 +216,7 @@ export async function callSpace({ space, api, data, token = null, timeoutMs = 28
 
 	let stream;
 	try {
-		stream = await fetchImpl(`${base}${prefix}/call/${api}/${eventId}`, {
+		stream = await fetchImpl(`${base}${prefix}/queue/data?session_hash=${sessionHash}`, {
 			headers: { ...authHeaders(token), accept: 'text/event-stream' },
 			signal: AbortSignal.timeout(timeoutMs + 10_000),
 		});
@@ -152,7 +224,7 @@ export async function callSpace({ space, api, data, token = null, timeoutMs = 28
 		throw fail(`could not read the Space's result: ${err?.message || err}`);
 	}
 	if (!stream.ok || !stream.body) throw fail(`the Space's result stream answered ${stream.status}`);
-	const { output, completed, errorText } = await readEvents(stream.body, { timeoutMs });
+	const { output, completed, errorText } = await readQueueEvents(stream.body, { eventId, protocol, timeoutMs });
 	if (errorText) {
 		throw fail(`the Space failed: ${errorText.slice(0, 300)}`, { quota: QUOTA_TEXT.test(errorText), resetSeconds: quotaResetSeconds(errorText) });
 	}
