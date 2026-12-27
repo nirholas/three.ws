@@ -107,7 +107,6 @@ const meta = async () => (await pg.query('SELECT meta FROM agent_identities WHER
 
 beforeAll(async () => {
 	process.env.NODE_ENV = 'test';
-	delete process.env.VERCEL_ENV;
 	process.env.WALLET_ENCRYPTION_KEY = ENV_KEY;
 	box = await import('../api/_lib/secret-box.js');
 	({ default: handler } = await import('../api/agents/solana-wallet.js'));

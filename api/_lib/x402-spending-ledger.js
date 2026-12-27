@@ -25,7 +25,7 @@ import { getRedis as _getSharedRedis } from './redis.js';
 const KEY_PREFIX = 'x402:spend:';
 const HOUR_TTL_SECONDS = 7200; // keep one extra hour for slow-cron debugging
 const DAY_TTL_SECONDS = 60 * 60 * 48;
-const IS_PROD = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+const IS_PROD = process.env.NODE_ENV === 'production';
 const ALLOW_MEMORY_FALLBACK = process.env.X402_ALLOW_MEMORY_FALLBACK === '1';
 
 let _warned = false;

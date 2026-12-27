@@ -36,7 +36,7 @@ import { sendOpsAlert } from './alerts.js';
 // the old `env.OPS_SECRET || env.CRON_SECRET` silently fall through to
 // CRON_SECRET). Evaluated per-call so a test or a runtime env change is honoured.
 function isProd() {
-	return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+	return process.env.NODE_ENV === 'production';
 }
 
 /**

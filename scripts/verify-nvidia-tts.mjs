@@ -28,7 +28,6 @@ dotenv({ path: new URL('../.env.local', import.meta.url) });
 // .env.local can carry prod flags; clear them so the critical rate limiter
 // doesn't fail closed (no local Redis) when we exercise the real handler.
 delete process.env.NODE_ENV;
-delete process.env.VERCEL_ENV;
 
 const quick = process.argv.includes('--quick');
 const failoverOnly = process.argv.includes('--failover-only');

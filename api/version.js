@@ -44,11 +44,11 @@ function buildInfo() {
 		}
 		_buildInfo = {
 			version,
-			commit: process.env.VERCEL_GIT_COMMIT_SHA || 'unknown',
-			commitShort: (process.env.VERCEL_GIT_COMMIT_SHA || 'unknown').slice(0, 9),
+			commit: process.env.COMMIT_SHA || 'unknown',
+			commitShort: (process.env.COMMIT_SHA || 'unknown').slice(0, 9),
 			commitTime: null,
 			commitSubject: null,
-			branch: process.env.VERCEL_GIT_COMMIT_REF || 'unknown',
+			branch: process.env.BRANCH_NAME || 'unknown',
 			dirty: false,
 			builtAt: null,
 			node: process.version,

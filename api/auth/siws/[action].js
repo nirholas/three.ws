@@ -125,22 +125,19 @@ async function handleVerify(req, res) {
 	// 2. Domain + URI must match this deployment.
 	const appOrigin = env.APP_ORIGIN;
 	const appHost = new URL(appOrigin).host;
-	const vercelHost = process.env.VERCEL_URL || null;
 	// Gated on this deployment's own APP_ORIGIN, not on VERCEL_ENV. Cloud Run
 	// never sets VERCEL_ENV, so the old check read "not production" on the live
 	// site and a message signed for localhost cleared the domain binding there.
 	// See the matching note in api/auth/siwe/[action].js.
 	const isLocalDev = !env.isProduction && LOCAL_ORIGIN.test(appOrigin);
-	const allowedHosts = new Set([appHost, vercelHost].filter(Boolean));
+	const allowedHosts = new Set([appHost]);
 	const domainOk =
 		allowedHosts.has(fields.domain) || (isLocalDev && /^localhost(:\d+)?$/.test(fields.domain));
 	if (!domainOk) return error(res, 400, 'invalid_domain', `domain must be ${appHost}`);
 
 	try {
 		const u = new URL(fields.uri);
-		const allowedOrigins = new Set(
-			[appOrigin, vercelHost ? `https://${vercelHost}` : null].filter(Boolean),
-		);
+		const allowedOrigins = new Set([appOrigin]);
 		const originOk =
 			allowedOrigins.has(u.origin) ||
 			(isLocalDev && /^https?:\/\/localhost(:\d+)?$/.test(u.origin));

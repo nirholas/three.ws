@@ -24,7 +24,7 @@ const tool = (name) => toolDefs.find((t) => t.name === name);
 
 // resolveOrigin prefers explicit env over the Host header, so the origin env
 // has to be out of the way for the handlers to reach the local server.
-const ORIGIN_ENV = ['APP_ORIGIN', 'PUBLIC_ORIGIN', 'PUBLIC_APP_ORIGIN', 'VERCEL_URL'];
+const ORIGIN_ENV = ['APP_ORIGIN', 'PUBLIC_ORIGIN', 'PUBLIC_APP_ORIGIN'];
 const savedEnv = {};
 
 let server;

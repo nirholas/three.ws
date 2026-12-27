@@ -1,7 +1,6 @@
 // Resolve the public site origin for building absolute URLs in MCP tool output.
 //
-// Prefers explicit env (stable across preview deploys); falls back to the
-// request Host header, then VERCEL_URL. Shared by every tool that emits links
+// Prefers explicit env; falls back to the request Host header. Shared by every tool that emits links
 // (animation catalogue fetches, embed snippets) so origin resolution lives in
 // exactly one place.
 // Loopback hosts are the only ones served over plain http; everything else is
@@ -17,6 +16,5 @@ export function resolveOrigin(req) {
 	if (env) return env.replace(/\/$/, '');
 	const host = req?.headers?.host;
 	if (host) return `${LOOPBACK_HOST.test(host) ? 'http' : 'https'}://${host}`;
-	if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
 	throw new Error('cannot resolve site origin');
 }

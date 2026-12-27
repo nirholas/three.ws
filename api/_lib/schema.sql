@@ -813,7 +813,7 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- ── widget_views — anonymous load events for widget owner analytics ─────────
--- No IPs, no UAs, no cookies. country from x-vercel-ip-country edge header.
+-- No IPs, no UAs, no cookies. country from the edge geo header (api/_lib/client-geo.js).
 create table if not exists widget_views (
     id            bigserial primary key,
     widget_id     text not null references widgets(id) on delete cascade,

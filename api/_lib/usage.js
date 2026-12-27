@@ -87,7 +87,7 @@ async function insertEvent(evt, opts) {
 
 function triggerFlushJob() {
 	if (!qstashEnabled()) return;
-	const origin = env.APP_ORIGIN || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null);
+	const origin = env.APP_ORIGIN;
 	if (!origin) return;
 	// Dedup within a 1-minute window so a burst doesn't spawn a fleet of flush jobs.
 	const dedupMin = Math.floor(Date.now() / FLUSH_DEDUP_WINDOW_MS);

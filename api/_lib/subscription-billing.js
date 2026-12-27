@@ -26,7 +26,6 @@ import { nanoid } from 'nanoid';
 const APP_ORIGIN =
 	env.APP_ORIGIN ||
 	env.ISSUER ||
-	process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}` ||
 	'https://three.ws';
 
 /**

@@ -35,7 +35,6 @@ beforeEach(() => {
 	delete process.env.OPS_SECRET;
 	delete process.env.CRON_SECRET;
 	delete process.env.NODE_ENV;
-	delete process.env.VERCEL_ENV;
 });
 
 const reqWith = (headers = {}) => ({ headers });
@@ -51,7 +50,7 @@ describe('authorizeOps', () => {
 	});
 
 	it('does not let an admin session that skipped two-step verification through in production', async () => {
-		process.env.VERCEL_ENV = 'production';
+		process.env.NODE_ENV = 'production';
 		getSessionUser.mockResolvedValue({ id: 7, sid: 's-7', wallet_address: 'Wa11etAdmin' });
 		isAdminUser.mockResolvedValue(true);
 		sessionPassedMfa.mockResolvedValue(false);
@@ -64,7 +63,7 @@ describe('authorizeOps', () => {
 	// secret branch used to return before mfaRequired was attached, and an
 	// unverified admin was told to sign in (401) instead of to verify (403).
 	it('still asks an unverified admin to verify when OPS_SECRET is configured and no secret is sent', async () => {
-		process.env.VERCEL_ENV = 'production';
+		process.env.NODE_ENV = 'production';
 		process.env.OPS_SECRET = 'super-secret-value';
 		getSessionUser.mockResolvedValue({ id: 7, sid: 's-7', wallet_address: 'Wa11etAdmin' });
 		isAdminUser.mockResolvedValue(true);
@@ -85,7 +84,7 @@ describe('authorizeOps', () => {
 	});
 
 	it('rejects a signed-in NON-admin (falls through, no secret) in production', async () => {
-		process.env.VERCEL_ENV = 'production';
+		process.env.NODE_ENV = 'production';
 		getSessionUser.mockResolvedValue({ id: 8, wallet_address: 'notadmin' });
 		isAdminUser.mockResolvedValue(false);
 		await loadFresh();
@@ -130,7 +129,7 @@ describe('authorizeOps', () => {
 	});
 
 	it('does NOT accept CRON_SECRET (decoupled from the cron credential)', async () => {
-		process.env.VERCEL_ENV = 'production';
+		process.env.NODE_ENV = 'production';
 		process.env.CRON_SECRET = 'cron-key';
 		// OPS_SECRET intentionally unset
 		await loadFresh();
@@ -138,14 +137,14 @@ describe('authorizeOps', () => {
 	});
 
 	it('FAILS CLOSED in production when no OPS_SECRET is configured', async () => {
-		process.env.VERCEL_ENV = 'production';
+		process.env.NODE_ENV = 'production';
 		await loadFresh();
 		expect((await authorizeOps(reqWith())).ok).toBe(false);
 		expect((await authorizeOps(reqWith({ 'x-ops-secret': 'anything' }))).ok).toBe(false);
 	});
 
 	it('is open in local dev (no secret, not production) for developer convenience', async () => {
-		// neither NODE_ENV nor VERCEL_ENV = production, no secret
+		// NODE_ENV is not production, no secret
 		await loadFresh();
 		expect((await authorizeOps(reqWith())).ok).toBe(true);
 	});

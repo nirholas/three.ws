@@ -55,8 +55,8 @@ function normalizeAddr(value) {
 export async function loadSources({ root = ROOT } = {}) {
 	const imp = async (rel) => import(pathToFileURL(resolve(root, rel)).href);
 
-	// The SDK source ships as a separate package and is excluded from the Vercel
-	// deploy bundle (`sdk` is in .vercelignore). When the file is absent we drop
+	// The SDK source ships as a separate package and may be absent from a trimmed
+	// build context. When the file is absent we drop
 	// it from the comparison with a warning rather than hard-failing the build —
 	// the same degrade-don't-block stance the live RPC check takes. The full
 	// three-way parity still runs in local/CI and tests/onchain-parity.test.js,

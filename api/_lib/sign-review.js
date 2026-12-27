@@ -20,7 +20,7 @@ import FIXTURE from '../../src/sign-packs/review-fixture.js';
 
 export const VERDICTS = Object.freeze(['approve', 'reject', 'needs_change']);
 
-const IS_PROD = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+const IS_PROD = process.env.NODE_ENV === 'production';
 
 export class SignReviewError extends Error {
 	constructor(status, code, message) {

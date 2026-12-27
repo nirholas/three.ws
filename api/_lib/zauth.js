@@ -27,6 +27,7 @@
 
 import { env } from './env.js';
 import { clientIp } from './rate-limit.js';
+import { deploymentEnvironment } from './runtime-info.js';
 
 let cached;
 let _bootLogged = false;
@@ -164,10 +165,9 @@ function trackZauthFetch() {
 
 // The deploy environment reported to the Provider Hub dashboard. The SDK
 // defaults to 'development'; without this, production telemetry would be
-// mislabeled. VERCEL_ENV is 'production' | 'preview' | 'development' on Vercel.
+// mislabeled. The label comes from NODE_ENV (runtime-info.js).
 function resolveEnvironment() {
-	if (env.VERCEL_ENV === 'production' || env.NODE_ENV === 'production') return 'production';
-	return env.VERCEL_ENV || 'development';
+	return deploymentEnvironment();
 }
 
 function buildMiddleware(sdk) {

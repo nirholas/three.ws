@@ -20,7 +20,7 @@ import { env } from '../env.js';
 import { getRedis as _getSharedRedis } from '../redis.js';
 
 // Read at call time so the guard follows the real environment.
-const isProd = () => process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+const isProd = () => process.env.NODE_ENV === 'production';
 
 const redis = _getSharedRedis();
 if (!redis && isProd()) {

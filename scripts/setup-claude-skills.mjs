@@ -3,17 +3,11 @@
 // so Claude Code's skill discovery (which looks under .claude/skills/) sees
 // the canonical SKILL.md packs without duplicating them in git.
 //
-// These symlinks are NOT checked in — they're local-only. On Vercel the
-// .claude/ tree is already excluded via .vercelignore, and we skip work
-// there to avoid leaving symlinks for the archiver to resolve.
+// These symlinks are NOT checked in: they're local-only.
 
 import { readdirSync, statSync, symlinkSync, existsSync, mkdirSync, unlinkSync, lstatSync, readlinkSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-if (process.env.VERCEL || process.env.CI === 'true' && process.env.VERCEL_ENV) {
-	process.exit(0);
-}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');

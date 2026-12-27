@@ -27,7 +27,6 @@ import { extname } from 'node:path';
 dotenv({ path: new URL('../.env.local', import.meta.url) });
 // .env.local can carry prod flags; clear them so nothing fails closed locally.
 delete process.env.NODE_ENV;
-delete process.env.VERCEL_ENV;
 
 const args = process.argv.slice(2);
 const valueFlags = new Set(['--mode', '--image', '--video', '--out', '--resolution', '--frames']);

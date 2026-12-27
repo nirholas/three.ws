@@ -32,7 +32,6 @@ async function load({ redis = null, sqlStub = makeSqlStub(), production = false,
 	vi.doMock('../api/_lib/env.js', () => ({
 		env: {
 			NODE_ENV: production ? 'production' : 'test',
-			VERCEL_ENV: production ? 'production' : 'development',
 			DATABASE_URL: 'postgres://stub/db',
 			CACHE_REDIS_CMD_TIMEOUT_MS: 3000,
 		},

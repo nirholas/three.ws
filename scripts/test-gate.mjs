@@ -89,23 +89,21 @@ const DRIFT_CHECKS = [
 ];
 
 // The exporter builds its CHANGELOG and commit from git history, so its test
-// cannot run in an upload that has no .git (.vercelignore strips it). Say so
+// cannot run in a checkout that has no .git (an exported tarball). Say so
 // instead of failing on a missing repository. Only a missing .git counts: any
 // other git failure still fails the test.
 const NEEDS_GIT = 'tests/cursor-plugin-export.test.js';
 
-// On Vercel the repo is cloned and then `.vercelignore` paths are STRIPPED before
-// the build runs. `tests/` is ignored to keep the suite out of the deploy upload,
-// so each gate file must be explicitly re-included in `.vercelignore`. If one is
-// missing here, vitest would just print a cryptic "No test files found" and exit
-// 1 — indistinguishable from a real regression. Detect it ourselves and fail with
-// a message that names the file and points at the actual fix.
+// deploy/oracle/up.sh builds each release from a full git checkout, so every
+// gate file should be present. If one is missing (deleted or renamed without
+// updating the lists below), vitest would just print a cryptic "No test files
+// found" and exit 1, indistinguishable from a real regression. Detect it
+// ourselves and fail with a message that names the file and the fix.
 const missing = [...GATE_TESTS, ...GATE_SUPPORT].filter((t) => !existsSync(resolve(ROOT, t)));
 if (missing.length) {
 	console.error(`[test-gate] ✗ ${missing.length} gate file(s) absent from the build context:`);
 	for (const m of missing) console.error(`[test-gate]     ${m}`);
-	console.error('[test-gate]   These are stripped by .vercelignore (which excludes tests/). Re-include each');
-	console.error('[test-gate]   gate file there with a `!` negation, and keep .vercelignore in sync with GATE_TESTS and GATE_SUPPORT.');
+	console.error('[test-gate]   Restore each file, or update GATE_TESTS and GATE_SUPPORT in scripts/test-gate.mjs to match.');
 	process.exit(1);
 }
 

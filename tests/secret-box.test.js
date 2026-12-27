@@ -9,7 +9,6 @@ const DEDICATED = 'dedicated-wallet-encryption-key-0987654321-XYZ'; // >=32, dis
 
 beforeAll(() => {
 	process.env.NODE_ENV = 'test';
-	delete process.env.VERCEL_ENV;
 	process.env.JWT_SECRET = JWT;
 });
 

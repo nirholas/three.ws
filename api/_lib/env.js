@@ -267,21 +267,16 @@ export const env = {
 		return (opt('APPLE_TEAM_ID') ?? '').trim();
 	},
 
-	// Runtime environment signals. NODE_ENV is set to 'production' by Vercel's
-	// build/runtime; VERCEL_ENV is 'production' | 'preview' | 'development' on
-	// Vercel deployments. Tests and local dev leave both unset, so prod-only
-	// behavior (e.g. fail-closed rate limiting) never trips in CI or dev.
+	// Runtime environment signal. The production container (deploy/oracle/up.sh)
+	// runs with NODE_ENV=production. Tests and local dev leave it unset, so
+	// prod-only behavior (e.g. fail-closed rate limiting) never trips in CI or dev.
 	get NODE_ENV() {
 		return opt('NODE_ENV');
 	},
-	get VERCEL_ENV() {
-		return opt('VERCEL_ENV');
-	},
-	// True on real production deployments (Cloud Run/Vercel set NODE_ENV or
-	// VERCEL_ENV to 'production'); false in tests and local dev, which leave both
-	// unset. Use to fence prod-only posture like HTTPS-only outbound fetches.
+	// True on the production server (NODE_ENV=production); false in tests and
+	// local dev. Use to fence prod-only posture like HTTPS-only outbound fetches.
 	get isProduction() {
-		return opt('NODE_ENV') === 'production' || opt('VERCEL_ENV') === 'production';
+		return opt('NODE_ENV') === 'production';
 	},
 
 	// Resolved from DATABASE_URL or any standard Vercel-Postgres/Neon integration
@@ -918,7 +913,7 @@ export const env = {
 		return opt('ETHERSCAN_API_KEY');
 	},
 
-	// Secret for Vercel Cron Authorization header (crons call with `Bearer $CRON_SECRET`).
+	// Secret for the cron Authorization header (crons call with `Bearer $CRON_SECRET`).
 	get CRON_SECRET() {
 		return opt('CRON_SECRET');
 	},
@@ -949,7 +944,7 @@ export const env = {
 		// known constant would let anyone forge a `{svc:'world'}` service token
 		// (bypassing world-store permissions), forge presence tickets for any
 		// userId, and forge the notify webhook signature. Refuse rather than do that.
-		if (opt('NODE_ENV') === 'production' || opt('VERCEL_ENV') === 'production') {
+		if (opt('NODE_ENV') === 'production') {
 			throw new Error(
 				'[multiplayer] MULTIPLAYER_SHARED_SECRET (or HOLDER_PASS_SECRET) is required in production — ' +
 					'refusing to sign world-service tokens and presence tickets with the dev secret.',
@@ -996,7 +991,7 @@ export const env = {
 
 	// ── ERC-7710 Delegation Relayer ──────────────────────────────────────────
 	// Private key of the server-held EOA that pays gas for redeemDelegations.
-	// NEVER log this value. Rotate via Vercel env; derive AGENT_RELAYER_ADDRESS
+	// NEVER log this value. Rotate it in /opt/three-ws/app.env; derive AGENT_RELAYER_ADDRESS
 	// from the key using: node -e "require('ethers').Wallet.createRandom().address"
 	get AGENT_RELAYER_KEY() {
 		return req('AGENT_RELAYER_KEY');
@@ -1308,7 +1303,7 @@ export const env = {
 		return opt('X402_MAX_PER_DAY_ATOMIC');
 	},
 
-	// USE-23: shared secret that lets internal Vercel functions skip the 402
+	// USE-23: shared secret that lets our own internal handlers skip the 402
 	// challenge on our own paid endpoints by sending X-API-Key: <this value>.
 	// Compared with constant-time equality in api/_lib/x402/access-control.js.
 	// Generate with: openssl rand -base64 32
@@ -1515,7 +1510,7 @@ export const env = {
 		return opt('ZAUTH_API_KEY');
 	},
 
-	// Set to "1" to enable verbose [zauthSDK:*] logs in Vercel.
+	// Set to "1" to enable verbose [zauthSDK:*] logs in the app container's log.
 	get ZAUTH_DEBUG() {
 		return opt('ZAUTH_DEBUG');
 	},

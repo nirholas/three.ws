@@ -65,7 +65,7 @@ for (let i = 0; i < args.length; i++) {
 const { alertChannels, alertChannelGaps, parseAlertRecipients } = await import('../api/_lib/alert-channels.js');
 const { configuredTransports } = await import('../api/_lib/alerts.js');
 
-const environment = process.env.VERCEL_ENV || 'development';
+const environment = process.env.NODE_ENV || 'development';
 const channels = alertChannels();
 const gaps = alertChannelGaps();
 const transports = configuredTransports();

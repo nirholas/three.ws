@@ -39,7 +39,7 @@ async function bearerVouchesFor(req, userId) {
 	return Boolean(bearer && userId && String(bearer.userId) === String(userId));
 }
 
-const IS_PROD = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+const IS_PROD = process.env.NODE_ENV === 'production';
 
 /**
  * Validate (and consume) the request's CSRF token without writing a response.

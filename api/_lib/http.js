@@ -754,7 +754,7 @@ export function wrap(handler) {
 					// One concise line + one deduped alert per (route, var) — the fix is
 					// always the same: set the named var in the deployment env.
 					console.error(`[api] ${err.message} [ref ${ref}] — set it in the deployment env (${req.method} ${redactUrl(req.url)})`);
-					sendOpsAlert(`endpoint not configured: ${req.method} ${redactUrl(req.url)}`, `${err.message}\nSet the var in the Vercel env and redeploy.\nref ${ref}`, {
+					sendOpsAlert(`endpoint not configured: ${req.method} ${redactUrl(req.url)}`, `${err.message}\nSet the var in /opt/three-ws/app.env on the Oracle server and restart the app container.\nref ${ref}`, {
 						signature: `not-configured:${redactUrl(req.url)}:${err.message}`,
 					});
 				} else {

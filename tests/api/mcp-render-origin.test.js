@@ -222,10 +222,11 @@ describe('resolveOrigin', () => {
 		);
 	});
 
-	it('falls back to VERCEL_URL when there is no env origin and no Host', () => {
+	it('never falls back to VERCEL_URL: nothing we run sets it, so any value is stale', () => {
 		clearOriginEnv();
 		process.env.VERCEL_URL = 'three-ws.vercel.app';
-		expect(resolveOrigin({ headers: {} })).toBe('https://three-ws.vercel.app');
+		expect(() => resolveOrigin({ headers: {} })).toThrow(/cannot resolve site origin/);
+		delete process.env.VERCEL_URL;
 	});
 
 	// Failure path: guessing an origin would produce links that silently point at

@@ -157,7 +157,6 @@ beforeEach(() => {
 	delete process.env.OPS_SECRET;
 	delete process.env.PRINT_OPERATORS;
 	delete process.env.NODE_ENV;
-	delete process.env.VERCEL_ENV;
 });
 
 describe('anonymous callers are refused on every action', () => {

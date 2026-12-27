@@ -61,7 +61,6 @@ const signer = async () => (await pg.query('SELECT session_secret_enc FROM agent
 
 beforeAll(async () => {
 	process.env.NODE_ENV = 'test';
-	delete process.env.VERCEL_ENV;
 	process.env.JWT_SECRET = 'jwt-secret-for-agent-key-seal-tests-0123456789';
 	box = await import('../api/_lib/secret-box.js');
 	seal = await import('../api/_lib/agent-key-seal.js');

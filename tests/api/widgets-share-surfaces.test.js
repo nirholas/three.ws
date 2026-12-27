@@ -390,9 +390,9 @@ describe('clientCountry', () => {
 		expect(clientCountry({ headers: { 'x-client-region': 'de' } })).toBe('DE');
 	});
 
-	it('still reads the Cloudflare and Vercel headers', () => {
+	it('reads the Cloudflare header and never the retired Vercel one, which only a caller can set now', () => {
 		expect(clientCountry({ headers: { 'cf-ipcountry': 'FR' } })).toBe('FR');
-		expect(clientCountry({ headers: { 'x-vercel-ip-country': 'JP' } })).toBe('JP');
+		expect(clientCountry({ headers: { 'x-vercel-ip-country': 'JP' } })).toBeNull();
 	});
 
 	it('prefers the load balancer header over a client-supplied one', () => {

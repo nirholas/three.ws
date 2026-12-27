@@ -23,7 +23,6 @@ const b64 = (kp) => Buffer.from(kp.secretKey).toString('base64');
 
 beforeAll(async () => {
 	process.env.NODE_ENV = 'test';
-	delete process.env.VERCEL_ENV;
 	process.env.JWT_SECRET = JWT;
 	box = await import('../api/_lib/secret-box.js');
 	mod = await import('../scripts/reseal-custodial-wallets.mjs');

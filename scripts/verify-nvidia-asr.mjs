@@ -26,7 +26,6 @@ import { config as dotenv } from 'dotenv';
 dotenv({ path: new URL('../.env.local', import.meta.url) });
 // .env.local can carry prod flags; clear them so nothing fails closed locally.
 delete process.env.NODE_ENV;
-delete process.env.VERCEL_ENV;
 
 const listOnly = process.argv.includes('--list');
 

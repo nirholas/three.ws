@@ -10,9 +10,9 @@ import { noteRateLimit } from './request-context.js';
 
 const redis = getRedis();
 
-// Prod signal: real deployments set NODE_ENV=production (Vercel does). Tests and
+// Prod signal: the production container sets NODE_ENV=production. Tests and
 // local dev never do, so the in-memory fallback stays fully permissive there.
-const IS_PRODUCTION = env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
+const IS_PRODUCTION = env.NODE_ENV === 'production';
 const REDIS_CONFIGURED = Boolean(redis);
 
 // Platform-wide hourly ceiling on PLATFORM-keyed paid 3D generations (the shared
@@ -45,9 +45,9 @@ const FREE_HOURLY_BASE = FORGE_SELFHOST_PRIMARY
 // fall back to a PER-INSTANCE in-memory map — fine for a flood guard, meaningless
 // as a bound across serverless fan-out — while money/cost and auth buckets degrade
 // onto the durable Postgres counter (see fallbackLimiter), so this is a "running
-// degraded" notice rather than an outage. Suppressed under vitest: the Vercel build
-// inherits VERCEL_ENV=production while running the test gate, which made this fire
-// as scary-but-meaningless build-log noise. The fallback behavior itself is NOT
+// degraded" notice rather than an outage. Suppressed under vitest: a build that runs
+// the test gate with NODE_ENV=production would otherwise print it as
+// scary-but-meaningless build-log noise. The fallback behavior itself is NOT
 // gated on VITEST — tests exercise it deliberately.
 if (IS_PRODUCTION && !REDIS_CONFIGURED && !process.env.VITEST) {
 	console.error(
@@ -146,7 +146,7 @@ export const SCIM_TEAM_LIMIT = Object.freeze({ limit: 3000, window: '1 m' });
  *   `local: true` deliberately enforces per-instance, in-memory only — never a
  *   Redis command. For high-frequency, cheap-read buckets (status polling) whose
  *   only job is to bound poll floods, per-instance caps bound throughput just as
- *   well (limit × warm instances, and Vercel bounds instances), and the saved
+ *   well (limit × app instances, and there is one on the Oracle server), and the saved
  *   commands are what keep the Upstash quota alive (June 2026 outage). Never
  *   combine with `critical`.
  */
@@ -3140,18 +3140,10 @@ export async function limitFailClosedRead(name, fn, ...args) {
 	}
 }
 
-// Trust only proxy headers that Vercel itself sets and signs. Naively reading
-// X-Forwarded-For (or X-Real-IP, which clients can also supply directly) lets
-// callers bypass per-IP rate limits by rotating the claimed address.
-//
-// Order of trust:
-//   1. x-vercel-forwarded-for — set by the Vercel edge on every proxied
-//      request; clients cannot inject it past the platform.
-//   2. socket remote address — authoritative on direct connections (local
-//      dev / tests, where no Vercel headers exist).
-//   3. x-real-ip — last resort only, for non-Vercel reverse-proxy setups where
-//      the socket address is the proxy's. Client-settable on direct hits, but
-//      by this point there is no better signal.
+// Naively reading the leftmost X-Forwarded-For entry (or X-Real-IP, which
+// clients can also supply directly) lets callers bypass per-IP rate limits by
+// rotating the claimed address. clientIp() below walks X-Forwarded-For from the
+// right instead, skipping only the hops our own infrastructure appends.
 // How many trailing X-Forwarded-For entries THIS deployment's own infrastructure
 // appends. Google's external Application Load Balancer (three.ws prod) hands the
 // backend:
@@ -3198,8 +3190,8 @@ function isVerifiedRapidApiProxy(req) {
 //
 //  1. Trust `req.socket.remoteAddress`. Behind a load balancer the socket peer is
 //     ALWAYS the balancer, so every visitor on earth collapses into ONE bucket key.
-//     After the Vercel→Cloud Run migration this was the live behaviour (the Vercel
-//     header below is never set on GCP), which silently turned every per-IP limit
+//     After the move off Vercel this was the live behaviour (Vercel's own
+//     client-IP header is set by nothing we run), which silently turned every per-IP limit
 //     into a platform-wide global limit — a self-DoS, not a control. It is why
 //     /api/irl/privacy answered 429 to its very first caller.
 //

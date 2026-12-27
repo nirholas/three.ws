@@ -89,7 +89,6 @@ beforeEach(() => {
 afterEach(() => {
 	process.env.NODE_ENV = originalNodeEnv;
 	process.env.PUBLIC_APP_ORIGIN = originalAppOrigin;
-	delete process.env.VERCEL_ENV;
 });
 
 describe('POST /api/auth/wallets/link-solana: domain binding', () => {

@@ -15,12 +15,12 @@
  *   2. x-client-region        A GCLB custom request header populated with the
  *                             {client_region} variable on the backend service.
  *   3. cf-ipcountry           Cloudflare, for any origin fronted by it.
- *   4. x-vercel-ip-country    Vercel, for preview deployments still on it.
  *
  * Production sits behind a Cloudflare Tunnel (GEO_EDGE=cloudflare, set by
  * deploy/oracle/up.sh). Cloudflare overwrites cf-ipcountry but passes the other
- * three through untouched, so there a caller could pick their own country with
- * one of them. Behind Cloudflare only cf-ipcountry is read.
+ * two through untouched, so there a caller could pick their own country with
+ * one of them. Behind Cloudflare only cf-ipcountry is read. x-vercel-ip-country
+ * is never read: no edge of ours sets it, so any value is caller-supplied.
  *
  * Every value is validated down to two ASCII letters before it is returned, so
  * a client that forges one of these headers can at worst mislabel its own row
@@ -32,7 +32,6 @@ const GEO_HEADERS = [
 	'x-client-geo-location',
 	'x-client-region',
 	'cf-ipcountry',
-	'x-vercel-ip-country',
 ];
 const CLOUDFLARE_HEADERS = ['cf-ipcountry'];
 

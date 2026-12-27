@@ -330,7 +330,6 @@ describe('emulator mode', () => {
 			{ MS_MARKETPLACE_EMULATOR: '1', NODE_ENV: 'production' },
 			{ MS_MARKETPLACE_EMULATOR: '1', K_SERVICE: 'three-ws-api' },
 			{ MS_MARKETPLACE_EMULATOR: ' 1 ', NODE_ENV: 'production', K_SERVICE: 'three-ws-api' },
-			{ MS_MARKETPLACE_EMULATOR: '1', VERCEL_ENV: 'production' },
 		];
 		for (const env of prodEnvs) {
 			expect(() => em.assertEmulatorModeAllowed(env)).toThrow(/refused/);

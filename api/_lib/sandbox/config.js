@@ -35,7 +35,7 @@ const e = (name) => {
 };
 
 export const isProduction = () =>
-	process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production' || Boolean(process.env.K_SERVICE);
+	process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
 
 export const sandboxConfig = {
 	get bucket() {

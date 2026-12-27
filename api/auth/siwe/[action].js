@@ -122,11 +122,8 @@ async function handleVerify(req, res) {
 
 	// 2. Domain + URI must match this deployment. Prevents signature replay from
 	//    a phishing site using a valid nonce issued here.
-	//    VERCEL_URL is the deployment-specific hostname Vercel injects automatically
-	//    (e.g. "three-ws-git-main-moomsi.vercel.app") — allows preview deployments.
 	const appOrigin = env.APP_ORIGIN;
 	const appHost = new URL(appOrigin).host;
-	const vercelHost = process.env.VERCEL_URL || null;
 	// Keying the localhost escape hatch off VERCEL_ENV alone opened it on the
 	// live site: three.ws runs on Cloud Run, which never sets VERCEL_ENV, so the
 	// check read "not production" in production and a message signed for
@@ -136,7 +133,7 @@ async function handleVerify(req, res) {
 	// signature elsewhere, and spend it here. APP_ORIGIN is the deployment's own
 	// identity and is always set, so gating on it cannot fail open.
 	const isLocalDev = !env.isProduction && LOCAL_ORIGIN.test(appOrigin);
-	const allowedHosts = new Set([appHost, vercelHost].filter(Boolean));
+	const allowedHosts = new Set([appHost]);
 	// On a localhost deployment, accept any localhost port so a dev server works
 	// without overriding PUBLIC_APP_ORIGIN.
 	const domainOk =
@@ -146,9 +143,7 @@ async function handleVerify(req, res) {
 	}
 	try {
 		const u = new URL(fields.uri);
-		const allowedOrigins = new Set(
-			[appOrigin, vercelHost ? `https://${vercelHost}` : null].filter(Boolean),
-		);
+		const allowedOrigins = new Set([appOrigin]);
 		const originOk =
 			allowedOrigins.has(u.origin) ||
 			(isLocalDev && /^https?:\/\/localhost(:\d+)?$/.test(u.origin));

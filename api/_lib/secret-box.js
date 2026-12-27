@@ -48,7 +48,7 @@ const LEGACY_SALT = new TextEncoder().encode('agent-wallet-v1');
 let _warnedFallback = false;
 
 const IS_PROD =
-	env.VERCEL_ENV === 'production' || env.NODE_ENV === 'production';
+	env.NODE_ENV === 'production';
 
 // Dedicated master secret for at-rest encryption, decoupled from JWT_SECRET.
 //

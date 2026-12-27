@@ -66,7 +66,6 @@ const load = () => import('../api/_lib/secret-box.js');
 
 beforeAll(() => {
 	process.env.NODE_ENV = 'test';
-	delete process.env.VERCEL_ENV;
 	process.env.JWT_SECRET = 'test-jwt-secret-value-1234567890-abcdef_';
 });
 

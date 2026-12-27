@@ -28,7 +28,6 @@ export class EmulatorModeRefused extends Error {
 export function productionReason(e = process.env) {
 	if (e.NODE_ENV === 'production') return 'NODE_ENV is production';
 	if (e.K_SERVICE) return `K_SERVICE is set (Cloud Run service ${e.K_SERVICE})`;
-	if (e.VERCEL_ENV === 'production') return 'VERCEL_ENV is production';
 	return null;
 }
 

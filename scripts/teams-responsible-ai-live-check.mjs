@@ -35,7 +35,8 @@ process.env.DATABASE_URL = 'postgres://isolated.invalid/threews';
 for (const key of Object.keys(process.env)) {
 	if (/^(TELEGRAM_|ALERT_|OPS_ALERT|RESEND_|SMTP_|SENDGRID_|UPSTASH_|REDIS_|KV_)/.test(key)) delete process.env[key];
 }
-process.env.VERCEL_ENV = 'live-check';
+// Alerts raised during the check are labeled with this environment (runtime-info.js).
+process.env.NODE_ENV = 'live-check';
 
 const { useIsolatedDb } = await import('./lib/isolated-db.mjs');
 const db = await useIsolatedDb();
