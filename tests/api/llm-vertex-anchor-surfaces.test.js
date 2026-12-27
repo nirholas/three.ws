@@ -51,6 +51,10 @@ const ENV_KEYS = [
 	'GROK_API_KEY',
 	'WATSONX_API_KEY',
 	'CHAT_MODEL',
+	'GCE_METADATA_HOST',
+	'GCP_SERVICE_ACCOUNT_JSON',
+	'GOOGLE_APPLICATION_CREDENTIALS',
+	'K_SERVICE',
 ];
 
 const saved = {};
@@ -354,6 +358,8 @@ describe('vertex-gemini reasoning budget', () => {
 
 	it('the llm.js text anchor carries the cap in its body', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		// The chain adds the Vertex rung only where a token can be minted (gcp-credentials.js).
+		process.env.GCE_METADATA_HOST = 'metadata.google.internal';
 		const anchor = providerChain().find((p) => p.name === 'vertex-gemini');
 		const body = anchor.buildBody('sys', 'hello', 300);
 		expect(body.max_tokens).toBe(300 + vertexGeminiThinkingBudget());
