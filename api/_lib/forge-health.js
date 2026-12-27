@@ -529,8 +529,11 @@ export function healthVerdict({ backends = {}, editing = {}, limiter, llm, world
 	}
 	if (limiter && (limiter.status === 'down' || limiter.status === 'degraded')) add('limiter', limiter.message);
 	if (llm && (llm.overall === 'down' || llm.overall === 'degraded')) {
+		// Only providers that were asked and failed. A provider the deployment
+		// cannot reach by design (no credentials, or a key held by owner rule)
+		// carries its own status and is not a failure.
 		const failing = Object.entries(llm)
-			.filter(([k, v]) => k !== 'overall' && v && v.status !== 'ok')
+			.filter(([k, v]) => k !== 'overall' && v && v.status === 'error')
 			.map(([k, v]) => `${k}: ${v.error || v.status}`);
 		add('llm', `${llm.overall === 'down' ? 'every configured LLM provider failed' : 'some LLM providers failed'} (${failing.join('; ') || 'no detail'})`);
 	}

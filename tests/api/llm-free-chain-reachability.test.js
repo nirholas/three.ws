@@ -98,6 +98,7 @@ const ENV_KEYS = [
 	'KILO_API_KEY',
 	'GEMINI_API_KEY',
 	'GOOGLE_CLOUD_PROJECT',
+	'GCP_SERVICE_ACCOUNT_JSON',
 	'GOOGLE_CLOUD_LOCATION_GEMINI',
 	'ANTHROPIC_API_KEY',
 	'OPENAI_API_KEY',
@@ -129,6 +130,8 @@ function configureFreeLanes() {
 	process.env.LLM7_API_KEY = 'l7';
 	process.env.GEMINI_API_KEY = 'gem';
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+	// The Vertex rung needs a credential beside the project (gcp-credentials.js).
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@p.iam.gserviceaccount.com","private_key":"k"}';
 	// The NIM lane's own cap is floored at 2s; keep it there so a transport
 	// failure test never waits on it.
 	process.env.NVIDIA_LANE_TIMEOUT_MS = '2000';

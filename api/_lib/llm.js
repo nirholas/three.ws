@@ -61,6 +61,7 @@ import {
 	toVertexBody,
 } from './vertex-claude.js';
 import { vertexGeminiBudget } from './vertex-gemini.js';
+import { vertexGeminiConfigured } from './gcp-credentials.js';
 import {
 	DEFAULT_FREE_MODEL,
 	promptCacheMinChars,
@@ -274,7 +275,10 @@ export function cooldownMsForStatus(status, retryAfter = null) {
 // burst limit or a bad request; either way the rung was asked again within
 // seconds. Matched on billing words only, so a tokens-per-minute 429 ("Limit
 // 6000, Used 5800") or an invalid-parameter 400 keeps its short memory.
-const OUT_OF_CREDITS_BODY = /insufficient[_ ](?:quota|balance|credits?|funds)|credit balance is too low|out of credits?|no credits? (?:left|remaining)|exceeded your current quota|quota (?:has been )?exhausted|reached its (?:budget|spend(?:ing)? limit)|(?:spend(?:ing)?|billing|budget) limit (?:reached|exceeded|has been reached)|payment required|add (?:more )?credits/i;
+// OpenAI answers a lapsed account with 429 `billing_not_active` ("Your account
+// is not active, please check your billing details"), seen on production on
+// 2026-12-27; it never clears by itself, so it takes the long window too.
+const OUT_OF_CREDITS_BODY = /insufficient[_ ](?:quota|balance|credits?|funds)|billing[_ ]not[_ ]active|account is not active|check your billing details|credit balance is too low|out of credits?|no credits? (?:left|remaining)|exceeded your current quota|quota (?:has been )?exhausted|reached its (?:budget|spend(?:ing)? limit)|(?:spend(?:ing)?|billing|budget) limit (?:reached|exceeded|has been reached)|payment required|add (?:more )?credits/i;
 
 export function isOutOfCreditsBody(body) {
 	return OUT_OF_CREDITS_BODY.test(String(body || '').slice(0, 2000));
@@ -756,7 +760,7 @@ export const COMMERCIAL_PROVIDER_NAMES = Object.freeze(['vertex-gemini', 'vertex
 // whose credentials are not configured is simply absent: there is deliberately
 // no free fallback, an empty chain makes llmComplete throw LlmUnavailableError.
 function commercialProviderChain({ anthropicModel = null } = {}) {
-	const gemini = process.env.GOOGLE_CLOUD_PROJECT ? [vertexGeminiProvider()] : [];
+	const gemini = vertexGeminiConfigured() ? [vertexGeminiProvider()] : [];
 	const claude = [];
 	if (vertexClaudeEnabled() && isVertexModelId(anthropicModel || ANTHROPIC_MODEL)) {
 		claude.push(vertexAnthropicProvider(anthropicModel));
@@ -992,7 +996,10 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 			model: GEMINI_MODEL,
 		}));
 	}
-	if (process.env.GOOGLE_CLOUD_PROJECT) {
+	// A project with no way to mint a token (the Oracle server since the Google
+	// billing account closed) is not a rung: it could only fail its token
+	// exchange on every call. See gcp-credentials.js.
+	if (vertexGeminiConfigured()) {
 		chain.push(vertexGeminiProvider());
 	}
 	// Pollinations keyless anonymous tier — no key required, always available.

@@ -13,7 +13,9 @@ vi.mock('../api/_lib/db.js', () => ({ sql: vi.fn(async () => []) }));
 
 const { providerChain } = await import('../api/_lib/llm.js');
 
-const KEYS = ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_AI_API_TOKEN', 'GROQ_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'GOOGLE_CLOUD_PROJECT'];
+// GCP_SERVICE_ACCOUNT_JSON: the Vertex anchor joins the chain only with a
+// credential beside the project (api/_lib/gcp-credentials.js).
+const KEYS = ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_AI_API_TOKEN', 'GROQ_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON'];
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 
 beforeEach(() => {

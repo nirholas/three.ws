@@ -27,6 +27,8 @@ const KEYS = [
 	'OPENROUTER_API_KEY',
 	'GROK_API_KEY',
 	'SILICONFLOW_API_KEY',
+	// Vertex Gemini needs a credential beside the project (gcp-credentials.js).
+	'GCP_SERVICE_ACCOUNT_JSON',
 ];
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 const realFetch = globalThis.fetch;

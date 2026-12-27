@@ -16,8 +16,13 @@
 //   • OpenAI          (env.OPENAI_API_KEY)              — paid backstop
 //   • Vertex Gemini   (GOOGLE_CLOUD_PROJECT)            — GCP-credit-billed anchor
 //   • Vertex Anthropic (VERTEX_CLAUDE_ENABLED=1)        — GCP-credit-billed Claude
+//   • xAI Grok        (xai-key-gate.js platformXaiKey)  : paid, behind the owner gate
+// plus the first rung of each keyed free provider in providerChain() order
+// (tier 'free'), so the verdict reflects whether the chain can answer at all.
 // A provider with no key/config is simply not probed (omitted from the report) —
-// it is not "down", it is "not part of this deployment".
+// it is not "down", it is "not part of this deployment". A Vertex rung with a
+// project but no credential reads `skipped`, and an xAI key the server holds
+// closed reads `held`; neither counts toward `overall`.
 //
 // The two Vertex rungs matter here specifically because llm.js's real chain
 // (providerChain()) already reaches them whenever GOOGLE_CLOUD_PROJECT is set —
@@ -39,6 +44,9 @@
 import { env } from './env.js';
 import { vertexClaudeEnabled, vertexMessagesUrl, vertexRequestHeaders, toVertexBody } from './vertex-claude.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from './openrouter-attribution.js';
+import { gcpCredentialsAvailable } from './gcp-credentials.js';
+import { platformXaiKey, platformXaiKeyConfigured } from './xai-key-gate.js';
+import { XAI_CHAT_COMPLETIONS_URL, GROK_BUDGET_MODEL, GROK_BUDGET_EXTRA_BODY } from './chat-models.js';
 
 const PROBE_TIMEOUT_MS = 5_000;
 
@@ -86,14 +94,68 @@ function judge({ res, latencyMs, err }, model) {
 	return { status: 'error', error: `${res.status} ${res.statusText || ''}`.trim(), latencyMs };
 }
 
-async function probeOpenAiCompat({ key, url, model, extraHeaders = {} }) {
+async function probeOpenAiCompat({ key, url, model, extraHeaders = {}, extraBody = null }) {
 	const r = await timedFetch(url, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, ...extraHeaders },
-		body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }),
+		body: JSON.stringify({ model, max_tokens: 1, ...(extraBody || {}), messages: [{ role: 'user', content: 'ping' }] }),
 	});
 	return judge(r, model);
 }
+
+// ── Free rungs of the real chain ─────────────────────────────────────────────
+// The probes above cover only the paid providers. llm.js serves free-first
+// (Groq, Cerebras, NVIDIA NIM, ... ahead of any paid key), so a report built
+// from the paid providers alone read "every configured LLM provider failed"
+// (production, 2026-12-27) while free rungs could still answer. The first rung
+// of each keyed free provider in providerChain() order gets the same
+// max_tokens:1 ping, built by the rung itself so the probe sends exactly what
+// a real call sends. Keyless public rungs are best effort and not probed, the
+// self-hosted Phi lane is not woken for a ping, and the families probed above
+// are not asked twice. Capped so a busy health page stays cheap.
+const PROBED_ELSEWHERE = new Set(['openrouter', 'anthropic', 'openai', 'vertex-gemini', 'vertex-anthropic', 'grok', 'phi']);
+const FREE_RUNG_PROBE_LIMIT = 4;
+
+/** A chain rung's provider family: `groq#120b` and `kilo:super` are groq and kilo. */
+function rungFamily(name) {
+	return String(name || '').split(/[#:]/)[0];
+}
+
+async function probeChainRung(rung) {
+	let headers;
+	try {
+		headers = rung.getHeaders ? await rung.getHeaders() : rung.headers;
+	} catch (err) {
+		return { status: 'error', error: `auth failed: ${err?.message || 'unknown'}`, latencyMs: 0, tier: 'free' };
+	}
+	const r = await timedFetch(rung.url, { method: 'POST', headers, body: JSON.stringify(rung.buildBody(null, 'ping', 1)) });
+	return { ...judge(r, rung.model), tier: 'free' };
+}
+
+async function freeRungProbes() {
+	let chain;
+	try {
+		const { providerChain } = await import('./llm.js');
+		chain = providerChain();
+	} catch {
+		return [];
+	}
+	const seen = new Set();
+	const probes = [];
+	for (const rung of chain) {
+		const family = rungFamily(rung.name);
+		if (!family || PROBED_ELSEWHERE.has(family) || seen.has(family) || !rung.key) continue;
+		seen.add(family);
+		probes.push([family, probeChainRung(rung)]);
+		if (probes.length >= FREE_RUNG_PROBE_LIMIT) break;
+	}
+	return probes;
+}
+
+const VERTEX_NO_CREDENTIALS =
+	'GOOGLE_CLOUD_PROJECT is set but no GCP credential is (GCP_SERVICE_ACCOUNT_JSON, GOOGLE_APPLICATION_CREDENTIALS, Cloud Run or GCE metadata), so the chain leaves Vertex out.';
+const XAI_HELD =
+	'An xAI key is set, and this server keeps it closed outside admin requests (owner rule 2026-12-19, api/_lib/xai-key-gate.js), so the chain leaves Grok out here.';
 
 async function probeAnthropic({ key, model }) {
 	const r = await timedFetch('https://api.anthropic.com/v1/messages', {
@@ -144,6 +206,9 @@ async function probeVertexAnthropic({ model }) {
 // verdicts into one `overall`. Returns { [provider]: verdict, ..., overall }.
 export async function probeLlmHealth() {
 	const probes = [];
+	// Providers the chain leaves out by design on this deployment. Reported with
+	// their own status so ops can see them, never counted as a failure.
+	const notAsked = {};
 	if (env.OPENROUTER_API_KEY) {
 		probes.push([
 			'openrouter',
@@ -172,23 +237,50 @@ export async function probeLlmHealth() {
 	// (process.env.GOOGLE_CLOUD_PROJECT) chain.push(vertexGeminiProvider())`) —
 	// probed whenever the chain would actually reach for it, not behind a
 	// separate flag.
+	// A project with no credential is not a rung (llm.js leaves it out, see
+	// gcp-credentials.js), so it is reported skipped rather than probed into a
+	// guaranteed token-exchange failure.
 	if (process.env.GOOGLE_CLOUD_PROJECT) {
-		probes.push(['vertex-gemini', probeVertexGemini()]);
+		if (gcpCredentialsAvailable()) probes.push(['vertex-gemini', probeVertexGemini()]);
+		else notAsked['vertex-gemini'] = { status: 'skipped', reason: VERTEX_NO_CREDENTIALS };
 	}
 	if (vertexClaudeEnabled()) {
-		probes.push(['vertex-anthropic', probeVertexAnthropic({ model: ANTHROPIC_MODEL })]);
+		if (gcpCredentialsAvailable()) probes.push(['vertex-anthropic', probeVertexAnthropic({ model: ANTHROPIC_MODEL })]);
+		else notAsked['vertex-anthropic'] = { status: 'skipped', reason: VERTEX_NO_CREDENTIALS };
 	}
+	// xAI (Grok): the chain's platform rung, keyed by XAI_INTERNAL_KEY on the API
+	// server and by XAI_INTERNAL_KEY / GROK_API_KEY / XAI_API_KEY in scripts.
+	// Probed on the budget model with reasoning off, exactly as the rung calls it.
+	if (platformXaiKeyConfigured()) {
+		const key = platformXaiKey();
+		if (key) {
+			probes.push([
+				'xai',
+				probeOpenAiCompat({ key, url: XAI_CHAT_COMPLETIONS_URL, model: GROK_BUDGET_MODEL, extraBody: GROK_BUDGET_EXTRA_BODY }),
+			]);
+		} else {
+			notAsked.xai = { status: 'held', reason: XAI_HELD };
+		}
+	}
+	const paidNames = new Set(probes.map(([name]) => name));
+	probes.push(...(await freeRungProbes()));
 
-	const verdicts = await Promise.all(probes.map(async ([name, p]) => [name, await p]));
-	const report = Object.fromEntries(verdicts);
+	const verdicts = await Promise.all(
+		probes.map(async ([name, p]) => {
+			const v = await p;
+			return [name, paidNames.has(name) ? { ...v, tier: 'paid' } : v];
+		}),
+	);
+	const report = { ...Object.fromEntries(verdicts), ...notAsked };
 
 	const total = verdicts.length;
 	const passed = verdicts.filter(([, v]) => v.status === 'ok').length;
 	let overall;
-	// No paid key on this deployment is not an outage: the free-first chain
-	// (Groq / OpenRouter-free / NVIDIA) still serves, so report 'unconfigured'
-	// rather than 'down' — otherwise a free-only install would page ops forever
-	// and permanently degrade forge?health against the platform's own policy.
+	// Nothing configured to ask is not an outage: the keyless rungs of the
+	// free-first chain still serve, so report 'unconfigured' rather than 'down',
+	// otherwise a key-free install would page ops forever and permanently
+	// degrade forge?health against the platform's own policy. Skipped and held
+	// providers are not in `verdicts`, so they never move the verdict.
 	if (total === 0) overall = 'unconfigured';
 	else if (passed === 0) overall = 'down';
 	else if (passed === total) overall = 'ok';

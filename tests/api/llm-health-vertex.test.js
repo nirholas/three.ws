@@ -6,7 +6,10 @@
 // Vertex existed, so /api/llm/health reported 'down'/'degraded' during an
 // outage of OpenRouter/Anthropic/OpenAI even when Vertex was transparently
 // keeping every user-facing AI feature alive. These tests pin that the probe
-// now mirrors the real chain's gate exactly.
+// now mirrors the real chain's gate exactly. Since 2026-12-27 that gate is a
+// project AND a credential (api/_lib/gcp-credentials.js), so every case here
+// carries a service-account value; tests/api/llm-provider-failover.test.js
+// covers a project with no credential (reported `skipped`).
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -27,6 +30,7 @@ beforeEach(() => {
 	for (const k of ['OPENROUTER_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'VERTEX_CLAUDE_ENABLED']) {
 		delete process.env[k];
 	}
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"probe@test.iam.gserviceaccount.com","private_key":"k"}';
 });
 afterEach(() => {
 	process.env = { ...ORIGINAL_ENV };

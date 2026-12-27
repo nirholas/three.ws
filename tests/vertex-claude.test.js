@@ -13,6 +13,7 @@ import { providerChain } from '../api/_lib/llm.js';
 // cases (the flag/config helpers read process.env at call time).
 const TOUCHED = [
 	'GOOGLE_CLOUD_PROJECT',
+	'GCP_SERVICE_ACCOUNT_JSON',
 	'GOOGLE_CLOUD_LOCATION_CLAUDE',
 	'GOOGLE_CLOUD_LOCATION_GEMINI',
 	'VERTEX_CLAUDE_ENABLED',
@@ -161,6 +162,8 @@ describe('providerChain ordering under the four flag combinations', () => {
 		process.env.GROQ_API_KEY = 'g';
 		process.env.ANTHROPIC_API_KEY = 'a';
 		process.env.GOOGLE_CLOUD_PROJECT = 'p';
+		// The Vertex rungs need a credential beside the project (gcp-credentials.js).
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@p.iam.gserviceaccount.com","private_key":"k"}';
 	});
 
 	const names = () => providerChain().map((p) => p.name);
