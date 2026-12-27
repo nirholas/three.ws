@@ -5,15 +5,19 @@
  * `.renderer.domElement` as a WebGL canvas), grabs a JPEG poster of the
  * current view and shuttles it through three.ws's existing thumbnail flow:
  *
- *     POST  /api/avatars/:id?action=presign-thumbnail   → presigned PUT URL
- *     PUT   <upload_url>                                → JPEG bytes
- *     POST  /api/avatars/:id?action=auto-tag            → sets thumbnail_key,
- *                                                         runs Claude vision
- *                                                         for tags + desc
+ *     POST  /api/avatars/presign-thumbnail  → presigned PUT URL
+ *     PUT   <upload_url>                    → JPEG bytes
+ *     PATCH /api/avatars/:id                → sets thumbnail_key
+ *     POST  /api/avatars/auto-tag           → vision tags + description
  *
- * All three calls are real wires against the existing endpoints in
- * api/avatars/_actions.js. The auto-tag step is best-effort: a failure
- * there doesn't undo the thumbnail upload.
+ * The action routes take the action as the last path segment and the avatar
+ * id in the body (api/avatars/[id].js dispatches on the segment). Putting the
+ * avatar id in the path with `?action=` lands on the plain avatar handler,
+ * which only allows GET/PATCH/DELETE and answers 405.
+ *
+ * Same sequence as captureAndTagAvatar in src/account.js. The auto-tag step is
+ * best-effort: it only writes thumbnail_key when vision tagging succeeds, so
+ * the PATCH is what actually links the new poster to the avatar.
  *
  * Intended caller: avatar-edit.js after a successful Save. The render is
  * driven through the already-mounted TalkScene so we don't pay for a second
@@ -66,12 +70,11 @@ export function captureSnapshotBlob(talkScene) {
 }
 
 /**
- * End-to-end: capture → presign → PUT → auto-tag.
+ * End-to-end: capture → presign → PUT → PATCH → auto-tag.
  *
  * Returns `{ ok: true, thumbKey, autoTagged }` on success. Throws on a
- * presign or upload failure; logs and continues on auto-tag failure (the
- * thumbnail itself is still in R2 and will get linked to the avatar by the
- * next auto-tag call).
+ * presign, upload or PATCH failure; logs and continues on auto-tag failure
+ * (the thumbnail is already stored and linked by then).
  *
  * @param {object} args
  * @param {string} args.avatarId
@@ -84,7 +87,7 @@ export async function uploadAvatarSnapshot({ avatarId, scene }) {
 
 	// 1) Presign
 	const presignRes = await fetch(
-		`/api/avatars/${encodeURIComponent(avatarId)}?action=presign-thumbnail`,
+		'/api/avatars/presign-thumbnail',
 		{
 			method: 'POST',
 			credentials: 'include',
@@ -111,12 +114,24 @@ export async function uploadAvatarSnapshot({ avatarId, scene }) {
 		throw new Error(`R2 upload failed (${putRes.status})`);
 	}
 
-	// 3) auto-tag — sets thumbnail_key on the avatar + best-effort tags via
-	//    Claude vision. Failure here doesn't fail the snapshot.
+	// 3) Link the poster to the avatar.
+	const patchRes = await fetch(`/api/avatars/${encodeURIComponent(avatarId)}`, {
+		method: 'PATCH',
+		credentials: 'include',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ thumbnail_key: thumb_key }),
+	});
+	if (!patchRes.ok) {
+		const j = await patchRes.json().catch(() => ({}));
+		throw new Error(j.error_description || `thumbnail_key update failed (${patchRes.status})`);
+	}
+
+	// 4) auto-tag — best-effort tags + description via vision. Failure here
+	//    doesn't fail the snapshot.
 	let autoTagged = null;
 	try {
 		const tagRes = await fetch(
-			`/api/avatars/${encodeURIComponent(avatarId)}?action=auto-tag`,
+			'/api/avatars/auto-tag',
 			{
 				method: 'POST',
 				credentials: 'include',

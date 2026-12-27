@@ -133,6 +133,21 @@ describe('loadCatalog', () => {
 		expect(ok.garments).toHaveLength(1);
 		expect(calls).toBe(attemptsSpent);
 	});
+
+	it('holds a definite 4xx for the session until forced', async () => {
+		// A bucket that answers 403 will answer 403 again; re-asking on every
+		// closet render only repeats the refusal. Retry (force) still re-asks.
+		let calls = 0;
+		const forbidden = async () => { calls++; return { ok: false, status: 403 }; };
+		await expect(loadCatalog({ force: true, url: 'https://t.test/403.json', fetchImpl: forbidden }))
+			.rejects.toThrow('403');
+		expect(calls).toBe(1);
+		await expect(loadCatalog({ url: 'https://t.test/403.json', fetchImpl: forbidden }))
+			.rejects.toThrow('403');
+		expect(calls).toBe(1);
+		const ok = await loadCatalog({ force: true, url: 'https://t.test/403.json', fetchImpl: okFetch([validManifest()]) });
+		expect(ok.garments).toHaveLength(1);
+	});
 });
 
 describe('verifyModelBytes', () => {

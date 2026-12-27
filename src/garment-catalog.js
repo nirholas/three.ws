@@ -130,6 +130,7 @@ async function fetchCatalogPayload(fetchImpl, url) {
 			});
 			if (!res.ok) {
 				const err = new Error(`garment catalog fetch failed: ${res.status}`);
+				err.status = res.status;
 				if (res.status < 500 && res.status !== 429) throw err;
 				lastErr = err;
 				continue;
@@ -192,8 +193,15 @@ export function loadCatalog(opts = {}) {
 		}
 		return { garments, rejected };
 	})();
-	// A failed fetch must not poison every later call with a rejected promise.
-	_catalogPromise.catch(() => { _catalogPromise = null; });
+	// A transient failure must not poison every later call with a rejected
+	// promise. A definite 4xx (the bucket refusing us) is different: asking
+	// again on every closet render only repeats the same refusal, so it holds
+	// for the session and only an explicit force (the Retry button) re-asks.
+	const pending = _catalogPromise;
+	pending.catch((err) => {
+		const definite = err?.status >= 400 && err.status < 500 && err.status !== 429;
+		if (!definite && _catalogPromise === pending) _catalogPromise = null;
+	});
 	return _catalogPromise;
 }
 

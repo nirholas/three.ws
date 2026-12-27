@@ -125,7 +125,7 @@ export class GarmentCloset {
 				rigidBone: manifest.rig?.attachBone || 'Head',
 			});
 			if (!result.ok) {
-				log('garment-closet', `attach ${manifest.id} refused: ${result.reason}`);
+				log.warn(`[garment-closet] attach ${manifest.id} refused: ${result.reason}`);
 				this._reoccludeAll();
 				return result;
 			}
@@ -219,7 +219,7 @@ export class GarmentCloset {
 			if (!res.ok) missing.push(ref);
 		}
 		if (missing.length) {
-			log('garment-closet', `hydrate dropped ${missing.length} unavailable garment(s)`);
+			log.warn(`[garment-closet] hydrate dropped ${missing.length} unavailable garment(s)`);
 			this._syncWorking();
 		}
 		return { missing };
@@ -303,7 +303,7 @@ export class GarmentCloset {
 			// (mask + three load once); the cull below is NOT run first so the
 			// mesh never double-hides — on mask failure we fall through to it.
 			this._applyMaskOcclusion(root, body, [...regions]).catch((err) => {
-				log('garment-closet', `mask occlusion failed, falling back to bone-cull: ${err?.message || err}`);
+				log.warn(`[garment-closet] mask occlusion failed, falling back to bone-cull: ${err?.message || err}`);
 				applySkinOcclusion(root, [...regions]);
 			});
 			return;
@@ -373,7 +373,7 @@ export async function renderClosetSection({ container, closet }) {
 			try { await loadCatalog({ force: true }); } catch { /* rendered below */ }
 			renderClosetSection({ container, closet });
 		});
-		log('garment-closet', `catalog load failed: ${err?.message || err}`);
+		log.warn(`[garment-closet] catalog load failed: ${err?.message || err}`);
 		return;
 	}
 

@@ -5,7 +5,7 @@
 // validation, threshold constants, error propagation. The end-to-end render
 // path is exercised by the customizer in a real browser.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
 	captureSnapshotBlob,
 	uploadAvatarSnapshot,
@@ -96,6 +96,45 @@ describe('uploadAvatarSnapshot — preconditions', () => {
 	it('rejects when avatarId is missing', async () => {
 		await expect(uploadAvatarSnapshot({ scene: {} })).rejects.toThrow(/avatarId required/);
 		await expect(uploadAvatarSnapshot({ avatarId: '', scene: {} })).rejects.toThrow(/avatarId required/);
+	});
+});
+
+describe('uploadAvatarSnapshot — wire format', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('calls the action routes by path, then links the poster with a PATCH', async () => {
+		// api/avatars/[id].js dispatches actions on the last path segment. The
+		// old `/api/avatars/<id>?action=presign-thumbnail` URL fell through to the
+		// GET/PATCH/DELETE handler and answered 405 in production.
+		const id = '458e0278-18f8-427c-bdd5-2d980fae96c6';
+		const calls = [];
+		vi.stubGlobal('fetch', async (url, init = {}) => {
+			calls.push({ url, method: init.method || 'GET', body: init.body });
+			if (url === '/api/avatars/presign-thumbnail') {
+				return { ok: true, json: async () => ({ thumb_key: `u/1/${id}_thumb.jpg`, upload_url: 'https://r2.test/put' }) };
+			}
+			return { ok: true, json: async () => ({ ok: true }) };
+		});
+		const scene = {
+			renderer: {
+				render: () => {},
+				domElement: { toBlob: (cb) => cb(new Blob([new Uint8Array(5_000)], { type: 'image/jpeg' })) },
+			},
+			scene: {},
+			camera: {},
+		};
+
+		const out = await uploadAvatarSnapshot({ avatarId: id, scene });
+
+		expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+			'POST /api/avatars/presign-thumbnail',
+			'PUT https://r2.test/put',
+			`PATCH /api/avatars/${id}`,
+			'POST /api/avatars/auto-tag',
+		]);
+		expect(JSON.parse(calls[0].body)).toEqual({ avatar_id: id, size_bytes: 5_000 });
+		expect(JSON.parse(calls[2].body)).toEqual({ thumbnail_key: `u/1/${id}_thumb.jpg` });
+		expect(out.thumbKey).toBe(`u/1/${id}_thumb.jpg`);
 	});
 });
 

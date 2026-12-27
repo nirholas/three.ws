@@ -118,7 +118,9 @@ commercial set (CC0, CC-BY, MIT, Apache-2.0, BSD) drops the entry with a
 console warning. A broken manifest becomes a missing tile, not a broken avatar.
 
 `loadCatalog()` fetches the file with a 10 s deadline and retries a 5xx or a
-dropped connection twice more before giving up; a 4xx is final. When every
+dropped connection twice more before giving up; a 4xx is final, and is held
+for the rest of the session so each closet render does not re-ask a bucket that
+already refused (the closet's Retry button forces a fresh request). When every
 attempt fails it falls back to the copy the browser last loaded (kept in
 `localStorage` under `three.ws:garment-catalog:<url>` for 24 hours) and logs a
 warning, so a bucket blip no longer empties the closet. Only with no cached copy
