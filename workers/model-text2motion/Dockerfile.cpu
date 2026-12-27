@@ -36,7 +36,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # CPU wheels: a fraction of the CUDA build's size.
-RUN pip install torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cpu
+# --extra-index-url (not --index-url) so torch's own dependencies still come from PyPI.
+RUN pip install torch==2.3.1+cpu torchvision==0.18.1+cpu --extra-index-url https://download.pytorch.org/whl/cpu
 
 ARG MOMASK_COMMIT=94a6636c9c463b7a9414c3401a6f1b67e6c51824
 RUN git clone https://github.com/EricGuo5513/momask-codes.git /opt/momask \
