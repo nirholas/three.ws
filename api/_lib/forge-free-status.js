@@ -39,7 +39,8 @@ function laneLevel(lane) {
 	if (!lane || lane.status === 'unconfigured' || lane.rotation === 'disabled') return null;
 	if (lane.rotation === 'cooling') return 'out';
 	if (lane.status === 'ok') return lane.idle ? 'starting' : 'ready';
-	if (lane.status === 'degraded') return lane.http_status === 429 ? 'busy' : 'starting';
+	// Throttled, or the free account is out of GPU time for the day.
+	if (lane.status === 'degraded') return lane.http_status === 429 || lane.quota_resets_at ? 'busy' : 'starting';
 	return 'out';
 }
 

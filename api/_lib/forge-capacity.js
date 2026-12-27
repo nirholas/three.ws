@@ -128,6 +128,15 @@ export async function noteFreeQuotaReset(seconds) {
 	await markProviderCooldown(HF_QUOTA_RESET_KEY, Math.ceil(seconds), 'quota').catch(() => {});
 }
 
+/**
+ * The free account just built a model, so its GPU time is back: drop the note.
+ * Left standing it outlives the outage, and the next brief pause tells people to
+ * come back in hours. Never throws.
+ */
+export async function clearFreeQuotaReset() {
+	await clearProviderCooldown(HF_QUOTA_RESET_KEY).catch(() => {});
+}
+
 /** How long to pause the Spaces lane after a chain-wide failure that was not quota. */
 export function hfPauseSeconds(alternatives = []) {
 	return alternatives.length ? HF_LANE_COOLDOWN_SECONDS : HF_SOLE_LANE_COOLDOWN_SECONDS;

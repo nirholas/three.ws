@@ -121,6 +121,26 @@ function rungFamily(name) {
 	return String(name || '').split(/[#:]/)[0];
 }
 
+// 404 and 410 are answers about one model, not about the key: a hosted catalog
+// (NVIDIA NIM) lists models a given account cannot call and retires others.
+const isModelRefusal = (status) => status === 404 || status === 410;
+
+/**
+ * One family's verdict. When the first rung's model is refused, the family's
+ * other models on the same key are asked in chain order, exactly as a real call
+ * fails over, so one model going away does not read as a dead provider. The
+ * refused model stays visible in `unavailable_models`.
+ */
+async function probeChainFamily(rung, siblings) {
+	const refused = [];
+	for (const r of [rung, ...siblings]) {
+		const { httpStatus, ...v } = await probeChainRung(r);
+		if (!isModelRefusal(httpStatus)) return refused.length ? { ...v, unavailable_models: refused } : v;
+		refused.push({ model: r.model, error: v.error });
+	}
+	return { status: 'error', error: refused.map((r) => `${r.error} (${r.model})`).join('; '), latencyMs: 0, tier: 'free', unavailable_models: refused };
+}
+
 async function probeChainRung(rung) {
 	let headers;
 	try {
@@ -129,7 +149,12 @@ async function probeChainRung(rung) {
 		return { status: 'error', error: `auth failed: ${err?.message || 'unknown'}`, latencyMs: 0, tier: 'free' };
 	}
 	const r = await timedFetch(rung.url, { method: 'POST', headers, body: JSON.stringify(rung.buildBody(null, 'ping', 1)) });
-	return { ...judge(r, rung.model), tier: 'free' };
+	const verdict = { ...judge(r, rung.model), tier: 'free', httpStatus: r.res?.status };
+	if (!isModelRefusal(r.res?.status)) return verdict;
+	// Say which of the two it is, without repeating the account id the body names.
+	const body = await r.res.text?.().catch(() => '');
+	if (/not found for account/i.test(body || '')) verdict.error = `${verdict.error}, this key's account has no access to the model`;
+	return verdict;
 }
 
 async function freeRungProbes() {
@@ -146,7 +171,9 @@ async function freeRungProbes() {
 		const family = rungFamily(rung.name);
 		if (!family || PROBED_ELSEWHERE.has(family) || seen.has(family) || !rung.key) continue;
 		seen.add(family);
-		probes.push([family, probeChainRung(rung)]);
+		const models = new Set([rung.model]);
+		const siblings = chain.filter((r) => rungFamily(r.name) === family && r.key === rung.key && !models.has(r.model) && models.add(r.model));
+		probes.push([family, probeChainFamily(rung, siblings)]);
 		if (probes.length >= FREE_RUNG_PROBE_LIMIT) break;
 	}
 	return probes;
