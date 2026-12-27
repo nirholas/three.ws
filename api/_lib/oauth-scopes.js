@@ -94,7 +94,9 @@ const RESOURCE_SCOPES = Object.freeze({
 	'/api/mcp-studio/teams': Object.freeze(['avatars:read', 'avatars:write', 'profile', 'offline_access']),
 	// The 3D suite view of the unified server (api/_mcpall/views.js): every 3D
 	// tool and nothing that moves value, so models only, never a wallet scope.
-	'/mcp/3d': Object.freeze(['avatars:read', 'avatars:write', 'profile', 'offline_access']),
+	// avatars:delete is for delete_avatar, which stays off until the account
+	// turns the assets group's financial tier on.
+	'/mcp/3d': Object.freeze(['avatars:read', 'avatars:write', 'avatars:delete', 'profile', 'offline_access']),
 });
 
 /**

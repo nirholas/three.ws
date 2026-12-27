@@ -340,7 +340,7 @@ mv.addEventListener('error',function(){tell('The preview could not load here. Yo
 window.renderView=function(d){
   var url=d&&https(d.model_url);if(!url)return;
   document.getElementById('name').textContent=d.title||'3D model';
-  document.getElementById('about').textContent=(typeof d.size_mb==='number'?d.size_mb+' MB, ':'')+'public domain (CC0)';
+  document.getElementById('about').textContent=[typeof d.size_mb==='number'?d.size_mb+' MB':'',d.license==='CC0'?'public domain (CC0)':''].filter(Boolean).join(', ');
   document.getElementById('get').href=url;
   bar.hidden=false;mv.alt='3D model: '+(d.title||'');
   if(mv.getAttribute('src')!==url){tell('Loading the model…');mv.setAttribute('src',url)}

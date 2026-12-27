@@ -2040,6 +2040,33 @@ export async function listOwnCreations({ userId, limit = 24, before } = {}) {
 		throw err;
 	}
 }
+// One of the signed-in owner's finished models by id, any visibility, in the
+// row shape listOwnCreations returns; null when the id is not a finished model
+// of this owner. Like listOwnCreations it is never public.
+export async function getOwnCreation({ id, userId } = {}) {
+	if (!forgeStoreEnabled() || !userId || !id) return null;
+	try {
+		const rows = await sql`
+			select id, prompt, title, preview_image_url, visibility, created_at,
+				glb_url, web_glb_url, model_category
+			from forge_creations
+			where id = ${id} and user_id = ${userId} and status = 'done' and glb_url is not null
+			limit 1
+		`;
+		const r = rows[0];
+		if (!r) return null;
+		return {
+			...r,
+			preview_image_url: normalizeStoredUrl(r.preview_image_url),
+			glb_url: normalizeStoredUrl(r.glb_url),
+			web_glb_url: normalizeStoredUrl(r.web_glb_url) ?? null,
+		};
+	} catch (err) {
+		if (isDbUnavailableError(err)) console.warn('[forge-store] getOwnCreation skipped (db unavailable):', err?.message);
+		else console.error('[forge-store] getOwnCreation failed:', err?.message);
+		throw err;
+	}
+}
 
 // How long a row may sit in 'generating' before the owner's library calls it
 // stalled. A healthy job finishes in minutes (the main lane's median is about

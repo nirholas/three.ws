@@ -26,7 +26,7 @@ import { handlePromptMethod, PROMPT_CAPABILITIES } from '../_mcp/prompts.js';
 import { PROTOCOL_VERSION, ok, rpcError } from '../_mcp/dispatch.js';
 import { buildRegistry, bootProblems, makeRenamer, renameResult, UNIFIED_SERVER, UNIFIED_RESOURCE_SERVER, UNIFIED_ENDPOINT } from './registry.js';
 import { makeOwnTools } from './own-tools.js';
-import { buildView } from './views.js';
+import { buildView, THREE_D_VIEW, viewWidgetList, viewWidgetRead } from './views.js';
 import { creatorChallenge } from '../_mcp/creator-gate.js';
 
 export { PROTOCOL_VERSION };
@@ -254,12 +254,15 @@ async function callUnified(params, auth, req, { displayName = null, resourcePath
 	}
 }
 
+// The widgets /mcp serves next to its three:// resources: the 3D suite's, since
+// every suite tool is on /mcp as well.
+const UNIFIED_WIDGETS = Object.freeze({ widgets: THREE_D_VIEW.widgets });
 async function initialize(auth, view) {
 	if (view) {
 		return {
 			protocolVersion: PROTOCOL_VERSION,
 			serverInfo: view.serverInfo,
-			capabilities: { tools: { listChanged: false }, logging: {} },
+			capabilities: { tools: { listChanged: false }, ...(view.widgets?.length ? { resources: { listChanged: false } } : {}), logging: {} },
 			instructions: [
 				view.instructions,
 				auth?.source === 'free' ? `Sign in to make, edit or render models: ${view.endpoint} supports OAuth and API keys.` : '',
@@ -292,8 +295,9 @@ async function initialize(auth, view) {
 
 /**
  * Dispatch one JSON-RPC message. Returns the response object, or null for a
- * notification. A view (api/_mcpall/views.js) serves tools only: the
- * resources and prompts are account and agent views it does not carry.
+ * notification. A view (api/_mcpall/views.js) serves tools, plus its own
+ * ui:// widgets when it declares any: the resources and prompts are account
+ * and agent views it does not carry.
  */
 export async function dispatch(msg, auth, req, view = null) {
 	const id = msg?.id;
@@ -307,8 +311,25 @@ export async function dispatch(msg, auth, req, view = null) {
 		if (typeof method === 'string' && method.startsWith('notifications/')) return null;
 		if (method === 'tools/list') return ok(id, { tools: await listTools(auth, req, view) });
 		if (method === 'tools/call') return ok(id, await callTool(msg.params, auth, req, view));
+		// A view with widgets serves them, and nothing else, as resources.
+		if (view?.widgets?.length && typeof method === 'string' && method.startsWith('resources/')) {
+			if (method === 'resources/list') return ok(id, { resources: viewWidgetList(view) });
+			if (method === 'resources/templates/list') return ok(id, { resourceTemplates: [] });
+			if (method === 'resources/read') {
+				const read = viewWidgetRead(view, msg.params?.uri);
+				if (!read) throw rpcError(-32602, `unknown resource: ${msg.params?.uri}`);
+				return ok(id, read);
+			}
+		}
 		if (!view && typeof method === 'string' && method.startsWith('resources/')) {
+			if (method === 'resources/read') {
+				const widget = viewWidgetRead(UNIFIED_WIDGETS, msg.params?.uri);
+				if (widget) return ok(id, widget);
+			}
 			const result = await handleResourceMethod(UNIFIED_RESOURCE_SERVER, method, msg.params, auth, req);
+			if (method === 'resources/list' && Array.isArray(result?.resources) && !msg.params?.cursor) {
+				return ok(id, { ...result, resources: [...result.resources, ...viewWidgetList(UNIFIED_WIDGETS)] });
+			}
 			if (result !== undefined) return ok(id, result);
 		}
 		if (!view && typeof method === 'string' && method.startsWith('prompts/')) {

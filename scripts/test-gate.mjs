@@ -63,6 +63,7 @@ const GATE_TESTS = [
 	'tests/api/three-token-leaderboard.test.js', // holder snapshot read path
 	'tests/api/healthz.test.js',           // smoke
 	'tests/mcp-3d-suite.test.js',          // /mcp/3d: which tools, no spend surface, sign-in never payment
+	'tests/mcp-3d-models.test.js',         // /mcp/3d: the account's models, opt-in delete with preview, the viewer widget
 	'tests/mcp-3d-sources.test.js',        // /mcp/3d proxied + mounted sets: breaker, timeouts, sessions, account scoping
 	'tests/cursor-plugin.test.js',         // plugin manifest, server URL, skills identical to their source
 	'tests/cursor-plugin-validate.test.js', // the validator names each thing Cursor's review would bounce

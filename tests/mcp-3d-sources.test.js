@@ -221,7 +221,7 @@ describe('the mounted sets', () => {
 		expect(names('ar-studio')).toHaveLength(6);
 		expect(names('teams').every((n) => n.startsWith('teams_'))).toBe(true);
 		expect(names('teams')).toHaveLength(12);
-		expect(names('3d-suite')).toEqual(['read_resource']);
+		expect([...names('3d-suite')].sort()).toEqual(['delete_model', 'get_model', 'list_my_models', 'read_resource', 'view_model']);
 	});
 
 	it('names no upstream tool by its bare name in a prefixed set\'s descriptions', () => {

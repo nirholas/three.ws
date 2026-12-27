@@ -691,6 +691,12 @@ export const POLICY = {
 	// The 3D suite's read_resource: the 3D asset resource only.
 	'threews-3d-suite': {
 		read_resource: r('assets'),
+		// The account's own models (api/_mcpall/suite-models.js). delete_model
+		// cannot be undone, so it is off until enabled, like delete_avatar.
+		list_my_models: r('assets'),
+		get_model: r('assets'),
+		view_model: r('assets'),
+		delete_model: f('assets', 'confirm_delete', 'get_model', ['id']),
 	},
 
 	// /api/mcp-bazaar
