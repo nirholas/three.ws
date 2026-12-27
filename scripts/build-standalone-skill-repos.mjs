@@ -85,10 +85,6 @@ export const REPO_SPECS = [
 | \`build-a-character-select-scene\` | A free three.ws account. |
 | \`create-3d-avatar\` | A free three.ws account. |
 | \`rig-a-model\` | A free three.ws account. |
-| \`design-a-3d-character\` | A free three.ws account (it generates with \`forge_avatar\`). |
-| \`render-a-character-sheet\` | A free three.ws account. |
-| \`make-a-2d-sprite-pack\` | A free three.ws account. |
-| \`build-a-character-select-scene\` | A free three.ws account. |
 
 Making or rigging a model costs nothing, but it needs an account so every model has an
 owner who can find, publish or delete it. Sign in at [three.ws/login](https://three.ws/login),
