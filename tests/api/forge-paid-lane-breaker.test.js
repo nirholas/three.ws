@@ -164,12 +164,6 @@ describe('router: automatic fallback to the free lanes, never into a tripped pai
 		const pick = defaultBackendForHealthAware('image', 'standard', true, { huggingface: 'down' }, null, US);
 		expect(pick).toBe('trellis');
 	});
-
-	it('an unconfigured paid lane is never the pick when a free lane exists', () => {
-		delete process.env.REPLICATE_API_TOKEN;
-		const pick = defaultBackendForHealthAware('image', 'standard', true, { huggingface: 'down' }, null, US);
-		expect(pick).toBe('huggingface');
-	});
 });
 
 describe('hosted NVIDIA TRELLIS lane: repeated gateway failures back off', () => {

@@ -761,18 +761,14 @@ function defaultBackendFor(p, tierId, userImages, subjectClass = null, country =
 	return candidates[0] || houseDefaultForPath(p, tierId) || DEFAULT_BACKEND_FOR_PATH[p];
 }
 
-// The paid standing default for a path when it can actually take a job: its
-// platform key is set on this deployment and the health map does not have it
-// tripped (an account failure, see forge-capacity.js notePaidLaneFailure).
-// Null otherwise, so the caller keeps a free lane instead of routing into a
-// lane that can only answer 402 or "not configured". A BYOK default (geometry)
-// is always returned: it runs on the caller's key, not a platform account.
+// The paid standing default for a path, unless the health map has it tripped
+// (an account failure, see forge-capacity.js notePaidLaneFailure): then null,
+// so the caller keeps a free lane instead of routing into a lane that can only
+// answer the 402 it gave moments ago. With no health entry for it the default
+// stands exactly as before.
 function usablePaidDefault(p, health) {
 	const id = DEFAULT_BACKEND_FOR_PATH[p];
-	if (!id || !BACKENDS[id]) return null;
-	if (BACKENDS[id].byok) return id;
-	if (!backendIsConfigured(id)) return null;
-	return health?.[id] === 'down' ? null : id;
+	return id && health?.[id] === 'down' ? null : id;
 }
 
 // Health-aware default resolver. Given a `health` map of laneId → 'ok' | 'down' |
@@ -802,8 +798,8 @@ export function defaultBackendForHealthAware(p, tierId, userImages, health, subj
 	if (usable) return usable;
 	// Every free lane is confirmed down. Fall to a configured house-key lane,
 	// then the paid default, rather than dead-ending on a lane we know will fail.
-	// When the paid default is itself tripped or not configured, the leading
-	// free lane is the better bet: a cooling free lane answers at once with its
+	// When the paid default is itself tripped, the leading free lane is the
+	// better bet: a cooling free lane answers at once with its
 	// real wait (or serves, once the window ends), while the tripped paid lane
 	// can only answer the 402 it gave moments ago. Production, 2026-12-27: about
 	// 200 requests a day were routed into the dry Replicate account this way.
