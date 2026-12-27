@@ -5,6 +5,8 @@ dist
 !satellites/glb-quality-gate/dist/package.json
 # vendored dependency copies ship their built files
 !**/vendor/*/dist/
+# self-hosted CDN scripts (scripts/vendor-cdn.mjs) keep upstream paths, many through dist/
+!public/vendor/cdn/**/dist/
 dist-lib
 dist-lib-site
 dist-artifact

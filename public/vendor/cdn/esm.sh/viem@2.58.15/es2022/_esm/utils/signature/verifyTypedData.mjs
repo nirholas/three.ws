@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/signature/verifyTypedData */
+import{getAddress as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/address/getAddress.mjs";import{isAddressEqual as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/address/isAddressEqual.mjs";import{recoverTypedDataAddress as p}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/signature/recoverTypedDataAddress.mjs";async function c(r){let{address:e,domain:s,message:a,primaryType:t,signature:d,types:o}=r;return m(i(e),await p({domain:s,message:a,primaryType:t,signature:d,types:o}))}export{c as verifyTypedData};
+//# sourceMappingURL=verifyTypedData.mjs.map

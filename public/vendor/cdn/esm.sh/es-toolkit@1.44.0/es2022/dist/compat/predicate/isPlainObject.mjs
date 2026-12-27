@@ -1,0 +1,3 @@
+/* esm.sh - es-toolkit@1.44.0/dist/compat/predicate/isPlainObject */
+function l(t){if(typeof t!="object"||t==null)return!1;if(Object.getPrototypeOf(t)===null)return!0;if(Object.prototype.toString.call(t)!=="[object Object]"){let r=t[Symbol.toStringTag];return r==null||!Object.getOwnPropertyDescriptor(t,Symbol.toStringTag)?.writable?!1:t.toString()===`[object ${r}]`}let e=t;for(;Object.getPrototypeOf(e)!==null;)e=Object.getPrototypeOf(e);return Object.getPrototypeOf(t)===e}export{l as isPlainObject};
+//# sourceMappingURL=isPlainObject.mjs.map

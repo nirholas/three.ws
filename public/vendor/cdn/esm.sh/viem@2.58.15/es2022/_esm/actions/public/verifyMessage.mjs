@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/verifyMessage */
+import{getAction as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/getAction.mjs";import{hashMessage as h}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/signature/hashMessage.mjs";import{verifyHash as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/actions/public/verifyHash.mjs";async function g(r,{address:o,message:t,factory:a,factoryData:e,signature:s,...f}){let i=h(t);return c(r,m,"verifyHash")({address:o,factory:a,factoryData:e,hash:i,signature:s,...f})}export{g as verifyMessage};
+//# sourceMappingURL=verifyMessage.mjs.map

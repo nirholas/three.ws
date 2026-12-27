@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/clients/transports/custom */
+import{createTransport as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/clients/transports/createTransport.mjs";function c(t,r={}){let{key:e="custom",methods:o,name:u="Custom Provider",retryDelay:n}=r;return({retryCount:s})=>m({key:e,methods:o,name:u,request:t.request.bind(t),retryCount:r.retryCount??s,retryDelay:n,type:"custom"})}export{c as custom};
+//# sourceMappingURL=custom.mjs.map

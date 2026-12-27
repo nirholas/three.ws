@@ -1,12 +1,22 @@
 // Resilient loader for third-party browser modules and scripts.
 //
-// Every lazy CDN import on the platform used to be a single `import(url)` on
-// one host. When that host was slow, blocked by a corporate proxy, or having an
-// outage, the caller hung forever or died with the opaque "Failed to fetch
-// dynamically imported module" and the surface went blank. This module gives
-// every such site the same three things: an ordered mirror list (the same
-// package version on esm.sh, jsdelivr and unpkg), a deadline per attempt, and a
-// typed error that names every host it tried so the UI can say something true.
+// Every lazy third-party import on the platform used to be a single
+// `import(url)` on one CDN. When that host was slow, blocked by a corporate
+// proxy, or having an outage, the caller hung forever or died with the opaque
+// "Failed to fetch dynamically imported module" and the surface went blank.
+//
+// Those files are now self-hosted: scripts/vendor-cdn.mjs mirrors each CDN URL
+// the site uses into public/vendor/cdn/, and `vendorPath()` below is the one
+// mapping from a CDN URL to its copy. Callers keep naming the familiar CDN URL
+// and this module tries the copy first. The three.ws CSP no longer allowlists
+// esm.sh, unpkg.com or cdn.jsdelivr.net for scripts (each serves any npm
+// package, so trusting them by host let an HTML injection load anything), so
+// on our pages the copy is what runs. The original URL stays second in line
+// for code that also runs on other sites (the <agent-3d> library, embeds,
+// Claude artifacts): there the root-relative copy 404s on the host page's
+// origin and the CDN, which that page's own policy governs, loads instead.
+// What stays from the old mirror loop: a deadline per attempt, and a typed
+// error naming what was tried so the UI can say something true.
 //
 // Served raw at /load-module.js so plain public/ scripts (the launch studio,
 // the paywall core, the merchant console) can import it by URL; bundled code
@@ -14,6 +24,48 @@
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MODULE_UNAVAILABLE = 'module_unavailable';
+
+/** Where scripts/vendor-cdn.mjs writes, relative to the site root. */
+export const VENDOR_BASE = '/vendor/cdn';
+const VENDOR_HOSTS = { 'esm.sh': 'esm.sh', 'cdn.jsdelivr.net': 'jsdelivr', 'unpkg.com': 'unpkg' };
+
+/**
+ * The same-origin path of a vendored CDN script, or null for anything that is
+ * not an esm.sh / jsDelivr / unpkg URL. Pure string work, shared by the
+ * browser and by scripts/vendor-cdn.mjs, so both always agree.
+ *
+ *   https://esm.sh/three@0.160.0                       -> /vendor/cdn/esm.sh/three@0.160.0.js
+ *   https://esm.sh/x@1/y.js?external=three             -> /vendor/cdn/esm.sh/x@1/y.js__external=three.js
+ *   https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm      -> /vendor/cdn/jsdelivr/npm/gsap@3.12.5/_esm.js
+ *
+ * Every vendored file ends in .js or .mjs so it is served as JavaScript, and a
+ * query string becomes part of the file name because static hosting ignores it.
+ */
+export function vendorPath(url) {
+	let u;
+	try {
+		u = new URL(url);
+	} catch {
+		return null;
+	}
+	const dir = VENDOR_HOSTS[u.hostname];
+	if (!dir || u.protocol !== 'https:') return null;
+	let path = u.pathname.replace(/\/+$/, '').replace(/[^A-Za-z0-9._@/=-]/g, '_');
+	const query = u.search.length > 1 ? `__${u.search.slice(1).replace(/[^A-Za-z0-9._=-]/g, '_')}` : '';
+	if (query || !/\.(m?js|cjs)$/.test(path)) path += `${query}.js`;
+	return `${VENDOR_BASE}/${dir}${path}`;
+}
+
+/** `url` rewritten to its vendored copy when it has one, else unchanged. */
+export function selfHosted(url) {
+	return vendorPath(url) || url;
+}
+
+/** The vendored copy first, then the original URL; one entry for non-CDN URLs. */
+export function withVendored(url) {
+	const local = vendorPath(url);
+	return local ? [local, url] : [url];
+}
 
 // Parses an esm.sh / jsdelivr / unpkg module URL into { pkg, version, subpath }.
 // Returns null for anything else (a self-hosted path, an unknown CDN), in
@@ -40,19 +92,19 @@ export function parseCdnModuleUrl(url) {
 	return { host, pkg: m[1], version: m[2], subpath: m[3] || '', search: u.search };
 }
 
-// The same package version on each of the three CDNs, original host first.
+// The URLs to try for one module: its vendored copy, then the CDN URL itself
+// (see the header for why the CDN stays second). The other CDNs used to be
+// fallbacks here too; on three.ws the CSP blocks them, and elsewhere the one
+// CDN the caller named is enough.
 export function moduleMirrors(url) {
-	const parsed = parseCdnModuleUrl(url);
-	if (!parsed) return [url];
-	const { pkg, version, subpath, host, search } = parsed;
-	const spec = `${pkg}@${version}${subpath}`;
-	const byHost = {
-		esm: `https://esm.sh/${spec}${host === 'esm' ? search : ''}`,
-		jsdelivr: `https://cdn.jsdelivr.net/npm/${spec}/+esm`,
-		unpkg: `https://unpkg.com/${spec}?module`,
-	};
-	const order = [host, ...['esm', 'jsdelivr', 'unpkg'].filter((h) => h !== host)];
-	return order.map((h) => byHost[h]);
+	return withVendored(url);
+}
+
+// Every URL of a caller's explicit list preceded by its vendored copy, repeats
+// dropped, so an older mirror list (esm.sh, jsDelivr, unpkg) still tries the
+// copies first.
+function selfHostedList(urls) {
+	return [...new Set(urls.flatMap(withVendored))];
 }
 
 function hostOf(url) {
@@ -87,14 +139,14 @@ const _modules = new Map();
 /**
  * Dynamically import the first reachable URL from an ordered list.
  *
- * @param {string|string[]} specifiers  One CDN URL (expanded to its mirrors) or an explicit ordered list.
+ * @param {string|string[]} specifiers  One CDN URL (its vendored copy is tried first) or an explicit ordered list.
  * @param {object} [opts]
  * @param {number} [opts.timeoutMs]   Per-attempt deadline (default 15s).
  * @param {(url: string) => Promise<any>} [opts.importer]  Injectable import() for tests.
  * @returns {Promise<any>}  The module namespace. Rejects with `{ code: 'module_unavailable', hosts }`.
  */
 export function loadModule(specifiers, opts = {}) {
-	const urls = Array.isArray(specifiers) ? specifiers.slice() : moduleMirrors(specifiers);
+	const urls = Array.isArray(specifiers) ? selfHostedList(specifiers) : moduleMirrors(specifiers);
 	if (!urls.length) return Promise.reject(new Error('loadModule: no URLs given'));
 	const key = urls.join('\n');
 	if (_modules.has(key)) return _modules.get(key);
@@ -163,7 +215,7 @@ function appendScript(url, { type, timeoutMs, globalName }) {
  * @returns {Promise<any>}  `window[globalName]` when given, else undefined.
  */
 export function loadScript(urls, opts = {}) {
-	const list = (Array.isArray(urls) ? urls : [urls]).filter(Boolean);
+	const list = selfHostedList((Array.isArray(urls) ? urls : [urls]).filter(Boolean));
 	if (!list.length) return Promise.reject(new Error('loadScript: no URLs given'));
 	const { globalName, type, timeoutMs = DEFAULT_TIMEOUT_MS } = opts;
 	if (globalName && globalThis[globalName] !== undefined) return Promise.resolve(globalThis[globalName]);

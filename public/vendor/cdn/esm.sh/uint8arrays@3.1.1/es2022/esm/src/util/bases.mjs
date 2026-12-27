@@ -1,0 +1,3 @@
+/* esm.sh - uint8arrays@3.1.1/esm/src/util/bases */
+import{bases as o}from"/vendor/cdn/esm.sh/multiformats@_5E9.4.2/basics__target=es2022.js";import{allocUnsafe as s}from"/vendor/cdn/esm.sh/uint8arrays@3.1.1/es2022/alloc.mjs";function d(e,t,n,i){return{name:e,prefix:t,encoder:{name:e,prefix:t,encode:n},decoder:{decode:i}}}var c=d("utf8","u",e=>"u"+new TextDecoder("utf8").decode(e),e=>new TextEncoder().encode(e.substring(1))),r=d("ascii","a",e=>{let t="a";for(let n=0;n<e.length;n++)t+=String.fromCharCode(e[n]);return t},e=>{e=e.substring(1);let t=s(e.length);for(let n=0;n<e.length;n++)t[n]=e.charCodeAt(n);return t}),u={utf8:c,"utf-8":c,hex:o.base16,latin1:r,ascii:r,binary:r,...o},l=u;export{l as default};
+//# sourceMappingURL=bases.mjs.map

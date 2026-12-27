@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/wallet/sendRawTransactionSync */
+import{TransactionReceiptRevertedError as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/transaction.mjs";import{formatTransactionReceipt as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/formatters/transactionReceipt.mjs";async function p(r,{serializedTransaction:e,throwOnReceiptRevert:o,timeout:a}){let n=await r.request({method:"eth_sendRawTransactionSync",params:a?[e,a]:[e]},{retryCount:0}),t=(r.chain?.formatters?.transactionReceipt?.format||s)(n);if(t.status==="reverted"&&o)throw new c({receipt:t});return t}export{p as sendRawTransactionSync};
+//# sourceMappingURL=sendRawTransactionSync.mjs.map

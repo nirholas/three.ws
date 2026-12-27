@@ -56,12 +56,12 @@
 		<script type="importmap">
 		{
 			"imports": {
-				"react": "https://esm.sh/react@18.3.1?dev",
-				"react/jsx-runtime": "https://esm.sh/react@18.3.1/jsx-runtime?dev",
-				"react-dom": "https://esm.sh/react-dom@18.3.1?dev&deps=react@18.3.1",
-				"react-dom/client": "https://esm.sh/react-dom@18.3.1/client?dev&deps=react@18.3.1",
-				"three": "https://esm.sh/three@0.169.0",
-				"three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+				"react": "/vendor/cdn/esm.sh/react@18.3.1__dev.js",
+				"react/jsx-runtime": "/vendor/cdn/esm.sh/react@18.3.1/jsx-runtime__dev.js",
+				"react-dom": "/vendor/cdn/esm.sh/react-dom@18.3.1__dev_deps=react_18.3.1.js",
+				"react-dom/client": "/vendor/cdn/esm.sh/react-dom@18.3.1/client__dev_deps=react_18.3.1.js",
+				"three": "/vendor/cdn/esm.sh/three@0.169.0.js",
+				"three/addons/": "/vendor/cdn/esm.sh/three@0.169.0/examples/jsm/"
 			}
 		}
 		</script>
@@ -126,8 +126,8 @@ const { avatar, loading, error } = useAvatar(id);</pre>
 			// untouched, which loads two React instances and throws "Invalid hook
 			// call" locally. Naming the same URL in both places keeps one instance
 			// in dev and in production.
-			import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client?dev&deps=react@18.3.1';
-			import { createElement as h, useState, useCallback } from 'https://esm.sh/react@18.3.1?dev';
+			import { createRoot } from '/vendor/cdn/esm.sh/react-dom@18.3.1/client__dev_deps=react_18.3.1.js';
+			import { createElement as h, useState, useCallback } from '/vendor/cdn/esm.sh/react@18.3.1__dev.js';
 			import {
 				Avatar,
 				AgentAvatar,

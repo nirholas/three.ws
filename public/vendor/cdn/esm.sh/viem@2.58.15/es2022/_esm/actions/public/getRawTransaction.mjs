@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getRawTransaction */
+import{TransactionNotFoundError as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/transaction.mjs";async function e(a,{hash:t}){let r=await a.request({method:"eth_getRawTransactionByHash",params:[t]},{dedupe:!0});if(!r)throw new n({hash:t});return r}export{e as getRawTransaction};
+//# sourceMappingURL=getRawTransaction.mjs.map

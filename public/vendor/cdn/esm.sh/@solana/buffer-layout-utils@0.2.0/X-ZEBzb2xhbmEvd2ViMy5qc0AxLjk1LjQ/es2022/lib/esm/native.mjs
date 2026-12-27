@@ -1,0 +1,3 @@
+/* esm.sh - @solana/buffer-layout-utils@0.2.0/lib/esm/native */
+import{u8 as u}from"/vendor/cdn/esm.sh/@solana/buffer-layout@_5E4.0.0__target=es2022.js";var s=e=>{let o=e.decode.bind(e),c=e.encode.bind(e);return{decode:o,encode:c}};var x=e=>{let o=u(e),{encode:c,decode:b}=s(o),n=o;return n.decode=(d,r)=>!!b(d,r),n.encode=(d,r,t)=>{let m=Number(d);return c(m,r,t)},n};export{x as bool};
+//# sourceMappingURL=native.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/observe */
+var u=new Map,i=new Map,h=0;function g(n,s,p){let o=++h,t=u.get(n)??{current:[]};t.current=[...t.current,{id:o,fns:s}];let f=()=>{if(!t.current.some(e=>e.id===o)||(t.current=t.current.filter(e=>e.id!==o),t.current.length>0))return;let c=i.get(n);u.delete(n),i.delete(n);let r=c?.();r instanceof Promise&&r.catch(()=>{})};if(t.current.length>1)return f;u.set(n,t);let l={};for(let c in s)l[c]=((...r)=>{for(let e of t.current)e.fns[c]?.(...r)});let a=p(l);return typeof a=="function"&&i.set(n,a),f}export{i as cleanupCache,u as listenersCache,g as observe};
+//# sourceMappingURL=observe.mjs.map

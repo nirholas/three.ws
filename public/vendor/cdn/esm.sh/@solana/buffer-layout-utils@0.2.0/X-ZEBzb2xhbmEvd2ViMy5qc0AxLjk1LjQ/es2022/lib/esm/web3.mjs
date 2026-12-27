@@ -1,0 +1,3 @@
+/* esm.sh - @solana/buffer-layout-utils@0.2.0/lib/esm/web3 */
+import{blob as p}from"/vendor/cdn/esm.sh/@solana/buffer-layout@_5E4.0.0__target=es2022.js";import{PublicKey as u}from"/vendor/cdn/esm.sh/@solana/web3.js@1.95.4/es2022/web3.mjs";var s=e=>{let o=e.decode.bind(e),c=e.encode.bind(e);return{decode:o,encode:c}};var x=e=>{let o=p(32,e),{encode:c,decode:i}=s(o),n=o;return n.decode=(r,d)=>{let t=i(r,d);return new u(t)},n.encode=(r,d,t)=>{let b=r.toBuffer();return c(b,d,t)},n};export{x as publicKey};
+//# sourceMappingURL=web3.mjs.map

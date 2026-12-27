@@ -1,0 +1,3 @@
+/* esm.sh - ethers@6.16.0/lib.esm/utils/properties */
+function i(o,r,s){let e=r.split("|").map(n=>n.trim());for(let n=0;n<e.length;n++)switch(r){case"any":return;case"bigint":case"boolean":case"number":case"string":if(typeof o===r)return}let t=new Error(`invalid value for type ${r}`);throw t.code="INVALID_ARGUMENT",t.argument=`value.${s}`,t.value=o,t}async function c(o){let r=Object.keys(o);return(await Promise.all(r.map(e=>Promise.resolve(o[e])))).reduce((e,t,n)=>(e[r[n]]=t,e),{})}function l(o,r,s){for(let e in r){let t=r[e],n=s?s[e]:null;n&&i(t,n,e),Object.defineProperty(o,e,{enumerable:!0,value:t,writable:!1})}}export{l as defineProperties,c as resolveProperties};
+//# sourceMappingURL=properties.mjs.map

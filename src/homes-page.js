@@ -572,7 +572,7 @@ function loadModelViewer() {
 		if (customElements.get('model-viewer')) return resolve();
 		const s = document.createElement('script');
 		s.type = 'module';
-		s.src = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+		s.src = '/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
 		s.onload = () => customElements.whenDefined('model-viewer').then(resolve);
 		s.onerror = () => reject(new Error('The AR viewer could not be downloaded'));
 		document.head.append(s);

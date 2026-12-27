@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/data/concat */
+function s(t){return typeof t[0]=="string"?f(t):c(t)}function c(t){let n=0;for(let e of t)n+=e.length;let r=new Uint8Array(n),o=0;for(let e of t)r.set(e,o),o+=e.length;return r}function f(t){let n="";for(let r of t)n+=r.startsWith("0x")?r.slice(2):r.replace("0x","");return`0x${n}`}export{s as concat,c as concatBytes,f as concatHex};
+//# sourceMappingURL=concat.mjs.map

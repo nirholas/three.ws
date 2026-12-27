@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/transaction/getSerializedTransactionType */
+import{InvalidSerializedTransactionTypeError as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/transaction.mjs";import{sliceHex as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/slice.mjs";import{hexToNumber as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/fromHex.mjs";function f(e){let r=t(e,0,1);if(r==="0x04")return"eip7702";if(r==="0x03")return"eip4844";if(r==="0x02")return"eip1559";if(r==="0x01")return"eip2930";if(r!=="0x"&&n(r)>=192)return"legacy";throw new i({serializedType:r})}export{f as getSerializedTransactionType};
+//# sourceMappingURL=getSerializedTransactionType.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/wallet/writeContractSync */
+import{sendTransactionSync as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/actions/wallet/sendTransactionSync.mjs";import{writeContract as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/actions/wallet/writeContract.mjs";async function i(n,r){return o.internal(n,t,"sendTransactionSync",r)}export{i as writeContractSync};
+//# sourceMappingURL=writeContractSync.mjs.map

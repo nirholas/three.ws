@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.9.3/Log */
+import*as e from"/vendor/cdn/esm.sh/ox@0.9.3/es2022/Hex.mjs";function t(n,r={}){return{...n,blockNumber:n.blockNumber?BigInt(n.blockNumber):null,logIndex:n.logIndex?Number(n.logIndex):null,transactionIndex:n.transactionIndex?Number(n.transactionIndex):null}}function a(n,r={}){return{address:n.address,blockHash:n.blockHash,blockNumber:typeof n.blockNumber=="bigint"?e.fromNumber(n.blockNumber):null,data:n.data,logIndex:typeof n.logIndex=="number"?e.fromNumber(n.logIndex):null,topics:n.topics,transactionHash:n.transactionHash,transactionIndex:typeof n.transactionIndex=="number"?e.fromNumber(n.transactionIndex):null,removed:n.removed}}export{t as fromRpc,a as toRpc};
+//# sourceMappingURL=Log.mjs.map

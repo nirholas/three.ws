@@ -1,0 +1,5 @@
+/* esm.sh - ethers@6.18.0/lib.esm/wordlists/wordlist-owl */
+import{id as e}from"/vendor/cdn/esm.sh/ethers@6.18.0/es2022/hash.mjs";import{assertArgument as i}from"/vendor/cdn/esm.sh/ethers@6.18.0/es2022/utils.mjs";import{decodeOwl as d}from"/vendor/cdn/esm.sh/ethers@6.18.0/es2022/lib.esm/wordlists/decode-owl.mjs";import{Wordlist as n}from"/vendor/cdn/esm.sh/ethers@6.18.0/es2022/lib.esm/wordlists/wordlist.mjs";var o=class extends n{#t;#o;constructor(r,t,s){super(r),this.#t=t,this.#o=s,this.#r=null}get _data(){return this.#t}_decodeWords(){return d(this.#t)}#r;#s(){if(this.#r==null){let r=this._decodeWords();if(e(r.join(`
+`)+`
+`)!==this.#o)throw new Error(`BIP39 Wordlist for ${this.locale} FAILED`);this.#r=r}return this.#r}getWord(r){let t=this.#s();return i(r>=0&&r<t.length,`invalid word index: ${r}`,"index",r),t[r]}getWordIndex(r){return this.#s().indexOf(r)}};export{o as WordlistOwl};
+//# sourceMappingURL=wordlist-owl.mjs.map

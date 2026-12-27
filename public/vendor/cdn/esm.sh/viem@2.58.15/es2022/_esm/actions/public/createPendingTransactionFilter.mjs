@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/createPendingTransactionFilter */
+import{createFilterRequestScope as r}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/filters/createFilterRequestScope.mjs";async function a(e){let n=r(e,{method:"eth_newPendingTransactionFilter"}),t=await e.request({method:"eth_newPendingTransactionFilter"});return{id:t,request:n(t),type:"transaction"}}export{a as createPendingTransactionFilter};
+//# sourceMappingURL=createPendingTransactionFilter.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/internal/isRangeError */
+import{BaseError as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/base.mjs";import{HttpRequestError as n,RpcRequestError as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/request.mjs";function f(r){if(!(r instanceof o))return!0;let t=r.walk(e=>e instanceof n||e instanceof s);return t?t instanceof s&&t.code===429||t instanceof n&&t.status===void 0?!1:t.status!==401&&t.status!==403&&t.status!==429:!0}export{f as isRangeError};
+//# sourceMappingURL=isRangeError.mjs.map

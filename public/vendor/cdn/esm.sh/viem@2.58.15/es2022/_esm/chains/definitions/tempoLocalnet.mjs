@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/chains/definitions/tempoLocalnet */
+import{chainConfig as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/tempo/chainConfig.mjs";import{defineChain as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/chain/defineChain.mjs";var a=t({...o,id:1337,name:"Tempo",hardfork:"t3",nativeCurrency:{name:"USD",symbol:"USD",decimals:6},rpcUrls:{default:{http:["http://localhost:8545"]}}});export{a as tempoLocalnet};
+//# sourceMappingURL=tempoLocalnet.mjs.map

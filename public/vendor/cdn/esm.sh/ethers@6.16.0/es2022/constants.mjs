@@ -1,0 +1,4 @@
+/* esm.sh - ethers@6.16.0/constants */
+import{ZeroAddress as I}from"/vendor/cdn/esm.sh/ethers@6.16.0/es2022/lib.esm/constants/addresses.mjs";var f="0x0000000000000000000000000000000000000000000000000000000000000000";var e=BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141"),t=BigInt("1000000000000000000"),o=BigInt("0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"),r=BigInt("0x8000000000000000000000000000000000000000000000000000000000000000")*BigInt(-1),n=BigInt("0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");var x="\u039E",s=`Ethereum Signed Message:
+`;export{x as EtherSymbol,n as MaxInt256,o as MaxUint256,s as MessagePrefix,r as MinInt256,e as N,t as WeiPerEther,I as ZeroAddress,f as ZeroHash};
+//# sourceMappingURL=constants.mjs.map

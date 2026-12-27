@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/wallet/signMessage */
+import{parseAccount as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/accounts/utils/parseAccount.mjs";import{AccountNotFoundError as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/account.mjs";import{stringToHex as a,toHex as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";async function g(n,{account:o=n.account,message:r}){if(!o)throw new i({docsPath:"/docs/actions/wallet/signMessage"});let t=e(o);if(t.signMessage)return t.signMessage({message:r});let s=typeof r=="string"?a(r):r.raw instanceof Uint8Array?c(r.raw):r.raw;return n.request({method:"personal_sign",params:[s,t.address]},{retryCount:0})}export{g as signMessage};
+//# sourceMappingURL=signMessage.mjs.map

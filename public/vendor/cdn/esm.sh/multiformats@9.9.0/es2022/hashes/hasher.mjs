@@ -1,0 +1,3 @@
+/* esm.sh - multiformats@9.9.0/hashes/hasher */
+import*as s from"/vendor/cdn/esm.sh/multiformats@9.9.0/es2022/hashes/digest.mjs";var i=({name:n,code:e,encode:t})=>new o(n,e,t),o=class{constructor(e,t,r){this.name=e,this.code=t,this.encode=r}digest(e){if(e instanceof Uint8Array){let t=this.encode(e);return t instanceof Uint8Array?s.create(this.code,t):t.then(r=>s.create(this.code,r))}else throw Error("Unknown type, must be binary type")}};export{o as Hasher,i as from};
+//# sourceMappingURL=hasher.mjs.map

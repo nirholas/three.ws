@@ -1,0 +1,3 @@
+/* esm.sh - multiformats@9.9.0/bases/base58 */
+import{baseX as e}from"/vendor/cdn/esm.sh/multiformats@9.9.0/es2022/esm/src/bases/base.mjs";var b=e({name:"base58btc",prefix:"z",alphabet:"123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"}),t=e({name:"base58flickr",prefix:"Z",alphabet:"123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"});export{b as base58btc,t as base58flickr};
+//# sourceMappingURL=base58.mjs.map

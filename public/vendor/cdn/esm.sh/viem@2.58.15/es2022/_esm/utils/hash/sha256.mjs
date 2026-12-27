@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/hash/sha256 */
+import{sha256 as e}from"/vendor/cdn/esm.sh/@noble/hashes@1.8.0/es2022/sha256.mjs";import{isHex as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/isHex.mjs";import{toBytes as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";import{toHex as f}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";function x(t,r){let s=r||"hex",o=e(i(t,{strict:!1})?m(t):t);return s==="bytes"?o:f(o)}export{x as sha256};
+//# sourceMappingURL=sha256.mjs.map

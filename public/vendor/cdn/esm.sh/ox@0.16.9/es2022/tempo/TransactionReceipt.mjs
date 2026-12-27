@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/tempo/TransactionReceipt */
+import*as o from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/TransactionReceipt.mjs";var p={...o.fromRpcType,"0x76":"tempo"},c={...o.toRpcType,tempo:"0x76"};function n(e){return o.fromRpc(e)}function r(e){return{...o.toRpc(e),feePayer:e.feePayer,feeToken:e.feeToken}}export{n as fromRpc,p as fromRpcType,r as toRpc,c as toRpcType};
+//# sourceMappingURL=TransactionReceipt.mjs.map

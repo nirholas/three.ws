@@ -36,7 +36,18 @@
 // The element is dependency-free apart from <model-viewer>, which is loaded
 // lazily from the npm CDN on first connect (the same source three.ws uses).
 
-const MODEL_VIEWER_CDN = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+// Same origin as this script, like the meshopt decoder below: the three.ws CSP
+// no longer trusts public CDNs for scripts, and a self-hosted copy has the
+// embed's own availability (scripts/vendor-cdn.mjs).
+const MODEL_VIEWER_CDN = (() => {
+	try {
+		const base = new URL(import.meta.url);
+		if (base.protocol === 'http:' || base.protocol === 'https:') return new URL('/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js', base).href;
+	} catch {
+		// inlined or blob: copy: no base URL, use the canonical origin
+	}
+	return 'https://three.ws/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+})();
 // Served from three.ws rather than a public CDN: the decoder is a hard
 // dependency of every compressed avatar, so it must have the same availability
 // as the embed script itself.

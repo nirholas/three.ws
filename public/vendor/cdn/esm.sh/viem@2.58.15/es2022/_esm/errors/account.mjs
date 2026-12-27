@@ -1,0 +1,4 @@
+/* esm.sh - viem@2.58.15/_esm/errors/account */
+import{BaseError as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/base.mjs";var o=class extends e{constructor({docsPath:t}={}){super(["Could not find an Account to execute with this Action.","Please provide an Account with the `account` argument on the Action, or by supplying an `account` to the Client."].join(`
+`),{docsPath:t,docsSlug:"account",name:"AccountNotFoundError"})}},n=class extends e{constructor({docsPath:t,metaMessages:r,type:s}){super(`Account type "${s}" is not supported.`,{docsPath:t,metaMessages:r,name:"AccountTypeNotSupportedError"})}};export{o as AccountNotFoundError,n as AccountTypeNotSupportedError};
+//# sourceMappingURL=account.mjs.map

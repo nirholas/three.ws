@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getFeeHistory */
+import{numberToHex as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";function n(e){let{baseFeePerBlobGas:o,blobGasUsedRatio:a}=e;return{...o&&{baseFeePerBlobGas:o.map(t=>BigInt(t))},baseFeePerGas:e.baseFeePerGas.map(t=>BigInt(t)),...a&&{blobGasUsedRatio:a},gasUsedRatio:e.gasUsedRatio,oldestBlock:BigInt(e.oldestBlock),reward:e.reward?.map(t=>t.map(r=>BigInt(r)))}}async function l(e,{blockCount:o,blockNumber:a,blockTag:t="latest",rewardPercentiles:r}){let s=typeof a=="bigint"?i(a):void 0,m=await e.request({method:"eth_feeHistory",params:[i(o),s||t,r]},{dedupe:!!s});return n(m)}export{l as getFeeHistory};
+//# sourceMappingURL=getFeeHistory.mjs.map

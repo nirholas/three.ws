@@ -95,7 +95,7 @@
 		// model-viewer load and the element injection behind it.
 		ensureScript({ src: '/model-viewer-meshopt.js' }).then(() => {
 			ensureScript({
-				src: 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js',
+				src: '/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js',
 				type: 'module',
 			});
 			// model-viewer needs a <model-viewer> element; swap the canvas for one.

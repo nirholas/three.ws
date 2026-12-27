@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/signature/recoverMessageAddress */
+import{hashMessage as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/signature/hashMessage.mjs";import{recoverAddress as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/signature/recoverAddress.mjs";async function c({message:r,signature:e}){return o({hash:s(r),signature:e})}export{c as recoverMessageAddress};
+//# sourceMappingURL=recoverMessageAddress.mjs.map

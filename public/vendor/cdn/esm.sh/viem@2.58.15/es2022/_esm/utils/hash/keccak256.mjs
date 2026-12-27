@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/hash/keccak256 */
+import{keccak_256 as c}from"/vendor/cdn/esm.sh/@noble/hashes@1.8.0/es2022/sha3.mjs";import{isHex as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/isHex.mjs";import{toBytes as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";import{toHex as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";function x(t,r){let e=r||"hex",o=c(i(t,{strict:!1})?m(t):t);return e==="bytes"?o:s(o)}export{x as keccak256};
+//# sourceMappingURL=keccak256.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/_esm/core/internal/curves */
+import*as f from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Hex.mjs";var t=0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n,a=0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;function n(e,c){return BigInt(f.fromBytes(e))%(c-1n)+1n}export{n as mapToSecretKey,t as p256N,a as secp256k1N};
+//# sourceMappingURL=curves.mjs.map

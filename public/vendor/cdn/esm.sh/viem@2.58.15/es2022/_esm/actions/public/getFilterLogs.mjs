@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getFilterLogs */
+import{parseEventLogs as a}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/abi/parseEventLogs.mjs";import{formatLog as r}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/formatters/log.mjs";async function c(n,{filter:t}){let e=t.strict??!1,o=(await t.request({method:"eth_getFilterLogs",params:[t.id]})).map(s=>r(s));return t.abi?a({abi:t.abi,eventName:t.eventName,logs:o,strict:e}):o}export{c as getFilterLogs};
+//# sourceMappingURL=getFilterLogs.mjs.map

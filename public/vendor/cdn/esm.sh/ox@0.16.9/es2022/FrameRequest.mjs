@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/FrameRequest */
+import*as e from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Frame.mjs";function o(t){let{executionGas:s,stateGas:n,...a}=e.fromRpc({...t,data:t.data??"0x",executionGas:t.executionGas??"0x0",flags:t.flags??"0x0",stateGas:t.stateGas??"0x0",value:t.value??"0x0"});return{...a,...t.executionGas===void 0?{}:{executionGas:s},...t.stateGas===void 0?{}:{stateGas:n}}}function u(t){let{executionGas:s,stateGas:n,...a}=e.toRpc(t);return{...a,...t.executionGas===void 0?{}:{executionGas:s},...t.stateGas===void 0?{}:{stateGas:n}}}export{o as fromRpc,u as toRpc};
+//# sourceMappingURL=FrameRequest.mjs.map

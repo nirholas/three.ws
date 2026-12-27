@@ -163,7 +163,7 @@
 				// printed by setRegisterStatus.
 				const { loadModule } = await import('/load-module.js');
 				const { VersionedTransaction } = await loadModule(
-					'https://esm.sh/@solana/web3.js@1.95.3',
+					'/vendor/cdn/esm.sh/@solana/web3.js@1.95.3.js',
 				);
 				const txBytes = Uint8Array.from(atob(tx_base64), (c) => c.charCodeAt(0));
 				const tx = VersionedTransaction.deserialize(txBytes);

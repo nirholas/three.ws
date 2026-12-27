@@ -43,7 +43,10 @@ import { VoiceActivityDetector, VAD_ASSET_PATH, VAD_SAMPLE_RATE, float32ToWav } 
 // reason), blowing that embed from ~600KB to 70+MB and tripping Cloud Run's
 // response-size limit. loadModule()'s import() specifier is a runtime string,
 // which no bundler can resolve at build time, so this stays lazy everywhere.
-const TRANSFORMERS_CDN_URL = 'https://esm.sh/@huggingface/transformers@4.3.1';
+// jsDelivr's single-file ESM build at an exact version, allowed by its own
+// pinned script-src entry in vercel.json. Not self-hosted under /vendor/cdn:
+// GitHub push protection reads a model-name table in the build as an API key.
+const TRANSFORMERS_CDN_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.1/dist/transformers.min.js';
 
 export const ON_DEVICE_MODELS = Object.freeze({
 	english: 'onnx-community/moonshine-base-ONNX',

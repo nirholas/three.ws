@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/chains/definitions/zksyncLocalCustomHyperchain */
+import{defineChain as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/chain/defineChain.mjs";import{chainConfig as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/zksync/chainConfig.mjs";var a=t({...o,id:272,name:"ZKsync CLI Local Custom Hyperchain",nativeCurrency:{name:"BAT",symbol:"BAT",decimals:18},rpcUrls:{default:{http:["http://localhost:15200"],webSocket:["ws://localhost:15201"]}},blockExplorers:{default:{name:"ZKsync explorer",url:"http://localhost:15005/",apiUrl:"http://localhost:15005/api"}},testnet:!0});export{a as zksyncLocalCustomHyperchain};
+//# sourceMappingURL=zksyncLocalCustomHyperchain.mjs.map

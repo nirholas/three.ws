@@ -15,6 +15,10 @@
 
 const VERSION = '4.4.0';
 const SOURCES = [
+	// Self-hosted copy first (scripts/vendor-cdn.mjs). The three.ws CSP no longer
+	// allowlists the public CDNs below for scripts; they remain for this loader
+	// running inside other sites' pages, where the root-relative copy 404s.
+	`/vendor/cdn/jsdelivr/npm/@google/model-viewer@${VERSION}/dist/model-viewer.min.js`,
 	`https://cdn.jsdelivr.net/npm/@google/model-viewer@${VERSION}/dist/model-viewer.min.js`,
 	`https://cdnjs.cloudflare.com/ajax/libs/model-viewer/${VERSION}/model-viewer.min.js`,
 	`https://unpkg.com/@google/model-viewer@${VERSION}/dist/model-viewer.min.js`,

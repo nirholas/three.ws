@@ -10,13 +10,26 @@ const BASE = 'https://three.ws/';
 // is inlined here rather than imported from /load-module.js.
 const THREE_VERSION = '0.160.0';
 const MODULE_TIMEOUT_MS = 15000;
+// The self-hosted copy (scripts/vendor-cdn.mjs) on the origin that served this
+// file comes first: the three.ws CSP no longer trusts public CDNs for scripts.
+// Inside a Claude artifact that origin may be blocked, and the CDNs follow.
+const SELF = (() => {
+	try {
+		const base = new URL(import.meta.url);
+		return base.protocol === 'https:' || base.protocol === 'http:' ? base.origin : 'https://three.ws';
+	} catch {
+		return 'https://three.ws';
+	}
+})();
 const THREE_MIRRORS = {
 	three: [
+		`${SELF}/vendor/cdn/esm.sh/three@${THREE_VERSION}.js`,
 		`https://esm.sh/three@${THREE_VERSION}`,
 		`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/+esm`,
 		`https://unpkg.com/three@${THREE_VERSION}?module`,
 	],
 	gltf: [
+		`${SELF}/vendor/cdn/esm.sh/three@${THREE_VERSION}/examples/jsm/loaders/GLTFLoader.js`,
 		`https://esm.sh/three@${THREE_VERSION}/examples/jsm/loaders/GLTFLoader.js`,
 		`https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/examples/jsm/loaders/GLTFLoader.js/+esm`,
 		`https://unpkg.com/three@${THREE_VERSION}/examples/jsm/loaders/GLTFLoader.js?module`,

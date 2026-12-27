@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/address/isAddress */
+import{LruMap as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/lru.mjs";import{checksumAddress as u}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/address/getAddress.mjs";var f=/^0x[a-fA-F0-9]{40}$/,r=new i(8192);function m(t,o){let{strict:n=!0}=o??{};if(!f.test(t))return!1;if(!n||t.toLowerCase()===t)return!0;let e=r.get(t);return e===void 0&&(e=u(t)===t,r.set(t,e)),e}export{m as isAddress,r as isAddressCache};
+//# sourceMappingURL=isAddress.mjs.map

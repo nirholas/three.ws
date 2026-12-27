@@ -1,0 +1,3 @@
+/* esm.sh - es-toolkit@1.44.0/dist/function/debounce */
+function g(s,r,{signal:o,edges:e}={}){let t,l=null,a=e!=null&&e.includes("leading"),f=e==null||e.includes("trailing"),u=()=>{l!==null&&(s.apply(t,l),t=void 0,l=null)},h=()=>{f&&u(),c()},n=null,d=()=>{n!=null&&clearTimeout(n),n=setTimeout(()=>{n=null,h()},r)},m=()=>{n!==null&&(clearTimeout(n),n=null)},c=()=>{m(),t=void 0,l=null},T=()=>{u()},i=function(...p){if(o?.aborted)return;t=this,l=p;let b=n==null;d(),a&&b&&u()};return i.schedule=d,i.cancel=c,i.flush=T,o?.addEventListener("abort",c,{once:!0}),i}export{g as debounce};
+//# sourceMappingURL=debounce.mjs.map

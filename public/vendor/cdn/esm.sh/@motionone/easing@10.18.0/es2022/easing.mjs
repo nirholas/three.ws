@@ -1,0 +1,3 @@
+/* esm.sh - @motionone/easing@10.18.0 */
+import{noopReturn as a}from"/vendor/cdn/esm.sh/@motionone/utils@_5E10.18.0__target=es2022.js";var s=(n,e,t)=>(((1-3*t+3*e)*n+(3*t-6*e))*n+3*e)*n,f=1e-7,d=12;function b(n,e,t,r,o){let i,c,u=0;do c=e+(t-e)/2,i=s(c,r,o)-n,i>0?t=c:e=c;while(Math.abs(i)>f&&++u<d);return c}function l(n,e,t,r){if(n===e&&t===r)return a;let o=i=>b(i,0,1,n,t);return i=>i===0||i===1?i:s(o(i),e,r)}import{clamp as x}from"/vendor/cdn/esm.sh/@motionone/utils@_5E10.18.0__target=es2022.js";var h=(n,e="end")=>t=>{t=e==="end"?Math.min(t,.999):Math.max(t,.001);let r=t*n,o=e==="end"?Math.floor(r):Math.ceil(r);return x(0,1,o/n)};export{l as cubicBezier,h as steps};
+//# sourceMappingURL=easing.mjs.map

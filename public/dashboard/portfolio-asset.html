@@ -541,7 +541,7 @@
 
 			async function ensureChart() {
 				if (chart) return;
-				const mod = await loadCdnModule('https://esm.sh/lightweight-charts@4.2.3');
+				const mod = await loadCdnModule('/vendor/cdn/esm.sh/lightweight-charts@4.2.3.js');
 				const { createChart, AreaSeries } = mod;
 				chartEl = $$('chart');
 				chartTooltip = $$('chart-tooltip');
@@ -660,7 +660,7 @@
 					$$('close').onclick = closeModal;
 					$$('qr-copy').onclick = () => navigator.clipboard.writeText(w.address);
 					try {
-						const mod = await loadCdnModule('https://esm.sh/qrcode@1.5.3');
+						const mod = await loadCdnModule('/vendor/cdn/esm.sh/qrcode@1.5.3.js');
 						const QR = mod.default ?? mod;
 						await QR.toCanvas($$('qr-canvas'), w.address, { width: 220, margin: 1, color: { dark: '#000', light: '#ffffff' } });
 					} catch (err) {

@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/_esm/core/internal/caches */
+var s=class extends Map{constructor(e){super(),Object.defineProperty(this,"maxSize",{enumerable:!0,configurable:!0,writable:!0,value:void 0}),this.maxSize=e}get(e){let t=super.get(e);return t===void 0||(super.delete(e),super.set(e,t)),t}set(e,t){if(super.delete(e),super.set(e,t),this.maxSize&&this.size>this.maxSize){let r=this.keys().next().value;r!==void 0&&this.delete(r)}return this}};var a={checksum:new s(8192),signatureHash:new s(8192),typeHash:new s(1024)};export{a as caches};
+//# sourceMappingURL=caches.mjs.map

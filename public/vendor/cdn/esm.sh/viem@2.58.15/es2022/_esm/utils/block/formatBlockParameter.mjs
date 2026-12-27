@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/block/formatBlockParameter */
+import{BaseError as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/base.mjs";import{numberToHex as a}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";function l(n){let{blockHash:r,blockNumber:o,blockTag:t,requireCanonical:e}=n;if(e!==void 0&&!r)throw new i("`requireCanonical` can only be provided when `blockHash` is set.");return r?e?{blockHash:r,requireCanonical:e}:{blockHash:r}:typeof o=="bigint"?a(o):t??"latest"}export{l as formatBlockParameter};
+//# sourceMappingURL=formatBlockParameter.mjs.map

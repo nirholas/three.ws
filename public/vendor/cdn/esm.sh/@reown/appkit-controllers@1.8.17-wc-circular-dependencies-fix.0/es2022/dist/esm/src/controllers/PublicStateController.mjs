@@ -1,0 +1,3 @@
+/* esm.sh - @reown/appkit-controllers@1.8.17-wc-circular-dependencies-fix.0/dist/esm/src/controllers/PublicStateController */
+import{proxy as s,subscribe as t}from"/vendor/cdn/esm.sh/valtio@2.1.7/es2022/vanilla.mjs";import{subscribeKey as i}from"/vendor/cdn/esm.sh/valtio@2.1.7/es2022/vanilla/utils.mjs";var e=s({loading:!1,open:!1,selectedNetworkId:void 0,activeChain:void 0,initialized:!1,connectingWallet:void 0}),a={state:e,subscribe(n){return t(e,()=>n(e))},subscribeOpen(n){return i(e,"open",n)},set(n){Object.assign(e,{...e,...n})}};export{a as PublicStateController};
+//# sourceMappingURL=PublicStateController.mjs.map

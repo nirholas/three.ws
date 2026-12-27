@@ -1,0 +1,3 @@
+/* esm.sh - @solana/spl-token-metadata@0.1.6/lib/esm/field */
+import{addCodecSizePrefix as t,getU32Codec as m,getUtf8Codec as n,getStructCodec as a,getTupleCodec as c,getUnitCodec as r}from"/vendor/cdn/esm.sh/@solana/codecs@2.0.0-rc.1/es2022/codecs.mjs";var o;(function(e){e[e.Name=0]="Name",e[e.Symbol=1]="Symbol",e[e.Uri=2]="Uri"})(o||(o={}));var i=()=>[["Name",r()],["Symbol",r()],["Uri",r()],["Key",a([["value",c([t(n(),m())])]])]];function y(e){return e===o.Name||e==="Name"||e==="name"?{__kind:"Name"}:e===o.Symbol||e==="Symbol"||e==="symbol"?{__kind:"Symbol"}:e===o.Uri||e==="Uri"||e==="uri"?{__kind:"Uri"}:{__kind:"Key",value:[e]}}export{o as Field,i as getFieldCodec,y as getFieldConfig};
+//# sourceMappingURL=field.mjs.map

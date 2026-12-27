@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/op-stack/chainConfig */
+import{contracts as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/op-stack/contracts.mjs";import{formatters as r}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/op-stack/formatters.mjs";import{serializers as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/op-stack/serializers.mjs";var e={blockTime:2e3,contracts:o,formatters:r,serializers:t};export{e as chainConfig};
+//# sourceMappingURL=chainConfig.mjs.map

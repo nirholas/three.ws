@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.9.3/BlsPoint */
+import{bls12_381 as e}from"/vendor/cdn/esm.sh/@noble/curves@1.9.1/es2022/bls12-381.mjs";import*as r from"/vendor/cdn/esm.sh/ox@0.9.3/es2022/Hex.mjs";function x(t){let o=typeof t.z=="bigint"?e.G1:e.G2;return new o.ProjectivePoint(t.x,t.y,t.z).toRawBytes()}function s(t){return r.fromBytes(x(t))}function f(t){let n=(t.length===48?e.G1:e.G2).ProjectivePoint.fromHex(t);return{x:n.px,y:n.py,z:n.pz}}function u(t,o){return f(r.toBytes(t),o)}export{f as fromBytes,u as fromHex,x as toBytes,s as toHex};
+//# sourceMappingURL=BlsPoint.mjs.map

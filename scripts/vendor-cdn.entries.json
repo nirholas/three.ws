@@ -1,0 +1,415 @@
+{
+	"comment": "Every third-party script the site runs, by its CDN URL. scripts/vendor-cdn.mjs mirrors each (and its import graph) into public/vendor/cdn/. Add a URL here, run the script, and load it through vendorPath()/selfHosted() from public/load-module.js or its /vendor/cdn/ path.",
+	"scripts": [
+		{
+			"url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js",
+			"usedBy": [
+				"public/demos/brain.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js",
+			"usedBy": [
+				"api/_lib/asset-snippets.js",
+				"api/_mcp-studio/teams/tools.js",
+				"api/_mcp/render.js",
+				"api/forge-share.js",
+				"pages/a-edit.html",
+				"pages/ar-view.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.3/+esm",
+			"usedBy": [
+				"src/runtime/neural-tts.js"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.3/modules/worker-tts.mjs",
+			"usedBy": [
+				"src/runtime/neural-tts.js (worker)"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/altcha@latest/dist/altcha.min.js",
+			"usedBy": [
+				"public/login.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/gridstack@10.1.2/dist/gridstack-all.js",
+			"usedBy": [
+				"public/pump-grid-poc.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm",
+			"usedBy": [
+				"public/demos/3d-home.html",
+				"public/demos/checkout.html",
+				"public/demos/login-2.html",
+				"public/demos/pricing.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js",
+			"usedBy": [
+				"pages/ibm/hello.html",
+				"pages/ibm/hello.live.html",
+				"pages/ibm/x402-demo.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js",
+			"usedBy": [
+				"public/demos/brain.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js",
+			"usedBy": [
+				"pages/recipe.html",
+				"pages/tutorial.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs",
+			"usedBy": [
+				"public/studio/knowledge-panel.js"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs",
+			"usedBy": [
+				"public/studio/knowledge-panel.js"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm",
+			"usedBy": [
+				"public/ar-forge.html"
+			]
+		},
+		{
+			"url": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+			"usedBy": [
+				"chat/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@0xsplits/splits-sdk@6.5.0?bundle-deps",
+			"usedBy": [
+				"public/demos/skill-royalty.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@0xsplits/splits-sdk@6.5.0/constants?bundle-deps",
+			"usedBy": [
+				"public/demos/skill-royalty.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@ethereum-attestation-service/eas-sdk@2.9.0?bundle-deps",
+			"usedBy": [
+				"public/demos/eas-reputation.html",
+				"public/reputation/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@gradio/client@1.7.1",
+			"usedBy": [
+				"public/demos/agents/auto-rig.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@noble/curves@2.2.0/ed25519.js",
+			"usedBy": [
+				"public/vanity/verify/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@noble/hashes@1.4.0/sha3?bundle",
+			"usedBy": [
+				"public/x402.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@noble/hashes@1.8.0/hkdf",
+			"usedBy": [
+				"public/vanity/verify/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@noble/hashes@1.8.0/hmac",
+			"usedBy": [
+				"public/vanity/verify/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@noble/hashes@1.8.0/sha256",
+			"usedBy": [
+				"public/vanity/verify/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@noble/hashes@1.8.0/utils",
+			"usedBy": [
+				"public/vanity/verify/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@ricky0123/vad-web@0.0.31?deps=onnxruntime-web@1.31.1",
+			"usedBy": [
+				"src/voice/vad.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/spl-token@0.4",
+			"usedBy": [
+				"chat/src/tools.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/spl-token@0.4.14?bundle&deps=@solana/web3.js@1.95.4",
+			"usedBy": [
+				"public/studio/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/web3.js@1",
+			"usedBy": [
+				"chat/src/tools.js",
+				"public/pay/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/web3.js@1.95.3",
+			"usedBy": [
+				"public/agent-passport.html",
+				"public/dashboard/sns.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/web3.js@1.95.3?bundle",
+			"usedBy": [
+				"public/x402-pay-core.js",
+				"public/x402.js",
+				"public/x402/studio.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/web3.js@1.95.4?bundle",
+			"usedBy": [
+				"public/studio/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@solana/web3.js@1.98.4",
+			"usedBy": [
+				"public/dashboard/agent-pumpfun.html",
+				"public/studio/fees-panel.js",
+				"public/studio/launch-panel.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@three-ws/agent-ui@0.2.1",
+			"usedBy": [
+				"public/404.html",
+				"public/500.html",
+				"public/demos/404.html",
+				"public/demos/login.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/@wallet-standard/app@1.1.0?bundle",
+			"usedBy": [
+				"public/x402.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@walletconnect/ethereum-provider@2.17.0",
+			"usedBy": [
+				"src/auth/walletconnect-bridge.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/@walletconnect/ethereum-provider@2.23.9",
+			"usedBy": [
+				"public/wallet/wc-provider.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/bs58@6.0.0",
+			"usedBy": [
+				"public/vanity/verify/index.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/ethers@6.13.4",
+			"usedBy": [
+				"public/demos/eas-reputation.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/ethers@6.16.0",
+			"usedBy": [
+				"public/reputation/index.html",
+				"public/wallet/connect-button.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/leaflet@1.9.4",
+			"usedBy": [
+				"src/shared/leaflet-loader.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/lightweight-charts@4.2.3",
+			"usedBy": [
+				"public/dashboard/portfolio-asset.html",
+				"public/dashboard/portfolio.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/livekit-client@2.26.2",
+			"usedBy": [
+				"src/runtime/livekit-voice.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/qrcode@1.5.3",
+			"usedBy": [
+				"public/dashboard/portfolio-asset.html",
+				"public/dashboard/portfolio.html",
+				"public/studio/launch-panel.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/react-dom@18.3.1?dev&deps=react@18.3.1",
+			"usedBy": [
+				"public/demos/react-sdk.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/react-dom@18.3.1/client?dev&deps=react@18.3.1",
+			"usedBy": [
+				"public/demos/react-sdk.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/react@18.3.1?dev",
+			"usedBy": [
+				"public/demos/react-sdk.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/react@18.3.1/jsx-runtime?dev",
+			"usedBy": [
+				"public/demos/react-sdk.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0",
+			"usedBy": [
+				"chat/public/forge-viewer.html",
+				"chat/src/tools.js",
+				"public/chat/forge-viewer.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+			"usedBy": [
+				"chat/src/tools.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js?external=three",
+			"usedBy": [
+				"chat/public/forge-viewer.html",
+				"public/chat/forge-viewer.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0/examples/jsm/environments/RoomEnvironment.js?external=three",
+			"usedBy": [
+				"chat/public/forge-viewer.html",
+				"public/chat/forge-viewer.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js",
+			"usedBy": [
+				"chat/public/forge-viewer.html",
+				"public/chat/forge-viewer.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js",
+			"usedBy": [
+				"chat/src/tools.js",
+				"public/artifact.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js?external=three",
+			"usedBy": [
+				"chat/public/forge-viewer.html",
+				"public/chat/forge-viewer.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.169.0",
+			"usedBy": [
+				"public/demos/react-sdk.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.176.0",
+			"usedBy": [
+				"src/artifact/entry.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.176.0/examples/jsm/controls/OrbitControls.js",
+			"usedBy": [
+				"src/artifact/entry.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.176.0/examples/jsm/loaders/GLTFLoader.js",
+			"usedBy": [
+				"src/artifact/entry.js"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.184.0",
+			"usedBy": [
+				"public/demos/agents/auto-rig.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/three@0.184.0/examples/jsm/controls/OrbitControls.js",
+			"usedBy": [
+				"public/demos/agents/auto-rig.html (import map)"
+			]
+		},
+		{
+			"url": "https://esm.sh/viem@2",
+			"usedBy": [
+				"public/demos/skill-royalty.html"
+			]
+		},
+		{
+			"url": "https://esm.sh/viem@2/chains",
+			"usedBy": [
+				"public/demos/skill-royalty.html"
+			]
+		},
+		{
+			"url": "https://unpkg.com/three@0.157.0/build/three.module.js",
+			"usedBy": [
+				"pages/pump-live.html"
+			]
+		}
+	]
+}

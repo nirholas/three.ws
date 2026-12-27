@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getContractEvents */
+import{getAbiItem as v}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/abi/getAbiItem.mjs";import{getAction as d}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/getAction.mjs";import{getLogs as l}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/actions/public/getLogs.mjs";async function y(r,s){let{abi:o,address:m,args:c,blockHash:a,eventName:t,fromBlock:i,toBlock:g,strict:f}=s,e=t?v({abi:o,name:t}):void 0,p=e?.anonymous?[e]:o.filter(n=>n.type==="event"&&(!t||n.name===t));return d(r,l,"getLogs")({address:m,args:c,blockHash:a,event:e,events:p,fromBlock:i,toBlock:g,strict:f})}export{y as getContractEvents};
+//# sourceMappingURL=getContractEvents.mjs.map

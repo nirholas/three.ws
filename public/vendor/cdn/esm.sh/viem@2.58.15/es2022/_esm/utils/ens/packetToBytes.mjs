@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/ens/packetToBytes */
+import{stringToBytes as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";function h(o){return`[${o.slice(2)}]`}import{labelhash as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/ens/labelhash.mjs";function y(o){let l=o.replace(/^\.|\.$/gm,"");if(l.length===0)return new Uint8Array(1);let e=new Uint8Array(s(l).byteLength+2),t=0,i=l.split(".");for(let r=0;r<i.length;r++){let n=s(i[r]);n.byteLength>255&&(n=s(h(c(i[r])))),e[t]=n.length,e.set(n,t+1),t+=n.length+1}return e.byteLength!==t+1?e.slice(0,t+1):e}export{y as packetToBytes};
+//# sourceMappingURL=packetToBytes.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/errors/utils */
+var o=r=>r;function n(r){if(r?.reason)return r.reason;if(typeof DOMException=="function")return new DOMException("This operation was aborted","AbortError");let t=new Error("This operation was aborted");return t.name="AbortError",t}function s(r){return typeof r=="object"&&r!==null&&"name"in r&&r.name==="AbortError"}var a=r=>{try{let t=new URL(r),e=t.searchParams.has("token");return!t.username&&!t.password&&!e?r:(t.username="",t.password="",e&&t.searchParams.set("token","redacted"),t.toString())}catch{return r}};export{n as getAbortError,o as getContractAddress,a as getUrl,s as isAbortError};
+//# sourceMappingURL=utils.mjs.map

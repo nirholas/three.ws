@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/test/getMetadata */
+async function n(e){let{chainId:o,clientVersion:a,forkedNetwork:t,instanceId:r,latestBlockHash:k,latestBlockNumber:c}=await e.request({method:`${e.mode}_metadata`});return{chainId:o,clientVersion:a,...t&&{forkedNetwork:{chainId:t.chainId,forkBlockHash:t.forkBlockHash,forkBlockNumber:BigInt(t.forkBlockNumber)}},instanceId:r,latestBlockHash:k,latestBlockNumber:BigInt(c)}}export{n as getMetadata};
+//# sourceMappingURL=getMetadata.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - es-toolkit@1.44.0/dist/string/trimEnd */
+function t(n,i){if(i===void 0)return n.trimEnd();let e=n.length;switch(typeof i){case"string":{if(i.length!==1)throw new Error("The 'chars' parameter should be a single character string.");for(;e>0&&n[e-1]===i;)e--;break}case"object":for(;e>0&&i.includes(n[e-1]);)e--}return n.substring(0,e)}export{t as trimEnd};
+//# sourceMappingURL=trimEnd.mjs.map

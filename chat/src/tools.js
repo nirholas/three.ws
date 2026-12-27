@@ -79,7 +79,7 @@ if (!buildRes.ok) { const e = await buildRes.json().catch(() => ({})); throw new
 const built = await buildRes.json();
 const networkLabel = network === 'devnet' ? 'Solana Devnet' : 'Solana';
 await window.requestWalletApproval(Object.assign({ network: networkLabel, from: sender, to: recipient, amount: String(amount), token }, memo ? { memo } : {}));
-const web3 = await import('https://esm.sh/@solana/web3.js@1');
+const web3 = await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
 const txBytes = Uint8Array.from(atob(built.transaction), c => c.charCodeAt(0));
 let tx; try { tx = web3.VersionedTransaction.deserialize(txBytes); } catch { tx = web3.Transaction.from(txBytes); }
 let signature;
@@ -110,7 +110,7 @@ const buildRes = await fetch('/api/tx/solana/build-swap', {
 if (!buildRes.ok) { const e = await buildRes.json().catch(() => ({})); throw new Error(e.message || 'Failed to get swap route'); }
 const built = await buildRes.json();
 await window.requestWalletApproval({ network: 'Solana', from: sender, to: 'Jupiter (DEX aggregator)', amount: String(amount), token: inputMint.slice(0, 6) + '… → ' + outputMint.slice(0, 6) + '…', memo: '~' + built.outputAmount + ' out, ' + built.priceImpactPct + '% price impact' });
-const web3 = await import('https://esm.sh/@solana/web3.js@1');
+const web3 = await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
 const txBytes = Uint8Array.from(atob(built.transaction), c => c.charCodeAt(0));
 let tx; try { tx = web3.VersionedTransaction.deserialize(txBytes); } catch { tx = web3.Transaction.from(txBytes); }
 let signature;
@@ -546,8 +546,8 @@ html,body{margin:0;height:100%;background:#0b0d10;color:#e5e7eb;font-family:ui-s
 </style></head><body>
 <div id="hud">Loading…</div><div id="err"></div>
 <script type="module">
-import * as THREE from 'https://esm.sh/three@0.160.0';
-import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import * as THREE from '/vendor/cdn/esm.sh/three@0.160.0.js';
+import { OrbitControls } from '/vendor/cdn/esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const ID = \${JSON.stringify(id)}, DAYS = \${JSON.stringify(days)};
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(0x0b0d10);
@@ -695,7 +695,7 @@ html,body{margin:0;height:100%;background:#0b0d10;color:#e5e7eb;font-family:ui-s
 <div id="info"><div id="name">Loading…</div><div id="price">-</div><div id="chg">-</div></div>
 <div id="err"></div>
 <script type="module">
-import * as THREE from 'https://esm.sh/three@0.160.0';
+import * as THREE from '/vendor/cdn/esm.sh/three@0.160.0.js';
 const ID = \${JSON.stringify(id)};
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
@@ -857,7 +857,7 @@ const prep = await fetch('/api/pump/launch-prep', {
 if (!prep.ok) throw new Error('launch-prep failed: ' + prep.status + ' ' + await prep.text());
 const { prep_id, mint, mint_secret_key_b64, tx_base64 } = await prep.json();
 if (!prep_id || !mint || !tx_base64) throw new Error('launch-prep returned incomplete data');
-const { VersionedTransaction, Keypair } = await import('https://esm.sh/@solana/web3.js@1');
+const { VersionedTransaction, Keypair } = await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
 const txBytes = Uint8Array.from(atob(tx_base64), c => c.charCodeAt(0));
 const tx = VersionedTransaction.deserialize(txBytes);
 if (mint_secret_key_b64) {
@@ -929,8 +929,8 @@ html,body{margin:0;height:100%;background:#0b0d10;color:#e5e7eb;font-family:ui-s
 </style></head><body>
 <div id="hud"></div>
 <script type="module">
-import * as THREE from 'https://esm.sh/three@0.160.0';
-import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import * as THREE from '/vendor/cdn/esm.sh/three@0.160.0.js';
+import { OrbitControls } from '/vendor/cdn/esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const TX = \${JSON.stringify(d)}, T = \${JSON.stringify(transfers)};
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(0x0b0d10);
@@ -1075,9 +1075,9 @@ return { mint, signature, metadataUri, explorer: 'https://solscan.io/tx/' + sign
 	</style></head><body>
 	<div id="hud">\${meta.name || 'NFT'}</div>
 	<script type="module">
-	import * as THREE from 'https://esm.sh/three@0.160.0';
-	import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-	import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+	import * as THREE from '/vendor/cdn/esm.sh/three@0.160.0.js';
+	import { OrbitControls } from '/vendor/cdn/esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+	import { GLTFLoader } from '/vendor/cdn/esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 	const META = \${JSON.stringify(meta)};
 	const renderer = new THREE.WebGLRenderer({ antialias: true });
 	renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(0x0b0d10);
@@ -1334,8 +1334,8 @@ return {
 	</style></head><body>
 	<div id="hud"></div>
 	<script type="module">
-	import * as THREE from 'https://esm.sh/three@0.160.0';
-	import { OrbitControls } from 'https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+	import * as THREE from '/vendor/cdn/esm.sh/three@0.160.0.js';
+	import { OrbitControls } from '/vendor/cdn/esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 	const TOP = \${JSON.stringify(top)};
 	const renderer = new THREE.WebGLRenderer({ antialias: true });
 	renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight); renderer.setClearColor(0x0b0d10);
@@ -1923,7 +1923,7 @@ const prep = await fetch('/api/agents/payments/${action}-prep', {
   body: JSON.stringify({ ...args, wallet_address: payer }),
 }).then(r => r.json());
 if (prep.error) throw new Error(prep.error);
-const { Transaction, VersionedTransaction } = await import('https://esm.sh/@solana/web3.js@1');
+const { Transaction, VersionedTransaction } = await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
 const txBytes = Uint8Array.from(atob(prep.tx_base64), c => c.charCodeAt(0));
 let signed;
 try {
@@ -1933,7 +1933,7 @@ try {
   const tx = Transaction.from(txBytes);
   signed = await wallet.signTransaction(tx);
 }
-const conn = new (await import('https://esm.sh/@solana/web3.js@1')).Connection(
+const conn = new (await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js')).Connection(
   'https://api.mainnet-beta.solana.com', 'confirmed'
 );
 const sig = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: false });
@@ -2055,7 +2055,7 @@ const prep = await fetch('/api/pump/${prepAction}', {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify(prepBody),
 }).then(async r => { if (!r.ok) throw new Error(await r.text()); return r.json(); });
-const web3 = await import('https://esm.sh/@solana/web3.js@1');
+const web3 = await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
 const txBytes = Uint8Array.from(atob(prep.tx_base64), c => c.charCodeAt(0));
 let signed;
 try {
@@ -2206,8 +2206,8 @@ return await r.json();`,
 if (!wallet) throw new Error('No Solana wallet found.');
 if (!wallet.isConnected) await wallet.connect();
 const payer = wallet.publicKey.toBase58();
-const web3 = await import('https://esm.sh/@solana/web3.js@1');
-const spl = await import('https://esm.sh/@solana/spl-token@0.4');
+const web3 = await import('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
+const spl = await import('/vendor/cdn/esm.sh/@solana/spl-token@0.4.js');
 const conn = new web3.Connection('https://api.mainnet-beta.solana.com', 'confirmed');
 const mintPk = new web3.PublicKey(args.mint);
 const TOKEN22 = new web3.PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');

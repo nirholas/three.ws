@@ -1,0 +1,5 @@
+/* esm.sh - pony-cause@2.1.11 */
+var o=class s extends Error{constructor(t,{cause:n}={}){super(t),this.name=s.name,n&&(this.cause=n),this.message=t}};var f=(s,t)=>{if(!s||!t||!(s instanceof Error)||!(t.prototype instanceof Error)&&t!==Error)return;let n=new Set,e=s;for(;e&&!n.has(e);){if(n.add(e),e instanceof t)return e;e=a(e)}},a=s=>{if(!(!s||typeof s!="object"||!("cause"in s)))if(typeof s.cause=="function"){let t=s.cause();return t instanceof Error?t:void 0}else return s.cause instanceof Error?s.cause:void 0},r=(s,t)=>{if(!(s instanceof Error))return"";let n=s.stack||"";if(t.has(s))return n+`
+causes have become circular...`;let e=a(s);return e?(t.add(s),n+`
+caused by: `+r(e,t)):n},d=s=>r(s,new Set),i=(s,t,n)=>{if(!(s instanceof Error))return"";let e=n?"":s.message||"";if(t.has(s))return e+": ...";let u=a(s);if(u){t.add(s);let c="cause"in s&&typeof s.cause=="function";return e+(c?"":": ")+i(u,t,c)}else return e},h=s=>i(s,new Set);export{o as ErrorWithCause,f as findCauseByReference,a as getErrorCause,h as messageWithCauses,d as stackWithCauses};
+//# sourceMappingURL=pony-cause.mjs.map

@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/signature/recoverAddress */
+import{publicKeyToAddress as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/accounts/utils/publicKeyToAddress.mjs";import{recoverPublicKey as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/signature/recoverPublicKey.mjs";async function s({hash:r,signature:e}){return o(await c({hash:r,signature:e}))}export{s as recoverAddress};
+//# sourceMappingURL=recoverAddress.mjs.map

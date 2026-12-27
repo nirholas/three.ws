@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/errors/getTransactionError */
+import{UnknownNodeError as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/node.mjs";import{TransactionExecutionError as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/transaction.mjs";import{getNodeError as u}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/errors/getNodeError.mjs";function s(r,{docsPath:t,...o}){let e=(()=>{let n=u(r,o);return n instanceof c?r:n})();return new i(e,{docsPath:t,...o})}export{s as getTransactionError};
+//# sourceMappingURL=getTransactionError.mjs.map

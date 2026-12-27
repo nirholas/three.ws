@@ -1,0 +1,3 @@
+/* esm.sh - motion@10.16.2 */
+export*from"/vendor/cdn/esm.sh/@motionone/dom@_5E10.16.2__target=es2022.js";export*from"/vendor/cdn/esm.sh/@motionone/types@_5E10.15.1__target=es2022.js";import{animate as o,withControls as i}from"/vendor/cdn/esm.sh/@motionone/dom@_5E10.16.2__target=es2022.js";import{isFunction as a}from"/vendor/cdn/esm.sh/@motionone/utils@_5E10.15.1__target=es2022.js";import{Animation as m}from"/vendor/cdn/esm.sh/@motionone/animation@_5E10.15.1__target=es2022.js";function e(t,r={}){return i([()=>{let n=new m(t,[0,1],r);return n.finished.catch(()=>{}),n}],r,r.duration)}function f(t,r,n){return(a(t)?e:o)(t,r,n)}export{f as animate};
+//# sourceMappingURL=motion.mjs.map

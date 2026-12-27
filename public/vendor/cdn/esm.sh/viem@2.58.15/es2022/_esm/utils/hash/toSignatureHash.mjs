@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/hash/toSignatureHash */
+import{formatAbiItem as c}from"/vendor/cdn/esm.sh/abitype@1.2.3/es2022/abitype.mjs";import{LruMap as h}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/lru.mjs";import{toBytes as a}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";import{keccak256 as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/hash/keccak256.mjs";var m=t=>s(a(t));function i(t){return m(t)}import{toSignature as u}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/hash/toSignature.mjs";var n=new h(8192);function y(t){let r=typeof t=="string"?t:c(t),o=n.get(r);if(o)return o;let e=i(u(r));return n.set(r,e),e}export{y as toSignatureHash};
+//# sourceMappingURL=toSignatureHash.mjs.map

@@ -10,8 +10,8 @@
 		<script type="importmap">
 		{
 			"imports": {
-				"three": "https://esm.sh/three@0.184.0",
-				"three/addons/": "https://esm.sh/three@0.184.0/examples/jsm/"
+				"three": "/vendor/cdn/esm.sh/three@0.184.0.js",
+				"three/addons/": "/vendor/cdn/esm.sh/three@0.184.0/examples/jsm/"
 			}
 		}
 		</script>
@@ -252,7 +252,7 @@
 			import * as THREE from 'three';
 			import { createGLTFLoader } from './_lib.js';
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-			import { Client } from 'https://esm.sh/@gradio/client@1.7.1';
+			import { Client } from '/vendor/cdn/esm.sh/@gradio/client@1.7.1.js';
 
 			const SPACE = 'jasongzy/SkinTokens';
 			const DEFAULT_CKPT = 'articulation_xl_quantization_256_token_4';

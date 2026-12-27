@@ -1,0 +1,3 @@
+/* esm.sh - es-toolkit@1.44.0/dist/array/windowed */
+function s(n,e,r=1,{partialWindows:o=!1}={}){if(e<=0||!Number.isInteger(e))throw new Error("Size must be a positive integer.");if(r<=0||!Number.isInteger(r))throw new Error("Step must be a positive integer.");let i=[],u=o?n.length:n.length-e+1;for(let t=0;t<u;t+=r)i.push(n.slice(t,t+e));return i}export{s as windowed};
+//# sourceMappingURL=windowed.mjs.map

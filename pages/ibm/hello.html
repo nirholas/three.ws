@@ -971,7 +971,7 @@ a:focus-visible{outline-offset:3px}
     return new Promise((res, rej) => {
       if (window.Hls) return res(window.Hls);
       const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+      s.src = '/vendor/cdn/jsdelivr/npm/hls.js@1.5.17/dist/hls.min.js';
       s.onload = () => res(window.Hls); s.onerror = () => rej(new Error('hls.js load failed'));
       document.head.appendChild(s);
     });

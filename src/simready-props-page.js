@@ -21,7 +21,8 @@ const INDEX_PROVIDERS = [
 		init: { cache: 'no-store' },
 	},
 ];
-const MODEL_VIEWER_SRC = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+// Self-hosted copy (scripts/vendor-cdn.mjs); same bytes, so the SRI hash holds.
+const MODEL_VIEWER_SRC = '/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
 const MODEL_VIEWER_SRI = 'sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p';
 
 const $ = (name) => document.querySelector(`[data-sp="${name}"]`);

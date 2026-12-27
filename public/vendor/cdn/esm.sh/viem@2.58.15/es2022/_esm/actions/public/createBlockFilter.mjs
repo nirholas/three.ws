@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/createBlockFilter */
+import{createFilterRequestScope as r}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/filters/createFilterRequestScope.mjs";async function i(e){let o=r(e,{method:"eth_newBlockFilter"}),t=await e.request({method:"eth_newBlockFilter"});return{id:t,request:o(t),type:"block"}}export{i as createBlockFilter};
+//# sourceMappingURL=createBlockFilter.mjs.map

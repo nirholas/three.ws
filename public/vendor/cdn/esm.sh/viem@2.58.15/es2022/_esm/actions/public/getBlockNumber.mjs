@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getBlockNumber */
+import{getCache as r,withCache as u}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/promise/withCache.mjs";var c=e=>`blockNumber.${e}`;function h(e){return r(c(e))}async function m(e,{cacheTime:t=e.cacheTime}={}){let o=await u(()=>e.request({method:"eth_blockNumber"}),{cacheKey:c(e.uid),cacheTime:t});return BigInt(o)}export{m as getBlockNumber,h as getBlockNumberCache};
+//# sourceMappingURL=getBlockNumber.mjs.map

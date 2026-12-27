@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.9.3/Filter */
+import*as e from"/vendor/cdn/esm.sh/ox@0.9.3/es2022/Hex.mjs";function n(r){let{fromBlock:o,toBlock:t}=r;return{...r,...o&&{fromBlock:e.validate(o,{strict:!1})?BigInt(o):o},...t&&{toBlock:e.validate(t,{strict:!1})?BigInt(t):t}}}function i(r){let{address:o,topics:t,fromBlock:c,toBlock:f}=r;return{...o&&{address:o},...t&&{topics:t},...typeof c<"u"?{fromBlock:typeof c=="bigint"?e.fromNumber(c):c}:{},...typeof f<"u"?{toBlock:typeof f=="bigint"?e.fromNumber(f):f}:{}}}export{n as fromRpc,i as toRpc};
+//# sourceMappingURL=Filter.mjs.map

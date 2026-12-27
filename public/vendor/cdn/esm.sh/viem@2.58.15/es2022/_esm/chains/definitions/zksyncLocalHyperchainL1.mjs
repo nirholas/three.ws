@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/chains/definitions/zksyncLocalHyperchainL1 */
+import{defineChain as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/chain/defineChain.mjs";var l=t({id:9,name:"ZKsync CLI Local Hyperchain L1",nativeCurrency:{name:"Ether",symbol:"ETH",decimals:18},rpcUrls:{default:{http:["http://localhost:15045"]}},blockExplorers:{default:{name:"Blockscout",url:"http://localhost:15001/",apiUrl:"http://localhost:15001/api/v2"}},testnet:!0});export{l as zksyncLocalHyperchainL1};
+//# sourceMappingURL=zksyncLocalHyperchainL1.mjs.map

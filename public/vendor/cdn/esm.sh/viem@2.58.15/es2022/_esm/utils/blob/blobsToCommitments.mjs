@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/blob/blobsToCommitments */
+import{hexToBytes as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";import{bytesToHex as f}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";function y(o){let{kzg:s}=o,n=o.to??(typeof o.blobs[0]=="string"?"hex":"bytes"),m=typeof o.blobs[0]=="string"?o.blobs.map(t=>i(t)):o.blobs,b=[];for(let t of m)b.push(Uint8Array.from(s.blobToKzgCommitment(t)));return n==="bytes"?b:b.map(t=>f(t))}export{y as blobsToCommitments};
+//# sourceMappingURL=blobsToCommitments.mjs.map

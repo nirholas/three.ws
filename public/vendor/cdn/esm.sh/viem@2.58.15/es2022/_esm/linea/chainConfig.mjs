@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/linea/chainConfig */
+import{estimateGas as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/linea/actions/estimateGas.mjs";var G={fees:{estimateFeesPerGas:o,async maxPriorityFeePerGas({block:t,client:s,request:e}){let r=await o({block:t,client:s,multiply:a=>a,request:e,type:"eip1559"});return r?.maxPriorityFeePerGas?r.maxPriorityFeePerGas:null}}};async function o({client:t,multiply:s,request:e,type:r}){try{let a=await c(t,{...e,account:e?.account}),{priorityFeePerGas:i}=a,n=s(BigInt(a.baseFeePerGas))+i;return r==="legacy"?{gasPrice:n}:{maxFeePerGas:n,maxPriorityFeePerGas:i}}catch{return null}}export{G as chainConfig};
+//# sourceMappingURL=chainConfig.mjs.map

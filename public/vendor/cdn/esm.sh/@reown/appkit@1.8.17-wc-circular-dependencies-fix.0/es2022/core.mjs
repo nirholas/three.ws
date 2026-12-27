@@ -1,0 +1,3 @@
+/* esm.sh - @reown/appkit@1.8.17-wc-circular-dependencies-fix.0/core */
+import{AppKit as t}from"/vendor/cdn/esm.sh/@reown/appkit@1.8.17-wc-circular-dependencies-fix.0/es2022/dist/esm/src/client/appkit-core.mjs";import{PACKAGE_VERSION as e}from"/vendor/cdn/esm.sh/@reown/appkit@1.8.17-wc-circular-dependencies-fix.0/es2022/constants.mjs";function i(r){return new t({...r,basic:!0,sdkVersion:`html-core-${e}`})}export{t as AppKit,i as createAppKit};
+//# sourceMappingURL=core.mjs.map

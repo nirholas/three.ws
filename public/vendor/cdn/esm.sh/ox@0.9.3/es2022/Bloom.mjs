@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.9.3/Bloom */
+import*as a from"/vendor/cdn/esm.sh/ox@0.9.3/es2022/Bytes.mjs";import*as f from"/vendor/cdn/esm.sh/ox@0.9.3/es2022/Hash.mjs";import*as o from"/vendor/cdn/esm.sh/ox@0.9.3/es2022/Hex.mjs";function c(t,i){let n=a.fromHex(t),r=f.keccak256(i,{as:"Bytes"});for(let e of[0,2,4]){let s=r[e+1]+(r[e]<<8)&2047;if((n[255-Math.floor(s/8)]&1<<s%8)===0)return!1}return!0}function m(t){return o.validate(t)&&o.size(t)===256}export{c as contains,m as validate};
+//# sourceMappingURL=Bloom.mjs.map

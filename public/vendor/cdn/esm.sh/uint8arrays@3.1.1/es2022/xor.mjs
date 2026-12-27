@@ -1,0 +1,3 @@
+/* esm.sh - uint8arrays@3.1.1/xor */
+import{allocUnsafe as o}from"/vendor/cdn/esm.sh/uint8arrays@3.1.1/es2022/alloc.mjs";import{asUint8Array as l}from"/vendor/cdn/esm.sh/uint8arrays@3.1.1/es2022/esm/src/util/as-uint8array.mjs";function f(r,e){if(r.length!==e.length)throw new Error("Inputs should have the same length");let n=o(r.length);for(let t=0;t<r.length;t++)n[t]=r[t]^e[t];return l(n)}export{f as xor};
+//# sourceMappingURL=xor.mjs.map

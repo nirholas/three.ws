@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/tempo/TokenRole */
+import*as r from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Hash.mjs";import*as u from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Hex.mjs";var t=["defaultAdmin","pause","unpause","issuer","burnBlocked","burnAt"],s={defaultAdmin:"DEFAULT_ADMIN_ROLE",pause:"PAUSE_ROLE",unpause:"UNPAUSE_ROLE",issuer:"ISSUER_ROLE",burnBlocked:"BURN_BLOCKED_ROLE",burnAt:"BURN_AT_ROLE"};function n(e){return e==="defaultAdmin"?"0x0000000000000000000000000000000000000000000000000000000000000000":r.keccak256(u.fromString(s[e]??e))}export{t as roles,n as serialize,s as toPreHashed};
+//# sourceMappingURL=TokenRole.mjs.map

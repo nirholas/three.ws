@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/address/isAddressEqual */
+import{InvalidAddressError as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/address.mjs";import{isAddress as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/address/isAddress.mjs";function i(r,s){if(!o(r,{strict:!1}))throw new e({address:r});if(!o(s,{strict:!1}))throw new e({address:s});return r.toLowerCase()===s.toLowerCase()}export{i as isAddressEqual};
+//# sourceMappingURL=isAddressEqual.mjs.map

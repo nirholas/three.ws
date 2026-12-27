@@ -1,0 +1,3 @@
+/* esm.sh - multiformats@9.9.0/bases/base64 */
+import{rfc4648 as a}from"/vendor/cdn/esm.sh/multiformats@9.9.0/es2022/esm/src/bases/base.mjs";var r=a({prefix:"m",name:"base64",alphabet:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",bitsPerChar:6}),p=a({prefix:"M",name:"base64pad",alphabet:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",bitsPerChar:6}),t=a({prefix:"u",name:"base64url",alphabet:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",bitsPerChar:6}),b=a({prefix:"U",name:"base64urlpad",alphabet:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=",bitsPerChar:6});export{r as base64,p as base64pad,t as base64url,b as base64urlpad};
+//# sourceMappingURL=base64.mjs.map

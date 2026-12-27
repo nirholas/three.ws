@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/errors/getCallError */
+import{CallExecutionError as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/contract.mjs";import{UnknownNodeError as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/node.mjs";import{getNodeError as u}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/errors/getNodeError.mjs";function a(r,{docsPath:t,...o}){let e=(()=>{let n=u(r,o);return n instanceof i?r:n})();return new c(e,{docsPath:t,...o})}export{a as getCallError};
+//# sourceMappingURL=getCallError.mjs.map

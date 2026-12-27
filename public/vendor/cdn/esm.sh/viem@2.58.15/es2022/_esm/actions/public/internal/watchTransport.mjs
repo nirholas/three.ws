@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/internal/watchTransport */
+function p(t){if(t.transport.type==="fallback"){let r=t.transport.transports.find(o=>o.config.type==="webSocket"||o.config.type==="ipc");return r?r.value:t.transport}return t.transport}function n(t){return!(t.transport.type==="webSocket"||t.transport.type==="ipc"||t.transport.type==="fallback"&&(t.transport.transports[0].config.type==="webSocket"||t.transport.transports[0].config.type==="ipc"))}export{p as getSubscriptionTransport,n as shouldPoll};
+//# sourceMappingURL=watchTransport.mjs.map

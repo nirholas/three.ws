@@ -116,6 +116,16 @@ describe('evaluateSecurityHeaders', () => {
 		const pinned = { ...GOOD, 'content-security-policy': `${base} https://cdnjs.cloudflare.com/ajax/libs/mermaid/` };
 		expect(evaluateSecurityHeaders(pinned, ctx)).toEqual([]);
 	});
+	it('flags package CDNs unless the source pins an exact version directory', () => {
+		const base =
+			"default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'sha256-a='";
+		for (const src of ['https://esm.sh', 'https://unpkg.com/', 'https://cdn.jsdelivr.net', 'https://cdn.jsdelivr.net/npm/', 'https://cdn.jsdelivr.net/npm/three@0.160/']) {
+			const problems = evaluateSecurityHeaders({ ...GOOD, 'content-security-policy': `${base} ${src}` }, ctx);
+			expect(problems.some((p) => p.startsWith('CSP script-src trusts any package on')), src).toBe(true);
+		}
+		const pinned = { ...GOOD, 'content-security-policy': `${base} https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/` };
+		expect(evaluateSecurityHeaders(pinned, ctx)).toEqual([]);
+	});
 	it('flags wildcard frame-ancestors on third-party domains outside the Microsoft host apps', () => {
 		const csp = (fa) =>
 			`default-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-a='; frame-ancestors 'self' ${fa}`;

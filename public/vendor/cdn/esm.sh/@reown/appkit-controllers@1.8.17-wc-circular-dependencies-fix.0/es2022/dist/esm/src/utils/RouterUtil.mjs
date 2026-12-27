@@ -1,0 +1,3 @@
+/* esm.sh - @reown/appkit-controllers@1.8.17-wc-circular-dependencies-fix.0/dist/esm/src/utils/RouterUtil */
+import{ModalController as t}from"/vendor/cdn/esm.sh/@reown/appkit-controllers@1.8.17-wc-circular-dependencies-fix.0/es2022/dist/esm/src/controllers/ModalController.mjs";import{RouterController as o}from"/vendor/cdn/esm.sh/@reown/appkit-controllers@1.8.17-wc-circular-dependencies-fix.0/es2022/dist/esm/src/controllers/RouterController.mjs";var c={goBackOrCloseModal(){o.state.history.length>1?o.goBack():t.close()},navigateAfterNetworkSwitch(){let{history:r}=o.state,e=r.findIndex(l=>l==="Networks");e>=1?o.goBackToIndex(e-1):t.close()}};export{c as RouterUtil};
+//# sourceMappingURL=RouterUtil.mjs.map

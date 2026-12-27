@@ -1,0 +1,3 @@
+/* esm.sh - uint8arrays@3.1.1/concat */
+import{allocUnsafe as c}from"/vendor/cdn/esm.sh/uint8arrays@3.1.1/es2022/alloc.mjs";import{asUint8Array as i}from"/vendor/cdn/esm.sh/uint8arrays@3.1.1/es2022/esm/src/util/as-uint8array.mjs";function a(r,t){t||(t=r.reduce((o,n)=>o+n.length,0));let f=c(t),e=0;for(let o of r)f.set(o,e),e+=o.length;return i(f)}export{a as concat};
+//# sourceMappingURL=concat.mjs.map

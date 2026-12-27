@@ -42,7 +42,9 @@
 		}
 	})();
 
-	var MV_CDN = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+	// Self-hosted on the origin this embed came from (scripts/vendor-cdn.mjs), so
+	// the three.ws CSP, which no longer trusts public CDNs for scripts, allows it.
+	var MV_CDN = ORIGIN + '/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
 	// Served from the same origin this embed script came from (ORIGIN above), not
 	// a public CDN: the decoder is a hard dependency of every compressed avatar,
 	// so it must have exactly the same availability as the embed itself.

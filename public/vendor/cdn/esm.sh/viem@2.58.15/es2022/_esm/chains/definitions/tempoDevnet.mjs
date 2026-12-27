@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/chains/definitions/tempoDevnet */
+import{chainConfig as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/tempo/chainConfig.mjs";import{defineChain as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/chain/defineChain.mjs";var p=t({...e,id:31318,name:"Tempo Devnet",hardfork:"t3",blockExplorers:{default:{name:"Tempo Explorer",url:"https://explore.devnet.tempo.xyz"}},contracts:{multicall3:{address:"0xcA11bde05977b3631167028862bE2a173976CA11",blockCreated:0}},nativeCurrency:{name:"USD",symbol:"USD",decimals:6},rpcUrls:{default:{http:["https://rpc.devnet.tempoxyz.dev"],webSocket:["wss://rpc.devnet.tempoxyz.dev"]}},testnet:!0});export{p as tempoDevnet};
+//# sourceMappingURL=tempoDevnet.mjs.map

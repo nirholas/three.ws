@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getStorageValues */
+import{formatBlockParameter as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/block/formatBlockParameter.mjs";async function n(t,{blockHash:e,blockNumber:r,blockTag:a="latest",requireCanonical:o,requests:s}){let m=c({blockHash:e,blockNumber:r,blockTag:a,requireCanonical:o});return t.request({method:"eth_getStorageValues",params:[s,m]})}export{n as getStorageValues};
+//# sourceMappingURL=getStorageValues.mjs.map

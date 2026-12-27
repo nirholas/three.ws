@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/_esm/core/internal/keyDerivation */
+import*as t from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Bytes.mjs";import*as s from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Hash.mjs";function f(a,i,c={}){let{validate:o}=c;for(let r=0;;r++){let e=s.hmac256(a,t.concat(i,t.fromNumber(r,{size:4})),{as:"Bytes"});if(!o||o(e))return e;e.fill(0)}}export{f as derive};
+//# sourceMappingURL=keyDerivation.mjs.map

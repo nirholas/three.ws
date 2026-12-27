@@ -1,0 +1,3 @@
+/* esm.sh - @walletconnect/modal@2.7.0 */
+import{ModalCtrl as t,ThemeCtrl as o,ConfigCtrl as s,OptionsCtrl as n}from"/vendor/cdn/esm.sh/@walletconnect/modal-core@2.7.0/es2022/modal-core.mjs";var i=class{constructor(e){this.openModal=t.open,this.closeModal=t.close,this.subscribeModal=t.subscribe,this.setTheme=o.setThemeConfig,o.setThemeConfig(e),s.setConfig(e),this.initUi()}async initUi(){if(typeof window<"u"){await import("/vendor/cdn/esm.sh/@walletconnect/modal-ui@2.7.0/es2022/modal-ui.mjs");let e=document.createElement("wcm-modal");document.body.insertAdjacentElement("beforeend",e),n.setIsUiLoaded(!0)}}};export{i as WalletConnectModal};
+//# sourceMappingURL=modal.mjs.map

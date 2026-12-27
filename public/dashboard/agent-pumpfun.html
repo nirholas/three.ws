@@ -1220,7 +1220,7 @@
 						body: JSON.stringify({ domain, wallet_address: pubkey }),
 					});
 
-					const { VersionedTransaction } = await loadCdnModule('https://esm.sh/@solana/web3.js@1.98.4');
+					const { VersionedTransaction } = await loadCdnModule('/vendor/cdn/esm.sh/@solana/web3.js@1.98.4.js');
 					const tx = VersionedTransaction.deserialize(
 						Uint8Array.from(atob(prep.tx_base64), (c) => c.charCodeAt(0)),
 					);
@@ -1697,7 +1697,7 @@
 				}
 				let Keypair;
 				try {
-					({ Keypair } = await loadCdnModule('https://esm.sh/@solana/web3.js@1.98.4'));
+					({ Keypair } = await loadCdnModule('/vendor/cdn/esm.sh/@solana/web3.js@1.98.4.js'));
 				} catch (err) {
 					// The grinder cannot run without the keypair library. Say so in
 					// the page's own toast rather than leaving the Start button

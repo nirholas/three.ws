@@ -47,6 +47,18 @@ export const UNSAFE_EVAL_PATHS = [/^\/scene\/?$/, /^\/usd\/?$/];
 export const BYPASS_SCRIPT_HOSTS = ['https://ajax.googleapis.com', 'https://cdnjs.cloudflare.com', 'https://cdnjs.cloudflare.com/'];
 
 /**
+ * Package CDNs that serve whatever anyone publishes to npm (jsDelivr also
+ * serves any GitHub repo). Allowlisting one by host, or by any path short of an
+ * exact package version, lets an HTML injection load attacker code. The site's
+ * own third-party scripts are self-hosted under /vendor/cdn/ instead
+ * (scripts/vendor-cdn.mjs); a source on these hosts is accepted only when it
+ * names an exact version directory, e.g.
+ * `https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0/dist/`.
+ */
+export const ANY_PACKAGE_HOSTS = ['cdn.jsdelivr.net', 'unpkg.com', 'esm.sh'];
+const EXACT_VERSION_DIR = /@\d+\.\d+\.\d+[^/@\s]*\/./;
+
+/**
  * Host apps whose framing contract names wildcard subdomains: Microsoft Teams,
  * Outlook and Office for the web load tabs and add-ins from tenant and regional
  * subdomains we cannot enumerate. A wildcard on any other third-party domain
@@ -115,6 +127,10 @@ function checkCsp(value, { path, isHtml, production }, problems) {
 	if (script.some((s) => s === '*' || s === 'https:' || s === 'http:' || s === 'data:'))
 		problems.push('CSP script-src allows any host');
 	for (const host of BYPASS_SCRIPT_HOSTS) if (script.includes(host)) problems.push(`CSP script-src trusts all of ${host}`);
+	for (const src of script) {
+		const host = ANY_PACKAGE_HOSTS.find((h) => src === `https://${h}` || src.startsWith(`https://${h}/`));
+		if (host && !EXACT_VERSION_DIR.test(src)) problems.push(`CSP script-src trusts any package on ${host} (${src})`);
+	}
 	if (script.includes("'unsafe-eval'") && !UNSAFE_EVAL_PATHS.some((re) => re.test(path)))
 		problems.push("CSP script-src allows 'unsafe-eval'");
 	// Production rewrites 'unsafe-inline' into per-page sha256 hashes

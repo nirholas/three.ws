@@ -16,15 +16,17 @@
 //
 // Calls /api/widgets/:id/knowledge — no separate listing/delete files needed.
 
-const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs';
-const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs';
+// Self-hosted copies of pdfjs-dist@4.7.76 (scripts/vendor-cdn.mjs). The worker
+// has to be same-origin anyway: a cross-origin workerSrc is refused.
+const PDFJS_URL = '/vendor/cdn/jsdelivr/npm/pdfjs-dist@4.7.76/build/pdf.min.mjs';
+const PDFJS_WORKER = '/vendor/cdn/jsdelivr/npm/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs';
 const MAX_PDF_BYTES = 12 * 1024 * 1024;
 const MAX_TEXT_LEN = 200_000;
 
 let _pdfjsPromise = null;
 function loadPdfjs() {
 	if (_pdfjsPromise) return _pdfjsPromise;
-	_pdfjsPromise = import(/* @vite-ignore */ PDFJS_CDN).then((mod) => {
+	_pdfjsPromise = import(/* @vite-ignore */ PDFJS_URL).then((mod) => {
 		try {
 			mod.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
 		} catch {}

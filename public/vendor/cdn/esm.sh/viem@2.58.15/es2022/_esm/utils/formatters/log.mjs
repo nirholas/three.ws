@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/formatters/log */
+function s(n,{args:e,eventName:t}={}){let a={...n,blockHash:n.blockHash?n.blockHash:null,blockNumber:n.blockNumber?BigInt(n.blockNumber):null,blockTimestamp:n.blockTimestamp?BigInt(n.blockTimestamp):n.blockTimestamp===null?null:void 0,logIndex:n.logIndex?Number(n.logIndex):null,transactionHash:n.transactionHash?n.transactionHash:null,transactionIndex:n.transactionIndex?Number(n.transactionIndex):null};return t&&(a.args=e,a.eventName=t),a}export{s as formatLog};
+//# sourceMappingURL=log.mjs.map

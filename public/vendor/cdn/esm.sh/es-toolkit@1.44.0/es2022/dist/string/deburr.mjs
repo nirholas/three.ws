@@ -1,0 +1,3 @@
+/* esm.sh - es-toolkit@1.44.0/dist/string/deburr */
+var o=new Map([["\xC6","Ae"],["\xD0","D"],["\xD8","O"],["\xDE","Th"],["\xDF","ss"],["\xE6","ae"],["\xF0","d"],["\xF8","o"],["\xFE","th"],["\u0110","D"],["\u0111","d"],["\u0126","H"],["\u0127","h"],["\u0131","i"],["\u0132","IJ"],["\u0133","ij"],["\u0138","k"],["\u013F","L"],["\u0140","l"],["\u0141","L"],["\u0142","l"],["\u0149","'n"],["\u014A","N"],["\u014B","n"],["\u0152","Oe"],["\u0153","oe"],["\u0166","T"],["\u0167","t"],["\u017F","s"]]);function r(n){n=n.normalize("NFD");let u="";for(let t=0;t<n.length;t++){let e=n[t];e>="\u0300"&&e<="\u036F"||e>="\uFE20"&&e<="\uFE23"||(u+=o.get(e)??e)}return u}export{r as deburr};
+//# sourceMappingURL=deburr.mjs.map

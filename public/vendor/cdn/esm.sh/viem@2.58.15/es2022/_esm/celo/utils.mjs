@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/celo/utils */
+import{trim as r}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/trim.mjs";function t(e){return e===0||e===0n||e===void 0||e===null||e==="0"||e===""||typeof e=="string"&&(r(e).toLowerCase()==="0x"||r(e).toLowerCase()==="0x00")}function n(e){return!t(e)}function i(e){return typeof e.maxFeePerGas<"u"&&typeof e.maxPriorityFeePerGas<"u"}function f(e){return e.type==="cip64"?!0:i(e)&&n(e.feeCurrency)}export{f as isCIP64,i as isEIP1559,t as isEmpty,n as isPresent};
+//# sourceMappingURL=utils.mjs.map

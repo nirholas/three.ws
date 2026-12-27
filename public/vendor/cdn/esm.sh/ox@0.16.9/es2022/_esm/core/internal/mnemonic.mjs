@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/_esm/core/internal/mnemonic */
+import{HDKey as m}from"/vendor/cdn/esm.sh/@scure/bip32@_5E1.7.0__target=es2022.js";import{mnemonicToSeedSync as n}from"/vendor/cdn/esm.sh/@scure/bip39@_5E1.6.0__target=es2022.js";import*as o from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Hex.mjs";function y(r,e={}){let{path:s="m/44'/60'/0'/0/0",passphrase:a}=e,t=m.fromMasterSeed(p(r,{passphrase:a})).derive(s).privateKey;return e.as==="Bytes"?t:o.fromBytes(t)}function p(r,e={}){return n(r,e.passphrase)}export{y as toPrivateKey,p as toSeed};
+//# sourceMappingURL=mnemonic.mjs.map

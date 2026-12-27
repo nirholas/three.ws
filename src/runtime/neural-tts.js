@@ -14,6 +14,7 @@
 // setPositionalAudio().
 
 import { playVisemeSequence } from './lipsync.js';
+import { loadModule, selfHosted } from '../shared/load-module.js';
 import { ACTION_TYPES } from '../agent-protocol.js';
 
 const HEADTTS_VERSION = '1.3';
@@ -97,13 +98,17 @@ export class NeuralTTS {
 			this._analyserNode.smoothingTimeConstant = 0.7;
 			this._analyserNode.connect(this._audioCtx.destination);
 
-			const { HeadTTS } = await import(/* @vite-ignore */ this.moduleURL || `${CDN}/+esm`);
+			const { HeadTTS } = this.moduleURL
+				? await import(/* @vite-ignore */ this.moduleURL)
+				: await loadModule(`${CDN}/+esm`);
 			const tts = new HeadTTS({
 				endpoints: this.endpoints,
 				languages: [this.lang],
 				voices: [this.voiceId],
 				audioCtx: this._audioCtx,
-				workerModule: `${CDN}/modules/worker-tts.mjs`,
+				// A module worker must be same-origin, so the self-hosted copy
+				// (scripts/vendor-cdn.mjs) is the only URL that can work here.
+				workerModule: new URL(selfHosted(`${CDN}/modules/worker-tts.mjs`), location.href).href,
 				dictionaryURL: `${CDN}/dictionaries/`,
 			});
 			await tts.connect(null, this.onProgress || null);

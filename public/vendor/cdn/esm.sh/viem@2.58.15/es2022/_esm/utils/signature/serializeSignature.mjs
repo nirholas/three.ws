@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/signature/serializeSignature */
+import{secp256k1 as f}from"/vendor/cdn/esm.sh/@noble/curves@1.9.1/es2022/secp256k1.mjs";import{hexToBigInt as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/fromHex.mjs";import{hexToBytes as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";function s({r:o,s:i,to:u="hex",v:r,yParity:e}){let a=(()=>{if(e===0||e===1)return e;if(r&&(r===27n||r===28n||r>=35n))return r%2n===0n?1:0;throw new Error("Invalid `v` or `yParity` value")})(),n=`0x${new f.Signature(t(o),t(i)).toCompactHex()}${a===0?"1b":"1c"}`;return u==="hex"?n:m(n)}export{s as serializeSignature};
+//# sourceMappingURL=serializeSignature.mjs.map

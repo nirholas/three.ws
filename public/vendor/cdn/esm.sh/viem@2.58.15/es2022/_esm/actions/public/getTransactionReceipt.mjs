@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getTransactionReceipt */
+import{TransactionReceiptNotFoundError as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/transaction.mjs";import{formatTransactionReceipt as a}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/formatters/transactionReceipt.mjs";async function p(t,{hash:e}){let r=await t.request({method:"eth_getTransactionReceipt",params:[e]},{dedupe:!0});if(!r)throw new o({hash:e});return(t.chain?.formatters?.transactionReceipt?.format||a)(r,"getTransactionReceipt")}export{p as getTransactionReceipt};
+//# sourceMappingURL=getTransactionReceipt.mjs.map

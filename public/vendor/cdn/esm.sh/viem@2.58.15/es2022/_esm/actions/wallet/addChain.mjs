@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/wallet/addChain */
+import{numberToHex as l}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";async function i(r,{chain:a}){let{id:t,name:n,nativeCurrency:d,rpcUrls:o,blockExplorers:e}=a;await r.request({method:"wallet_addEthereumChain",params:[{chainId:l(t),chainName:n,nativeCurrency:d,rpcUrls:o.default.http,blockExplorerUrls:e?Object.values(e).map(({url:c})=>c):void 0}]},{dedupe:!0,retryCount:0})}export{i as addChain};
+//# sourceMappingURL=addChain.mjs.map

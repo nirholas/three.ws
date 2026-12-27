@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/chain/getChainContractAddress */
+import{ChainDoesNotSupportContract as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/chain.mjs";function d({blockNumber:o,chain:r,contract:e}){let t=r?.contracts?.[e];if(!t)throw new n({chain:r,contract:{name:e}});if(o!==void 0&&t.blockCreated!==void 0&&t.blockCreated>o)throw new n({blockNumber:o,chain:r,contract:{name:e,blockCreated:t.blockCreated}});return t.address}export{d as getChainContractAddress};
+//# sourceMappingURL=getChainContractAddress.mjs.map

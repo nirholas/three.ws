@@ -16,7 +16,7 @@
 <meta name="twitter:image" content="https://three.ws/api/x402-pay/og" />
 <meta name="theme-color" content="#0b0b0b" />
 <link rel="preconnect" href="https://api.mainnet-beta.solana.com" />
-<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p" crossorigin="anonymous"></script>
+<script type="module" src="/vendor/cdn/jsdelivr/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p" crossorigin="anonymous"></script>
 <style>
   :root {
     --bg: #0b0b0b;
@@ -1248,7 +1248,7 @@ async function runPhantomPayment(call, displayLabel) {
 
     // 3. Phantom signs
     setStep('built', 'active', 'sign the transaction in Phantom…');
-    const { VersionedTransaction } = await loadCdnModule('https://esm.sh/@solana/web3.js@1');
+    const { VersionedTransaction } = await loadCdnModule('/vendor/cdn/esm.sh/@solana/web3.js@1.js');
     const vtxBytes = base64ToUint8Array(tx_base64);
     const vtx = VersionedTransaction.deserialize(vtxBytes);
     const signedVtx = await provider.signTransaction(vtx);

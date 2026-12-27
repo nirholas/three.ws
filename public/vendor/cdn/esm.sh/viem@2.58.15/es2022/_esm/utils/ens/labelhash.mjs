@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/ens/labelhash */
+import{stringToBytes as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";import{bytesToHex as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";import{keccak256 as i}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/hash/keccak256.mjs";import{encodedLabelToLabelhash as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/ens/encodedLabelToLabelhash.mjs";function c(r){let o=new Uint8Array(32).fill(0);return r?n(r)||i(t(r)):e(o)}export{c as labelhash};
+//# sourceMappingURL=labelhash.mjs.map

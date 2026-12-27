@@ -1,5 +1,6 @@
 // CDN-compatible WalletConnect EthereumProvider singleton.
-// Uses esm.sh so this file works outside Vite bundling.
+// Loads the esm.sh build through /load-module.js, which serves the self-hosted
+// copy (scripts/vendor-cdn.mjs), so this file works outside Vite bundling.
 
 let _singleton = null;
 
@@ -8,9 +9,8 @@ let _singleton = null;
  */
 export async function initWCProvider({ projectId, chains, optionalChains }) {
 	if (_singleton) return _singleton;
-	const { default: EthereumProvider } = await import(
-		/* webpackIgnore: true */ 'https://esm.sh/@walletconnect/ethereum-provider@2.23.9'
-	);
+	const { loadModule } = await import(/* webpackIgnore: true */ '/load-module.js');
+	const { default: EthereumProvider } = await loadModule('https://esm.sh/@walletconnect/ethereum-provider@2.23.9');
 	_singleton = await EthereumProvider.init({
 		projectId,
 		chains: chains?.length ? chains : [1],

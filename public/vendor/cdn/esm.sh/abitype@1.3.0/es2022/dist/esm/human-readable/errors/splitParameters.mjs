@@ -1,0 +1,3 @@
+/* esm.sh - abitype@1.3.0/dist/esm/human-readable/errors/splitParameters */
+import{BaseError as s}from"/vendor/cdn/esm.sh/abitype@1.3.0/es2022/dist/esm/errors.mjs";var r=class extends s{constructor({current:t,depth:e}){super("Unbalanced parentheses.",{metaMessages:[`"${t.trim()}" has too many ${e>0?"opening":"closing"} parentheses.`],details:`Depth "${e}"`}),Object.defineProperty(this,"name",{enumerable:!0,configurable:!0,writable:!0,value:"InvalidParenthesisError"})}};export{r as InvalidParenthesisError};
+//# sourceMappingURL=splitParameters.mjs.map

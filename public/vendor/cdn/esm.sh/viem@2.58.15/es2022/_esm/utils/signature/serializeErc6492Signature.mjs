@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/signature/serializeErc6492Signature */
+import{erc6492MagicBytes as a}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/constants/bytes.mjs";import{encodeAbiParameters as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/abi/encodeAbiParameters.mjs";import{concatHex as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/concat.mjs";import{hexToBytes as m}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toBytes.mjs";function u(t){let{address:r,data:o,signature:s,to:i="hex"}=t,e=c([n([{type:"address"},{type:"bytes"},{type:"bytes"}],[r,o,s]),a]);return i==="hex"?e:m(e)}export{u as serializeErc6492Signature};
+//# sourceMappingURL=serializeErc6492Signature.mjs.map

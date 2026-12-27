@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/errors/fee */
+import{formatGwei as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/unit/formatGwei.mjs";import{BaseError as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/errors/base.mjs";var s=class extends e{constructor(){super("`baseFeeMultiplier` must be greater than 1.",{name:"BaseFeeScalarError"})}},t=class extends e{constructor(){super("Chain does not support EIP-1559 fees.",{name:"Eip1559FeesNotSupportedError"})}},o=class extends e{constructor({maxPriorityFeePerGas:a}){super(`\`maxFeePerGas\` cannot be less than the \`maxPriorityFeePerGas\` (${n(a)} gwei).`,{name:"MaxFeePerGasTooLowError"})}};export{s as BaseFeeScalarError,t as Eip1559FeesNotSupportedError,o as MaxFeePerGasTooLowError};
+//# sourceMappingURL=fee.mjs.map

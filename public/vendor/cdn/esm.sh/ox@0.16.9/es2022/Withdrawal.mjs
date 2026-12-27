@@ -1,0 +1,3 @@
+/* esm.sh - ox@0.16.9/Withdrawal */
+import*as n from"/vendor/cdn/esm.sh/ox@0.16.9/es2022/Hex.mjs";function o(e){return{...e,amount:BigInt(e.amount),index:Number(e.index),validatorIndex:Number(e.validatorIndex)}}function r(e){return{address:e.address,amount:n.fromNumber(e.amount),index:n.fromNumber(e.index),validatorIndex:n.fromNumber(e.validatorIndex)}}export{o as fromRpc,r as toRpc};
+//# sourceMappingURL=Withdrawal.mjs.map

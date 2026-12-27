@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/signature/toPrefixedMessage */
+import{presignMessagePrefix as n}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/constants/strings.mjs";import{concat as e}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/concat.mjs";import{size as f}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/data/size.mjs";import{bytesToHex as p,stringToHex as o}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/encoding/toHex.mjs";function a(r){let t=typeof r=="string"?o(r):typeof r.raw=="string"?r.raw.length%2?`0x0${r.raw.slice(2)}`:r.raw:p(r.raw),i=o(`${n}${f(t)}`);return e([i,t])}export{a as toPrefixedMessage};
+//# sourceMappingURL=toPrefixedMessage.mjs.map

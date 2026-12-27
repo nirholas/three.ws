@@ -1,8 +1,9 @@
 // Unified wallet connect controller + button factory (CDN-compatible).
-// Mirrors src/wallet/connect-button.js but imports ethers from esm.sh.
+// Mirrors src/wallet/connect-button.js but imports the esm.sh build of ethers,
+// self-hosted by scripts/vendor-cdn.mjs.
 // Loaded as a plain ES module from public pages outside Vite bundling.
 
-import { BrowserProvider } from 'https://esm.sh/ethers@6.16.0';
+import { BrowserProvider } from '/vendor/cdn/esm.sh/ethers@6.16.0.js';
 import { STATES, initialState, reduce } from './state.js';
 
 const DEFAULT_CHAIN_IDS = [1, 8453, 10, 42161, 11155111, 84532];

@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/actions/public/getTransactionConfirmations */
+import{getAction as t}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/getAction.mjs";import{getBlockNumber as a}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/actions/public/getBlockNumber.mjs";import{getTransaction as u}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/actions/public/getTransaction.mjs";async function k(r,{hash:n,transactionReceipt:i}){let[e,m]=await Promise.all([t(r,a,"getBlockNumber")({}),n?t(r,u,"getTransaction")({hash:n}):void 0]),o=i?.blockNumber||m?.blockNumber;if(!o)return 0n;let c=e<o?await t(r,a,"getBlockNumber")({cacheTime:0}):e;return c<o?1n:c-o+1n}export{k as getTransactionConfirmations};
+//# sourceMappingURL=getTransactionConfirmations.mjs.map

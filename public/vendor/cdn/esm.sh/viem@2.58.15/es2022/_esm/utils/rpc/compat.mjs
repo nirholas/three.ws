@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/rpc/compat */
+import{getHttpRpcClient as s}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/rpc/http.mjs";import{getWebSocketRpcClient as c}from"/vendor/cdn/esm.sh/viem@2.58.15/es2022/_esm/utils/rpc/webSocket.mjs";function o(e,{body:t,onError:r,onResponse:n}){return e.request({body:t,onError:r,onResponse:n}),e}async function u(e,{body:t,timeout:r=1e4}){return e.requestAsync({body:t,timeout:r})}async function b(e){let t=await c(e);return Object.assign(t.socket,{requests:t.requests,subscriptions:t.subscriptions})}var a={http(e,t){return s(e).request(t)},webSocket:o,webSocketAsync:u};export{b as getSocket,a as rpc};
+//# sourceMappingURL=compat.mjs.map

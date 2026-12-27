@@ -1,0 +1,3 @@
+/* esm.sh - viem@2.58.15/_esm/utils/data/trim */
+function c(h,{dir:i="left"}={}){if(typeof h=="string"){let t=h.startsWith("0x")?h.slice(2):h.replace("0x",""),e=0;if(i==="left"){for(;e<t.length-1&&t.charCodeAt(e)===48;)e++;t=t.slice(e)}else{for(;e<t.length-2&&t.charCodeAt(t.length-e-1)===48&&t.charCodeAt(t.length-e-2)===48;)e+=2;t=t.slice(0,t.length-e)}return t.length===1&&i==="right"&&(t=`${t}0`),`0x${t.length%2===1?`0${t}`:t}`}let l=h,n=0;if(i==="left"){for(;n<l.length-1&&l[n]===0;)n++;return l.slice(n)}for(;n<l.length-1&&l[l.length-n-1]===0;)n++;return l.slice(0,l.length-n)}export{c as trim};
+//# sourceMappingURL=trim.mjs.map
