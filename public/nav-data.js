@@ -382,6 +382,7 @@ export const NAV_GROUPS = [
 						href: '/creations',
 						desc: 'Search, remix & earn — the live 3D creation bazaar, trending assets & top-creator leaderboard',
 					},
+					{ title: 'Model Archive', href: '/archive', tier: 'advanced', desc: 'Every public 3D model made on the Forge' },
 					{ title: 'Avatar Gallery', href: '/gallery', desc: 'Every public 3D avatar' },
 					{ title: 'Character Library', href: '/character-library', desc: '106 rigged characters, ready to animate' },
 				{ title: 'Object Library', href: '/objects', tier: 'advanced', desc: 'Free CC0 3D props, ready to use' },
