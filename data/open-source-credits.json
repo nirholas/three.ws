@@ -314,7 +314,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/hyparam/hyparquet",
 			"funding": null,
-			"version": "1.35.1",
+			"version": "1.35.3",
 			"powers": "Reads Parquet files for dataset and analytics tooling."
 		},
 		{
@@ -572,7 +572,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "4.0.126",
+			"version": "4.0.128",
 			"powers": null
 		},
 		{
@@ -825,7 +825,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Ellipsis-Labs/rise-public",
 			"funding": null,
-			"version": "0.16.0",
+			"version": "0.16.2",
 			"powers": null
 		},
 		{
@@ -1133,7 +1133,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/paulmillr/noble-curves",
 			"funding": "https://paulmillr.com/funding/",
-			"version": "2.5.1",
+			"version": "2.5.2",
 			"powers": null
 		},
 		{
@@ -1573,7 +1573,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.34.0",
+			"version": "2.35.0",
 			"powers": null
 		},
 		{
@@ -2343,7 +2343,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/taoqf/node-html-parser",
 			"funding": null,
-			"version": "9.0.22",
+			"version": "9.0.23",
 			"powers": null
 		},
 		{
@@ -2530,7 +2530,7 @@
 			"license": "MPL-2.0",
 			"repo": "https://github.com/vercel/satori",
 			"funding": null,
-			"version": "0.65.0",
+			"version": "0.67.1",
 			"powers": null
 		},
 		{
@@ -2629,7 +2629,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/unjs/unpdf",
 			"funding": null,
-			"version": "2.2.3",
+			"version": "3.1.0",
 			"powers": null
 		},
 		{
@@ -3297,7 +3297,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/elevenlabs/elevenlabs-js",
 			"funding": null,
-			"version": "2.85.0",
+			"version": "2.86.0",
 			"powers": "The agent's text-to-speech voice in chat, calls, and the home voice loop."
 		},
 		{
