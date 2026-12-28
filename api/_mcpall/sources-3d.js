@@ -52,6 +52,7 @@ import { createForgeClient as createArForgeClient } from '../../packages/ar-stud
 import { createRemoteMcp } from './remote-mcp.js';
 import { localApiFetch, localViewFetch } from './local-api.js';
 import { THREE_D_VIEW } from './views.js';
+import { SUITE_MODEL_TOOLS } from './suite-models.js';
 
 function rpcError(code, message, data) {
 	return Object.assign(new Error(message), { code, data });
@@ -442,7 +443,8 @@ function teamsSource() {
 // read_resource for the 3D suite: the 3D asset resource only (three://assets/<id>,
 // what save_avatar and the avatar tools link to). The unified server's own
 // read_resource also reads account, agent, wallet and payment resources, which
-// a 3D editor plugin does not carry.
+// a 3D editor plugin does not carry. The same source serves the account's own
+// models and the in-chat viewer (./suite-models.js).
 function suiteResourceSource() {
 	const base = SUITE_RESOURCE_DEFS.find((d) => d.name === 'read_resource');
 	const { handler: _h, ...pub } = base;
@@ -459,6 +461,20 @@ function suiteResourceSource() {
 		},
 	};
 	const validate = ajv.compile(def.inputSchema);
+	const accountTools = new Set(SUITE_MODEL_TOOLS.filter((t) => t.account).map((t) => t.def.name));
+	const modelTools = SUITE_MODEL_TOOLS.map((t) => {
+		const check = ajv.compile(t.def.inputSchema);
+		return {
+			def: t.def,
+			scope: null,
+			impl: null,
+			async run(args, auth, req) {
+				const sent = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+				if (!check(sent)) throw rpcError(-32602, `invalid params for ${t.def.name}: ${check.errors?.[0]?.instancePath || '(root)'} ${check.errors?.[0]?.message || 'invalid'}`);
+				return t.run(sent, auth, req);
+			},
+		};
+	});
 	return {
 		id: '3d-suite',
 		policyServer: 'threews-3d-suite',
@@ -475,8 +491,10 @@ function suiteResourceSource() {
 					return readResourceToolResult('mcp-3d-suite', sent, auth, req);
 				},
 			},
+			...modelTools,
 		],
-		isPublic: () => true,
+		isPublic: (name) => !accountTools.has(name),
+		requiresPrincipal: (name) => accountTools.has(name),
 		x402Amount: () => null,
 	};
 }

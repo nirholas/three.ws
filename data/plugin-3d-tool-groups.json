@@ -14,6 +14,16 @@
 			"what": "Text or one to four photos to a textured GLB. `forge_free` is the free studio lane; `text_to_3d` and `image_to_3d` take a quality `tier`. `direct_prompt` turns a rough idea into a generation prompt, and `remove_background` cleans a photo first."
 		},
 		{
+			"label": "Your models",
+			"tools": [
+				"list_my_models",
+				"get_model",
+				"view_model",
+				"delete_model"
+			],
+			"what": "Find the models you made earlier, open one, and show it in the chat in a viewer you can turn, zoom and download from (`view_model` also takes any public GLB link). `delete_model` removes one for good: it stays off until you turn on the financial tier at three.ws/settings/mcp-tools, and asks for confirmation each time."
+		},
+		{
 			"label": "Avatars",
 			"tools": [
 				"text_to_avatar",
@@ -23,9 +33,10 @@
 				"list_my_avatars",
 				"search_public_avatars",
 				"render_avatar",
-				"render_avatar_image"
+				"render_avatar_image",
+				"delete_avatar"
 			],
-			"what": "Make a textured or rigged humanoid in one step, save a GLB as a named avatar, list your own avatars at any visibility, search the public ones users have shared, and render one as an interactive viewer or a still image."
+			"what": "Make a textured or rigged humanoid in one step, save a GLB as a named avatar, list your own avatars at any visibility, search the public ones users have shared, and render one as an interactive viewer or a still image. `delete_avatar` removes one (off until you turn on the financial tier)."
 		},
 		{
 			"label": "Wardrobe",

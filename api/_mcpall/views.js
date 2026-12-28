@@ -19,6 +19,7 @@
 // its users that nothing in it costs money.
 
 import { accountCostFact, costFact } from '../_mcp3d/tool-facts.js';
+import { WIDGETS, WIDGET_MIME, widgetMeta } from '../_mcp-plugin/widgets.js';
 
 // The 3D suite leaves out the tools in the assets group that write to a chain
 // (an NFT mint, an on-chain content credential, and the on-chain asset lookup
@@ -48,6 +49,29 @@ const THREE_D_EXTRAS = Object.freeze(
 	]),
 );
 
+// Two financial-tier tools the suite still carries, because they delete the
+// account's own 3D work and move no value: delete_avatar and delete_model.
+// The policy keeps both off until the account turns the assets group's
+// financial tier on, and each needs its preview (get_avatar, get_model) and
+// confirm_delete: true, exactly as on /mcp.
+const THREE_D_DELETE_TOOLS = Object.freeze(new Set(['assets_delete_avatar', 'assets_delete_model']));
+
+// The MCP Apps widgets the suite serves as ui:// resources: the model viewer
+// view_model renders in. Tools elsewhere in the suite that name another
+// widget (the free studio's Apps SDK templates) still render as text here.
+const THREE_D_WIDGETS = Object.freeze([WIDGETS.model]);
+
+/** resources/list entries for a view's widgets (no HTML bodies). */
+export function viewWidgetList(view) {
+	return (view.widgets || []).map((w) => ({ uri: w.uri, name: w.name, title: w.title, description: w.description, mimeType: WIDGET_MIME, _meta: widgetMeta(w) }));
+}
+
+/** resources/read for one of a view's widgets, or null when the uri is not one. */
+export function viewWidgetRead(view, uri) {
+	const w = (view.widgets || []).find((x) => x.uri === uri);
+	return w ? { contents: [{ uri: w.uri, mimeType: WIDGET_MIME, text: w.html, _meta: widgetMeta(w) }] } : null;
+}
+
 // Every hosted MCP server in this repository that serves 3D tools, and how the
 // suite carries it. Mounted sets arrive through the registry (assets group),
 // so they need no line in includes(); this list is the audit record, and
@@ -64,7 +88,7 @@ export const THREE_D_SOURCES_AUDIT = Object.freeze({
 		portal: '@three-ws/portal: a website as a walkable 3D world, and its structure',
 		'ar-studio': '3d-ar-studio: AR links, AR scenes, an AR page, catalogue search and generation',
 		teams: '3D Studio for teams: create, edit, restyle, game-ready, rig, print, posters, turntables, AR',
-		'3d-suite': 'read_resource over the 3D asset resource',
+		'3d-suite': 'read_resource over the 3D asset resource, the account\'s own models (list, get, delete) and the in-chat viewer',
 	}),
 	excluded: Object.freeze({
 		'mcp-3d-library':
@@ -135,9 +159,10 @@ export const THREE_D_VIEW = Object.freeze({
 	endpoint: 'https://three.ws/mcp/3d',
 	serverInfo: Object.freeze({ name: 'three.ws-3d', title: 'three.ws 3D suite', version: '1.0.0' }),
 	hiddenFields: THREE_D_HIDDEN_FIELDS,
+	widgets: THREE_D_WIDGETS,
 	/** Every 3D tool: generation, editing, rigging, animation, rendering, export, print, scenes and the catalog. */
 	includes(t) {
-		if (THREE_D_EXTRAS.has(t.name)) return true;
+		if (THREE_D_EXTRAS.has(t.name) || THREE_D_DELETE_TOOLS.has(t.name)) return true;
 		return t.group === 'assets' && t.tier !== 'financial' && !ONCHAIN_ASSET_TOOLS.has(t.name) && !PURCHASE_ASSET_TOOLS.has(t.name);
 	},
 	/**
@@ -160,6 +185,7 @@ export const THREE_D_VIEW = Object.freeze({
 		'animate, pose and render them, or capture motion from a video (mocap_*); inspect, validate, optimize, convert and print-check any GLB (toolkit_* for renders and size budgets);',
 		'export to AR and OpenUSD and build AR links and pages (ar_*); walk any website as a 3D world (walk_site); and search a free catalog of ready-made assets.',
 		'Search before generating: search_catalog covers the curated catalog and the public models users have shared (search_public_avatars covers only the latter), and look at a finished model (look_at_model) before calling it done.',
+		'Find models the user made earlier with list_my_models, and show one in the conversation with view_model.',
 		'A generation that returns status "pending" carries a job id: collect it with check_job (generation_status for text_to_3d and image_to_3d, mocap_get_motion_job for motion, teams_get_job for teams_* tools).',
 		'Every tool runs on your free three.ws account; nothing here costs money.',
 	].join(' '),

@@ -94,7 +94,7 @@ catalog for `three.ws`, `threews`, `three-ws` and `nirholas`; stars and counts a
 The submission below points Grok Bot at `/api/mcp-grok`, which lists 29 tools anonymously and 45
 signed in. Version 2.0.0 points it at `https://three.ws/mcp/3d`, the server the three.ws Cursor and
 Grok Build plugins (both 2.1.0) and the Claude Code plugin (2.0.0) already connect: every 3D tool
-three.ws runs (143 signed in, counted from the code on 2026-12-28), under each tool's own name,
+three.ws runs (146 signed in, counted from the code on 2026-12-28), under each tool's own name,
 behind one OAuth sign-in, with no payment, wallet, token or trading tool
 (`api/_mcpall/views.js` `THREE_D_VIEW`; `tests/mcp-3d-suite.test.js`). It answers any MCP client
 with no token with a 401 and the OAuth challenge, so it needs no `?auth=oauth` suffix. The three

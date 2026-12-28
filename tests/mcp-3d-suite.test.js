@@ -110,10 +110,11 @@ describe('which tools the 3D suite carries', () => {
 	const v = viewOf(VIEW);
 	const inView = new Set(v.tools.map((t) => t.name));
 
-	it('carries every non-financial tool in the assets group except the on-chain and purchase ones', () => {
+	it('carries every non-financial tool in the assets group except the on-chain and purchase ones, and the two deletes of the account\'s own work', () => {
 		const left = ['assets_mint_3d_asset', 'assets_anchor_provenance', 'assets_get_3d_asset_onchain', 'assets_generate_synthetic_dataset', 'assets_print_quote'];
+		const deletes = ['assets_delete_avatar', 'assets_delete_model'];
 		for (const t of registry.tools.filter((x) => x.group === 'assets')) {
-			const want = t.tier !== 'financial' && !left.includes(t.name);
+			const want = (t.tier !== 'financial' || deletes.includes(t.name)) && !left.includes(t.name);
 			expect(inView.has(t.name), t.name).toBe(want);
 		}
 		for (const n of left) expect(registry.byName.has(n), `${n} still exists in the registry`).toBe(true);
@@ -174,8 +175,16 @@ describe('which tools the 3D suite carries', () => {
 		for (const n of ['print_quote', 'create_print_order', 'generate_synthetic_dataset', 'mint_3d_asset', 'anchor_provenance']) {
 			expect(v.byPublished.has(n), n).toBe(false);
 		}
+		// Deleting is in the financial tier because it cannot be undone, not because
+		// it costs anything. tests/mcp-3d-models.test.js holds them to being off until
+		// enabled and to needing a preview and confirm_delete.
+		const deletes = new Set(['assets_delete_avatar', 'assets_delete_model']);
 		for (const t of v.tools) {
-			expect(['read', 'write'], t.name).toContain(t.tier);
+			if (deletes.has(t.name)) {
+				expect(t.tier, t.name).toBe('financial');
+			} else {
+				expect(['read', 'write'], t.name).toContain(t.tier);
+			}
 			expect(String(t.scope || ''), t.name).not.toMatch(/^(wallet|payments?|trade|trading|spend|launch)[:.]/);
 		}
 	});
@@ -225,7 +234,10 @@ describe('tools/list on the 3D suite', () => {
 		const r = await dispatch(list, signedIn, bare(), VIEW);
 		const tools = r.result.tools;
 		const v = viewOf(VIEW);
-		expect(tools.length).toBe(v.tools.length);
+		// The two deletes stay off until the account turns the financial tier on.
+		expect(tools.length).toBe(v.tools.filter((t) => t.tier !== 'financial').length);
+		const all = await dispatch(list, signedIn, bare({ headers: { 'x-three-tools': 'all' } }), VIEW);
+		expect(all.result.tools.length).toBe(v.tools.length);
 		expect(new Set(tools.map((t) => t.name)).size).toBe(tools.length);
 		for (const t of tools) {
 			expect(v.byPublished.has(t.name), t.name).toBe(true);
@@ -385,18 +397,18 @@ describe('tools/call on the 3D suite', () => {
 });
 
 describe('initialize on the 3D suite', () => {
-	it('names the suite and serves tools only', async () => {
+	it('names the suite and serves tools and its viewer widget', async () => {
 		const r = await dispatch({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, signedIn, bare(), VIEW);
 		expect(r.result.serverInfo.name).toBe('three.ws-3d');
-		expect(Object.keys(r.result.capabilities).sort()).toEqual(['logging', 'tools']);
+		expect(Object.keys(r.result.capabilities).sort()).toEqual(['logging', 'resources', 'tools']);
 		expect(r.result.instructions).toContain('nothing here costs money');
 	});
 
-	it('does not answer resources or prompts', async () => {
-		for (const method of ['resources/list', 'prompts/list']) {
-			const r = await dispatch({ jsonrpc: '2.0', id: 1, method }, signedIn, bare(), VIEW);
-			expect(r.error?.code, method).toBe(-32601);
-		}
+	it('serves only its widget as a resource, and no prompts', async () => {
+		const res = await dispatch({ jsonrpc: '2.0', id: 1, method: 'resources/list' }, signedIn, bare(), VIEW);
+		expect(res.result.resources.map((x) => x.uri)).toEqual(VIEW.widgets.map((w) => w.uri));
+		const r = await dispatch({ jsonrpc: '2.0', id: 1, method: 'prompts/list' }, signedIn, bare(), VIEW);
+		expect(r.error?.code).toBe(-32601);
 	});
 });
 
@@ -408,7 +420,7 @@ describe('POST /mcp/3d transport', () => {
 		const challenge = res.headers['www-authenticate'];
 		expect(challenge).toContain('resource_metadata="https://three.ws/.well-known/oauth-protected-resource/mcp/3d"');
 		expect(challenge).toContain('resource="https://three.ws/mcp/3d"');
-		expect(challenge).toContain('scope="avatars:read avatars:write profile offline_access"');
+		expect(challenge).toContain('scope="avatars:read avatars:write avatars:delete profile offline_access"');
 	});
 
 	it('never asks for a payment: an unsigned call to a generation tool gets 401, not 402', async () => {
@@ -451,7 +463,7 @@ describe('the /mcp/3d OAuth resource', () => {
 	it('asks for model scopes only, never a wallet scope', () => {
 		const { scopes, narrowed } = scopesForResource('/mcp/3d');
 		expect(narrowed).toBe(true);
-		expect([...scopes].sort()).toEqual(['avatars:read', 'avatars:write', 'offline_access', 'profile']);
+		expect([...scopes].sort()).toEqual(['avatars:delete', 'avatars:read', 'avatars:write', 'offline_access', 'profile']);
 	});
 });
 
@@ -464,7 +476,8 @@ describe('the Cursor plugin over the 3D suite', () => {
 	});
 
 	it('lists exactly the tools the suite serves in its README', async () => {
-		const r = await dispatch(list, signedIn, bare(), VIEW);
+		// Every tool, the two opt-in deletes included.
+		const r = await dispatch(list, signedIn, bare({ headers: { 'x-three-tools': 'all' } }), VIEW);
 		const table = readmeToolTable(readFileSync(new URL('README.md', dir), 'utf8'));
 		expect(table.sort()).toEqual(r.result.tools.map((t) => t.name).sort());
 	});
