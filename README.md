@@ -1947,7 +1947,7 @@ Then install any of the four plugins:
 /plugin install three-ws-3d@three-ws         # text→3D (free), text→avatar, mesh forge, auto-rig + scene/avatar MCP
 ```
 
-Run `/reload-plugins` and the skills appear under each plugin's namespace (e.g. `/three-ws-3d:forge-3d`). Plugins that expose MCP tools (`three-ws-developer`, `three-ws-3d`) wire the published `@three-ws/*` MCP servers automatically - `forge_free` is free (no wallet); the paid lanes settle over x402 in USDC. The canonical manifest lives at [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json).
+Run `/reload-plugins` and the skills appear under each plugin's namespace (e.g. `/three-ws-3d:generate-3d-model`). `three-ws-3d` connects one hosted server, `https://three.ws/mcp/3d`, with a free three.ws account (OAuth sign-in) and no paid tools. `three-ws-developer` wires the published `@three-ws/*` MCP servers automatically - `forge_free` is free (no wallet); the paid lanes settle over x402 in USDC. The canonical manifest lives at [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json).
 
 ---
 
