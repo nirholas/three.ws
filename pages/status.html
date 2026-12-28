@@ -824,10 +824,12 @@
 				}
 			}
 			// MCP connector uptime (/api/status/mcp). A server whose newest probe is
-			// older than three missed runs is shown as stale, not as passing.
+			// older than three missed runs, or that has none in 24 hours, is shown as
+			// "checking": neither passing nor failing. Same rule as uptimeRows() in
+			// src/grok-hub-live.js, on the feed's own clock, not the reader's.
 			const CONN_STALE_MS = 15 * 60 * 1000;
 			const ratePct = (w) => {
-				if (!w || w.successRate == null) return 'n/a';
+				if (!w || !w.probes || w.successRate == null) return 'checking';
 				const pct = w.successRate * 100;
 				return `${pct === 100 ? '100' : pct.toFixed(pct >= 99 ? 2 : 1)}%`;
 			};
@@ -836,15 +838,16 @@
 				const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
 				return min === 0 ? 'under a minute ago' : `${lagWord(min)} ago`;
 			};
-			function connectorRow(s) {
-				const stale = Date.now() - new Date(s.last.checkedAt).getTime() > CONN_STALE_MS;
+			function connectorRow(s, now) {
+				const age = now - Date.parse(s.last.checkedAt);
+				const stale = !(age <= CONN_STALE_MS) || s.windows?.['24h']?.probes === 0;
 				const state = stale ? 'unknown' : s.last.ok ? 'ok' : 'down';
-				const word = stale ? 'stale' : s.last.ok ? 'operational' : 'failing';
+				const word = stale ? 'checking' : s.last.ok ? 'operational' : 'failing';
 				const w = s.windows || {};
 				const day = w['24h'] || {};
-				const detail = `${s.path} · last probe ${agoWord(s.last.checkedAt)}${
-					!s.last.ok && s.last.failedStep ? ` · ${s.last.failedStep} failed` : ''
-				}`;
+				const detail = stale
+					? `${s.path} · waiting for a new probe`
+					: `${s.path} · last probe ${agoWord(s.last.checkedAt)}${!s.last.ok && s.last.failedStep ? ` · ${s.last.failedStep} failed` : ''}`;
 				const pill = (k, v, title) =>
 					`<span class="st-metric" title="${esc(title)}"><span class="st-metric-k">${esc(k)}</span><b class="st-metric-v">${esc(v)}</b></span>`;
 				const probesTitle = (label, win) =>
@@ -901,7 +904,9 @@
 						<a href="/grok">three.ws for Grok</a>.</div>`;
 					return;
 				}
-				listEl.innerHTML = body.servers.map(connectorRow).join('');
+				const feedTime = Date.parse(body.generatedAt);
+				const now = Number.isFinite(feedTime) ? feedTime : Date.now();
+				listEl.innerHTML = body.servers.map((s) => connectorRow(s, now)).join('');
 			}
 
 			loadHealth();

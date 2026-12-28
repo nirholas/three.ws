@@ -20,12 +20,13 @@ const run = (...args) =>
 		execFile('bash', [SCRIPT, ...args], { env, encoding: 'utf8' }, (err, stdout, stderr) => done({ code: err?.code ?? 0, out: stdout + stderr }));
 	});
 
-// What the app really sends when the profile holds the job off.
+// What the app really sends when the profile holds a job off (a build from before
+// mcp-probe was essential), taken from a job that is still held.
 function gateBody() {
 	let body;
 	const res = { status: () => res, set: () => res, json: (b) => ((body = JSON.stringify(b)), res) };
-	cronProfileGate({ isCronPath: () => true, env: {} })({ url: '/api/cron/mcp-probe' }, res, () => {});
-	return body;
+	cronProfileGate({ isCronPath: () => true, env: {} })({ url: '/api/cron/forge-seed-cron' }, res, () => {});
+	return body.replace('forge-seed-cron', 'mcp-probe');
 }
 
 async function runAgainst(status, body) {
@@ -96,7 +97,7 @@ describe('running it', () => {
 	it('says the job is switched off instead of ok when the cron profile skips it', async () => {
 		const r = await runAgainst(200, gateBody());
 		expect(r.code).toBe(1);
-		expect(r.out).toMatch(/NOT RUN: add mcp-probe to CRON_EXTRA/);
+		expect(r.out).toMatch(/NOT RUN: the app's cron profile holds it off/);
 	});
 
 	it('logs a failed probe and an app error as failures', async () => {

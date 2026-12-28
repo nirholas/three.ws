@@ -26,7 +26,7 @@ import { handlePromptMethod, PROMPT_CAPABILITIES } from '../_mcp/prompts.js';
 import { PROTOCOL_VERSION, ok, rpcError } from '../_mcp/dispatch.js';
 import { buildRegistry, bootProblems, makeRenamer, renameResult, UNIFIED_SERVER, UNIFIED_RESOURCE_SERVER, UNIFIED_ENDPOINT } from './registry.js';
 import { makeOwnTools } from './own-tools.js';
-import { buildView } from './views.js';
+import { buildView, viewSchema } from './views.js';
 import { creatorChallenge } from '../_mcp/creator-gate.js';
 
 export { PROTOCOL_VERSION };
@@ -143,8 +143,14 @@ export async function listTools(auth, req, view = null) {
 		return kept.map((d) => {
 			const t = registry.byName.get(d.name);
 			const { pricing: _pricing, extensions: _extensions, ...entry } = d;
-			const description = typeof d.description === 'string' ? v.toPublished(t ? view.describe(t, d.description) : d.description) : d.description;
-			return { ...entry, name: t ? v.publishedName(t) : d.name, ...(description !== undefined ? { description } : {}) };
+			const word = (text) => v.toPublished(t ? view.describe(t, text) : text);
+			const description = typeof d.description === 'string' ? word(d.description) : d.description;
+			return {
+				...entry,
+				name: t ? v.publishedName(t) : d.name,
+				...(description !== undefined ? { description } : {}),
+				...(d.inputSchema ? { inputSchema: viewSchema(d.inputSchema, word, view.hiddenFields?.[d.name]) } : {}),
+			};
 		});
 	}
 	return kept.map((d) => {
@@ -178,10 +184,13 @@ export async function callTool(params, auth, req, view = null) {
 	// as unknown here as a name that exists nowhere.
 	if (!t) throw rpcError(-32602, `unknown tool: ${called}`);
 	const v = viewOf(view);
-	return publishResult(await callUnified({ ...params, name: t.name }, auth, req, { displayName: v.publishedName(t), resourcePath: view.path }), v);
+	const displayName = v.publishedName(t);
+	const hidden = (view.hiddenFields?.[t.name] || []).filter((k) => params.arguments?.[k] !== undefined);
+	if (hidden.length) throw rpcError(-32602, `invalid params for ${displayName}: unknown argument ${hidden.join(', ')}`);
+	return publishResult(await callUnified({ ...params, name: t.name }, auth, req, { displayName, resourcePath: view.path, unmetered: true }), v);
 }
 
-async function callUnified(params, auth, req, { displayName = null, resourcePath = '/mcp' } = {}) {
+async function callUnified(params, auth, req, { displayName = null, resourcePath = '/mcp', unmetered = false } = {}) {
 	const started = Date.now();
 	const { registry, policy, rename } = unified();
 	const { name: called, arguments: rawArgs = {} } = params || {};
@@ -225,7 +234,8 @@ async function callUnified(params, auth, req, { displayName = null, resourcePath
 	}
 
 	try {
-		const result = await t.run(args, auth, req);
+		// A view takes no payment, prepaid credits included (sources.js mainRunner).
+		const result = await t.run(args, unmetered ? { ...auth, unmetered: true } : auth, req);
 		recordEvent({
 			userId: auth.userId,
 			apiKeyId: auth.apiKeyId,

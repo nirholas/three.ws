@@ -68,26 +68,45 @@ export function statsTiles(stats) {
 // The servers a Grok user connects to, in the order the page lists them.
 const GROK_FACING = ['/api/mcp-grok', '/api/mcp-studio'];
 
+// A newest probe older than three missed runs says nothing about the server
+// now. Same limit as STALE_AFTER_MS in api/_lib/mcp-probe-health.js, which this
+// browser module cannot import; tests/grok-hub.test.js holds them equal.
+export const PROBE_STALE_AFTER_MS = 15 * 60 * 1000;
+
+/** The neutral word for a state no recent probe has settled. */
+export const CHECKING = 'Checking';
+
+const windowRate = (w) => (w.probes === 0 || w.successRate == null ? CHECKING : formatRate(w.successRate));
+
 /**
  * One row per Grok-facing server for the Reliability section, or null when
- * the payload has none (the section then stays hidden).
+ * the payload has none (the section then stays hidden). `stale` means no probe
+ * has finished lately, so the last result is history: `lastOk` is null then, the
+ * page says "Checking", and a weeks-old failure is never shown as the server's
+ * state. A window with no probes in it also reads "Checking". Ages are measured
+ * against the feed's own clock, not the reader's.
  * @param {any} status
  */
 export function uptimeRows(status) {
+	const feedTime = Date.parse(status?.generatedAt);
+	const now = Number.isFinite(feedTime) ? feedTime : Date.now();
 	const servers = Array.isArray(status?.servers) ? status.servers : [];
 	const rows = GROK_FACING.map((p) => servers.find((s) => s?.path === p)).filter(Boolean).map((s) => {
 		const w30 = s.windows?.['30d'] || {};
 		const w24 = s.windows?.['24h'] || {};
+		const age = now - Date.parse(s.last?.checkedAt);
+		const stale = !(age <= PROBE_STALE_AFTER_MS) || w24.probes === 0;
 		return {
 			path: s.path,
 			name: s.name || s.path,
 			endpoint: s.server,
-			up30d: formatRate(w30.successRate),
-			up24h: formatRate(w24.successRate),
+			up30d: windowRate(w30),
+			up24h: windowRate(w24),
 			probes30d: formatCount(w30.probes),
 			handshakeP50: formatMs(w30.handshakeP50Ms),
 			toolCallP50: formatMs(w30.toolCallP50Ms),
-			lastOk: s.last ? Boolean(s.last.ok) : null,
+			stale,
+			lastOk: stale ? null : Boolean(s.last.ok),
 			lastAt: s.last?.checkedAt || null,
 		};
 	});

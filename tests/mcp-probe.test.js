@@ -1,7 +1,7 @@
 // The synthetic MCP connector probe (api/_lib/mcp-probe.js) against the real
 // handlers, served over a real node:http server in this process
-// (tests/_helpers/mcp-loopback.js): /api/mcp-grok, /api/mcp-studio, /api/mcp-studio/teams and
-// /api/mcp, plus the protected-resource metadata route (api/wk.js) the OAuth
+// (tests/_helpers/mcp-loopback.js): /api/mcp-grok, /api/mcp-studio, /api/mcp-studio/teams,
+// /mcp/3d and /api/mcp, plus the protected-resource metadata route (api/wk.js) the OAuth
 // challenge points at. The probe speaks Streamable HTTP over the loopback
 // socket exactly as it does against production. The only substitution is the
 // database: api/_lib/db.js runs on PGlite with the production schema, so the
@@ -51,8 +51,8 @@ describe('grokFacingTargets', () => {
 	it('derives the Grok-facing servers from the manifest, sign-in URL included', () => {
 		const targets = probe.grokFacingTargets(manifest);
 		const paths = targets.map((t) => t.path).sort();
-		expect(paths).toEqual(['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams']);
-		for (const t of targets) expect(t.signIn).toBe(`https://three.ws${t.path}?auth=oauth`);
+		expect(paths).toEqual(['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams', '/mcp/3d']);
+		for (const t of targets) expect(t.signIn).toBe(`https://three.ws${t.path}${t.path === '/mcp/3d' ? '' : '?auth=oauth'}`);
 	});
 
 	it('leaves out servers a keyless connector cannot open', () => {
@@ -64,7 +64,7 @@ describe('grokFacingTargets', () => {
 		const targets = probe.grokFacingTargets(manifest, { base: 'http://localhost:3280' });
 		for (const t of targets) {
 			expect(t.server).toBe(`http://localhost:3280${t.path}`);
-			expect(t.signIn).toBe(`http://localhost:3280${t.path}?auth=oauth`);
+			expect(t.signIn).toBe(`http://localhost:3280${t.path}${t.path === '/mcp/3d' ? '' : '?auth=oauth'}`);
 		}
 	});
 
@@ -116,6 +116,23 @@ describe('probeServer against the real handlers', () => {
 			expect(probe.handshakeMs(r.latencyMs)).toBe(r.latencyMs.initialize + r.latencyMs['notifications/initialized'] + r.latencyMs['tools/list']);
 		}, 120_000);
 	}
+
+	it('/mcp/3d: the 401 sign-in challenge is the healthy answer to a client with no account', async () => {
+		const [suite] = probe.grokFacingTargets(manifest, { base: origin }).filter((t) => t.path === '/mcp/3d');
+		const r = await probe.probeServer(suite, { stepTimeoutMs: 60_000 });
+		expect(r.error).toBeNull();
+		expect(r.ok).toBe(true);
+		expect(Object.keys(r.latencyMs)).toEqual(['oauth_challenge', 'oauth_metadata']);
+		expect(probe.handshakeMs(r.latencyMs)).toBeNull();
+	}, 60_000);
+
+	it('a sign-in-only server that is down, or that answers without a token, is a failure', async () => {
+		const only = (path) => ({ server: `${origin}${path}`, path, signIn: `${origin}${path}` });
+		expect(await probe.probeServer(only('/api/nowhere'), { stepTimeoutMs: 60_000 })).toMatchObject({ ok: false, failedStep: 'oauth_challenge' });
+		const open = await probe.probeServer(only('/api/mcp-grok'), { stepTimeoutMs: 60_000 });
+		expect(open).toMatchObject({ ok: false, failedStep: 'oauth_challenge' });
+		expect(open.error).toContain('expected 401');
+	}, 60_000);
 
 	it('names initialize when the URL is not an MCP server', async () => {
 		const r = await probe.probeServer({ server: `${origin}/api/nowhere`, signIn: null });

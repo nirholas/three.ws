@@ -8,15 +8,15 @@
 #   sudo bash /opt/three-ws/probe-cron.sh --run       # run it now
 #   sudo bash /opt/three-ws/probe-cron.sh --remove
 #
-# Google Cloud Scheduler used to call this job. Nothing has since the move to
-# this server, so the public uptime numbers (/api/status/mcp) stop at 2026-12-07
-# and nobody is paged when a connector breaks. It is kept apart from
-# privacy-crons.sh because that script holds only ESSENTIAL_CRONS.
+# Nothing else on this server calls this job. Until it is installed the public
+# uptime numbers (/api/status/mcp) stop at 2026-12-07 and nobody is paged when a
+# connector breaks. It is kept apart from privacy-crons.sh because that script
+# holds only the jobs that keep the privacy policy's promises.
 #
-# The app also needs CRON_EXTRA in app.env to name mcp-probe: the job is not in
-# ESSENTIAL_CRONS, so the cron profile gate answers "skipped" without it.
-# CRON_EXTRA is one comma-separated list, so keep the names already in it (for
-# example github-release,mcp-probe) when you set it with set-env.sh --replace.
+# Install it BEFORE deploying a build that lists mcp-probe in ESSENTIAL_CRONS
+# (api/_lib/cron-profile.js). From that build on, a probe that is not running
+# reads `down` in /api/healthz instead of `held`. On an older build the job logs
+# NOT RUN and does no harm; no CRON_EXTRA entry is needed either way.
 #
 # The job reads the connectors, writes one row per server and pages ops when a
 # server fails twice in a row. It spends nothing and posts nothing publicly.
@@ -55,7 +55,7 @@ run_job() {
   # The app answers 200 for a switched-off job and for a failed probe too, so
   # the status code alone would log both as healthy.
   if [[ "${code}" == "200" && "${body}" == *'"skipped"'* ]]; then
-    echo "$(date -u +%FT%TZ) ${JOB} NOT RUN: add mcp-probe to CRON_EXTRA in ${ENV_FILE}"
+    echo "$(date -u +%FT%TZ) ${JOB} NOT RUN: the app's cron profile holds it off. Deploy a build that lists mcp-probe in ESSENTIAL_CRONS"
     return 1
   elif [[ "${code}" == "200" && "${body}" == '{"ok":true'* ]]; then
     echo "$(date -u +%FT%TZ) ${JOB} ok"
@@ -79,7 +79,7 @@ case "${1:-}" in
   --install)
     [[ "$(id -u)" -eq 0 || -n "${ALLOW_NON_ROOT:-}" ]] || die "run as root"
     secret >/dev/null
-    # The full tick runs this job too when CRON_EXTRA names it.
+    # The full tick runs this job too.
     if grep -rqs 'scheduler-tick' "$(dirname "${CRON_FILE}")"; then
       die "a scheduler-tick cron is already installed, and it runs this job too. Nothing to do."
     fi

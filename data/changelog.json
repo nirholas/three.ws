@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "The 3D suite connector is free for every account",
+			"summary": "Tools called through the 3D suite connector (three.ws/mcp/3d) never use up a prepaid credit plan, and never stop to ask for payment when one runs out. Their descriptions no longer mention prices or chain features. The status page now checks this connector every five minutes too.",
+			"tags": ["fix"],
+			"link": "/grok"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "Paid engines are shared fairly, with the free engines always open",
 			"summary": "The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.",
 			"tags": ["improvement"],

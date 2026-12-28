@@ -7,6 +7,126 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>A shorter homepage</title>
+			<link>https://three.ws/</link>
+			<guid isPermaLink="false">2026-12-28:A shorter homepage</guid>
+			<pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The homepage no longer ends with the &quot;See it in action&quot; and &quot;Your AI deserves a body&quot; sections. It now closes on the live agents grid, and the page loads two fewer 3D scenes.</description>
+		</item>
+		<item>
+			<title>Paid engines are shared fairly, with the free engines always open</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-28:Paid engines are shared fairly, with the free engines always open</guid>
+			<pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.</description>
+		</item>
+		<item>
+			<title>Print without a slicer</title>
+			<link>https://three.ws/print</link>
+			<guid isPermaLink="false">2026-12-28:Print without a slicer</guid>
+			<pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The Print page can now make the file your printer reads, with the print time and filament weight. Save it for a USB stick or SD card, or send it straight to a Klipper or OctoPrint printer on your network from Chrome or Edge.</description>
+		</item>
+		<item>
+			<title>The 3D suite connector is free for every account</title>
+			<link>https://three.ws/grok</link>
+			<guid isPermaLink="false">2026-12-28:The 3D suite connector is free for every account</guid>
+			<pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Tools called through the 3D suite connector (three.ws/mcp/3d) never use up a prepaid credit plan, and never stop to ask for payment when one runs out. Their descriptions no longer mention prices or chain features. The status page now checks this connector every five minutes too.</description>
+		</item>
+		<item>
+			<title>3D models</title>
+			<link>https://three.ws/models</link>
+			<guid isPermaLink="false">2026-12-27:3D models</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Find a free 3D model to print, or share your own. Look at it in 3D, then download it, print it, or have it shipped.</description>
+		</item>
+		<item>
+			<title>3D print anything</title>
+			<link>https://three.ws/print</link>
+			<guid isPermaLink="false">2026-12-27:3D print anything</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Describe it, photograph it, upload it or pick a free model, then print it at home or have it made and shipped to you.</description>
+		</item>
+		<item>
+			<title>Docs · Head Studio</title>
+			<link>https://three.ws/docs/head-studio</link>
+			<guid isPermaLink="false">2026-12-27:Docs · Head Studio</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How Head Studio runs Google's GNM Head model (Apache-2.0) in the browser: the 14 MB model pack and its quantisation error, the forward pass and semantic sampler ports, NumPy-exact seeds, parity tests against Google's Python code, coordinate conventions and the JavaScript API.</description>
+		</item>
+		<item>
+			<title>Head Studio: Parametric 3D Heads in Your Browser</title>
+			<link>https://three.ws/head-studio</link>
+			<guid isPermaLink="false">2026-12-27:Head Studio: Parametric 3D Heads in Your Browser</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Shape a realistic 3D head with Google's open GNM Head model (Apache-2.0), computed entirely in your browser. Sample a person from gender, ethnicity and one of 20 expressions with a seed, blend two ethnicities and two expressions, or drive the leading identity and expression components and the neck, head and eye joints by hand. Clay and wireframe views, shareable links, the matching Python call, and GLB download. Free, no sign-in, nothing uploaded.</description>
+		</item>
+		<item>
+			<title>3D print anything from one page</title>
+			<link>https://three.ws/print</link>
+			<guid isPermaLink="false">2026-12-27:3D print anything from one page</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Send it to your slicer, download the STL, or compare live prices to have it shipped.</description>
+		</item>
+		<item>
+			<title>Forge editing tools say plainly when they are offline</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-27:Forge editing tools say plainly when they are offline</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The Forge only offers an editing tool (Optimize, Stylize, Segment, Background removal and the rest) when its worker is actually running, and checks the ones on our own server every 30 seconds instead of trusting a setting. A tool that is offline now says so in one sentence, keeps your model untouched, and tells whoever runs the server the one command that brings it back.</description>
+		</item>
+		<item>
+			<title>Forge skips an engine that is out of credit or down instead of making you wait on it</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-27:Forge skips an engine that is out of credit or down instead of making you wait on it</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When a paid 3D engine runs out of credit or rejects its key, Forge now takes it out of rotation for half an hour and sends generations to the free engines at once, instead of trying it again every few minutes. A free engine that keeps timing out is backed off for longer each time, so text prompts reach the engine that is working without a 30 second wait first. The status report also counts the free AI providers that answer, so it no longer calls AI features down while they work.</description>
+		</item>
+		<item>
+			<title>New agent skills for consistent characters, reference sheets, sprite packs and roster pages</title>
+			<link>https://three.ws/skills/3d-studio/</link>
+			<guid isPermaLink="false">2026-12-27:New agent skills for consistent characters, reference sheets, sprite packs and roster pages</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Four new three.ws agent skills: design-a-3d-character keeps one character the same across avatars and variants, render-a-character-sheet renders a turnaround or pose sheet from one model, make-a-2d-sprite-pack turns a 3D character into an engine-ready sprite atlas from the Asset Studio and checks it with measurements, and build-a-character-select-scene builds a Three.js roster page. They ship in the skill pack and the Cursor and Grok plugins (2.1.0), adapted from fal-ai-community/skills under the MIT licence. Home and agent-registration thumbnails now crop around the model instead of the frame's centre.</description>
+		</item>
+		<item>
+			<title>Send to printer, in nine apps</title>
+			<link>https://three.ws/print</link>
+			<guid isPermaLink="false">2026-12-27:Send to printer, in nine apps</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. The ••• button on every model card has it too, next to Print and ship, Download STL and Copy link. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.</description>
+		</item>
+		<item>
+			<title>Share your 3D models</title>
+			<link>https://three.ws/models</link>
+			<guid isPermaLink="false">2026-12-27:Share your 3D models</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The new model library lets you give a model away or only show it. Visitors turn a lower-detail copy around in 3D, and a free model downloads or goes straight to the Print page. Selling comes later, once free sharing has been tested.</description>
+		</item>
+		<item>
+			<title>Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-27:Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU</guid>
+			<pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Gaussian splats, auto-rig and artist-mesh retopology can run on free Hugging Face GPU time when no GPU worker is connected, within a daily allowance; when it runs out the tool says when it is back. Animate from text now runs on an ordinary server CPU, and the Magic Brush does its texture work on the server with only the painting step on a free GPU.</description>
+		</item>
+		<item>
 			<title>CAD Forge tells you what still works when it cannot build</title>
 			<link>https://three.ws/cad</link>
 			<guid isPermaLink="false">2026-12-26:CAD Forge tells you what still works when it cannot build</guid>
