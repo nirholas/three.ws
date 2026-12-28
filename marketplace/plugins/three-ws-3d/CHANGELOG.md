@@ -1,8 +1,8 @@
-# Changelog — three.ws 3D (Claude Code plugin)
+# Changelog: three.ws 3D (Claude Code plugin)
 
 All notable changes to this plugin are documented here. Versions follow [semver](https://semver.org).
 
-## 2.0.0 — 2026-12-27
+## 2.0.0 - 2026-12-27
 
 The plugin now connects the whole three.ws 3D suite through one hosted server,
 `https://three.ws/mcp/3d`, the same server the three.ws Cursor and Grok Build
