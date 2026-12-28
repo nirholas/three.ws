@@ -91,7 +91,7 @@ const getPublicObjectBuffer = vi.fn(async (key) => {
 	return Buffer.from(JSON.stringify(value), 'utf8');
 });
 
-vi.mock('../../api/_lib/r2.js', () => ({ getPublicObjectBuffer }));
+vi.mock('../../api/_lib/r2.js', () => ({ getPublicObjectBuffer, workerReadableUrl: (url) => url }));
 
 const { searchCatalog, getCatalogItem, relatedItems, resetCatalogCache } = await import(
 	'../../api/_lib/asset-catalog.js'

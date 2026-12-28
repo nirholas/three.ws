@@ -132,4 +132,17 @@ describe('POST /api/chat/proxy: upstream body allowlist', () => {
 		}
 		expect(sent.max_tokens).toBeLessThanOrEqual(16384);
 	});
+
+	it("forwards the caller's own functions and drops tools OpenRouter runs and bills", async () => {
+		fetchMock.mockImplementation(async () => ({ status: 200, body: null, headers: { get: () => 'application/json' }, text: async () => '{}' }));
+		const fn = { type: 'function', function: { name: 'wave', parameters: { type: 'object' } } };
+		const base = { model: 'x/y:free', messages: [{ role: 'user', content: 'hi' }], tool_choice: 'auto' };
+		await handler(makeReq({ ...base, tools: [fn, { type: 'openrouter:web_search' }] }), makeRes());
+		await handler(makeReq({ ...base, tools: [{ type: 'openrouter:web_search' }] }), makeRes());
+		const [mixed, hostedOnly] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+		expect(mixed.tools).toEqual([fn]);
+		expect(mixed.tool_choice).toBe('auto');
+		expect(hostedOnly).not.toHaveProperty('tools');
+		expect(hostedOnly).not.toHaveProperty('tool_choice');
+	});
 });

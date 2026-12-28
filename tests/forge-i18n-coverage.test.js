@@ -73,6 +73,7 @@ const BRIDGED_MODULES = [
 	'src/forge-local-offer.js',
 	'src/forge-recovery.js',
 	'src/forge-browser-engine.js',
+	'src/model-menu.js',
 ];
 
 // t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).

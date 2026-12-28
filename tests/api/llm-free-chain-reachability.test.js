@@ -52,7 +52,7 @@ const FREE_CHAIN = [
 	// A saturated free model 429s every key at once, so the lane also rotates
 	// across alternate ':free' models, each on its own upstream pool.
 	{ provider: 'openrouter:nemotron-3.5-super-vl', host: HOSTS.openrouter, model: 'nvidia/nemotron-3.5-super-vl:free' },
-	{ provider: 'openrouter:nemotron-3-ultra-550b-a55b', host: HOSTS.openrouter, model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
+	{ provider: 'openrouter:nemotron-3.5-lightning', host: HOSTS.openrouter, model: 'nvidia/nemotron-3.5-lightning:free' },
 	// One NIM rung per nvapi key; same host and model, told apart by the key.
 	// Lightning, since Ultra began answering 404 on the production key (2026-12-28).
 	{ provider: 'nvidia', host: HOSTS.nvidia, model: 'nvidia/nemotron-3.5-lightning-30b-a3b', auth: 'nvapi-x' },

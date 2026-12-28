@@ -5,6 +5,7 @@
 // learned-skill drafts on that lane. The lane must ask for thinking off.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openrouterModelFields } from '../api/_lib/chat-models.js';
 import { providerChain, streamRound } from '../api/_lib/llm-tool-chain.js';
 
 function sseBody(text) {
@@ -47,6 +48,41 @@ describe('streamRound reasoning controls', () => {
 		await streamRound(groq, { messages: [{ role: 'user', content: 'hi' }], tools: [] });
 		const body = JSON.parse(fetchMock.mock.calls[0][1].body);
 		expect(body.chat_template_kwargs).toBeUndefined();
+	});
+});
+
+// OpenRouter's Nemotron routes think by default too, and switch it off with a
+// different field. At 120 tokens Super VL was cut off and Lightning was empty.
+describe('OpenRouter free models in the tool loop', () => {
+	async function sentBody(rung) {
+		const fetchMock = vi.fn(async () => new Response(sseBody('ok'), { status: 200 }));
+		vi.stubGlobal('fetch', fetchMock);
+		await streamRound(rung, { messages: [{ role: 'user', content: 'hi' }], tools: [] });
+		return JSON.parse(fetchMock.mock.calls[0][1].body);
+	}
+
+	it('follows the default model with both Nemotrons, thinking off, on alternating keys', async () => {
+		vi.stubEnv('OPENROUTER_API_KEY', 'k1');
+		vi.stubEnv('OPENROUTER_FALLBACK_KEYS', 'k2');
+		const rungs = providerChain().filter((p) => p.name.startsWith('openrouter'));
+		expect(rungs.map((p) => [p.model, p.key])).toEqual([
+			['google/gemma-4-31b-it:free', 'k1'],
+			['google/gemma-4-31b-it:free', 'k2'],
+			['nvidia/nemotron-3.5-super-vl:free', 'k1'],
+			['nvidia/nemotron-3.5-lightning:free', 'k2'],
+		]);
+		expect((await sentBody(rungs[0])).reasoning).toBeUndefined();
+		for (const rung of rungs.slice(2)) {
+			const body = await sentBody(rung);
+			expect(body.reasoning).toEqual({ enabled: false });
+			expect(body.stream_options).toEqual({ include_usage: true });
+		}
+	});
+
+	it('sends the switch only to Nemotron 3.5', () => {
+		expect(openrouterModelFields('nvidia/nemotron-3.5-lightning:free')).toEqual({ reasoning: { enabled: false } });
+		expect(openrouterModelFields('openai/gpt-oss-120b')).toEqual({});
+		expect(openrouterModelFields('google/gemma-4-31b-it:free')).toEqual({});
 	});
 });
 

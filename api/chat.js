@@ -56,6 +56,7 @@ import {
 	PROVIDER_MODEL_DEFAULTS,
 	DEFAULT_PROVIDER_ORDER,
 	OPENROUTER_SIBLINGS,
+	openrouterModelFields,
 	ANON_PROVIDER_LIST,
 	MODEL_CATALOG,
 	anonModelAllowed,
@@ -2379,6 +2380,7 @@ function makeRoute(name, cfg, apiKey, model) {
 			messages: [{ role: 'system', content: systemPrompt }, ...history],
 			...(includeTools ? { tools: toolSet.openai, tool_choice: 'auto' } : {}),
 			...(cfg.extraBody || {}),
+			...(name === 'openrouter' ? openrouterModelFields(model) : {}),
 			stream: true,
 		}),
 	};

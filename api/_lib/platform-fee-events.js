@@ -31,6 +31,7 @@ export const PLATFORM_FEE_SOURCES = Object.freeze([
 	'skill_bundle',
 	'subscription',
 	'x402_skill_split',
+	'model_purchase',
 ]);
 
 const SETTLEMENTS = new Set(['onchain', 'ledger']);

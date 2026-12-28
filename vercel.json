@@ -214,6 +214,13 @@
 			"continue": true
 		},
 		{
+			"src": "/print/?$",
+			"headers": {
+				"content-security-policy": "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com/ajax/libs/highlight.js/ https://cdnjs.cloudflare.com/ajax/libs/mermaid/ https://cdnjs.cloudflare.com/ajax/libs/mermaid-layout-elk/ https://cdnjs.cloudflare.com/ajax/libs/model-viewer/ https://cdnjs.cloudflare.com/ajax/libs/require.js/ https://unpkg.com https://esm.sh https://s3.tradingview.com https://platform.twitter.com https://three.ws; worker-src 'self' blob:; frame-ancestors 'self' https://ibm.com https://www.ibm.com https://community.ibm.com https://grok.com https://x.com; default-src 'self'; connect-src 'self' https: wss: blob: data: http: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; img-src * data: blob:; media-src * data: blob: mediastream:; font-src 'self' https: data:; style-src 'self' 'unsafe-inline' https: blob: data:; frame-src 'self' https: blob: data:; manifest-src 'self'; form-action 'self' https://onedrive.live.com https://*.sharepoint.com; report-uri /api/client-errors; report-to csp"
+			},
+			"continue": true
+		},
+		{
 			"src": "/scene/?$",
 			"headers": {
 				"content-security-policy": "base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com/ajax/libs/highlight.js/ https://cdnjs.cloudflare.com/ajax/libs/mermaid/ https://cdnjs.cloudflare.com/ajax/libs/mermaid-layout-elk/ https://cdnjs.cloudflare.com/ajax/libs/model-viewer/ https://cdnjs.cloudflare.com/ajax/libs/require.js/ https://unpkg.com https://esm.sh https://s3.tradingview.com https://platform.twitter.com https://three.ws; worker-src 'self' blob:; frame-ancestors 'self' https://ibm.com https://www.ibm.com https://community.ibm.com https://grok.com https://x.com; default-src 'self'; connect-src 'self' https: wss: blob: data: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*; img-src * data: blob:; media-src * data: blob: mediastream:; font-src 'self' https: data:; style-src 'self' 'unsafe-inline' https: blob: data:; frame-src 'self' https: blob: data:; manifest-src 'self'; form-action 'self' https://onedrive.live.com https://*.sharepoint.com; report-uri /api/client-errors; report-to csp"
@@ -7382,17 +7389,38 @@
 			}
 		},
 		{
+			"src": "/api/model-listings/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/(publish|download|like|block|preview|thumb)",
+			"dest": "/api/model-listings?id=$1&op=$2"
+		},
+		{
+			"src": "/api/model-listings/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?",
+			"dest": "/api/model-listings?id=$1"
+		},
+		{
+			"src": "/api/model-listings/plates/([0-9A-Za-z_-]+)/(plate-[0-9]{1,3}\\.(?:stl|3mf))",
+			"dest": "/api/model-listings?op=plate&token=$1&file=$2"
+		},
+		{
+			"src": "/models/?",
+			"dest": "/models.html"
+		},
+		{
+			"src": "/models/mine/?",
+			"dest": "/models-mine.html"
+		},
+		{
+			"src": "/models/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?",
+			"dest": "/models-item.html"
+		},
+		{
 			"src": "/print/?",
-			"status": 301,
-			"headers": {
-				"Location": "/materialize"
-			}
+			"dest": "/print.html"
 		},
 		{
 			"src": "/3d-print/?",
 			"status": 301,
 			"headers": {
-				"Location": "/materialize"
+				"Location": "/print"
 			}
 		},
 		{

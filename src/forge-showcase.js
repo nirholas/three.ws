@@ -25,6 +25,7 @@ import {
 	formatUsd,
 	onLocaleChange,
 } from './forge-i18n.js';
+import { modelMenuButton } from './model-menu.js';
 ensureStateKitStyles();
 ensureShowcaseVoteStyles();
 
@@ -579,6 +580,10 @@ function buildCard(c) {
 			remixPrompt(c.prompt);
 		});
 		actions.appendChild(remix);
+	}
+	if (c.id && c.glb_url) {
+		const name = c.prompt || ft('forge.ui.showcase_untitled', 'Untitled');
+		actions.appendChild(modelMenuButton({ name, className: 'showcase-remix' }, { creationId: c.id, href: `/m/${encodeURIComponent(c.id)}` }));
 	}
 	foot.appendChild(actions);
 	card.appendChild(foot);

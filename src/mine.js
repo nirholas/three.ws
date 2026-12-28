@@ -41,6 +41,7 @@ import { deleteModel, MAX_MODEL_NAME, renameModel, setVisibility, VISIBILITY_HIN
 import { confirmAction } from './shared/confirm-action.js';
 import { resizedImageUrl } from './shared/image-url.js';
 import { toast, toastError } from './shared/toast.js';
+import { modelMenuButtonHtml, openModelMenu } from './model-menu.js';
 
 const log = createLogger('mine');
 
@@ -189,6 +190,9 @@ function visibilityControl(item) {
 		</label>`;
 }
 
+/** A finished model made on three.ws, the kind a print file can be made from. */
+const isForgeModel = (item) => item.kind === 'model' && !item.unfinished && item.href === `/m/${encodeURIComponent(item.id)}`;
+
 function actionsHTML(item) {
 	if (item.unfinished === 'generating') {
 		// No Remove while it runs: the worker still writes its result to this
@@ -202,11 +206,15 @@ function actionsHTML(item) {
 	const open = `<a class="mn-action" href="${esc(item.href)}">Open</a>`;
 	const edit = item.editHref ? `<a class="mn-action" href="${esc(item.editHref)}">${esc(item.editLabel || 'Edit')}</a>` : '';
 	const copy = `<button type="button" class="mn-action" data-copy="${esc(item.href)}" data-copy-key="${esc(item.key)}">Copy link</button>`;
-	if (!item.manage) return open + edit + copy;
+	// Open and Copy link are already on the card, so the menu is about printing.
+	const more = isForgeModel(item)
+		? modelMenuButtonHtml({ name: item.title, className: 'mn-action mn-action--more', attrs: `data-menu-key="${esc(item.key)}"` })
+		: '';
+	if (!item.manage) return open + edit + copy + more;
 	const download = item.glbUrl
 		? `<a class="mn-action" href="${esc(item.glbUrl)}" download aria-label="Download ${esc(item.title)} as GLB">Download</a>`
 		: '';
-	return `${open}${edit}${copy}
+	return `${open}${edit}${copy}${more}
 		<div class="mn-manage">
 			<button type="button" class="mn-action" data-rename-key="${esc(item.key)}" aria-label="Rename ${esc(item.title)}">Rename</button>
 			${visibilityControl(item)}
@@ -722,6 +730,13 @@ function wireControls() {
 			$('mn-search-input').value = '';
 			state.query = '';
 			setFilter('all');
+			return;
+		}
+
+		const more = e.target.closest('[data-menu-key]');
+		if (more) {
+			const item = itemByKey(more.dataset.menuKey);
+			if (item) openModelMenu(more, { creationId: item.id, isPrivate: item.visibility === 'private' });
 			return;
 		}
 

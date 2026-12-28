@@ -410,6 +410,7 @@ export const MODEL_CATALOG = {
 	// free routes by 2026-11-25 and map forward through RETIRED_MODEL_ALIASES.
 	'google/gemma-4-31b-it:free':                 { provider: 'openrouter', tools: true },
 	'nvidia/nemotron-3.5-super-vl:free':          { provider: 'openrouter', tools: true },
+	'nvidia/nemotron-3.5-lightning:free':         { provider: 'openrouter', tools: true },
 	'nvidia/nemotron-3-ultra-550b-a55b:free':     { provider: 'openrouter', tools: true },
 
 	// ── OpenRouter paid Claude mirrors: the no-ANTHROPIC_API_KEY escape hatch ──
@@ -498,7 +499,7 @@ export const RETIRED_MODEL_ALIASES = {
 	// the same family where one survives, otherwise the free default.
 	'nvidia/nemotron-3-super-120b-a12b:free': 'nvidia/nemotron-3.5-super-vl:free',
 	'qwen/qwen3.8-27b:free': 'qwen/qwen3.8-27b',
-	'minimax/minimax-m2.7:free': 'nvidia/nemotron-3-ultra-550b-a55b:free',
+	'minimax/minimax-m2.7:free': 'nvidia/nemotron-3.5-super-vl:free',
 	'inclusionai/ling-3.0-flash-fin:free': 'google/gemma-4-31b-it:free',
 	'inclusionai/ling-3.0-flash:free': 'google/gemma-4-31b-it:free',
 	'meta-llama/llama-3.1-8b-instruct:free': 'qwen/qwen3.8-27b',
@@ -746,12 +747,25 @@ export const DEFAULT_PROVIDER_ORDER = ['groq', 'openrouter', 'nvidia', 'sambanov
  * `:free` tier rate-limits per model, so a burst on the primary free model
  * degrades to a sibling free model before the chain moves to the next provider.
  * All entries are tool-capable and non-gated (dead/gated routes removed).
+ * Nemotron 3 Ultra left this list on 2026-12-28: OpenRouter still lists its free
+ * route, but every call answered 404. Lightning took its place.
  */
 export const OPENROUTER_SIBLINGS = [
 	DEFAULT_FREE_MODEL,
 	'nvidia/nemotron-3.5-super-vl:free',
-	'nvidia/nemotron-3-ultra-550b-a55b:free',
+	'nvidia/nemotron-3.5-lightning:free',
 ];
+
+/**
+ * Request fields an OpenRouter model needs on top of the standard ones.
+ * Nemotron 3.5 reasons by default there and spends a short answer's whole budget
+ * on it: at 120 tokens Super VL was cut off and Lightning came back empty
+ * (2026-12-28). With the switch both answer in 1 to 2 s, tool calls included.
+ * Sent to those models only: others (gpt-oss-120b, GLM 5.3) answer 400 to it.
+ */
+export function openrouterModelFields(model) {
+	return String(model).startsWith('nvidia/nemotron-3.5-') ? { reasoning: { enabled: false } } : {};
+}
 
 /**
  * Providers an anonymous (unauthenticated) caller may use. All but the last

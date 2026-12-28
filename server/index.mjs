@@ -31,6 +31,7 @@
 //
 // Run locally:  node server/index.mjs   (PORT defaults to 8080)
 
+import './spend-guard-install.mjs'; // first: limits what the platform's paid keys can spend
 import express from 'express';
 import compression from 'compression';
 import { shouldCompress } from './compression-filter.mjs';

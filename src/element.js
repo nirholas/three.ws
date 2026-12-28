@@ -84,7 +84,7 @@ function _untrackLiveViewer(el) {
 	_liveViewers.delete(el);
 }
 
-// Standalone renderers elsewhere on the page (homepage avatar-drop, walk
+// Standalone renderers elsewhere on the page (homepage walk
 // preview, footer bot, …) reserve slots via window.__agent3dReservedContexts
 // (see webgl-budget.js). Subtract them so the page-wide total stays under the
 // browser's ~16-context cap, never below one live viewer.

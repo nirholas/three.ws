@@ -3313,6 +3313,20 @@
 				font-family: var(--font-mono);
 				font-size: 11px;
 			}
+			/* The "..." menu sits left of the delete control and gives way to its
+			   "Delete?" step and to compare mode. */
+			.creation-menu {
+				inset-inline-end: 34px;
+				font-size: 9px;
+			}
+			.creation-menu:hover {
+				color: var(--ink);
+				border-color: var(--stroke-strong);
+			}
+			.creation-del.is-armed ~ .creation-menu,
+			.creations-grid.is-comparing .creation-menu {
+				display: none;
+			}
 			.creation-del:disabled {
 				cursor: default;
 				color: var(--ink-dim);

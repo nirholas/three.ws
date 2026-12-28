@@ -2,6 +2,48 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-28",
+			"title": "Paid engines are shared fairly, with the free engines always open",
+			"summary": "The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.",
+			"tags": ["improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-28",
+			"title": "A shorter homepage",
+			"summary": "The homepage no longer ends with the \"See it in action\" and \"Your AI deserves a body\" sections. It now closes on the live agents grid, and the page loads two fewer 3D scenes.",
+			"tags": ["improvement"],
+			"link": "/"
+		},
+		{
+			"date": "2026-12-28",
+			"title": "Print without a slicer",
+			"summary": "The Print page can now make the file your printer reads, with the print time and filament weight. Save it for a USB stick or SD card, or send it straight to a Klipper or OctoPrint printer on your network from Chrome or Edge.",
+			"tags": ["feature"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-27",
+			"title": "Share your 3D models",
+			"summary": "The new model library lets you give a model away or only show it. Visitors turn a lower-detail copy around in 3D, and a free model downloads or goes straight to the Print page. Selling comes later, once free sharing has been tested.",
+			"tags": ["feature"],
+			"link": "/models"
+		},
+		{
+			"date": "2026-12-27",
+			"title": "3D print anything from one page",
+			"summary": "The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Send it to your slicer, download the STL, or compare live prices to have it shipped.",
+			"tags": ["feature"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-27",
+			"title": "Send to printer, in nine apps",
+			"summary": "Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. The ••• button on every model card has it too, next to Print and ship, Download STL and Copy link. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.",
+			"tags": ["feature", "fix"],
+			"link": "/print"
+		},
+		{
 			"date": "2026-12-27",
 			"title": "Honest waits in the Forge, honest uptime on the Grok page",
 			"summary": "After the free 3D engine ran out of its daily time and came back, a short pause could still tell you to return in several hours. It now states the real wait. The Reliability section on the Grok page and the connector list on the status page also say when the five-minute check has stopped running, instead of showing its last result as if it were current.",

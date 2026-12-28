@@ -13,7 +13,7 @@ import { withGrokConvId } from './xai-conv-id.js';
 import { env } from './env.js';
 import { recordXaiUsage, isHostXaiKey } from './xai-usage.js';
 import { TICKS_PER_MICRO_USD } from './xai-pricing.js';
-import { DEFAULT_FREE_MODEL, MODEL_CATALOG, resolveModelId } from './chat-models.js';
+import { DEFAULT_FREE_MODEL, MODEL_CATALOG, OPENROUTER_SIBLINGS, openrouterModelFields, resolveModelId } from './chat-models.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from './openrouter-attribution.js';
 import {
 	vertexGeminiAvailable,
@@ -62,6 +62,20 @@ export function providerChain() {
 			extraHeaders: OPENROUTER_ATTRIBUTION_HEADERS,
 		});
 	});
+	// A saturated free model throttles every key at once, so the sibling free
+	// models follow, one rung each, rotating across the keys as llm.js does.
+	if (orKeys.length) {
+		OPENROUTER_SIBLINGS.filter((m) => m !== DEFAULT_FREE_MODEL).forEach((model, i) => {
+			chain.push({
+				name: `openrouter:${model.split('/')[1].replace(/:free$/, '')}`,
+				url: 'https://openrouter.ai/api/v1/chat/completions',
+				key: orKeys[i % orKeys.length],
+				model,
+				extraHeaders: OPENROUTER_ATTRIBUTION_HEADERS,
+				extraBody: openrouterModelFields(model),
+			});
+		});
+	}
 	if (env.NVIDIA_API_KEY) {
 		// Nemotron reasons by default and spends the whole max_tokens budget on
 		// hidden reasoning (measured: 1024 tokens in, 0 content chars out), so
@@ -224,8 +238,10 @@ export async function streamRound(provider, { messages, tools, onContent, temper
 // OpenAI-compatible endpoint.
 const USAGE_OPTION_LANES = new Set(['openai', 'groq', 'openrouter', 'cerebras', 'nvidia', 'gemini', 'grok', 'phi']);
 
+// 'openrouter#2' (another key) and 'openrouter:<model>' (another model) are both
+// the openrouter lane.
 function baseLane(name) {
-	return String(name || '').split('#')[0];
+	return String(name || '').split(/[#:]/)[0];
 }
 
 const XAI_TICKS_PER_USD = TICKS_PER_MICRO_USD * 1_000_000;
@@ -318,7 +334,10 @@ function singleLaneRung(model, meta) {
 	const key = lane?.key();
 	if (!lane || !key) return null;
 	const rung = { name: meta.provider, url: lane.url, key, model, catalogModel: model };
-	if (meta.provider === 'openrouter') rung.extraHeaders = OPENROUTER_ATTRIBUTION_HEADERS;
+	if (meta.provider === 'openrouter') {
+		rung.extraHeaders = OPENROUTER_ATTRIBUTION_HEADERS;
+		rung.extraBody = openrouterModelFields(model);
+	}
 	return rung;
 }
 

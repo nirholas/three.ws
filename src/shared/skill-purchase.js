@@ -644,8 +644,9 @@ async function sendPurchaseTransaction(purchase) {
 		payer: connectedWallet.publicKey,
 		recipient: purchase.recipient,
 		mint: purchase.currency_mint,
-		amount: BigInt(purchase.amount),
+		amount: BigInt(purchase.creator_amount ?? purchase.amount),
 		reference: purchase.reference,
+		fee: purchase.fee ? { recipient: purchase.fee.recipient, amount: BigInt(purchase.fee.amount) } : null,
 	});
 	const provider = connectedWallet.provider;
 	if (typeof provider.signAndSendTransaction === 'function') {
@@ -941,9 +942,7 @@ async function handleAssetPurchaseAsAgent(agent) {
 		showToast(`${asset.label} purchased by ${agent.name || 'your agent'}.`, { type: 'success' });
 		renderPaymentSuccess({
 			title: `${asset.label} purchased`,
-			message: `Paid from ${agent.name || 'your agent'}'s wallet. ${
-				asset.item_type === 'avatar' ? 'Your new avatar' : asset.item_type === 'agent' ? 'Your new agent' : 'Your purchase'
-			} is in your dashboard.`,
+			message: `Paid from ${agent.name || 'your agent'}'s wallet. ${assetReadyMessage(asset)}`,
 			primaryHref: target.href,
 			primaryLabel: target.label,
 		});
@@ -980,11 +979,19 @@ async function pollAssetConfirm(reference, windowMs = 60_000) {
 	return false;
 }
 
+/** The sentence under "purchased": what the buyer now has, and where. */
+function assetReadyMessage(asset) {
+	if (asset.item_type === 'model') return 'Your file is ready to download.';
+	const what = asset.item_type === 'avatar' ? 'Your new avatar' : asset.item_type === 'agent' ? 'Your new agent' : 'Your purchase';
+	return `${what} is in your dashboard.`;
+}
+
 function assetViewTarget(asset) {
 	const type = asset?.item_type;
 	if (type === 'avatar') return { href: '/dashboard/avatars', label: 'View avatar' };
 	if (type === 'agent') return { href: '/dashboard/agents', label: 'View agent' };
 	if (type === 'plugin') return { href: '/dashboard', label: 'View plugin' };
+	if (type === 'model') return { href: `/models/${asset.item_id}`, label: 'Get your file' };
 	return { href: '/dashboard', label: 'View in dashboard' };
 }
 
@@ -1162,7 +1169,7 @@ async function handleAssetPurchase() {
 			showToast(`${asset.label} purchased.`, { type: 'success' });
 			renderPaymentSuccess({
 				title: `${asset.label} purchased`,
-				message: `${asset.item_type === 'avatar' ? 'Your new avatar' : asset.item_type === 'agent' ? 'Your new agent' : 'Your purchase'} is in your dashboard.`,
+				message: assetReadyMessage(asset),
 				primaryHref: target.href,
 				primaryLabel: target.label,
 			});
@@ -1194,7 +1201,7 @@ async function handleAssetPurchase() {
 					showToast(`${asset.label} purchased.`, { type: 'success' });
 					renderPaymentSuccess({
 						title: `${asset.label} purchased`,
-						message: `${asset.item_type === 'avatar' ? 'Your new avatar' : 'Your purchase'} is in your dashboard.`,
+						message: assetReadyMessage(asset),
 						primaryHref: target.href,
 						primaryLabel: target.label,
 					});

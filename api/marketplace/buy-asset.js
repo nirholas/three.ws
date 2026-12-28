@@ -1,5 +1,7 @@
 /**
- * Whole-asset purchase flow (Solana Pay) — avatars, agents, plugins.
+ * Whole-asset purchase flow (Solana Pay): avatars, agents, plugins, models.
+ * A model sale (/models) also carries the three.ws fee, as a second transfer in
+ * the same transaction; the other kinds pay the seller in full.
  * Sibling of /api/marketplace/purchase which sells individual skills.
  *
  *   POST /api/marketplace/buy-asset
@@ -49,9 +51,12 @@ import {
 	capExceededMessage,
 } from '../_lib/agent-purchase.js';
 import { guardAutonomousPurchase } from '../_lib/autonomous-purchase-guard.js';
+import { modelSalesFeeBps, modelSalesOpen, resolveMarketplaceFee } from '../_lib/marketplace-platform-fee.js';
+import { recordPlatformFee } from '../_lib/platform-fee-events.js';
+import { verifySplitPayment } from '../_lib/purchase-confirm.js';
 
 const REFERENCE_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-const ITEM_TYPES = ['avatar', 'agent', 'plugin'];
+const ITEM_TYPES = ['avatar', 'agent', 'plugin', 'model'];
 const SOLANA_RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 
 export default wrap(async (req, res) => {
@@ -92,6 +97,11 @@ async function getSellerForItem(itemType, itemId) {
 	if (itemType === 'plugin') {
 		const [row] = await sql`SELECT author_id AS user_id, name FROM plugins WHERE id = ${itemId} AND deleted_at IS NULL`;
 		return row ? { userId: row.user_id, label: row.name || 'Plugin' } : null;
+	}
+	if (itemType === 'model') {
+		if (!modelSalesOpen()) return null;
+		const [row] = await sql`SELECT owner_id AS user_id, title FROM model_listings WHERE id = ${itemId} AND status = 'live' AND access = 'paid'`;
+		return row ? { userId: row.user_id, label: row.title } : null;
 	}
 	return null;
 }
@@ -282,6 +292,11 @@ async function handleCreate(req, res) {
 
 	let row = pending;
 	if (!pending) {
+		// An agent's own wallet makes one transfer, straight to the seller, so an
+		// agent purchase carries no fee (the same rule as agent skill purchases).
+		const fee = itemType === 'model' && !agentId
+			? await resolveMarketplaceFee({ grossAtomics: price.amount, bps: modelSalesFeeBps() })
+			: null;
 		const [inserted] = await sql`
 			INSERT INTO asset_purchases (
 				buyer_user_id, item_type, item_id, seller_user_id, status, reference,
@@ -291,7 +306,10 @@ async function handleCreate(req, res) {
 				${auth.userId}, ${itemType}, ${itemId}, ${seller.userId}, 'pending', ${reference},
 				${price.amount}, ${price.currency_mint}, ${price.chain}, ${payoutAddress},
 				now() + interval '30 minutes', ${referrerUserId},
-				${JSON.stringify({ mint_decimals: normalizeDecimals(price.mint_decimals) })}::jsonb
+				${JSON.stringify({
+					mint_decimals: normalizeDecimals(price.mint_decimals),
+					...(fee ? { fee_amount: String(fee.feeAtomics), fee_wallet: fee.recipient.toBase58(), fee_bps: fee.bps } : {}),
+				})}::jsonb
 			)
 			RETURNING reference, amount, currency_mint, chain, expires_at, metadata
 		`;
@@ -319,9 +337,14 @@ async function handleCreate(req, res) {
 		});
 	}
 
+	// The split the row was created with, so a rate change cannot alter a
+	// checkout already open in someone's wallet.
+	const feeAtomics = BigInt(row.metadata?.fee_amount || 0);
+	const feeWallet = row.metadata?.fee_wallet || null;
+	const creatorAtomics = BigInt(row.amount) - feeAtomics;
+
 	// Gasless checkout: sponsor the network fee with a pre-signed
-	// VersionedTransaction when the buyer's Solana wallet is connected. A whole
-	// asset is a single full-amount transfer to the seller (no platform fee leg).
+	// VersionedTransaction when the buyer's Solana wallet is connected.
 	let gaslessBlock = {};
 	if (buyerPublicKey && row.chain === 'solana') {
 		try {
@@ -331,7 +354,9 @@ async function handleCreate(req, res) {
 				buyerPublicKey,
 				recipient: payoutAddress,
 				mint: row.currency_mint,
-				creatorAtomics: BigInt(row.amount),
+				creatorAtomics,
+				platformFeeAtomics: feeAtomics,
+				platformFeeWallet: feeWallet,
 				reference: row.reference,
 				decimals,
 			});
@@ -357,6 +382,9 @@ async function handleCreate(req, res) {
 			message,
 			item_type: itemType,
 			item_id: itemId,
+			...(feeAtomics > 0n
+				? { creator_amount: String(creatorAtomics), fee: { recipient: feeWallet, amount: String(feeAtomics), bps: row.metadata.fee_bps } }
+				: {}),
 			...gaslessBlock,
 		},
 	});
@@ -523,6 +551,8 @@ async function handleConfirm(req, res, reference) {
 		return handleEvmAssetConfirm(req, res, pur);
 	}
 
+	if (pur.metadata?.fee_amount) return confirmWithFee(res, pur);
+
 	const refKey = new PublicKey(pur.reference);
 	const recipient = new PublicKey(pur.payout_address);
 	const splToken = new PublicKey(pur.currency_mint);
@@ -563,6 +593,44 @@ async function handleConfirm(req, res, reference) {
 	}
 
 	return finalizeAssetConfirm(res, pur, txSignature);
+}
+
+// Confirm a sale that carries the three.ws fee: the seller's transfer and the
+// fee's are checked together. A buyer who paid the seller the full price without
+// the fee has still paid for the model, so that is accepted and no fee recorded.
+async function confirmWithFee(res, pur) {
+	const { fee_amount: feeAmount, fee_wallet: feeWallet, fee_bps: bps } = pur.metadata;
+	const decimals = await purchaseMintDecimals(pur);
+	const out = await verifySplitPayment(
+		{ reference: pur.reference, currencyMint: pur.currency_mint, priceAtomics: pur.amount, feeAtomics: feeAmount, feeWallet, decimals },
+		pur.payout_address,
+	);
+	if (out.status === 'pending') return json(res, 200, { data: { status: 'pending' } });
+	if (out.status !== 'confirmed') {
+		// Left pending on purpose. The node can lag behind the payment, and a
+		// purchase closed on the first bad read would strand a buyer who paid.
+		return error(res, 409, 'transfer_mismatch', out.message || 'on-chain transfer did not match expected');
+	}
+	if (BigInt(out.feeTaken) > 0n) {
+		await recordPlatformFee(
+			{
+				source: 'model_purchase',
+				sourceRef: pur.id,
+				amountAtomics: out.feeTaken,
+				asset: 'USDC',
+				assetMint: pur.currency_mint,
+				decimals,
+				bps,
+				basis: 'model price',
+				txSignature: out.txSignature,
+				beneficiary: out.feeWallet,
+				userId: pur.buyer_user_id,
+				meta: { listing_id: pur.item_id, gross_atomics: String(pur.amount) },
+			},
+			{ bestEffort: true },
+		);
+	}
+	return finalizeAssetConfirm(res, pur, out.txSignature);
 }
 
 // Atomic confirm + receipt + notifications for a verified asset payment. Shared

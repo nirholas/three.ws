@@ -302,11 +302,11 @@ function renderInfo() {
 			<a class="mp-action mp-action--primary" id="mp-use" href="/m/${encodeURIComponent(c.id)}/use" title="Put this model on your website, in a video or GIF, on your phone in AR, as a wallpaper or sticker, in slides and in games">✦ Use it anywhere</a>
 			<button class="mp-action" id="mp-download" type="button" title="Download the original GLB file">Download GLB</button>
 			<button class="mp-action" id="mp-pptx" type="button" title="Download a PowerPoint slide with this model as an interactive 3D object you can rotate">PowerPoint</button>
-			<a class="mp-action" href="/materialize?creation=${encodeURIComponent(c.id)}" title="Order this model as a real physical print, shipped to you">⬢ Materialize</a>
+			<a class="mp-action" id="mp-print" href="/print?creation=${encodeURIComponent(c.id)}" title="Print this model at home, or have it made and shipped to you">⬢ Print it</a>
 			<button class="mp-action" id="mp-readme3d" type="button" title="Copy a block that GitHub renders as an interactive 3D model in any README">Copy for GitHub README</button>
 			<button class="mp-action" id="mp-embed" type="button">&lt;/&gt; Embed</button>
 			<button class="mp-action" id="mp-share" type="button">↗ Share</button>
-			<button class="mp-action" id="mp-slicer" type="button" aria-controls="mp-print-tools" title="Open this model in OrcaSlicer or Bambu Studio, or download a print-ready STL">⎙ 3D print</button>
+			<button class="mp-action" id="mp-slicer" type="button" aria-controls="mp-print-tools" title="Send this model to your slicer, or download a print-ready STL">⎙ 3D print</button>
 			<button class="mp-action" id="mp-craftcloud" type="button" aria-controls="mp-craftcloud-tools" title="Get live prices from Craftcloud's print network and buy directly from them">🖨 Get it printed</button>
 			<button class="mp-action" id="mp-heroclip" type="button" aria-controls="mp-heroclip-tools" title="Turn this model into a short video made from real renders of it, ready to share">▶ Make a hero clip</button>
 			${c.remixable ? `<button class="mp-action" id="mp-remix" type="button">Remix · $0.25</button>` : ''}
@@ -320,7 +320,7 @@ function renderInfo() {
 				<div class="mp-tool-body" id="mp-mesh-host"></div>
 			</details>
 			<details class="mp-tool" id="mp-print-tools">
-				<summary>3D print <span>open in OrcaSlicer or Bambu Studio in up to 8 colors, or download STL</span></summary>
+				<summary>3D print <span>send it to your slicer in up to 8 colors, or download STL</span></summary>
 				<div class="mp-tool-body" id="mp-slicer-host"></div>
 			</details>
 			<details class="mp-tool" id="mp-craftcloud-tools">

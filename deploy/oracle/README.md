@@ -18,6 +18,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [storage.sh](storage.sh) | your machine (OCI CLI) | Creates a private bucket and a key limited to it, gives the key to the server, checks the bucket with the app's own code, and restarts the app. Puts `app.env` back if the check fails. |
 | [okx-bot.sh](okx-bot.sh) | the server, as root | Runs the OKX.AI marketplace chat bot in its own container, signs its wallet in, and resubmits the listing. |
 | [cad-forge.sh](cad-forge.sh) | the server, as root | Runs the CAD Forge builder in its own container with no internet access, tests it with a real part, and connects the site to it. Needs the current `up.sh` and `set-env.sh` on the server. |
+| [slicer.sh](slicer.sh) | the server, as root | Runs the slicer behind "Print without a slicer" in its own container with no internet access, tests it with a real part, and connects the site to it. Needs the current `up.sh` and `set-env.sh` on the server. |
 | [multiplayer.sh](multiplayer.sh) | the server, as root | Runs the multiplayer game server (Colyseus) in its own container on the site's network, checks its health, and points the site at it. Rolls back to the previous image if the new one does not start. |
 | [usd-export.sh](usd-export.sh) | the server, as root | Runs the OpenUSD export worker in its own container, keeps finished packages on the server's disk and serves them at `usd.three.ws`, and points the site at it. Rolls back to the previous image if the new one fails its health check. |
 | [cpu-workers.sh](cpu-workers.sh) | the server, as root | Runs the six CPU-only Forge editing workers (remesh, stylize, segment, rembg, text2motion, texture-region) in their own containers, keeps their results on the server's disk and serves them at `<worker>.three.ws`, and gives each one its own key in `app.env`. Rolls back a worker whose new image fails its health check, and does not connect one whose public hostname is not routed. |
@@ -75,6 +76,17 @@ ssh ubuntu@<server> 'sudo bash /opt/three-ws/cad-forge.sh up'
 ```
 
 The first build takes a few minutes, because the image tests its own sandbox. It uses up to 4 GB of memory and 1.5 cores (`CAD_FORGE_MEMORY`, `CAD_FORGE_CPUS`) and runs one build at a time (`CAD_FORGE_CONCURRENT`).
+
+## Slicer
+
+"Print without a slicer" on `/print` needs the [slicer worker](../../workers/slicer/README.md). Without it the page offers slicer apps and the STL download only.
+
+```bash
+for f in up.sh set-env.sh slicer.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/slicer.sh up'
+```
+
+The first build downloads OrcaSlicer and slices a test part for every printer. The container may use up to 4 GB of memory and 2 cores (`SLICER_MEMORY`, `SLICER_CPUS`) and slices one plate at a time (`SLICER_CONCURRENT`).
 
 ## Multiplayer
 

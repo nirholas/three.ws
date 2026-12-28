@@ -19,6 +19,7 @@ import { createLogger } from './shared/log.js';
 import { proxiedModelURL } from './ipfs.js';
 import { enterStagger, liveDot, setLiveDot } from './ui-juice.js';
 import { ensureX402 } from './shared/x402-loader.js';
+import { modelMenuButtonHtml, openModelMenu } from './model-menu.js';
 
 const log = createLogger('creations');
 
@@ -125,6 +126,7 @@ function cardHTML(item) {
 					${item.prompt ? `<button class="cr-card-btn" type="button" data-copy-prompt="${esc(item.id)}" title="Copy the prompt that generated this model">Copy prompt</button>` : ''}
 					<a class="cr-card-btn" href="/materialize?creation=${esc(item.id)}" title="Order this creation as a real physical print, shipped to you">Materialize</a>
 					<button class="cr-card-btn cr-card-btn--remix" type="button" data-remix-open="${esc(item.id)}">Remix — $0.25</button>
+					${modelMenuButtonHtml({ name: promptText, className: 'cr-card-btn', attrs: `data-model-menu="${esc(item.id)}"` })}
 					<span class="cr-time">${esc(timeAgo(item.createdAt))}</span>
 				</div>
 				<div class="cr-remix-inline" data-remix-inline="${esc(item.id)}">
@@ -373,6 +375,9 @@ function wireRemixActions() {
 	$('cr-feed')?.addEventListener('click', async (e) => {
 		const lineageId = e.target.closest('[data-lineage]')?.dataset.lineage;
 		if (lineageId) return openLineage(lineageId);
+
+		const more = e.target.closest('[data-model-menu]');
+		if (more) return openModelMenu(more, { creationId: more.dataset.modelMenu, href: `/m/${more.dataset.modelMenu}` });
 
 		const copyBtn = e.target.closest('[data-copy-prompt]');
 		if (copyBtn) {

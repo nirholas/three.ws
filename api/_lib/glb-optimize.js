@@ -109,7 +109,7 @@ export function glbHeaderSummary(bytes) {
 }
 
 let _io = null;
-async function getIO() {
+export async function getIO() {
 	if (_io) return _io;
 	const { NodeIO, Logger } = await import('@gltf-transform/core');
 	const { ALL_EXTENSIONS } = await import('@gltf-transform/extensions');

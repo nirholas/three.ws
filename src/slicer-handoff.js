@@ -1,4 +1,4 @@
-// "Open in OrcaSlicer" and friends: hand a stored creation to a desktop slicer.
+// "Send to printer": hand a model to a desktop slicer.
 //
 // Adapted from Modly (https://github.com/lightningpixel/modly), MIT License,
 // Copyright (c) 2026 Lightning Pixel. Modly's orcaSlicerLink.ts established the
@@ -7,13 +7,25 @@
 // FINAL path segment, so the file URL must end in a literal `model.stl` with no
 // query string and must be percent-encoded as a whole.
 //
-// Verified against each slicer's own source before a button was offered:
-//   OrcaSlicer     orcaslicer://open?file=<encoded url>   any https host
-//   Bambu Studio   bambustudio://open?file=<encoded url>  any host, after the
-//                  app's own "not from a trusted site" confirmation
-//   PrusaSlicer    prusaslicer://open?file=...            only printables.com
-//                  and thingiverse.com URLs are accepted, so no button: the STL
-//                  download is the honest path there
+// Each link was checked against the app's own source or docs before it was
+// offered (2026-12-27). `format` is the file the app is sent, because not every
+// app opens an STL from a link:
+//   OrcaSlicer      orcaslicer://open?file=<url>         any https host
+//   Bambu Studio    bambustudio://open?file=<url>        3MF only, any host after
+//                   its "not from a trusted site" prompt. The Mac app registers
+//                   only bambustudioopen://<url>
+//   UltiMaker Cura  cura://open?file=<url>
+//   Creality Print  crealityprintlink://open?file=<url>
+//   Elegoo Slicer   elegooslicer://open?file=<url>       opened as a project, so 3MF
+//   Snapmaker Orca  snapmaker-orca://open?file=<url>
+//   Flash Studio    orcaflashforge://open?file=<url>     (Orca-Flashforge 1.7.15)
+//   PreForm         preform://open?file=<url>            developer.formlabs.com,
+//                   https only, version 3.66 or newer, Windows and Mac
+//   Lychee Slicer   lycheeslicer://open/<url>            closed source: the form
+//                   Manyfold ships
+//   xTool Studio    no documented link, so not listed
+//   PrusaSlicer     only opens printables.com and thingiverse.com URLs, so it is
+//                   not listed: the STL download is the honest path there
 //
 // The file itself is served by api/slicer/model.js: Z-up, millimetres, on the
 // bed. A browser cannot tell whether a custom scheme has a handler, so the
@@ -29,24 +41,47 @@
 
 import { sizeSegmentMm } from './print-units.js';
 import { mountPrintSizeField, printSizeFieldHtml } from './print-size-field.js';
+import { wirePopup } from './popup-menu.js';
+import { slicerIconHtml } from './slicer-icons.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GLB_ID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.web)?\.glb(?:$|[?#])/i;
 
-export const SLICERS = Object.freeze({
-	orca: Object.freeze({
-		id: 'orca',
-		name: 'OrcaSlicer',
-		scheme: 'orcaslicer',
-		install: 'https://github.com/SoftFever/OrcaSlicer/releases/latest',
-	}),
-	bambu: Object.freeze({
-		id: 'bambu',
-		name: 'Bambu Studio',
-		scheme: 'bambustudio',
-		install: 'https://bambulab.com/en/download/studio',
-	}),
-});
+export const SLICERS = Object.freeze(
+	Object.fromEntries(
+		[
+			{ id: 'orca', name: 'OrcaSlicer', scheme: 'orcaslicer', install: 'https://github.com/SoftFever/OrcaSlicer/releases/latest' },
+			{
+				id: 'bambu',
+				name: 'Bambu Studio',
+				scheme: 'bambustudio',
+				format: '3mf',
+				link: (file, mac) => (mac ? `bambustudioopen://${file}` : `bambustudio://open?file=${file}`),
+				install: 'https://bambulab.com/en/download/studio',
+			},
+			{ id: 'cura', name: 'UltiMaker Cura', scheme: 'cura', install: 'https://ultimaker.com/software/ultimaker-cura/' },
+			{ id: 'creality', name: 'Creality Print', scheme: 'crealityprintlink', install: 'https://github.com/CrealityOfficial/CrealityPrint/releases/latest' },
+			{ id: 'elegoo', name: 'Elegoo Slicer', scheme: 'elegooslicer', format: '3mf', install: 'https://github.com/ELEGOO-3D/ElegooSlicer/releases/latest' },
+			{ id: 'snapmaker', name: 'Snapmaker Orca', scheme: 'snapmaker-orca', install: 'https://github.com/Snapmaker/OrcaSlicer/releases/latest' },
+			{ id: 'flash', name: 'Flash Studio', scheme: 'orcaflashforge', install: 'https://github.com/FlashForge/Orca-Flashforge/releases/latest' },
+			{
+				id: 'lychee',
+				name: 'Lychee Slicer',
+				scheme: 'lycheeslicer',
+				link: (file) => `lycheeslicer://open/${file}`,
+				install: 'https://lychee.co/',
+			},
+			{ id: 'preform', name: 'PreForm', scheme: 'preform', install: 'https://formlabs.com/software/preform/' },
+		].map((s) => [s.id, Object.freeze({ format: 'stl', ...s })]),
+	),
+);
+
+// What to know when an app does not open.
+const HINTS = {
+	bambu: 'If it asks about an untrusted site, choose Yes.',
+	lychee: 'If it asks where to save the file, keep the .stl ending.',
+	preform: 'It needs version 3.66 or newer.',
+};
 
 export const PRUSA_NOTE =
 	'PrusaSlicer only opens links from Printables and Thingiverse, so download the STL and open it from PrusaSlicer instead.';
@@ -71,13 +106,16 @@ export function filamentPathSegment(filaments) {
 	if (Array.isArray(filaments)) {
 		const hex = filaments.map((c) => String(c).replace(/^#/, '').toLowerCase());
 		if (hex.length < MIN_FILAMENTS || hex.length > MAX_FILAMENTS || !hex.every((h) => /^[0-9a-f]{6}$/.test(h))) {
+			// i18n-exempt: for developers
 			throw new TypeError(`a spool palette is ${MIN_FILAMENTS} to ${MAX_FILAMENTS} hex colors`);
 		}
+		// i18n-exempt: for developers
 		if (new Set(hex).size !== hex.length) throw new TypeError('spool colors must be distinct');
 		return hex.join('-');
 	}
 	const n = Number(filaments);
 	if (!Number.isInteger(n) || n < MIN_FILAMENTS || n > MAX_FILAMENTS) {
+		// i18n-exempt: for developers
 		throw new TypeError(`filaments must be ${MIN_FILAMENTS} to ${MAX_FILAMENTS}`);
 	}
 	return `${n}color`;
@@ -93,13 +131,16 @@ export function filamentPathSegment(filaments) {
  *   `filaments` (3MF only) asks for the multi-color split: a count, or spool colors.
  */
 export function slicerModelUrl(origin, id, { format = 'stl', sizeMm = null, filaments = null } = {}) {
+	// i18n-exempt: for developers
 	if (!UUID_RE.test(String(id || ''))) throw new TypeError('slicerModelUrl needs a creation UUID');
+	// i18n-exempt: for developers
 	if (format !== 'stl' && format !== '3mf') throw new TypeError('format must be stl or 3mf');
 	const base = String(origin || '').replace(/\/+$/, '');
 	// A tenth of a millimetre, the precision the route accepts, so a size picked
 	// in inches reaches the slicer as picked (2 in is 50.8 mm, not 51).
 	const size = sizeMm ? `${sizeSegmentMm(sizeMm)}mm/` : '';
 	const segment = filamentPathSegment(filaments);
+	// i18n-exempt: for developers
 	if (segment && format !== '3mf') throw new TypeError('a filament split is a 3mf file');
 	return `${base}/api/slicer/${String(id).toLowerCase()}/${size}${segment ? `${segment}/` : ''}model.${format}`;
 }
@@ -120,14 +161,18 @@ export function parseFilamentHeader(value) {
 		.filter((f) => /^[0-9A-F]{6}$/.test(f.hex) && Number.isFinite(f.share));
 }
 
-/** The deep link that asks `slicer` to download and import `fileUrl`. */
-export function buildSlicerLink(slicer, fileUrl) {
+/** The deep link that asks `slicer` to download and import `fileUrl`. `mac` matters to Bambu Studio only. */
+export function buildSlicerLink(slicer, fileUrl, { mac = false } = {}) {
 	const s = typeof slicer === 'string' ? SLICERS[slicer] : slicer;
+	// i18n-exempt: for developers
 	if (!s?.scheme) throw new TypeError(`unknown slicer: ${slicer}`);
 	const url = String(fileUrl || '');
+	// i18n-exempt: for developers
 	if (!/^https?:\/\//i.test(url)) throw new TypeError('slicers can only download http(s) URLs');
+	// i18n-exempt: for developers
 	if (/[?#]/.test(url)) throw new TypeError('slicer file URLs must not carry a query string or fragment');
-	return `${s.scheme}://open?file=${encodeURIComponent(url)}`;
+	const file = encodeURIComponent(url);
+	return s.link ? s.link(file, mac) : `${s.scheme}://open?file=${file}`;
 }
 
 // How long the page waits for the OS to switch to the slicer before it offers
@@ -142,7 +187,7 @@ const HANDOFF_WINDOW_MS = 2500;
  * registered for the scheme.
  */
 export function openInSlicer(slicer, fileUrl) {
-	const link = buildSlicerLink(slicer, fileUrl);
+	const link = buildSlicerLink(slicer, fileUrl, { mac: isMac() });
 	return new Promise((resolve) => {
 		let settled = false;
 		const finish = (opened) => {
@@ -237,6 +282,9 @@ function injectStyles() {
 		}
 		.sh-help[hidden] { display: none; }
 		.sh-help a { color: var(--accent, #7c6cff); }
+		.sp { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm, 0.6rem); }
+		.sp > .export-item { width: 100%; }
+		.sp > .sh-btn { background: var(--accent, #7c6cff); border-color: var(--accent, #7c6cff); color: var(--bg-0, #0a0a0a); font-weight: 600; }
 		@keyframes sh-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 		@media (prefers-reduced-motion: reduce) { .sh-help, .sh-slot.is-skeleton { animation: none; } }
 	`;
@@ -254,13 +302,116 @@ function esc(s) {
 export function missedHandoffHtml(slicer, fileUrl) {
 	const s = typeof slicer === 'string' ? SLICERS[slicer] : slicer;
 	const kind = /\.3mf$/i.test(String(fileUrl)) ? '3MF' : 'STL';
-	return `${esc(s.name)} did not open. If it is not installed, <a href="${esc(s.install)}" target="_blank" rel="noopener">get ${esc(s.name)}</a>, or <a href="${esc(fileUrl)}" download>download the ${kind}</a> and drag it into any slicer. In Bambu Studio, accept the "open from an untrusted site" prompt.`;
+	return `${esc(s.name)} did not open. If it is not installed, <a href="${esc(s.install)}" target="_blank" rel="noopener">get ${esc(s.name)}</a>, or <a href="${esc(fileUrl)}" download>download the ${kind}</a> and drag it into any slicer.${HINTS[s.id] ? ` ${HINTS[s.id]}` : ''}`;
+}
+
+const LAST_SLICER_KEY = 'threews_slicer';
+
+const isMac = () => /Macintosh/.test(navigator.userAgent);
+
+/** The slicers that exist for this computer, the one used last first. */
+function slicerChoices() {
+	let last = null;
+	try {
+		last = localStorage.getItem(LAST_SLICER_KEY);
+	} catch {
+		/* storage blocked: plain order */
+	}
+	const list = Object.values(SLICERS).filter((s) => s.id !== 'preform' || /Windows|Macintosh/.test(navigator.userAgent));
+	return list.sort((a, b) => (b.id === last) - (a.id === last)).map((slicer) => ({ slicer, last: slicer.id === last }));
+}
+
+/** Put this app first next time. */
+export function rememberSlicer(slicer) {
+	try {
+		localStorage.setItem(LAST_SLICER_KEY, slicer.id);
+	} catch {
+		/* storage blocked: nothing to remember */
+	}
+}
+
+/** One menu row per app. */
+export function slicerItemsHtml({ disabled = false } = {}) {
+	return slicerChoices()
+		.map(({ slicer, last }) => `<button class="sp-item" type="button" role="menuitem" data-slicer="${slicer.id}"${disabled ? ' disabled' : ''}>${slicerIconHtml(slicer)}${esc(slicer.name)}${last ? '<small>Last used</small>' : ''}</button>`)
+		.join('');
+}
+
+/**
+ * A "Send to printer" button that opens a menu of slicers. Picking one hands it
+ * the file; the menu also has the plain download and, when `shipHref` is given,
+ * the page that prints and posts it.
+ *
+ * @param {HTMLElement} host  an empty element the button and its menu go into
+ * @param {object} opts
+ * @param {(format: 'stl'|'3mf') => string} opts.fileUrl  the file to send, read at click time
+ * @param {string} [opts.buttonClass]
+ * @param {string} [opts.buttonHtml]
+ * @param {string|null} [opts.shipHref]
+ * @param {(slicer: object) => string} [opts.sentText]
+ * @param {HTMLElement} [opts.help]  where to report; one is added when left out
+ * @returns {{ button: HTMLButtonElement, setDisabled: (off: boolean) => void }}
+ */
+export function mountSendToPrinter(
+	host,
+	{ fileUrl, buttonClass = 'sh-btn', buttonHtml = 'Send to printer', shipHref = null, sentText = (s) => `Sent to ${s.name}. Large models take a moment to arrive.`, help = null },
+) {
+	injectStyles();
+	host.classList.add('sp');
+	host.innerHTML = `
+		<button class="${esc(buttonClass)}" type="button" aria-haspopup="menu" aria-expanded="false">${buttonHtml}</button>
+		<div class="sp-menu" role="menu" aria-label="Send to printer" popover="auto"></div>`;
+	const [button, menu] = host.children;
+	button.popoverTargetElement = menu;
+	let report = help;
+	if (!report) {
+		report = document.createElement('p');
+		report.className = 'sh-help';
+		report.setAttribute('role', 'status');
+		report.hidden = true;
+		host.append(report);
+	}
+	let off = false;
+
+	const fill = () => {
+		menu.innerHTML = `${slicerItemsHtml({ disabled: off })}
+			<hr role="separator">
+			${off ? '' : `<a class="sp-item" role="menuitem" href="${esc(fileUrl('stl'))}" download>Download STL<small>Any other app</small></a>`}
+			${shipHref ? `<a class="sp-item" role="menuitem" href="${esc(shipHref)}">Print and ship to me</a>` : ''}`;
+	};
+	const popup = wirePopup(menu, {
+		anchor: () => button,
+		fill,
+		async onPick(picked) {
+			popup.close();
+			const slicer = SLICERS[picked.dataset.slicer];
+			if (!slicer || button.getAttribute('aria-busy') === 'true') return;
+			rememberSlicer(slicer);
+			const url = fileUrl(slicer.format);
+			button.setAttribute('aria-busy', 'true');
+			report.hidden = false;
+			report.textContent = `Opening ${slicer.name}...`;
+			const opened = await openInSlicer(slicer, url);
+			button.removeAttribute('aria-busy');
+			if (opened) report.textContent = sentText(slicer);
+			else report.innerHTML = missedHandoffHtml(slicer, url);
+		},
+	});
+	fill();
+	return {
+		button,
+		setDisabled(value) {
+			off = value;
+			button.disabled = value;
+			fill();
+		},
+	};
 }
 
 /**
  * Render the full handoff block: a size picker, a filament picker (single
- * color, an automatic 2 to 8 color split, or the user's own spools), one button
- * per supported slicer, the STL and 3MF downloads, and the PrusaSlicer note.
+ * color, an automatic 2 to 8 color split, or the user's own spools), the Send to
+ * printer menu, the STL and 3MF downloads, and the PrusaSlicer note.
  *
  * @param {HTMLElement} host
  * @param {{ creationId: string, origin?: string }} opts
@@ -284,9 +435,7 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 			<p class="sh-note" id="sh-colors-note-${uid}" data-role="colors-note" hidden></p>
 			<ul class="sh-slots" data-role="slots" aria-live="polite" hidden></ul>
 			<div class="sh-row">
-				${Object.values(SLICERS)
-					.map((s, i) => `<button class="sh-btn${i === 0 ? ' is-primary' : ''}" type="button" data-slicer="${s.id}">Open in ${esc(s.name)}</button>`)
-					.join('')}
+				<div data-role="send"></div>
 				<a class="sh-btn" data-format="stl" download>Download STL</a>
 				<a class="sh-btn" data-format="3mf" download>Download 3MF</a>
 			</div>
@@ -298,7 +447,6 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 	const colorsNote = host.querySelector('[data-role="colors-note"]');
 	const slotsEl = host.querySelector('[data-role="slots"]');
 	const help = host.querySelector('.sh-help');
-	const slicerButtons = [...host.querySelectorAll('[data-slicer]')];
 	let spools = [...DEFAULT_SPOOLS];
 	let preview = null;
 	let size = { sizeMm: null, ok: true };
@@ -314,15 +462,23 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 		return n >= MIN_FILAMENTS ? n : null;
 	};
 	const sizeMm = () => size.sizeMm;
-	// A slicer button is usable when the size is one the server will make and
+	// The menu is usable when the size is one the server will make and
 	// no colour split is still being worked out for it.
 	const syncButtons = () => {
-		for (const b of slicerButtons) b.disabled = !size.ok || Boolean(preview);
+		send.setDisabled(!size.ok || Boolean(preview));
 	};
 	const urlFor = (format) =>
 		slicerModelUrl(origin, creationId, { format, sizeMm: sizeMm(), filaments: format === '3mf' ? filaments() : null });
-	// What a slicer button sends: the painted 3MF for a multi-color print, the STL otherwise.
-	const handoffUrl = () => (filaments() ? urlFor('3mf') : urlFor('stl'));
+	// A slicer gets the painted 3MF for a multi-color print, else the format it opens.
+	const send = mountSendToPrinter(host.querySelector('[data-role="send"]'), {
+		fileUrl: (format) => urlFor(filaments() ? '3mf' : format),
+		shipHref: `/print?creation=${uid}`,
+		help,
+		sentText: (s) =>
+			filaments()
+				? `Sent to ${s.name} with every face assigned to a filament. Match the slots above to your AMS, then slice.`
+				: `Sent to ${s.name}. It downloads the file itself, so give it a moment on large models.`,
+	});
 
 	const renderSpools = () => {
 		spoolsEl.innerHTML = `${spools
@@ -478,33 +634,13 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
 		if (e.target.closest('[data-role="retry"]')) refreshSlots();
 	});
 	syncLinks();
-
-	for (const btn of slicerButtons) {
-		btn.addEventListener('click', async () => {
-			if (btn.getAttribute('aria-busy') === 'true' || btn.disabled) return;
-			const slicer = SLICERS[btn.dataset.slicer];
-			const fileUrl = handoffUrl();
-			btn.setAttribute('aria-busy', 'true');
-			help.hidden = false;
-			help.textContent = `Opening ${slicer.name}…`;
-			const opened = await openInSlicer(slicer, fileUrl);
-			btn.removeAttribute('aria-busy');
-			if (opened) {
-				help.textContent = filaments()
-					? `Sent to ${slicer.name} with every face assigned to a filament. Match the slots above to your AMS, then slice.`
-					: `Sent to ${slicer.name}. It downloads the file itself, so give it a moment on large models.`;
-			} else {
-				help.innerHTML = missedHandoffHtml(slicer, fileUrl);
-			}
-		});
-	}
 }
 
 /**
- * Add "Open in <slicer>" rows to a forge export menu. The rows reuse the menu's
- * own `.export-item` markup so arrow-key navigation and styling apply to them
- * unchanged, and stay hidden until the model has a stored creation id (a file
- * dropped from disk has none, so there is nothing a slicer could download).
+ * Add a "Send to printer" row to a forge export menu. It reuses the menu's own
+ * `.export-item` markup so arrow-key navigation and styling apply unchanged, and
+ * stays hidden until the model has a stored creation id (a file dropped from
+ * disk has none, so there is nothing a slicer could download).
  *
  * @param {HTMLElement} menu  the export menu (role="menu")
  * @param {{ isLocalEdit?: () => boolean }} [opts]  true while the viewer shows
@@ -512,44 +648,21 @@ export function renderSlicerHandoff(host, { creationId, origin = location.origin
  * @returns {{ setCreation: (id: string|null) => void }}
  */
 export function mountSlicerMenuItems(menu, { isLocalEdit = () => false } = {}) {
-	let creationId = null;
-	const rows = Object.values(SLICERS).map((slicer) => {
-		const item = document.createElement('button');
-		item.type = 'button';
-		item.className = 'export-item';
-		item.setAttribute('role', 'menuitem');
-		item.dataset.slicer = slicer.id;
-		item.hidden = true;
-		item.innerHTML = `
-			<span class="fmt">${slicer.id === 'orca' ? 'Orca' : 'Bambu'}</span>
-			<span class="blurb">Open in ${esc(slicer.name)}: print-ready STL, Z-up, on the bed, in millimetres.</span>
-			<span class="status" aria-live="polite"></span>`;
-		const status = item.querySelector('.status');
-		item.addEventListener('click', async () => {
-			if (!creationId || item.getAttribute('aria-disabled') === 'true') return;
-			const fileUrl = slicerModelUrl(location.origin, creationId);
-			item.setAttribute('aria-disabled', 'true');
-			status.classList.remove('is-error');
-			status.textContent = 'opening';
-			const opened = await openInSlicer(slicer, fileUrl);
-			item.removeAttribute('aria-disabled');
-			if (opened) {
-				status.textContent = isLocalEdit() ? 'sent (saved model, not your edits)' : 'sent ✓';
-			} else {
-				status.innerHTML = `not installed? <a class="export-again" href="${esc(fileUrl)}" download>download STL</a> or <a class="export-again" href="${esc(slicer.install)}" target="_blank" rel="noopener">get it</a>`;
-			}
+	const host = document.createElement('div');
+	host.setAttribute('role', 'none');
+	menu.appendChild(host);
+	const setCreation = (id) => {
+		const creationId = id && UUID_RE.test(id) ? id.toLowerCase() : null;
+		host.replaceChildren();
+		if (!creationId) return;
+		const { button } = mountSendToPrinter(host, {
+			buttonClass: 'export-item',
+			buttonHtml: '<span class="fmt">Print</span><span class="blurb">Send to printer: open it in Bambu Studio, OrcaSlicer, Cura and more.</span>',
+			fileUrl: (format) => slicerModelUrl(location.origin, creationId, { format }),
+			shipHref: `/print?creation=${creationId}`,
+			sentText: (s) => (isLocalEdit() ? `Sent the saved model to ${s.name}, without your unsaved edits.` : `Sent to ${s.name}.`),
 		});
-		menu.appendChild(item);
-		return { item, status };
-	});
-	return {
-		setCreation(id) {
-			creationId = id && UUID_RE.test(id) ? id.toLowerCase() : null;
-			for (const { item, status } of rows) {
-				item.hidden = !creationId;
-				status.textContent = '';
-				status.classList.remove('is-error');
-			}
-		},
+		button.setAttribute('role', 'menuitem');
 	};
+	return { setCreation };
 }

@@ -3458,51 +3458,6 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 	</div>
 </section>
 
-<!-- ── AVATAR DROP ─────────────────────────────────────────────────── -->
-<section class="block body-drop" id="body-drop">
-	<div class="wrap-1280">
-		<div class="body-drop-content reveal">
-			<p class="block-eyebrow" data-i18n-html="home.10see_it_in_action"><span class="num">10</span>See it in action</p>
-			<h2 class="body-drop-title" data-i18n-html="home.your_agent_lives_here">
-				<span id="drop-sit-line">Your agent</span><br/>
-				lives <em>here.</em>
-			</h2>
-			<p class="body-drop-sub" data-i18n="home.not_a_render_not_a_video_a">
-				Not a render. Not a video. A real 3D character sitting on this text, jumping onto the button, interacting with the page in real-time.
-			</p>
-			<div class="cta-row">
-				<a class="btn btn--primary" href="/create" id="drop-cta-btn" data-cta="build_agent" data-cta-loc="drop" data-i18n-html="home.build_your_agent">Build your agent <span class="arrow">→</span></a>
-			</div>
-		</div>
-	</div>
-	<canvas id="drop-canvas"></canvas>
-</section>
-
-<!-- ── V4 IMMERSIVE CLOSE ─────────────────────────────────────────── -->
-<section class="vclose" id="vclose">
-	<div class="vclose-grid" aria-hidden="true"></div>
-	<div id="vclose-agent-slot" class="vclose-agent"></div>
-	<div class="vclose-vignette" aria-hidden="true"></div>
-	<div class="vclose-overlay">
-		<div class="vclose-eyebrow">live · three.ws</div>
-		<h2 class="vclose-title" data-i18n-html="home.your_ai_deserves_a_body">Your AI deserves<br />a <em>body.</em></h2>
-		<p class="vclose-sub" data-i18n="home.free_to_start_two_lines_of_html">Free to start. Two lines of HTML. Voice, memory, and payments included.</p>
-		<div class="cta-row" style="justify-content:center;">
-			<a class="btn btn--forge" href="/forge" data-i18n-html="home.text_3d"><span class="btn-forge-dot" aria-hidden="true"></span>Text → 3D</a>
-			<a class="btn" href="/create" data-i18n-html="home.build_your_agent_2">Build your agent <span class="arrow">→</span></a>
-			<a class="btn" href="/docs" data-i18n="home.read_the_docs_2">Read the docs</a>
-		</div>
-		<div class="vclose-chips" id="vclose-chips" role="group" aria-label="Trigger an animation">
-			<button type="button" class="hero-chip hero-chip--rand" data-anim="__random" data-i18n="home.random_2">🎲 Random</button>
-			<button type="button" class="hero-chip" data-anim="wave" data-i18n="home.wave_4">👋 Wave</button>
-			<button type="button" class="hero-chip" data-anim="dance" data-i18n="home.dance_4">💃 Dance</button>
-			<button type="button" class="hero-chip" data-anim="capoeira" data-i18n="home.capoeira_5">🤸 Capoeira</button>
-			<button type="button" class="hero-chip" data-anim="thriller" data-i18n="home.thriller_4">🧟 Thriller</button>
-			<button type="button" class="hero-chip" data-anim="celebrate" data-i18n="home.celebrate_3">🎉 Celebrate</button>
-		</div>
-	</div>
-</section>
-
 <div id="em-strip" data-heading="Live now: call the winner" style="max-width:1100px;margin:0 auto;padding:0 1rem 2rem"></div>
 
 </main>
@@ -3580,27 +3535,8 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 </footer>
 
 <script type="module">
-	// Dynamic import inside the observer callback — a static import would put
-	// Three.js + GLTFLoader in the home entry's critical bundle even though the
-	// section is far below the fold. The module (and its GLB fetch) only loads
-	// when the user scrolls within 200px of the section.
-	const dropSection = document.getElementById('body-drop');
-	if (dropSection) {
-		const io = new IntersectionObserver(async entries => {
-			if (!entries[0].isIntersecting) return;
-			io.disconnect();
-			try {
-				const { initAvatarDrop } = await import('/src/avatar-drop.js');
-				initAvatarDrop(dropSection);
-			} catch {}
-		}, { rootMargin: '200px' });
-		io.observe(dropSection);
-	}
-</script>
-
-<script type="module">
-	// Same deferral as the body-drop section above: the walk preview pulls
-	// Three.js, RoomEnvironment, nipplejs, and a rigged GLB — none of which
+	// Dynamic import inside the observer callback: the walk preview pulls
+	// Three.js, RoomEnvironment, nipplejs, and a rigged GLB, none of which
 	// belong in first paint. Load it all when the section approaches the
 	// viewport.
 	const walkContainer = document.getElementById('walk-preview-container');

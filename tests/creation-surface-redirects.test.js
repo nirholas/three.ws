@@ -56,8 +56,7 @@ describe('guessable creation, print and export URLs redirect to the page that do
 	const aliases = [
 		['/selfie', '/create/selfie', '/create-selfie.html'],
 		['/avatar', '/avatar-studio', '/avatar-studio.html'],
-		['/print', '/materialize', '/materialize.html'],
-		['/3d-print', '/materialize', '/materialize.html'],
+		['/3d-print', '/print', '/print.html'],
 		['/export', '/forge', '/forge.html'],
 		['/text-to-3d', '/forge', '/forge.html'],
 		['/workflows', '/forge/workflows', '/forge-workflows.html'],

@@ -736,12 +736,14 @@ async function finalizeSkillConfirmation(pur, txSignature, payoutAddress, platfo
 export async function verifyBundlePayment(b) {
 	const recipient = await resolvePayoutAddress(b.agentId, b.chain);
 	if (!recipient) throw new Error('payout wallet not configured');
-	if (b.chain === 'solana') return verifyBundleSolana(b, recipient);
+	if (b.chain === 'solana') return verifySplitPayment(b, recipient);
 	if (evmChainId(b.chain)) return verifyBundleEvm(b, recipient);
 	throw new Error(`chain '${b.chain}' not supported`);
 }
 
-async function verifyBundleSolana(b, payoutAddress) {
+// Also the check for a model bought through /models (api/marketplace/buy-asset.js),
+// which stamps its payout address on the purchase row.
+export async function verifySplitPayment(b, payoutAddress) {
 	if (!b.reference) return { status: 'mismatch', message: 'purchase is missing its payment reference' };
 	const refKey = new PublicKey(b.reference);
 	const recipient = new PublicKey(payoutAddress);

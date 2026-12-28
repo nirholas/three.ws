@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot */(function(){document.documentElement.classList.add('js');try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>3D print anything · three.ws</title>
+	<meta name="description" content="Describe it, photograph it, upload it or pick a free model. Then print it at home or have it made and shipped to you." />
+	<link rel="canonical" href="https://three.ws/print" />
+	<meta property="og:title" content="3D print anything · three.ws" />
+	<meta property="og:description" content="Describe it, photograph it, upload it or pick a free model. Then print it at home or have it shipped." />
+	<meta property="og:url" content="https://three.ws/print" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=3D+print+anything&amp;d=Describe+it%2C+photograph+it%2C+upload+it+or+pick+a+free+model.+Print+at+home+or+have+it+shipped." />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
+	<link rel="stylesheet" href="/src/print-page.css" />
+	<script src="/model-viewer-meshopt.js"></script>
+	<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p" crossorigin="anonymous"></script>
+</head>
+<body>
+	<main class="pp" id="main">
+		<header class="pp-head">
+			<h1>3D print anything</h1>
+			<p>Pick a model, then print it at home or have it shipped to you.</p>
+		</header>
+
+		<section id="pp-pick" aria-labelledby="pp-pick-h">
+			<h2 id="pp-pick-h" class="pp-step">What do you want to print?</h2>
+			<div class="pp-tabs" role="tablist" aria-label="Ways to get a model">
+				<button role="tab" type="button" id="pp-tab-free" aria-controls="pp-free" aria-selected="true">Free models</button>
+				<button role="tab" type="button" id="pp-tab-describe" aria-controls="pp-describe" aria-selected="false" tabindex="-1">Describe it</button>
+				<button role="tab" type="button" id="pp-tab-photo" aria-controls="pp-photo" aria-selected="false" tabindex="-1">Photo</button>
+				<button role="tab" type="button" id="pp-tab-upload" aria-controls="pp-upload" aria-selected="false" tabindex="-1">Upload or scan</button>
+			</div>
+
+			<div class="pp-panel" role="tabpanel" id="pp-free" aria-labelledby="pp-tab-free">
+				<form class="pp-row" id="pp-search" role="search">
+					<input type="search" id="pp-q" placeholder="Search: vase, lamp, chess" aria-label="Search free models" maxlength="80" />
+					<select id="pp-source" aria-label="Where to look">
+						<option value="library">Free library</option>
+						<option value="community">Made by the community</option>
+					</select>
+					<button type="submit" class="pp-btn">Search</button>
+				</form>
+				<p class="pp-note" id="pp-grid-note" role="status"></p>
+				<ul class="pp-grid" id="pp-grid"></ul>
+				<button type="button" class="pp-btn" id="pp-more" hidden>Show more</button>
+				<p class="pp-note">Want more choice? <a href="/models">Browse models people share</a>.</p>
+			</div>
+
+			<div class="pp-panel" role="tabpanel" id="pp-describe" aria-labelledby="pp-tab-describe" hidden>
+				<form id="pp-describe-form" action="/forge" method="get">
+					<label for="pp-prompt">Describe one object</label>
+					<textarea id="pp-prompt" name="prompt" rows="3" maxlength="1000" required placeholder="A small dragon sitting on a flat round base"></textarea>
+					<p class="pp-note">Solid shapes with a flat base print best. When your model is ready, open it and choose Print it.</p>
+					<button type="submit" class="pp-btn pp-btn-main">Make the model</button>
+				</form>
+			</div>
+
+			<div class="pp-panel" role="tabpanel" id="pp-photo" aria-labelledby="pp-tab-photo" hidden>
+				<p>Take a clear photo of one object on a plain background. More angles give a closer match.</p>
+				<p class="pp-note">When your model is ready, open it and choose Print it.</p>
+				<a class="pp-btn pp-btn-main" href="/forge?mode=image">Add photos</a>
+			</div>
+
+			<div class="pp-panel" role="tabpanel" id="pp-upload" aria-labelledby="pp-tab-upload" hidden>
+				<label class="pp-drop" id="pp-drop" for="pp-file">
+					<strong>Drop a file here, or choose one</strong>
+					<span>STL, 3MF, OBJ, PLY or GLB, up to 100 MB. Files from other sites and from phone scan apps work.</span>
+					<input type="file" id="pp-file" accept=".glb,.stl,.3mf,.obj,.ply" />
+				</label>
+			</div>
+			<p class="pp-error" id="pp-pick-error" role="alert" hidden></p>
+		</section>
+
+		<section id="pp-model" aria-labelledby="pp-model-h" hidden>
+			<div class="pp-model-head">
+				<h2 id="pp-model-h" class="pp-step" tabindex="-1"></h2>
+				<button type="button" class="pp-btn" id="pp-change">Choose another</button>
+			</div>
+			<div class="pp-cols">
+				<div class="pp-stage" id="pp-stage"></div>
+				<div class="pp-ways">
+					<section class="pp-card" aria-labelledby="pp-home-h">
+						<h3 id="pp-home-h">Print it at home</h3>
+						<form id="pp-home">
+							<div class="pp-row">
+								<label>Your printer
+									<select id="pp-printer"></select>
+								</label>
+								<label>Longest side (mm)
+									<input type="number" id="pp-size" inputmode="decimal" min="5" max="1500" step="1" placeholder="Auto" />
+								</label>
+							</div>
+							<p class="pp-note">Too big for your printer? It gets cut into parts with dowels to join them.</p>
+							<button type="submit" class="pp-btn pp-btn-main" id="pp-go">Get my print file</button>
+						</form>
+						<div id="pp-result" aria-live="polite"></div>
+					</section>
+					<section class="pp-card" aria-labelledby="pp-ship-h">
+						<h3 id="pp-ship-h">Have it shipped to you</h3>
+						<div id="pp-ship" class="pp-ship-host"></div>
+						<p class="pp-note">Paying in USDC? <a id="pp-materialize" href="/materialize">Order through three.ws instead</a>.</p>
+					</section>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<script src="/nav.js"></script>
+	<script type="module" src="/src/print-page.js"></script>
+	<script type="module" src="/i18n.js"></script>
+</body>
+</html>

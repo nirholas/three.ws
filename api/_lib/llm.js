@@ -70,6 +70,7 @@ import {
 	GROK_BUDGET_EXTRA_BODY,
 	routableGrokModelId,
 	grokModel,
+	openrouterModelFields,
 } from './chat-models.js';
 
 // Llama 3.x left Groq's catalog in 2026-08 (404 on every call); qwen3.8-27b is
@@ -110,6 +111,9 @@ const OPENROUTER_FREE_MODEL = DEFAULT_FREE_MODEL;
 // 429s every key at once ("Provider returned error"), so a second and third
 // model, not a fourth key, is what keeps the lane serving. Every id keeps the
 // ':free' suffix so the lane can never bill.
+// Re-pinned 2026-12-28: Ultra ':free' is still listed but answers 404 on every
+// call, and Lightning replaced it (0.9 to 1.4s, tool calls work). Both need
+// openrouterModelFields() or their reasoning eats a small token budget.
 // Re-pinned 2026-11-25: nemotron-3-super-120b-a12b:free and qwen3.8-27b:free
 // left OpenRouter's catalog and answered 404 on every call, so a Groq burst fell
 // past both rungs into an exhausted chain. Both replacements are NVIDIA-served
@@ -118,7 +122,7 @@ const OPENROUTER_FREE_MODEL = DEFAULT_FREE_MODEL;
 // Exported so /api/cron/free-model-audit pages ops when one of them dies.
 export const OPENROUTER_ALT_FREE_MODELS = Object.freeze([
 	'nvidia/nemotron-3.5-super-vl:free',
-	'nvidia/nemotron-3-ultra-550b-a55b:free',
+	'nvidia/nemotron-3.5-lightning:free',
 ]);
 // Hugging Face Inference Providers (router.huggingface.co): OpenAI-compatible,
 // routed to whichever partner serves the model, billed to the token's monthly
@@ -704,7 +708,7 @@ function openrouterProvider({ name, key, model }) {
 		url: 'https://openrouter.ai/api/v1/chat/completions',
 		model,
 		extraHeaders: OPENROUTER_ATTRIBUTION_HEADERS,
-		extraBody: { usage: { include: true } },
+		extraBody: { usage: { include: true }, ...openrouterModelFields(model) },
 		extractCostUsd: (r) => (Number.isFinite(r?.usage?.cost) ? r.usage.cost : null),
 	});
 }

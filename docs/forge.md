@@ -967,7 +967,7 @@ record again.
 
 ## Open in a 3D-printing slicer
 
-The format menu's **Open in OrcaSlicer** and **Open in Bambu Studio** rows,
+The **Send to printer** row in the format menu,
 and the **3D print** action on a model page, send a saved model straight to a
 slicer. The slicer downloads a print-ready file from
 `/api/slicer/<id>/model.stl` (or `/<N>mm/model.3mf`): Z-up, in millimetres,
@@ -984,7 +984,14 @@ route contract is in [api-reference.md](api-reference.md#slicer-file-get-apislic
 | Slicer | How it opens | Notes |
 |---|---|---|
 | OrcaSlicer | `orcaslicer://open?file=<url>` | Opens the file directly. |
-| Bambu Studio | `bambustudio://open?file=<url>` | Asks you to trust three.ws the first time. |
+| Bambu Studio | `bambustudio://open?file=<url>`, on a Mac `bambustudioopen://<url>` | Always gets a 3MF: it refuses an STL from a link. Asks whether to open a file from an untrusted site. |
+| UltiMaker Cura | `cura://open?file=<url>` | |
+| Creality Print | `crealityprintlink://open?file=<url>` | |
+| Elegoo Slicer | `elegooslicer://open?file=<url>` | Gets a 3MF. |
+| Snapmaker Orca | `snapmaker-orca://open?file=<url>` | |
+| Flash Studio | `orcaflashforge://open?file=<url>` | |
+| Lychee Slicer | `lycheeslicer://open/<url>` | May ask where to save the file; keep the `.stl` ending. |
+| PreForm | `preform://open?file=<url>` | Version 3.66 or newer, Windows and Mac. |
 | PrusaSlicer | Download STL, then File > Import | Its `prusaslicer://` handler only accepts Printables and Thingiverse links, so there is no direct button. |
 
 If nothing happens after a click (the slicer is not installed, or the browser
@@ -992,7 +999,7 @@ blocked the handler), the panel says so and offers the install page plus
 **Download STL** and **Download 3MF** links, which work with every slicer.
 The slicer rows appear once the model is saved, and they always send the
 saved model: mesh tool edits are local, so after an edit the row reports
-"sent (saved model, not your edits)". To print an edit, download it as STL
+"Sent the saved model to OrcaSlicer, without your unsaved edits.". To print an edit, download it as STL
 from the format menu and import it into the slicer by hand.
 
 ```bash
@@ -1483,6 +1490,7 @@ What each limit counts, and its machine code (`limit` in the 429 body):
 - **Free engines, per account**: 60 per sliding hour, 240 when `FORGE_SELFHOST_PRIMARY` is on (`FORGE_FREE_HOURLY_SELFHOST`), raised by a verified $THREE tier multiplier (`mcp3d:generate:free`). Code `generation_hourly`.
 - **Paid engines, platform-wide**: 600 per hour across every account (`FORGE_PAID_GLOBAL_HOURLY`). Code `paid_capacity`. Free engines stay open.
 - **Paid engines, per account per day**: 60 platform-keyed paid generations per UTC day (`FORGE_PAID_DAILY_CAP`). Error `daily_limit_reached`, code `generation_daily`, with `reset_at` (the next UTC midnight) in the body. Free and bring-your-own-key engines are never counted.
+- **Paid engines, dollar budget**: on top of the counts above, every call that would bill a platform Replicate or OpenRouter key is checked against a daily dollar budget (whole platform, per hour, per person; `SPEND_*` in `.env.example`, code in `api/_lib/spend-guard.js`). Over budget, the request moves to a free engine. Bring-your-own-key calls are never counted.
 - **Rigging** draws on the paid per-account, platform-wide and daily buckets above.
 - **Editing tools** (splat, stylize, holopart, scene objects, segment, background removal, motion, scene capture, remesh, garments, panorama scenes, reality capture) share the paid per-account bucket. Code `tool_hourly`.
 - **Forge in a world**: one generation per player per 20 seconds (`world_player_cooldown`) and 4 admissions per world per 90 seconds (`world_capacity`). The body also carries `scope` (`player` or `world`).

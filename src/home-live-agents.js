@@ -20,7 +20,7 @@ import { HERO_GLB_BUDGET_BYTES } from './shared/hero-glb-budget.js';
 	}
 
 	// Fetch a pool of unique community avatar GLBs from /api/explore, cached for the page lifetime.
-	// pool[0]=WYG, pool[1]=vclose, pool[2..]=LIVE_SPOTS null entries
+	// pool[0]=WYG, pool[1..]=LIVE_SPOTS null entries
 	var _avatarPoolP = null;
 	// Only renderable full-body avatars belong here. The idle_*.glb clips are
 	// animation-only (0 meshes) and render as an empty box — never use them as a body.
@@ -1093,72 +1093,6 @@ import { HERO_GLB_BUDGET_BYTES } from './shared/hero-glb-budget.js';
 		showcaseObs.observe(grid);
 	})();
 
-		// ── Vclose section ──────────────────────────────────────────────
-	(async () => {
-		try {
-			const pool = await getAvatarPool();
-			const glb = pool[1];
-			if (!glb) return;
-
-			const slot = document.getElementById('vclose-agent-slot');
-			if (!slot) return;
-			const vcloseEl = document.createElement('agent-3d');
-			vcloseEl.id = 'vclose-agent';
-			vcloseEl.className = 'vclose-agent';
-			vcloseEl.setAttribute('body', glb);
-			vcloseEl.setAttribute('mode', 'inline');
-			vcloseEl.setAttribute('responsive', '');
-			vcloseEl.setAttribute('background', 'transparent');
-			vcloseEl.setAttribute('name-plate', 'off');
-			vcloseEl.setAttribute('avatar-chat', 'off');
-			vcloseEl.setAttribute('kiosk', '');
-			slot.replaceWith(vcloseEl);
-
-			let vcloseInited = false;
-			const ANIMS = ['wave','dance','capoeira','jump','thriller','pray','celebrate','rumba','falling','kiss','taunt'];
-			let vcloseLast = null;
-
-			function vcloseReady() {
-				if (vcloseInited) return;
-				vcloseInited = true;
-				vcloseEl.classList.add('loaded');
-				vcloseEl.play?.('idle', { loop: true, fade_ms: 400 });
-			}
-			vcloseEl.addEventListener('agent:ready', vcloseReady, { once: true });
-
-			const vcloseChips = document.getElementById('vclose-chips');
-			if (vcloseChips) {
-				vcloseChips.addEventListener('click', (e) => {
-					const btn = e.target.closest('.hero-chip');
-					if (!btn) return;
-					let clip = btn.dataset.anim;
-					if (clip === '__random') {
-						const pool = ANIMS.filter(a => a !== vcloseLast);
-						clip = pool[Math.floor(Math.random() * pool.length)];
-					}
-					vcloseLast = clip;
-					vcloseChips.querySelectorAll('.hero-chip').forEach(c => delete c.dataset.active);
-					btn.dataset.active = 'true';
-					vcloseEl.play?.(clip, { loop: false, fade_ms: 400 });
-					clearTimeout(vcloseChips._timer);
-					vcloseChips._timer = setTimeout(() => delete btn.dataset.active, 6000);
-				});
-			}
-
-			const vcloseSection = document.getElementById('vclose');
-			if (vcloseSection) {
-				const io = new IntersectionObserver((entries) => {
-					if (entries[0].isIntersecting && !vcloseInited) {
-						vcloseReady();
-					}
-				}, { threshold: 0, rootMargin: '200px' });
-				io.observe(vcloseSection);
-			}
-		} catch (e) {
-			console.warn('[home] vclose avatar boot failed', e);
-		}
-	})();
-
 	// ── Reveal on scroll (IntersectionObserver) ────────────────────
 	{
 		const revealEls = document.querySelectorAll('.reveal');
@@ -1279,10 +1213,10 @@ import { HERO_GLB_BUDGET_BYTES } from './shared/hero-glb-budget.js';
 		}
 
 		// Assign unique pool avatars to spots that don't have a hardcoded local GLB.
-		// pool[0] and pool[1] are reserved for WYG and vclose; null spots start at pool[2].
+		// pool[0] is reserved for WYG; null spots start at pool[1].
 		getAvatarPool()
 			.then(function(pool) {
-				var nullIdx = 2;
+				var nullIdx = 1;
 				LIVE_SPOTS.forEach(function(spot) {
 					if (!spot.glb) {
 						spot.glb = pool[nullIdx++ % pool.length];

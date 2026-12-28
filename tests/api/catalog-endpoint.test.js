@@ -42,6 +42,7 @@ const MANIFESTS = {
 const FAILING = new Set();
 
 vi.mock('../../api/_lib/r2.js', () => ({
+	workerReadableUrl: (url) => url,
 	getPublicObjectBuffer: vi.fn(async (key) => {
 		if (FAILING.has(key)) throw new Error('R2 request failed: 500');
 		const value = MANIFESTS[key];
