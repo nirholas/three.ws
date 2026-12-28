@@ -105,7 +105,7 @@
     "deepmerge": "$deepmerge",
     "elliptic": "$elliptic",
     "bigint-buffer": "$bigint-buffer",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.5.0",
     "cross-spawn@^7": "^7.1.2",
     "ws@^7": "^7.5.14",
     "glob@^7": {
