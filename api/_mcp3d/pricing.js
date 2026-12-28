@@ -231,6 +231,10 @@ export const FREE_TOOLS = Object.freeze(
 		'list_workflows',
 		'run_workflow',
 		'workflow_run_status',
+		// Print preparation and slicing run on the server's own CPU, need a signed-in
+		// account, and are free on /print too (docs/print.md).
+		'prepare_print_job',
+		'slice_print_plate',
 	]),
 );
 

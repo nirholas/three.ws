@@ -15,7 +15,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PLUGIN = join(ROOT, 'marketplace/plugins/three-ws-3d');
 const read = (p) => readFileSync(p, 'utf8');
 const manifest = JSON.parse(read(join(PLUGIN, '.claude-plugin/plugin.json')));
-const SKILLS = ['anatomy', 'create-3d-avatar', 'find-3d-assets', 'generate-3d-model', 'rig-a-model'];
+const SKILLS = ['3d-print', 'anatomy', 'create-3d-avatar', 'find-3d-assets', 'generate-3d-model', 'rig-a-model'];
 
 describe('three-ws-3d Claude Code plugin', () => {
 	it('is version 2.0.0 with a valid manifest', () => {
