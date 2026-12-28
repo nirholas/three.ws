@@ -316,7 +316,7 @@ describe('platform vision critic', () => {
 
 	it('names the innermost provider reason in plain words, not its JSON envelope', async () => {
 		const nested = JSON.stringify({ error: { message: 'Provider returned error', code: 503, metadata: { raw: JSON.stringify({ error: { message: 'content safety screening is temporarily unavailable' } }), provider_name: 'Nvidia' } } });
-		fetchMock.mockResolvedValue(json(503, nested));
+		fetchMock.mockImplementation(async () => json(503, nested));
 		const out = await critiqueModel({ frames: FRAMES, stats: null });
 		expect(out.critic).toBe('unavailable');
 		expect(out.message).toMatch(/content safety screening is temporarily unavailable/);

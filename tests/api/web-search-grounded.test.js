@@ -36,6 +36,7 @@ function jsonResponse(body, ok = true, status = 200) {
 
 beforeEach(() => {
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	process.env.VERTEX_GEMINI_THINKING_BUDGET = '512';
 });
 

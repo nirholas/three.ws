@@ -179,14 +179,16 @@ async function confirmRetired(base, key, model) {
 
 /**
  * Audit one non-OpenRouter lane: diff its pins against the catalog, then
- * confirm each miss with a live call before calling it dead.
- * @param {{ lane: string, base: string, key: string|null, ids: readonly string[] }} spec
+ * confirm each miss with a live call before calling it dead. `pingListed` makes
+ * that call for listed ids too, for a host whose listing cannot be trusted:
+ * NVIDIA went on listing Nemotron 3 Ultra while it answered 404 (2026-12-28).
+ * @param {{ lane: string, base: string, key: string|null, ids: readonly string[], pingListed?: boolean }} spec
  */
-export async function auditCatalogLane({ lane, base, key, ids }) {
+export async function auditCatalogLane({ lane, base, key, ids, pingListed = false }) {
 	const result = diffFreeModels([...ids], await listCatalogIds(base, key));
-	if (result.status !== 'dead_rungs') return { lane, ...result };
+	if (result.status === 'unknown' || (result.status !== 'dead_rungs' && !pingListed)) return { lane, ...result };
 	const confirmed = [];
-	for (const id of result.dead) {
+	for (const id of pingListed ? ids : result.dead) {
 		if (await confirmRetired(base, key, id)) confirmed.push(id);
 	}
 	return {
@@ -311,7 +313,7 @@ export default wrapCron(async (req, res) => {
 
 	const lanes = [];
 	if (env.NVIDIA_API_KEY) {
-		lanes.push(await auditCatalogLane({ lane: 'nvidia', base: NIM_BASE, key: env.NVIDIA_API_KEY, ids: NVIDIA_PINNED_MODELS }));
+		lanes.push(await auditCatalogLane({ lane: 'nvidia', base: NIM_BASE, key: env.NVIDIA_API_KEY, ids: NVIDIA_PINNED_MODELS, pingListed: true }));
 	}
 	lanes.push(await auditCatalogLane({ lane: 'kilo', base: KILO_BASE, key: env.KILO_API_KEY, ids: KILO_FREE_MODELS }));
 	for (const l of lanes) {

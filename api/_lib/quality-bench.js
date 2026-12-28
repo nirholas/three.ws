@@ -75,7 +75,7 @@ function parseJudgeJson(text) {
 // failed score, never fabricate one.
 export async function judgeOnce({ png, promptEntry, viewLabel }) {
 	if (!vertexGeminiAvailable()) {
-		throw Object.assign(new Error('Vertex Gemini unavailable: GOOGLE_CLOUD_PROJECT is not set in this environment'), { code: 'judge_unconfigured' });
+		throw Object.assign(new Error('Vertex Gemini unavailable: GOOGLE_CLOUD_PROJECT or its credential is not set in this environment'), { code: 'judge_unconfigured' });
 	}
 	const headers = await vertexGeminiHeaders();
 	const text = buildJudgePrompt({ ...promptEntry, viewLabel });

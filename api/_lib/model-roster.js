@@ -31,8 +31,9 @@
 // platform when the free lanes are exhausted and a paid tail answers.
 //
 // Verified 2026-09-22 with a real tool-calling request per free route:
-//   groq qwen/qwen3.8-27b, ovh Mistral-Small-3.2-24B-Instruct-2506 and nvidia
-//   deepseek-ai/deepseek-v4.1-flash each returned a get_price tool call. OVH
+//   groq qwen/qwen3.8-27b, ovh Mistral-Small-3.2-24B-Instruct-2506 and
+//   DeepSeek V4.1 (then on NVIDIA, on OVH since NVIDIA retired it) each
+//   returned a get_price tool call. OVH
 //   answered 429 to this workspace's shared egress IP (it serves from the Cloud
 //   Run egress, docs/ops/llm-lanes.md). Every Vertex route answered 403
 //   "Lightning dunning decision is deny", a billing hold on the whole GCP
@@ -115,7 +116,9 @@ export const ROSTER = [
 		free: true,
 		reasoning: true,
 		price: [0.15, 0.6],
-		routes: [{ lane: 'nvidia', model: 'deepseek-ai/deepseek-v4.1-flash' }],
+		// NVIDIA retired its DeepSeek V4.1 (410). OVH serves the same model with no
+		// key; it returned a get_price tool call in 0.9 s on 2026-12-28.
+		routes: [{ lane: 'ovh', model: 'DeepSeek-V4.1-Flash-1017' }],
 	},
 	{
 		id: 'deepseek-v3.1',

@@ -40,6 +40,7 @@ import { cors, method, wrap, error, readJson, json, rateLimited } from './_lib/h
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { llmComplete, noteLaneRefusal, laneCoolingSeconds, llmCooldownSnapshot } from './_lib/llm.js';
 import { getGcpAccessToken } from './_lib/gcp-auth.js';
+import { vertexGeminiConfigured } from './_lib/gcp-credentials.js';
 import { isRefusal, isOffTopic } from './_lib/prompt-rewrite-guards.js';
 import {
 	builtinRewrite,
@@ -356,9 +357,9 @@ function cleanPrompt(text) {
 // token-exchange error, safety block, timeout, empty reply) returns null and the
 // caller falls through to the existing free-first llmComplete chain unchanged, so
 // the director never hard-depends on Vertex. Enabled by default when
-// GOOGLE_CLOUD_PROJECT is set; force off with FORGE_ENHANCE_VERTEX=0.
+// GOOGLE_CLOUD_PROJECT and a GCP credential are set; force off with FORGE_ENHANCE_VERTEX=0.
 function vertexDirectorEnabled() {
-	if (!process.env.GOOGLE_CLOUD_PROJECT) return false;
+	if (!vertexGeminiConfigured()) return false;
 	return !/^(0|false|no|off)$/i.test(String(process.env.FORGE_ENHANCE_VERTEX ?? '').trim() || 'on');
 }
 

@@ -442,7 +442,6 @@ export const MODEL_CATALOG = {
 	// auto-built fallback slot, so the chain spent a retry on a model that could
 	// never answer. Re-check this list against the live catalog before adding an
 	// id, and prefer one the platform's own chat lane already resolves to.
-	'nvidia/nemotron-3-super-120b-a12b':     { provider: 'nvidia', tools: true },
 	'nvidia/nemotron-3.5-lightning-30b-a3b': { provider: 'nvidia', tools: true },
 	'nvidia/nemotron-3-ultra-550b-a55b':     { provider: 'nvidia', tools: true },
 
@@ -505,6 +504,8 @@ export const RETIRED_MODEL_ALIASES = {
 	'meta-llama/llama-3.1-8b-instruct:free': 'qwen/qwen3.8-27b',
 	'google/gemini-2.0-flash-exp:free': 'google/gemma-4-31b-it:free',
 	'dots-studio/dots-3-note-preview:free': 'nvidia/nemotron-3.5-super-vl:free',
+	// Retired by NVIDIA itself (410 Gone, 2026-12-28).
+	'nvidia/nemotron-3-super-120b-a12b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
 	...GROK_RETIRED_ALIASES,
 };
 

@@ -21,7 +21,7 @@ function setEnv(k, v) {
 }
 beforeEach(() => {
 	// Isolate the Vertex flags so the order is deterministic.
-	for (const k of ['GOOGLE_CLOUD_PROJECT', 'VERTEX_CLAUDE_ENABLED', 'VERTEX_CLAUDE_PRIMARY', 'GOOGLE_CLOUD_LOCATION_GEMINI']) {
+	for (const k of ['GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON', 'VERTEX_CLAUDE_ENABLED', 'VERTEX_CLAUDE_PRIMARY', 'GOOGLE_CLOUD_LOCATION_GEMINI']) {
 		setEnv(k, undefined);
 	}
 });
@@ -35,6 +35,7 @@ afterEach(() => {
 describe('anonymous-chat vertex-gemini anchor wiring', () => {
 	it('providerOrder appends vertex-gemini at the tail when a GCP project is set', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const order = providerOrder();
 		expect(order).toContain('vertex-gemini');
 		expect(order[order.length - 1]).toBe('vertex-gemini'); // last resort, never leads
@@ -53,6 +54,7 @@ describe('anonymous-chat vertex-gemini anchor wiring', () => {
 
 	it('buildFallbackChain constructs a real, keyless vertex-gemini route (the piece that was missing)', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const primary = { name: 'groq', model: 'llama-3.3-70b-versatile' };
 		const chain = buildFallbackChain(primary, {}, new Map());
 		const anchor = chain.find((r) => r.name === 'vertex-gemini');
@@ -82,6 +84,7 @@ describe('anonymous-chat vertex-gemini anchor wiring', () => {
 	// credits-funded anchor keeps its place.
 	it('keeps the anchor for anon callers even when a paid host key (OPENAI_API_KEY) is present', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setEnv('OPENAI_API_KEY', 'sk-test');
 		setEnv('GROQ_API_KEY', 'gsk-test');
 		setEnv('OPENROUTER_API_KEY', 'or-test');
@@ -96,6 +99,7 @@ describe('anonymous-chat vertex-gemini anchor wiring', () => {
 
 	it('force-appends the anchor even when it is in a cooldown — the last resort must never be skipped', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setEnv('GROQ_API_KEY', 'gsk-test');
 		const allow = new Set(ANON_PROVIDER_LIST);
 		const primary = { name: 'groq', model: 'llama-3.3-70b-versatile' };
@@ -106,6 +110,7 @@ describe('anonymous-chat vertex-gemini anchor wiring', () => {
 
 	it('authenticated callers (no allow-set) still reach the anchor past present paid keys', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setEnv('OPENAI_API_KEY', 'sk-test');
 		setEnv('GROQ_API_KEY', 'gsk-test');
 		setEnv('OPENROUTER_API_KEY', 'or-test');

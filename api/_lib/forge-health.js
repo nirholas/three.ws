@@ -20,6 +20,7 @@
 // can poll without hammering vendors.
 
 import { BACKENDS, backendIsConfigured } from './forge-tiers.js';
+import { forgeToolAvailability } from './forge-tool-availability.js';
 import { isWorkerWarm } from './worker-warmth.js';
 import { env } from './env.js';
 import { isWorldRetired, WORLD_RETIRED_DETAIL } from './world-retirement.js';
@@ -270,11 +271,14 @@ async function probeHuggingFace() {
 const unreachableMessage = (label) =>
 	`This service cannot reach the ${label} worker: its URL answers with Google's front-end 404 (Cloud Run ingress is internal-only, or the service was removed).`;
 
-function gcpWorkerProbe(id, urlEnv, labelOverride = null) {
+function gcpWorkerProbe(id, urlEnv, labelOverride = null, altUrlEnv = null) {
 	return async function probeGcpWorker() {
 		const label = labelOverride || BACKENDS[id]?.label || id;
-		const url = readEnv(urlEnv);
-		const key = readEnv('GCP_RECONSTRUCTION_KEY');
+		// The address and key api/_providers/gcp.js calls: a tool's own CPU worker
+		// first (texture-region), and a worker's own key before the shared one.
+		const usedEnv = altUrlEnv && readEnv(altUrlEnv) ? altUrlEnv : urlEnv;
+		const url = readEnv(usedEnv);
+		const key = readEnv(usedEnv.replace(/_URL$/, '_KEY')) || readEnv('GCP_RECONSTRUCTION_KEY');
 		if (!url || !key) {
 			return result(id, 'unconfigured', `The ${label} worker is not configured on this deployment.`);
 		}
@@ -388,14 +392,22 @@ const EDITING_WORKERS = [
 	{ id: 'rembg', env: 'GCP_REMBG_URL', label: 'Background removal' },
 	{ id: 'text2motion', env: 'GCP_TEXT2MOTION_URL', label: 'Text to motion' },
 	{ id: 'rig', env: 'GCP_UNIRIG_URL', label: 'Auto-rig' },
-	{ id: 'texture', env: 'GCP_TEXTURE_URL', label: 'Retexture' },
+	{ id: 'texture', env: 'GCP_TEXTURE_URL', altEnv: 'GCP_TEXTURE_REGION_URL', label: 'Retexture' },
 ];
 
 async function probeEditingLanes() {
 	const entries = await Promise.all(
-		EDITING_WORKERS.map((w) => gcpWorkerProbe(w.id, w.env, w.label)()),
+		EDITING_WORKERS.map((w) => gcpWorkerProbe(w.id, w.env, w.label, w.altEnv)()),
 	);
-	return Object.fromEntries(entries.map((e) => [e.id, e]));
+	// A tool with no worker can still run on its free Space (auto-rig, retopology).
+	// The catalog offers those, so this report must not call them unconfigured.
+	const tools = forgeToolAvailability();
+	return Object.fromEntries(
+		entries.map((e) => {
+			if (e.status !== 'unconfigured' || !tools[e.id]?.available) return [e.id, e];
+			return [e.id, { ...e, status: 'ok', message: 'No worker of its own; served by a hosted fallback lane.', served_by: 'fallback' }];
+		}),
+	);
 }
 
 // The distributed rate-limiter store gates every paid lane: when Redis is

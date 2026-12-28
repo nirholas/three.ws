@@ -6,7 +6,6 @@ import { presignUpload, headObject, r2, publicUrl, putObject } from '../_lib/r2.
 import { storageKeyFor, enforceQuotas, searchPublicAvatars, stripOwnerFor, assertAvatarSlotAvailable, isPlanLimitError, PLAN_LIMIT_JOB_ERROR, defaultAvatarVisibilityFor } from '../_lib/avatars.js';
 import { listAvatars } from '../_lib/avatars.js';
 import { env } from '../_lib/env.js';
-import { OPENROUTER_ATTRIBUTION_HEADERS } from '../_lib/openrouter-attribution.js';
 import { sql } from '../_lib/db.js';
 import { cors, json, method, readJson, readBody, wrap, error, rateLimited } from '../_lib/http.js';
 import { parse, presignUploadBody, slug as slugSchema, createAvatarBody } from '../_lib/validate.js';
@@ -84,6 +83,7 @@ function maskSubmitError(res, err) {
 // local binding and re-export it so both this module and its consumers resolve it.
 import { sanitizeJobError } from '../_lib/provider-job-error.js';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
+import { describeImage } from '../_lib/vision.js';
 
 // Per-rung deadline for the vision classifiers so a hung provider moves the
 // chain to its next lane instead of holding the request.
@@ -811,55 +811,15 @@ Given a screenshot of a 3D avatar, respond with ONLY a JSON object:
 }
 Respond with nothing else — no markdown, no explanation.`;
 
-// Classify an avatar thumbnail with a vision-capable model. Platform LLM
-// policy (api/_lib/llm.js): free providers lead — OpenRouter's free vision
-// Llama, then the same model family on NVIDIA NIM — and paid Anthropic is the
-// last-resort backstop. Every configured provider is TRIED in order (not
-// pick-first-and-die): a 429 on the free tier degrades to the next lane
-// instead of failing the auto-tag. Throws { code: 'not_configured' } when no
-// vision provider is available so the caller can skip silently.
+// Classify an avatar thumbnail with the platform vision chain (api/_lib/vision.js:
+// free lanes first, the keyless ones included), then paid Anthropic as the
+// last-resort backstop. It used to carry its own free lanes on Llama 3.2 11B
+// Vision, which OpenRouter dropped and NVIDIA retired (410), so with no
+// Anthropic credit every auto-tag failed.
 async function classifyAvatarImage({ thumbUrl, prompt, env }) {
-	const openaiVision = (name, key, url, model, extraHeaders = {}) => async () => {
-		const r = await fetchUpstream(url, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, ...extraHeaders },
-			body: JSON.stringify({
-				model,
-				max_tokens: 256,
-				messages: [
-					{
-						role: 'user',
-						content: [
-							{ type: 'text', text: prompt },
-							{ type: 'image_url', image_url: { url: thumbUrl } },
-						],
-					},
-				],
-			}),
-		}, { name: `${name}:vision`, timeoutMs: VISION_TIMEOUT_MS, attempts: 1, okWhen: () => true });
-		if (!r.ok) throw Object.assign(new Error(`${name} vision ${r.status}`), { code: 'vision_api_error' });
-		const d = await r.json();
-		return d.choices?.[0]?.message?.content || '';
-	};
-
-	const attempts = [];
-	if (env.OPENROUTER_API_KEY) {
-		attempts.push(openaiVision(
-			'openrouter',
-			env.OPENROUTER_API_KEY,
-			'https://openrouter.ai/api/v1/chat/completions',
-			'meta-llama/llama-3.2-11b-vision-instruct',
-			OPENROUTER_ATTRIBUTION_HEADERS,
-		));
-	}
-	if (env.NVIDIA_API_KEY) {
-		attempts.push(openaiVision(
-			'nvidia',
-			env.NVIDIA_API_KEY,
-			'https://integrate.api.nvidia.com/v1/chat/completions',
-			'meta/llama-3.2-11b-vision-instruct',
-		));
-	}
+	const attempts = [
+		async () => (await describeImage({ prompt, imageUrl: thumbUrl, maxTokens: 256, timeoutMs: VISION_TIMEOUT_MS, deadlineMs: 2 * VISION_TIMEOUT_MS, keyless: true, track: { tool: 'avatar/auto-tag' } })).text,
+	];
 	if (env.ANTHROPIC_API_KEY) {
 		attempts.push(async () => {
 			const r = await fetchUpstream('https://api.anthropic.com/v1/messages', {
@@ -890,9 +850,6 @@ async function classifyAvatarImage({ thumbUrl, prompt, env }) {
 			// would silently classify every avatar as untagged.
 			return (d.content || []).find((b) => b?.type === 'text')?.text || '';
 		});
-	}
-	if (!attempts.length) {
-		throw Object.assign(new Error('no vision provider configured'), { code: 'not_configured' });
 	}
 	let lastErr;
 	for (const attempt of attempts) {

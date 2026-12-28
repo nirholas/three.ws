@@ -22,6 +22,7 @@ const LANE_ENV = {
 	GEMINI_API_KEY: 'k',
 	OPENAI_API_KEY: 'k',
 	GOOGLE_CLOUD_PROJECT: 'synthetic-project',
+	GCP_SERVICE_ACCOUNT_JSON: '{"type":"service_account"}',
 };
 
 let saved;

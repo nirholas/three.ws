@@ -48,6 +48,7 @@
 // See the SEAM comment block at the end of this file for the copy-paste contract.
 
 import { getGcpAccessToken } from './gcp-auth.js';
+import { gcpCredentialsAvailable } from './gcp-credentials.js';
 import { describeImageJson, visionConfigured, parseJsonLoose, VISION_TASK_LEAD } from './vision.js';
 import {
 	AUTH_COOLDOWN_SECONDS,
@@ -283,9 +284,11 @@ async function resolveGcpToken() {
 	}
 }
 
-// True when the Vertex Gemini lane can be attempted (GCP project configured).
+// True when the Vertex Gemini lane can be attempted: a GCP project, and either a
+// credential or the ambient token resolveGcpToken accepts.
 export function vertexQualityConfigured() {
-	return Boolean(readEnv('GOOGLE_CLOUD_PROJECT'));
+	if (!readEnv('GOOGLE_CLOUD_PROJECT')) return false;
+	return gcpCredentialsAvailable() || Boolean(readEnv('GOOGLE_ACCESS_TOKEN') || readEnv('GCLOUD_ACCESS_TOKEN'));
 }
 
 // True when the gate can score at all - Vertex OR the free platform vision chain.

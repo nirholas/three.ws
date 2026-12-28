@@ -488,6 +488,21 @@ export function keylessVisionProvider() {
 	});
 }
 
+// OVH AI Endpoints' keyless tier (2 requests a minute per IP and model), already
+// the text chain's keyless lane. The one free image lane that does not run on
+// NVIDIA: on 2026-12-28 NVIDIA's image screening was down, so NIM stalled and
+// Kilo answered 503 "content safety screening is temporarily unavailable", while
+// this one described the same picture in 1.1 s.
+export const OVH_VISION_MODEL = 'Qwen2.5-VL-72B-Instruct';
+export function ovhVisionProvider() {
+	return openaiCompatVisionProvider({
+		name: 'ovh',
+		key: null,
+		url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',
+		model: OVH_VISION_MODEL,
+	});
+}
+
 // True when at least one vision provider can serve a request. Use to gate a
 // consumer's vision-derived enhancement WITHOUT making the doomed upstream call —
 // this is the fail-open switch (forge validation, alt text, image evidence all
@@ -663,8 +678,8 @@ function normalizeStatus(status) {
 // answerers; cooldowns still apply on top, so a cooling lead rung drops to the
 // back like any other.
 //
-// `keyless: true` appends Kilo's free VL lane (keylessVisionProvider) after
-// every keyed rung, so a deployment with no vision key still answers.
+// `keyless: true` appends the free lanes that need no key (Kilo, then OVH) after
+// every keyed rung, so a deployment with no working vision key still answers.
 //
 // Returns { text, provider, model, usage:{input,output}, raw }.
 // Throws VisionUnavailableError when nothing is configured, or the last upstream
@@ -701,7 +716,7 @@ export async function describeImage({
 	extraImages = null,
 	keyless = false,
 }) {
-	const chain = leadWith(keyless ? [...visionChain(), keylessVisionProvider()] : visionChain(), lead);
+	const chain = leadWith(keyless ? [...visionChain(), keylessVisionProvider(), ovhVisionProvider()] : visionChain(), lead);
 	if (!chain.length) throw new VisionUnavailableError();
 	const deadlineAt = deadlineMs != null ? Date.now() + deadlineMs : Infinity;
 
@@ -773,6 +788,8 @@ export async function describeImage({
 	// the host happens to serve, and the deadline it saves is what lets the next
 	// healthy lane answer at all.
 	const sickHosts = new Set();
+	// One hang may be one heavy model; a second on the same host is the host.
+	const hangs = new Map();
 	for (let i = 0; i < order.length; i++) {
 		const p = order[i];
 		if (sickHosts.has(laneHost(p))) continue;
@@ -805,6 +822,8 @@ export async function describeImage({
 			// and benching the sibling rung on that guess would discard the very
 			// redundancy the second rung exists to provide.
 			coolLane(order, p, { seconds: VISION_LANE_COOLDOWN_SECONDS, reason: 'health', hostWide: false });
+			hangs.set(laneHost(p), (hangs.get(laneHost(p)) || 0) + 1);
+			if (hangs.get(laneHost(p)) >= 2) sickHosts.add(laneHost(p));
 			attempts.push({ provider: p.name, model: p.model || null, status: null, detail: `unreachable: ${String(e.message).slice(0, 160)}` });
 			lastErr = Object.assign(new Error(`${p.name} vision unreachable: ${e.message}`), { status: 502, code: 'provider_unreachable' });
 			continue;

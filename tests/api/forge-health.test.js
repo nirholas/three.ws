@@ -464,6 +464,33 @@ describe('forge-health: editing lanes', () => {
 		expect(backendProbes().some((u) => u.includes('remesh-service.example.run.app/health'))).toBe(true);
 	});
 
+	// deploy/oracle/cpu-workers.sh gives each worker its own key and writes the Magic
+	// Brush's address as GCP_TEXTURE_REGION_URL. The probe asked for the shared key
+	// and GCP_TEXTURE_URL only, so all six would have read unconfigured while serving.
+	it('reads workers started by cpu-workers.sh: own keys, no shared key, texture-region', async () => {
+		delete process.env.GCP_RECONSTRUCTION_KEY;
+		const added = { GCP_REMESH_URL: 'https://remesh.example', GCP_REMESH_KEY: 'k1', GCP_TEXTURE_REGION_URL: 'https://region.example', GCP_TEXTURE_REGION_KEY: 'k2' };
+		Object.assign(process.env, added);
+		try {
+			mockUpstreams([['remesh.example', 200], ['region.example', 200]]);
+			const { editing } = await probeForgeHealth();
+			expect(editing.remesh.status).toBe('ok');
+			expect(editing.texture.status).toBe('ok');
+			expect(editing.stylize.status).toBe('unconfigured');
+		} finally {
+			for (const k of Object.keys(added)) delete process.env[k];
+		}
+	});
+
+	it('does not call a tool unconfigured when its free Space serves it', async () => {
+		process.env.HF_TOKEN = 'hf_test';
+		mockUpstreams([]);
+		const { editing } = await probeForgeHealth();
+		expect(editing.rig).toMatchObject({ status: 'ok', served_by: 'fallback' });
+		expect(editing.lato2.status).toBe('ok');
+		expect(editing.remesh.status).toBe('unconfigured');
+	});
+
 	it('a 5xx from a tool worker degrades the overall verdict', async () => {
 		process.env.GCP_RECONSTRUCTION_KEY = 'secret';
 		process.env.GCP_SEGMENT_URL = 'https://segment-service.example.run.app';

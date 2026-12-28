@@ -78,7 +78,7 @@ export const KEY_NAME = 'marketplace chat bot: AI gateway';
 // The free model the proxy serves this agent. Chosen on a live run of the
 // `claude` CLI through the proxy (see the order file for the measurement): it
 // must follow a 25k+ token agentic system prompt and emit real tool calls.
-export const DEFAULT_MODEL = 'nvidia/nemotron-3-super-120b-a12b';
+export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 // Where the key lives: a Docker env file on a plain server, else Secret Manager.
 const ENV_FILE = flag('--env-file', null);
 const MODEL = flag('--model', process.env.OKX_BOT_ANTHROPIC_MODEL || DEFAULT_MODEL);

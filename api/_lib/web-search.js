@@ -75,7 +75,7 @@ function dedupeSources(chunks) {
  * this like any provider-chain rung failure.
  */
 export async function groundedSearch(query, { maxSources = 8, signal } = {}) {
-	if (!webSearchAvailable()) throw new Error('web search unavailable: GOOGLE_CLOUD_PROJECT unset');
+	if (!webSearchAvailable()) throw new Error('web search unavailable: GOOGLE_CLOUD_PROJECT or its credential unset');
 	const q = String(query || '').trim();
 	if (!q) throw new Error('web search: empty query');
 

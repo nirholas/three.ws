@@ -8,7 +8,7 @@
 // the prod OPENAI_API_KEY is billing-dead (429 billing_not_active) and the
 // OpenRouter host key must never route to paid models. These tests lock the
 // chat.js semantics onto every surface, via the shared api/_lib/vertex-gemini.js:
-//   • the anchor is present whenever GOOGLE_CLOUD_PROJECT is set,
+//   • the anchor is present whenever a GCP project and credential are set,
 //   • it survives when other provider keys (OPENAI_API_KEY etc.) are present,
 //   • it sits at the tail (never a primary),
 //   • an anonymous/keyless deployment still gets a working chain from it,
@@ -83,14 +83,17 @@ function setAllProviderKeys() {
 }
 
 describe('shared vertex-gemini helper (api/_lib/vertex-gemini.js)', () => {
-	it('is unavailable without a GCP project and available with one', () => {
+	it('needs a GCP project and a credential, not the project alone', () => {
 		expect(vertexGeminiAvailable()).toBe(false);
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		expect(vertexGeminiAvailable()).toBe(false);
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		expect(vertexGeminiAvailable()).toBe(true);
 	});
 
 	it('builds the OpenAI-compatible Vertex endpoint from the env knobs', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		expect(vertexGeminiChatUrl()).toBe(
 			'https://aiplatform.googleapis.com/v1beta1/projects/test-project/locations/global/endpoints/openapi/chat/completions',
 		);
@@ -112,6 +115,7 @@ describe('brain (api/brain/chat.js): freeFallbackChain anchor', () => {
 
 	it('appends the anchor at the tail when a GCP project is set', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setAllProviderKeys();
 		const chain = freeFallbackChain('gpt-oss-120b', spec, { via: 'native' });
 		expect(chain.length).toBeGreaterThan(1);
@@ -124,6 +128,7 @@ describe('brain (api/brain/chat.js): freeFallbackChain anchor', () => {
 
 	it('still provides a working chain with ZERO provider keys (anon/keyless deploy)', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const chain = freeFallbackChain('gpt-oss-120b', spec, null);
 		expect(chain).toHaveLength(1);
 		expect(chain[0].vertexGemini).toBe(true);
@@ -139,6 +144,7 @@ describe('brain (api/brain/chat.js): freeFallbackChain anchor', () => {
 describe('copilot (api/agents/copilot.js): providerChain anchor', () => {
 	it('keeps the keyless anchor as the final rung past every present provider key', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setAllProviderKeys();
 		const chain = copilotProviderChain();
 		const last = chain[chain.length - 1];
@@ -156,6 +162,7 @@ describe('copilot (api/agents/copilot.js): providerChain anchor', () => {
 
 	it('serves a non-empty chain with zero provider keys: the 503 gate opens on credits alone', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const chain = copilotProviderChain();
 		expect(chain).toHaveLength(1);
 		expect(chain[0].name).toBe('vertex-gemini');
@@ -171,6 +178,7 @@ describe('copilot (api/agents/copilot.js): providerChain anchor', () => {
 describe('widgets (api/widgets/[id]/[action].js): pickProviderChain anchor', () => {
 	it('appends the anchor after every configured route and never as the primary', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setAllProviderKeys();
 		const chain = widgetProviderChain('auto', null);
 		expect(chain[0].name).not.toBe('vertex-gemini');
@@ -185,6 +193,7 @@ describe('widgets (api/widgets/[id]/[action].js): pickProviderChain anchor', () 
 
 	it('honors the VERTEX_GEMINI_MODEL override', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.VERTEX_GEMINI_MODEL = 'google/gemini-2.5-pro';
 		const chain = widgetProviderChain('auto', null);
 		expect(chain[chain.length - 1].model).toBe('google/gemini-2.5-pro');
@@ -192,6 +201,7 @@ describe('widgets (api/widgets/[id]/[action].js): pickProviderChain anchor', () 
 
 	it('anonymous embeds on a keyless deploy still get a working chain', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const chain = widgetProviderChain('auto', null);
 		expect(chain).toHaveLength(1);
 		expect(chain[0].name).toBe('vertex-gemini');
@@ -207,6 +217,7 @@ describe('widgets (api/widgets/[id]/[action].js): pickProviderChain anchor', () 
 describe('vision (api/_lib/vision.js): visionChain anchor', () => {
 	it('sits after the free NIM lanes and ahead of the paid OpenAI backstop', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.NVIDIA_API_KEY = 'nv-test';
 		process.env.OPENAI_API_KEY = 'sk-test';
 		const chain = visionChain();
@@ -225,6 +236,7 @@ describe('vision (api/_lib/vision.js): visionChain anchor', () => {
 	it('visionConfigured() is true on a GCP project alone: the multimodal anchor serves', () => {
 		expect(visionConfigured()).toBe(false);
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		expect(visionConfigured()).toBe(true);
 		const chain = visionChain();
 		expect(chain).toHaveLength(1);
@@ -238,6 +250,7 @@ describe('vision (api/_lib/vision.js): visionChain anchor', () => {
 
 	it('the anchor builds a standard OpenAI multimodal body', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const [anchor] = visionChain();
 		const parts = [
 			{ type: 'text', text: 'describe' },
@@ -253,6 +266,7 @@ describe('vision (api/_lib/vision.js): visionChain anchor', () => {
 describe('anthropic-proxy (api/llm/anthropic.js): model fallback anchor', () => {
 	it('appends the anchor model as the final fallback when a GCP project is set', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		setAllProviderKeys();
 		const chain = modelFallbackChain('google/gemma-4-31b-it:free');
 		expect(chain[chain.length - 1]).toBe('google/gemini-2.5-flash');
@@ -265,6 +279,7 @@ describe('anthropic-proxy (api/llm/anthropic.js): model fallback anchor', () => 
 
 	it('resolves the anchor model to a keyless openai-kind vertex-gemini route', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		expect(resolveModelRoute('google/gemini-2.5-flash')).toEqual({
 			kind: 'openai',
 			provider: 'vertex-gemini',
@@ -283,6 +298,7 @@ describe('anthropic-proxy (api/llm/anthropic.js): model fallback anchor', () => 
 
 	it('dedupes when the caller requests the anchor model directly', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const chain = modelFallbackChain('google/gemini-2.5-flash');
 		expect(chain[0]).toBe('google/gemini-2.5-flash');
 		expect(chain.filter((m) => m === 'google/gemini-2.5-flash')).toHaveLength(1);
@@ -292,6 +308,7 @@ describe('anthropic-proxy (api/llm/anthropic.js): model fallback anchor', () => 
 describe('marketplace preview (api/marketplace/[action].js): buildPreviewRoutes anchor', () => {
 	it('appends a keyless vertex-gemini tail route when a GCP project is set', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.GROQ_API_KEY = 'gk';
 		process.env.OPENAI_API_KEY = 'ok';
 		const { buildPreviewRoutes } = await import('../../api/marketplace/[action].js');
@@ -306,6 +323,7 @@ describe('marketplace preview (api/marketplace/[action].js): buildPreviewRoutes 
 
 	it('keeps previews alive on a keyless deploy (anchor is the whole chain)', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		const { buildPreviewRoutes } = await import('../../api/marketplace/[action].js');
 		const routes = buildPreviewRoutes();
 		expect(routes).toHaveLength(1);
@@ -358,6 +376,7 @@ describe('vertex-gemini reasoning budget', () => {
 
 	it('the llm.js text anchor carries the cap in its body', () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		// The chain adds the Vertex rung only where a token can be minted (gcp-credentials.js).
 		process.env.GCE_METADATA_HOST = 'metadata.google.internal';
 		const anchor = providerChain().find((p) => p.name === 'vertex-gemini');

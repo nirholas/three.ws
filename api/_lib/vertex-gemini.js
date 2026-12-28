@@ -16,9 +16,10 @@
 //     it: no chain cap, cooldown, or anon filter may drop the anchor.
 //   • Anonymous/keyless callers keep it: it is GCP-credit funded, so it is not
 //     a paid-key drain vector (see ANON_PROVIDER_LIST in chat-models.js).
-//   • Availability is gated ONLY by GOOGLE_CLOUD_PROJECT (set on every Cloud
-//     Run deploy); the OAuth bearer token is minted per request and a token
-//     failure falls through the chain like any other provider error.
+//   • Availability is gated ONLY by GOOGLE_CLOUD_PROJECT and a credential to
+//     mint a token with (gcp-credentials.js: a project alone is not one). The
+//     OAuth bearer token is minted per request and a token failure falls
+//     through the chain like any other provider error.
 //
 // Env knobs (same as the api/chat.js and api/_lib/llm.js rungs):
 //   GOOGLE_CLOUD_PROJECT         : GCP project id (required; gates the rung)
@@ -26,11 +27,12 @@
 //   VERTEX_GEMINI_MODEL          : model id (default: google/gemini-2.5-flash)
 
 import { getGcpAccessToken } from './gcp-auth.js';
+import { vertexGeminiConfigured } from './gcp-credentials.js';
 
 // True when the deployment can serve the anchor at all. Read per call (not at
 // module load) so tests and late-injected env both behave.
 export function vertexGeminiAvailable() {
-	return Boolean(process.env.GOOGLE_CLOUD_PROJECT);
+	return vertexGeminiConfigured();
 }
 
 // The anchor's model id. Full Flash by default (platform credits, standing
