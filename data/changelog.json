@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "AI apps can reach your 3D printer",
+			"summary": "A new helper, @three-ws/printer-mcp, runs on a computer at home and lets your AI app see a Klipper, OctoPrint or PrusaLink printer and send it a checked file. It can start a print only if you allow that.",
+			"tags": ["feature"],
+			"link": "/docs/print"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "Forge moves on when the free engine is busy",
 			"summary": "When you pick the free 3D engine and its daily time is used up, your request now goes on to the next engine that can take it instead of stopping at \"busy\". The result says when another engine made it.",
 			"tags": ["fix"],

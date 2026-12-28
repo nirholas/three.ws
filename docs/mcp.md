@@ -177,7 +177,7 @@ npx -y @three-ws/alibaba-cloud-mcp  # Qwen chat + embeddings on your own DashSco
 
 # The physical world
 npx -y @three-ws/home-mcp          # run a real Home Assistant house: rooms, scenes, gated service calls
-node packages/printer-mcp/src/index.js  # your own 3D printer: see it, send it checked files (from this repository until it is on npm)
+npx -y @three-ws/printer-mcp       # your own 3D printer: see it, send it checked files, start prints if you allow it
 
 # Coordination, gaming & learning
 npx -y @three-ws/agenc-mcp         # AgenC on-chain task marketplace + agent registry

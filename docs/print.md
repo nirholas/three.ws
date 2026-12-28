@@ -114,4 +114,6 @@ On the [3D server](./mcp.md), `https://three.ws/mcp/3d`:
 
 The `3d-print` prompt on `/api/mcp-3d` and the [`3d-print` skill](../.agents/skills/3d-print/SKILL.md) walk an agent through the whole job. Agents always hand over the preview first; no tool here starts a printer.
 
+To reach a printer at home, the person adds [`@three-ws/printer-mcp`](../packages/printer-mcp/README.md) on a computer on the same network: `npx -y @three-ws/printer-mcp`. It works with Klipper, OctoPrint and PrusaLink, checks every file before sending it, and starts a print only if its owner allowed that.
+
 Code: page `pages/print.html` and `src/print-page.js`, file conversion `src/print-file.js`, endpoint `api/print/job.js`, geometry `api/_lib/print/build-steps.js`, the Send to printer menu `src/slicer-handoff.js`, the card menu `src/model-menu.js` (both on `src/popup-menu.js`, app marks in `src/slicer-icons.js`), the preview `src/print-stage.js` and `src/print-preview.js` with `src/gcode-layers.js`, the changes `api/_lib/print/design-steps.js`, the agent tools `api/_mcp3d/tools/print-job.js` and `print-slice.js`, printing without a slicer `src/home-print.js` and `src/home-printer.js` over `api/print/slice.js` and the [slicer worker](../workers/slicer/README.md).
