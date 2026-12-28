@@ -25,6 +25,10 @@ import { assertSafePublicUrl, fetchSafePublicUrlPinned, MaxBytesExceededError } 
 import { createRegenProvider as createReplicateProvider } from '../../_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from '../../_providers/gcp.js';
 import { toolUnavailableBody } from '../../_lib/forge-tool-availability.js';
+import { actingForVerdict } from '../../_lib/acting-for.js';
+import { spokenWait } from '../../_lib/forge-capacity.js';
+import { preflightRig } from '../../_lib/rig-preflight.js';
+import { chargeRig, pickRigger, rigJobRef, rigJobStatus, submitRig } from '../../_lib/rig-provider.js';
 import { isFbxMeshUrl, SEGMENT_FBX_MESSAGE, STYLIZE_FBX_MESSAGE } from '../../_lib/mesh-input.js';
 import { BYOK_PROVIDER_FACTORIES, isByokGeometryBackend } from '../../_providers/byok-registry.js';
 import { textToImage } from '../text-to-image.js';
@@ -33,6 +37,7 @@ import {
 	SUBMIT_BUDGET_MS,
 	SUBMIT_RESERVE_MS,
 	boundedSubmit,
+	classifyToolError,
 	failureResult,
 	guardHandler,
 	imageTimeout,
@@ -137,6 +142,108 @@ function regenProvider(mode = 'reconstruct') {
 		// Which env var is missing is an operator detail; the agent gets the
 		// engine_unavailable answer (agent-errors.js) and where to go instead.
 		throw Object.assign(new Error('3D generation is not configured'), { code: 'generation_unconfigured' });
+	}
+}
+
+// ── auto_rig_model ───────────────────────────────────────────────────────────
+// Rigger order, limits, storage and the hand-over to a second rigger live in
+// api/_lib/rig-provider.js. This part turns its answers into tool results.
+
+function rigBusyFailure(retryAfter, extra = {}) {
+	const freeAt = new Date(Date.now() + retryAfter * 1000);
+	return failureResult({
+		code: CODES.RATE_LIMITED,
+		message: `Rigging is busy: the rigging time available right now is used up. It frees up in about ${spokenWait(retryAfter)}, at ${freeAt.toISOString().slice(11, 16)} UTC. Your source model is unchanged, so call auto_rig_model again with the same glb_url then.`,
+		retryable: true,
+		retryAfter,
+		help: 'status',
+		extra: { reason: 'rig_busy', available_at: freeAt.toISOString(), ...extra },
+	});
+}
+
+function rigUnconfiguredFailure() {
+	return failureResult({
+		code: CODES.ENGINE_UNAVAILABLE,
+		message: 'Auto-rigging is not configured on this deployment.',
+		help: 'status',
+	});
+}
+
+const RIG_LIMIT_MESSAGE = Object.freeze({
+	account: 'This account has reached its hourly limit for rigging and other paid generations.',
+	daily: "This account has reached today's limit for paid generations.",
+	subject: "This X user has used today's generations.",
+	capacity: 'Rigging is at capacity across the site right now.',
+});
+
+function rigLimitFailure({ limit, retryAfter }) {
+	return failureResult({
+		code: CODES.RATE_LIMITED,
+		message: RIG_LIMIT_MESSAGE[limit],
+		retryable: true,
+		retryAfter,
+		extra: { reason: `rig_limit_${limit}` },
+	});
+}
+
+// A model the rigger could not use, refused before any GPU time.
+function rigRefusal({ status, body }) {
+	const { error: reason, title: _title, message, ...facts } = body;
+	const ours = status >= 500;
+	return failureResult({
+		code: ours ? CODES.UPSTREAM_ERROR : CODES.INVALID_INPUT,
+		message,
+		retryable: ours,
+		retryAfter: ours ? 30 : null,
+		extra: { reason, ...facts },
+	});
+}
+
+async function startAutoRig(glbUrl, auth, req) {
+	const rigger = await pickRigger();
+	if (!rigger.lane) return rigger.retryAfter ? rigBusyFailure(rigger.retryAfter) : rigUnconfiguredFailure();
+
+	// The bucket POST /api/forge?action=rig charges, so one account has one rig
+	// allowance. An x402 buyer has no account and is counted by its own key.
+	const userId = auth.userId || null;
+	const account = userId ? `user:${userId}` : rateKey(auth);
+	const acting = actingForVerdict(req, userId ? { user: { id: userId, source: 'bearer' } } : null);
+	if (acting.error) return invalidInput(acting.error.message);
+
+	const charge = await chargeRig({ account, actingFor: acting.subject });
+	if (!charge.ok) return rigLimitFailure(charge);
+
+	let submitted = false;
+	try {
+		const deadline = Date.now() + SUBMIT_BUDGET_MS;
+		const checked = await withinBudget(preflightRig({ glbUrl }), SUBMIT_BUDGET_MS - SUBMIT_RESERVE_MS, () =>
+			submitTimeout(SUBMIT_BUDGET_MS - SUBMIT_RESERVE_MS),
+		);
+		if (!checked.ok) {
+			await charge.refund();
+			return rigRefusal(checked);
+		}
+		submitted = true;
+		return await withinBudget(
+			submitRig({ sourceUrl: checked.sourceUrl, subject: checked.subject, account, userId, actingFor: acting.subject, note: charge.note }),
+			deadline - Date.now(),
+			() => submitTimeout(SUBMIT_BUDGET_MS),
+		);
+	} catch (err) {
+		// These are known before anything ran: no rigger free or set up, or a refusal at the door.
+		const nothingRan = !submitted || ['rig_busy', 'rig_unconfigured', 'rate_limited', 'spend_limited'].includes(err?.code);
+		await charge.refund({ ran: !nothingRan });
+		if (err?.code === 'rig_busy') return rigBusyFailure(err.retryAfter);
+		if (err?.code === 'rig_unconfigured') return rigUnconfiguredFailure();
+		if (classifyToolError(err)) throw err;
+		console.warn(`[mcp3d] auto_rig_model submit failed: ${err?.message || err}`);
+		return failureResult({
+			code: CODES.UPSTREAM_ERROR,
+			message: 'The rigger did not accept the job. Your source model is unchanged.',
+			retryable: true,
+			retryAfter: 30,
+			help: 'status',
+		});
 	}
 }
 
@@ -657,7 +764,8 @@ async function submitGeometryJob({
 	};
 }
 
-// Poll whichever upstream owns a job. A bare id (legacy / image-TRELLIS path)
+// Poll whichever upstream owns a job. A rig job, on whichever rigger, goes to
+// rig-provider.js, which also stores the finished model. A bare id (legacy / image-TRELLIS path)
 // polls Replicate. A forge token (f1.*) decodes to the geometry provider
 // (Meshy/Tripo, BYOK re-resolved per poll) or the self-hosted GCP backend.
 // A gcp texture job goes out as a signed token whose task handle carries the
@@ -690,6 +798,8 @@ async function textureWait(mode, noun) {
 }
 
 async function pollAnyProvider(req, jobId) {
+	const rig = rigJobRef(jobId);
+	if (rig) return rigJobStatus(rig);
 	const token = decodeJobToken(jobId);
 	if (token) {
 		if (BYOK_PROVIDER_FACTORIES[token.provider]) {
@@ -1153,6 +1263,29 @@ export const toolDefs = [
 					};
 				}
 				const fields = await finishedModelFields(args.job_id, glbUrl);
+				if (result.rigged) {
+					// A rig is an operation on the caller's model, not a generation engine's work.
+					return {
+						content: [
+							{
+								type: 'text',
+								text:
+									`Your model is rigged: it now has a skeleton and skin weights.\nGLB: ${glbUrl}\nOpen in a browser: ${fields.viewer_url}\n` +
+									'Drive it with apply_animation (list_animations names the clips). Display the attached text/html resource as an inline 3D artifact.',
+							},
+							viewerArtifact({ glbUrl, name: 'Rigged 3D model' }),
+						],
+						structuredContent: {
+							job_id: args.job_id,
+							status: 'done',
+							...fields,
+							engine: null,
+							operation: 'rerig',
+							rigged: true,
+							...(result.creationId ? { creation_id: result.creationId } : {}),
+						},
+					};
+				}
 				const facts = [
 					'format GLB',
 					fields.size_bytes ? `${(fields.size_bytes / 1048576).toFixed(1)} MB` : null,
@@ -1241,6 +1374,9 @@ export const toolDefs = [
 				};
 			}
 
+			if (result.status === 'failed' && result.errorKind === 'quota') {
+				return rigBusyFailure(result.retryAfter, { job_id: args.job_id, status: 'failed' });
+			}
 			if (result.status === 'failed') {
 				const why = String(result.error || 'the engine gave no reason').trim().replace(/[.\s]*$/, '.');
 				return failureResult({
@@ -2261,45 +2397,30 @@ export const toolDefs = [
 			required: ['glb_url'],
 			additionalProperties: false,
 		},
-		async handler(args, auth) {
-			await enforce(limits.mcp3dGenerate, auth);
+		async handler(args, auth, req) {
 			if (!(await isPublicHttpsUrl(args.glb_url))) {
 				return {
 					content: [{ type: 'text', text: 'Error: glb_url must be a public https URL.' }],
 					isError: true,
 				};
 			}
-			const provider = regenProvider('rerig');
-			if (!provider.supportsMode('rerig')) {
-				return {
-					content: [
-						{
-							type: 'text',
-							text: 'Auto-rigging is not configured on this deployment.',
-						},
-					],
-					isError: true,
-				};
-			}
-			const job = await provider.submit({
-				mode: 'rerig',
-				sourceUrl: args.glb_url,
-				params: {},
-			});
+			const job = await startAutoRig(args.glb_url, auth, req);
+			if (job.isError) return job;
 			return {
 				content: [
 					{
 						type: 'text',
 						text:
-							`Auto-rigging started.\nJob ID: ${job.extJobId}\n` +
+							`Auto-rigging started.\nJob ID: ${job.jobId}\n` +
 							'Poll with generation_status — when done it returns a rigged, animation-ready GLB. Typically completes in 30–90 seconds.',
 					},
 				],
 				structuredContent: {
-					job_id: job.extJobId,
+					job_id: job.jobId,
 					status: 'queued',
 					source_glb_url: args.glb_url,
-					eta_seconds: typeof job.eta === 'number' ? job.eta : null,
+					eta_seconds: job.eta,
+					...(job.creationId ? { creation_id: job.creationId } : {}),
 				},
 			};
 		},

@@ -13,7 +13,9 @@
 //
 // Auto-rig is dormant by default: it activates only when the provider reports
 // supportsMode('rerig') (e.g. REPLICATE_RERIG_MODEL is set), so existing
-// deployments keep their exact current behavior until rigging is wired.
+// deployments keep their exact current behavior until rigging is wired. It also
+// runs only for humanoids: the riggers fit a human skeleton, and every rig on a
+// paid model costs money (rigSkipReason).
 
 import { sql } from './db.js';
 import { putObject, publicUrl, isStorageInfrastructureError, getObjectBuffer } from './r2.js';
@@ -27,6 +29,7 @@ import { getRegenProviderForMode } from './regen-provider.js';
 // fetch() of a provider URL remains in this file.
 import { fetchProviderGlbBuffer } from './provider-result-url.js';
 import { registerReconstructionCreation } from './forge-store.js';
+import { humanoidVerdict } from './auto-rig.js';
 
 // Park the finished mesh in our bucket, and keep the reconstruction when the
 // bucket refuses the write.
@@ -244,6 +247,17 @@ async function materializeReconstructAvatar({
 	return avatar;
 }
 
+// Why this reconstruction should not be rigged automatically, or null to rig it.
+// A prompt that names an object or an animal never is. The paid Replicate
+// rigger also needs a prompt that names a humanoid, not just one that fails to
+// rule it out. A job without a prompt is a selfie, so its subject is a person.
+function rigSkipReason({ job, providerName }) {
+	const verdict = humanoidVerdict(job?.params?.prompt);
+	if (!verdict) return job?.params?.source === 'prompt' && providerName === 'replicate' ? 'no prompt to check' : null;
+	if (!verdict.humanoid) return verdict.reason;
+	return providerName === 'replicate' && !verdict.named ? verdict.reason : null;
+}
+
 // Stage 1: a reconstruct job just succeeded. Inspect the mesh and either
 // deliver it immediately (already rigged, or no rig model available) or kick
 // off an auto-rig job and move the parent job into the 'rigging' state.
@@ -263,9 +277,13 @@ export async function finalizeReconstructStage({ userId, jobId, job, glbUrl }) {
 		provider = null;
 	}
 	const canRig = !!(info && !info.isRigged && provider?.instance);
+	const skipReason = canRig ? rigSkipReason({ job, providerName: provider.name }) : null;
 
-	if (!canRig) {
-		const avatar = await materializeReconstructAvatar({ userId, jobId, job, glbBuf, glbInfo: info, storageKey, slug, providerUrl: glbUrl });
+	if (!canRig || skipReason) {
+		const avatar = await materializeReconstructAvatar({
+			userId, jobId, job, glbBuf, glbInfo: info, storageKey, slug, providerUrl: glbUrl,
+			...(skipReason ? { sourceMetaExtra: { auto_rig_skipped: 'not_humanoid', auto_rig_skip_reason: skipReason } } : {}),
+		});
 		return { status: 'done', resultAvatarId: avatar.id };
 	}
 
