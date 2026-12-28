@@ -21,9 +21,9 @@ Production on 2026-12-28 at 22:45 UTC, last 24 hours (`GET /api/forge?health=1`)
 |---|---|---|---|
 | 1 | Owner | Sign in to the [Inception portal](https://programs.nvidia.com/phoenix/application), open the **Modal** item and read its terms. Do not create a Modal account yet | Eligibility and expiry are recorded on this page |
 | 2 | Owner | Open the **Lambda** item and apply, so the backup is in review | The application date is recorded here |
-| 3 | Engineering | Build the Modal wrapper for `workers/model-trellis` now, without waiting for the credit ([order of work](#order-of-work), step 2) | The wrapper is ready to deploy |
+| 3 | Engineering | **Built 2026-12-28, not deployed:** [workers/modal-trellis](../workers/modal-trellis/README.md). It passes its unit tests. The image build and a real GPU job need the Modal account | The first job finishes on a Modal GPU |
 | 4 | Owner | Claim the Modal credit and set the workspace budget the same day | The amount and expiry are recorded here |
-| 5 | Engineering | Run 20 photos in a row on Modal, then ask the owner to approve the switch | Production uses the new host, and the [spending limits](#spending-limits) are in place |
+| 5 | Engineering | Run 20 photos in a row on Modal, settle the [switch checklist](../workers/modal-trellis/README.md#before-production-is-switched-over) (engine licenses, privacy notice, keys), then ask the owner to approve the switch | Production uses the new host, and the [spending limits](#spending-limits) are in place |
 
 ## Claim these first
 
@@ -97,17 +97,14 @@ An estimate from [Modal's prices](https://modal.com/pricing) read on 2026-12-25,
 
 - **Per model: about $0.055.** $0.00033 a second for GPU, CPU and memory, times the 168 seconds a job took in our own measurements.
 - **The whole $5,000:** up to about 90,000 models, or one worker running nonstop for about 175 days. Startup and idle time reduce both.
-- Choosing a region costs 1.15 to 1.75 times more, and guaranteed (non-preemptible) machines 3 times more.
+- Choosing a region costs 1.15 to 1.75 times more, and guaranteed (non-preemptible) machines 3 times more. Modal does not offer the guarantee for GPUs, so a job can be interrupted and restarted.
 
 Measure the real cost on the first 20 jobs before relying on these numbers.
 
 ### Order of work
 
 1. **Read the terms.** The owner opens the Modal item and records eligibility and expiry here.
-2. **Host the main engine.** Put a Modal wrapper around `workers/model-trellis` without editing the worker, because that lane is [protected](./ops/forge-protected-lanes.md). The wrapper has to:
-   - load the public TRELLIS weights;
-   - keep the container alive until the job ends, because the worker answers `202` and carries on in the background;
-   - store finished models somewhere the site can read, such as our R2 bucket.
+2. **Host the main engine.** [workers/modal-trellis](../workers/modal-trellis/README.md) wraps `workers/model-trellis` without editing it, because that lane is [protected](./ops/forge-protected-lanes.md). It is built but not deployed. Its README has the setup commands and the 20-photo test.
 
    *Done when:* 20 photos in a row finish, with cost and time recorded, before production points at it. The switch needs the owner's yes.
 3. **Turn on the quick wins.** Tavily for the fact checker and agent search, then DeepInfra in the failover chain. *Done when:* the health check shows a working text provider.
