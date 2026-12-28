@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { GROK_ENDPOINT } from '../src/grok-connector.js';
+import { readFileSync } from 'node:fs';
 import { PROBE_STALE_AFTER_MS, formatAgo, formatCount, formatMs, formatRate, statsTiles, uptimeRows } from '../src/grok-hub-live.js';
 import { STALE_AFTER_MS } from '../api/_lib/mcp-probe-health.js';
 
@@ -173,5 +174,24 @@ describe('/grok live numbers', () => {
 		expect(one('2026-12-27T21:32:00Z', 288)).toMatchObject({ stale: false, lastOk: false });
 		expect(one('2026-12-27T21:32:00Z', 288, true)).toMatchObject({ stale: false, lastOk: true });
 		expect(PROBE_STALE_AFTER_MS).toBe(STALE_AFTER_MS);
+	});
+
+	it('the status page judges a stopped probe the same way', () => {
+		// The page's own inline code, run as shipped.
+		const html = readFileSync(new URL('../pages/status.html', import.meta.url), 'utf8');
+		const code = html.slice(html.indexOf('const CONN_STALE_MS'), html.indexOf('async function loadConnectors'));
+		const page = new Function('esc', 'lagWord', `${code}\nreturn { CONN_STALE_MS, connectorRow };`)(String, (min) => `${min}m`);
+		const now = Date.parse('2026-12-27T21:36:09.164Z');
+		const row = (checkedAt, probes, ok = false) =>
+			page.connectorRow({ name: 'Grok', path: '/api/mcp-grok', last: { checkedAt, ok, failedStep: ok ? null : 'initialize' }, windows: { '24h': { probes, passed: 0, successRate: null } } }, now);
+		for (const html of [row('2026-12-07T20:10:23.461Z', 0), row('2026-12-27T21:20:00Z', 200), row('2026-12-27T21:32:00Z', 0), row('not a date', 200)]) {
+			expect(html).toContain('stale');
+			expect(html).not.toMatch(/failing|initialize failed|data-state="down"/);
+		}
+		// The feed's clock decides, so a running probe keeps its verdict whatever the reader's clock says.
+		expect(row('2026-12-27T21:32:00Z', 288)).toMatch(/failing/);
+		expect(row('2026-12-27T21:32:00Z', 288)).toContain('initialize failed');
+		expect(row('2026-12-27T21:32:00Z', 288, true)).toMatch(/operational/);
+		expect(page.CONN_STALE_MS).toBe(STALE_AFTER_MS);
 	});
 });

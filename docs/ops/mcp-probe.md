@@ -60,6 +60,7 @@ The cron pages ops (`sendOpsAlert`) on the second consecutive failure of a serve
       "name": "Grok",
       "path": "/api/mcp-grok",
       "server": "http://localhost:3297/api/mcp-grok",
+      "stale": false,
       "last": { "checkedAt": "2026-11-20T21:55:20.112Z", "ok": true, "failedStep": null },
       "windows": {
         "24h": { "probes": 6, "passed": 6, "successRate": 1, "handshakeP50Ms": 171, "handshakeP95Ms": 4020, "toolCallP50Ms": 33, "toolCallP95Ms": 219 }
@@ -69,6 +70,7 @@ The cron pages ops (`sendOpsAlert`) on the second consecutive failure of a serve
 }
 ```
 
+- `stale` is true when the newest probe is more than 15 minutes old. The probe has stopped, so `last` is history, not the server's current state. /status and /grok then show no pass or fail verdict.
 - `successRate` is `passed / probes` in the window (null when there were no probes).
 - `handshakeP50Ms` and `handshakeP95Ms` cover `initialize` + `notifications/initialized` + `tools/list`: how long a connector waits from opening a session to seeing the tool list. Percentiles cover passing probes only.
 - `toolCall*` is the one read-only `tools/call`.
