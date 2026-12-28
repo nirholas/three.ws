@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+// Accounts old enough to count as established.
+vi.mock('../api/_lib/db.js', async (original) => ({
+	...(await original()),
+	sql: async () => [{ created_at: '2025-01-01T00:00:00Z' }],
+}));
+
 import {
 	createGuardedFetch,
 	createLedger,
@@ -12,6 +18,7 @@ import {
 	spendReport,
 } from '../api/_lib/spend-guard.js';
 import { runWithRequestContext } from '../api/_lib/request-context.js';
+import { TERRITORY_RELAY_HEADER, signTerritoryRelay } from '../api/_lib/forge-territory.js';
 
 const TRELLIS = 'https://api.replicate.com/v1/models/firtoz/trellis/predictions';
 const CHAT = 'https://openrouter.ai/api/v1/chat/completions';
@@ -308,6 +315,46 @@ describe('who is asking', () => {
 		const req = { headers: { 'x-forwarded-for': '203.0.113.9' }, socket: {} };
 		const who = await runWithRequestContext({ req, rpcCaller: '/api/forge' }, () => identifyCaller());
 		expect(who).toEqual({ kind: 'guest', id: 'net:203.0.113.9', network: '203.0.113.9' });
+	});
+
+	describe('many people behind one address', () => {
+		const ADDRESS = '203.0.113.50';
+		const as = (id, { route = '/api/forge', headers = {}, platform = false } = {}) => {
+			const req = { headers: { 'x-forwarded-for': ADDRESS, ...headers }, socket: {}, __twxCreator: { user: { id }, platform } };
+			return runWithRequestContext({ req, rpcCaller: route }, () => identifyCaller());
+		};
+		beforeEach(() => vi.stubEnv('JWT_SECRET', 'a-test-secret-of-some-length'));
+		afterEach(() => vi.unstubAllEnvs());
+
+		it('gives two accounts coming through a self-call their own full share', async () => {
+			// Country unknown on purpose: the relay is still ours.
+			const headers = { [TERRITORY_RELAY_HEADER]: signTerritoryRelay(null) };
+			const t = setup({ env: { SPEND_HOURLY_SHARE: '1', SPEND_NETWORK_DAILY_USD: '0.4' } });
+			for (const id of ['a', 'b']) {
+				t.state.caller = await as(id, { headers });
+				expect(t.state.caller).toEqual({ kind: 'user', id: `user:${id}` });
+				for (let i = 0; i < 10; i++) expect((await t.model()).status).toBe(201);
+				expect((await t.model()).headers.get('x-spend-refused')).toBe('person');
+			}
+		});
+
+		it.each(['/api/mcp', '/api/mcp/3d', '/api/mcp-grok', '/api/mcp-chatgpt', '/api/v1/agent-mcp', '/api/ibm-mcp'])(
+			'does not count the address of an assistant on %s',
+			async (route) => expect((await as('a', { route })).network).toBeUndefined(),
+		);
+
+		it('does not count the address of a trusted platform job', async () => {
+			expect((await as('a', { platform: true })).network).toBeUndefined();
+		});
+
+		it('still counts a browser, and anyone who makes the relay header up', async () => {
+			expect((await as('a')).network).toBe(ADDRESS);
+			const expired = signTerritoryRelay('US', { now: Date.now() - 86_400_000 });
+			const signed = signTerritoryRelay('US');
+			for (const value of ['unsigned', 'v1.US.9999999999.nope', `${signed.slice(0, -2)}xx`, expired]) {
+				expect((await as('a', { headers: { [TERRITORY_RELAY_HEADER]: value } })).network).toBe(ADDRESS);
+			}
+		});
 	});
 
 	it('counts a whole IPv6 /64 as one visitor', () => {

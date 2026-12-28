@@ -178,8 +178,9 @@ export function signTerritoryRelay(country, { now = Date.now() } = {}) {
 	return `${body}.${relaySignature(secret, body)}`;
 }
 
-/** The relayed country, or null when the relay is unknown, forged, tampered or expired. */
-export function verifyTerritoryRelay(value, { now = Date.now() } = {}) {
+// The code inside a relay this deployment signed and that is still valid
+// (RELAY_UNKNOWN included), or null for anything else.
+function signedRelayCode(value, now) {
 	if (typeof value !== 'string') return null;
 	const parts = value.split('.');
 	if (parts.length !== 4 || parts[0] !== RELAY_VERSION) return null;
@@ -187,8 +188,18 @@ export function verifyTerritoryRelay(value, { now = Date.now() } = {}) {
 	const secret = relaySecret();
 	if (!secret || !/^\d{1,12}$/.test(expRaw)) return null;
 	if (!sameSecret(relaySignature(secret, `${version}.${code}.${expRaw}`), sig)) return null;
-	if (Number(expRaw) * 1000 < now) return null;
-	return /^[A-Z]{2}$/.test(code) ? code : null;
+	return Number(expRaw) * 1000 < now ? null : code;
+}
+
+/** The relayed country, or null when the relay is unknown, forged, tampered or expired. */
+export function verifyTerritoryRelay(value, { now = Date.now() } = {}) {
+	const code = signedRelayCode(value, now);
+	return code && /^[A-Z]{2}$/.test(code) ? code : null;
+}
+
+/** Whether our own server sent this request on for someone, proved by the signed relay it carries. */
+export function isSignedSelfCall(req, { now = Date.now() } = {}) {
+	return signedRelayCode(headerValue(req, TERRITORY_RELAY_HEADER), now) !== null;
 }
 
 /** The relay header for a self-call made on behalf of `req`'s visitor. */

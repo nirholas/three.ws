@@ -17,7 +17,9 @@
 //                                  what signed-in people need
 //   one person                     $0.40 a day signed in, $0.12 signed out
 //   one internet connection        $0.80 a day between every account on it, so
-//                                  extra accounts do not buy a bigger share
+//                                  extra accounts do not buy a bigger share.
+//                                  Not counted for assistants (MCP) and our own
+//                                  self-calls, where many people share one address
 //   the same request again         three times an hour per person: a page being
 //                                  refreshed or a script in a loop pays no more
 //   our own background jobs        $0: seeds, crons, smoke runs and workers use
@@ -206,7 +208,7 @@ const callers = new WeakMap(); // request -> Promise<caller>
 
 /**
  * Who the current request belongs to: { kind: 'user'|'guest'|'background', id },
- * plus `network` when the connection behind it is known.
+ * plus `network` when the connection behind it is the person's own.
  * An account under a day old counts as a guest, so signing up again and again
  * does not buy a bigger share.
  */
@@ -222,6 +224,10 @@ export function identifyCaller() {
 	return known;
 }
 
+// MCP endpoints: the address belongs to the assistant (Grok, ChatGPT, Claude),
+// and everyone using it arrives from the same few.
+const ASSISTANT_ROUTE = /^\/api\/(?:v1\/)?(?:[a-z0-9]+-)*mcp(?:[-/]|$)/;
+
 async function resolveCaller(ctx, req) {
 	const route = String(ctx.rpcCaller || '');
 	if (route.startsWith('/api/cron/') || route === '/api/llm/health') return { kind: 'background', id: route };
@@ -234,7 +240,11 @@ async function resolveCaller(ctx, req) {
 			const { actingForOf } = await import('./acting-for.js');
 			const subject = actingForOf(req);
 			const id = subject ? `user:${user.id}|${subject}` : `user:${user.id}`;
-			return { kind: (await isNewAccount(user.id)) ? 'guest' : 'user', id, network };
+			// Our own server calling itself for someone has our address, not theirs.
+			const { isSignedSelfCall } = await import('./forge-territory.js');
+			const relayed = platform || ASSISTANT_ROUTE.test(route) || isSignedSelfCall(req);
+			const kind = (await isNewAccount(user.id)) ? 'guest' : 'user';
+			return relayed ? { kind, id } : { kind, id, network };
 		}
 		if (platform) {
 			// A platform job for a person whose account we do not know (a ChatGPT
