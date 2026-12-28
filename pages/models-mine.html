@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot */(function(){document.documentElement.classList.add('js');try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>My models · three.ws</title>
+	<meta name="description" content="Share, sell and manage your 3D models on three.ws." />
+	<meta name="robots" content="noindex" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
+	<link rel="stylesheet" href="/src/models.css" />
+</head>
+<body>
+	<main class="ml" id="main">
+		<header class="ml-head">
+			<div>
+				<h1>My models</h1>
+				<p>Give a model away, sell the file, or just show it.</p>
+			</div>
+			<a class="ml-btn" href="/models">Browse models</a>
+		</header>
+		<p class="ml-note" id="ml-status" role="status">Loading...</p>
+		<div id="ml-mine" hidden>
+			<section class="ml-card" aria-labelledby="ml-new-h">
+				<h2 id="ml-new-h">Add a model</h2>
+				<form id="ml-new">
+					<label class="ml-drop" id="ml-drop" for="ml-file">
+						<strong id="ml-file-name">Drop a file here, or choose one</strong>
+						<span id="ml-file-hint">GLB, STL, 3MF, OBJ or PLY</span>
+						<input type="file" id="ml-file" accept=".glb,.stl,.3mf,.obj,.ply" />
+					</label>
+					<div id="ml-new-fields"></div>
+					<label class="ml-check"><input type="checkbox" id="ml-rights" required /> <span>I made this model, or I have the right to share and sell it.</span></label>
+					<p class="ml-error" id="ml-new-error" role="alert" hidden></p>
+					<button type="submit" class="ml-btn ml-btn-main" id="ml-publish">Publish</button>
+				</form>
+			</section>
+			<section aria-labelledby="ml-selling-h">
+				<h2 id="ml-selling-h">Your listings</h2>
+				<ul class="ml-list" id="ml-selling"></ul>
+			</section>
+			<section aria-labelledby="ml-bought-h">
+				<h2 id="ml-bought-h">Bought</h2>
+				<ul class="ml-grid" id="ml-bought"></ul>
+			</section>
+		</div>
+	</main>
+
+	<script src="/nav.js"></script>
+	<script type="module" src="/src/models-mine.js"></script>
+	<script type="module" src="/i18n.js"></script>
+</body>
+</html>

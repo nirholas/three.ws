@@ -920,6 +920,9 @@ const appConfig = {
 				'twin': resolve(__dirname, 'pages/twin.html'),
 				materialize: resolve(__dirname, 'pages/materialize.html'),
 				'print-start': resolve(__dirname, 'pages/print.html'),
+				models: resolve(__dirname, 'pages/models.html'),
+				'models-item': resolve(__dirname, 'pages/models-item.html'),
+				'models-mine': resolve(__dirname, 'pages/models-mine.html'),
 				'smart-home': resolve(__dirname, 'pages/smart-home.html'),
 				'smart-home-join': resolve(__dirname, 'pages/smart-home-join.html'),
 				'cli-authorize': resolve(__dirname, 'pages/cli-authorize.html'),
@@ -2650,6 +2653,10 @@ const appConfig = {
 					'/materialize/': resolve(root, 'pages/materialize.html'),
 					'/print': resolve(root, 'pages/print.html'),
 					'/print/': resolve(root, 'pages/print.html'),
+					'/models': resolve(root, 'pages/models.html'),
+					'/models/': resolve(root, 'pages/models.html'),
+					'/models/mine': resolve(root, 'pages/models-mine.html'),
+					'/models/mine/': resolve(root, 'pages/models-mine.html'),
 					'/inspect': resolve(root, 'pages/inspect.html'),
 					'/inspect/': resolve(root, 'pages/inspect.html'),
 					'/render-lab': resolve(root, 'pages/render-lab.html'),
@@ -3209,6 +3216,9 @@ const appConfig = {
 					// /spotlight/:id  → one Agent Spotlight entry (uuid).
 					else if (!filePath && /^\/spotlight\/[0-9a-fA-F-]{36}\/?$/.test(path))
 						filePath = resolve(root, 'pages/spotlight-entry.html');
+					// /models/:id  → one model in the library (uuid).
+					else if (!filePath && /^\/models\/[0-9a-fA-F-]{36}\/?$/.test(path))
+						filePath = resolve(root, 'pages/models-item.html');
 					// /cert/:certId  → one Materialize certificate of authenticity (24 hex).
 					else if (!filePath && /^\/cert\/[0-9a-f]{24}\/?$/.test(path))
 						filePath = resolve(root, 'pages/certificate.html');

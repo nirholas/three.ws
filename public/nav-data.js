@@ -387,6 +387,12 @@ export const NAV_GROUPS = [
 					},
 					{ title: 'Marketplace', href: '/marketplace', desc: 'Buy, sell & remix agents' },
 					{
+						title: '3D Models',
+						href: '/models',
+						badge: 'New',
+						desc: 'Free models and ones for sale, to download, print or have shipped',
+					},
+					{
 						title: 'Creator Gallery',
 						href: '/creations',
 						desc: 'Search, remix & earn — the live 3D creation bazaar, trending assets & top-creator leaderboard',

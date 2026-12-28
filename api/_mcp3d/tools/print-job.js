@@ -4,8 +4,8 @@
 // repair, size, pick the side to print on, flatten the foot, cut to fit the
 // printer with dowel holes across the joints, and arrange the parts on plates.
 // The geometry lives in api/_lib/print/build-steps.js; this file reads the
-// request, runs the steps in order, stores one STL per plate and reports what
-// was done. The parts are single-colour: prepare_color_print is the colour lane.
+// request, runs the steps in order, stores an STL and a 3MF per plate and
+// reports what was done. The parts are single-colour: prepare_color_print is the colour lane.
 
 import { createHash } from 'node:crypto';
 import { env } from '../../_lib/env.js';
@@ -16,6 +16,7 @@ import { loadMesh, loadMeshFromUrl, MeshIoError } from '../../_lib/print/mesh-io
 import { placeOnBed, resolvePrintSize } from '../../_lib/print/slicer.js';
 import { repairMesh, solidToArrays, toSolid } from '../../_lib/print/repair.js';
 import { exportStl } from '../../_lib/print/export-stl.js';
+import { export3mf } from '../../_lib/print/export-3mf.js';
 import { gateSubject, screenDeterministic } from '../../_lib/print/gate.js';
 import {
 	BuildStepError,
@@ -27,8 +28,8 @@ import {
 } from '../../_lib/print/build-steps.js';
 import { DEFAULT_PRINTER, PRINTERS } from '../../_lib/print/printers.js';
 import { objectStorageConfigured, publicUrl, putObject } from '../../_lib/r2.js';
-import { getListing, mayDownload } from '../../_lib/model-listings.js';
-import { getPrivate, presignPrivateDownload, putPrivate } from '../../_lib/private-store.js';
+import { getListing, mayDownload, plateUrl } from '../../_lib/model-listings.js';
+import { getPrivate, putPrivate } from '../../_lib/private-store.js';
 import { buildSlicerLink, creationIdFromGlbUrl } from '../../../src/slicer-handoff.js';
 
 const MAX_TRIANGLES = 500_000;
@@ -180,6 +181,7 @@ export async function buildPrintJob(mesh, { sizeMm = null, bed, orient = true, f
 		return {
 			plates: plates.map((p) => ({
 				stl: exportStl({ positions: p.positions, indices: p.indices }, { scale: 1, header: 'three.ws print plate, millimeters' }),
+				threeMf: export3mf({ positions: p.positions, indices: p.indices }, { scale: 1, color: false, title: 'three.ws print plate' }),
 				parts: p.parts,
 				triangles: p.indices.length / 3,
 			})),
@@ -256,16 +258,18 @@ async function loadModelListing(id, userId) {
 	return { mesh, title: `${row.title}\n${row.description}`, isPrivate: row.access !== 'free' || row.status !== 'live' };
 }
 
+const contentTypeOf = (key) => (key.endsWith('.stl') ? 'model/stl' : 'model/3mf');
+
 async function storePrivately(key, body) {
-	await putPrivate(key, body, 'model/stl');
-	return presignPrivateDownload(key, { filename: key.split('/').pop() });
+	await putPrivate(key, body, contentTypeOf(key));
+	return plateUrl(key);
 }
 
 async function storeObject(key, body) {
 	if (!objectStorageConfigured()) {
 		throw new PrintJobError('storage_unavailable', 'File storage is not configured on this server, so the plates cannot be saved.');
 	}
-	await putObject({ key, body, contentType: 'model/stl' });
+	await putObject({ key, body, contentType: contentTypeOf(key) });
 	return publicUrl(key);
 }
 
@@ -412,15 +416,17 @@ export function createPrintJobTool({
 				job.plates.forEach((p) => digest.update(p.stl));
 				const prefix = `print/job/${digest.digest('hex').slice(0, 32)}`;
 				const save = source.isPrivate ? storePrivate : store;
-				const urls = await Promise.all(job.plates.map((p, i) => save(`${prefix}/plate-${i + 1}.stl`, p.stl)));
+				const saveAll = (ext, field) => Promise.all(job.plates.map((p, i) => save(`${prefix}/plate-${i + 1}.${ext}`, p[field])));
+				const [stls, threeMfs] = await Promise.all([saveAll('stl', 'stl'), saveAll('3mf', 'threeMf')]);
 				const plates = job.plates.map((p, i) => ({
 					plate: i + 1,
-					stl_url: urls[i],
+					stl_url: stls[i],
+					threemf_url: threeMfs[i],
 					parts: p.parts,
 					triangles: p.triangles,
 					slicer_links: {
-						orcaslicer: buildSlicerLink('orca', urls[i]),
-						bambu_studio: buildSlicerLink('bambu', urls[i]),
+						orcaslicer: buildSlicerLink('orca', stls[i]),
+						bambu_studio: buildSlicerLink('bambu', threeMfs[i]),
 					},
 				}));
 				const structured = { printer: name, bed_mm: [...bed], plates, parts: job.parts, ...job.report };

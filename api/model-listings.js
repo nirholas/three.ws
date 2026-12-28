@@ -12,6 +12,8 @@
 //   POST   /api/model-listings/:id/block     admin: take a listing off the site
 //   GET    /api/model-listings/:id/preview   the rough copy the viewer shows
 //   GET    /api/model-listings/:id/thumb     the listing picture
+//   GET    /api/model-listings/plates/:token/plate-N.stl|3mf   a prepared plate of a
+//                                            private model, for the slicer to fetch
 //
 // The rules live in api/_lib/model-listings.js. Buying is the existing
 // /api/marketplace/buy-asset checkout with item_type 'model'.
@@ -37,6 +39,7 @@ import {
 	mayDownload,
 	maySee,
 	ownerListing,
+	plateKey,
 	previewTokenValid,
 	previewUrl,
 	publicListing,
@@ -68,7 +71,8 @@ async function bodyOf(req) {
 function sendFile(req, res, bytes, type, cache) {
 	res.statusCode = 200;
 	res.setHeader('content-type', type);
-	res.setHeader('content-length', String(bytes.length));
+	// Cloud hosts cap a response of known length near 32 MB; past that it is streamed.
+	if (bytes.length < 30 * 1024 * 1024) res.setHeader('content-length', String(bytes.length));
 	res.setHeader('cache-control', cache);
 	res.setHeader('x-content-type-options', 'nosniff');
 	res.setHeader('content-security-policy', "default-src 'none'; sandbox");
@@ -89,6 +93,13 @@ export function createModelListingsHandler({ who = resolveCreator, store = priva
 			if (!rl.success) return rateLimited(res, rl);
 		}
 
+		if (get && op === 'plate') {
+			const file = query.get('file');
+			const key = plateKey(query.get('token'), file);
+			if (!key) return error(res, 403, 'link_expired', 'This link has expired. Prepare the print file again.');
+			res.setHeader('content-disposition', `attachment; filename="${file}"`);
+			return sendFile(req, res, await store.getPrivate(key), file.endsWith('.stl') ? 'model/stl' : 'model/3mf', 'private, no-store');
+		}
 		if (id && !isUuid(id)) return error(res, ...MISSING);
 		if (get && op === 'thumb') {
 			const row = await getListing(id);

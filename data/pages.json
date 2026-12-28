@@ -1787,6 +1787,14 @@
 					"added": "2026-12-27"
 				},
 				{
+					"path": "/models",
+					"title": "3D models",
+					"description": "Find a 3D model to print, free or from the person who made it. Look at it in 3D, then download it, print it, or have it shipped.",
+					"priority": 0.9,
+					"changefreq": "daily",
+					"added": "2026-12-27"
+				},
+				{
 					"path": "/materialize",
 					"title": "Materialize",
 					"description": "Turn any 3D model into a real printed object. Live printability analysis and automatic repair, a true-scale AR preview on your own desk, an itemized price from the mesh's own measured volume, and USDC checkout on Solana.",

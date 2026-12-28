@@ -21,7 +21,8 @@ vi.mock('../api/_lib/csrf.js', () => ({ requireCsrf: async () => true }));
 
 h.db = createPgliteSql();
 const { createModelListingsHandler } = await import('../api/model-listings.js');
-const { previewUrl, previewTokenValid, priceAtomics, publishListing } = await import('../api/_lib/model-listings.js');
+const { plateUrl, previewUrl, previewTokenValid, priceAtomics, publishListing } = await import('../api/_lib/model-listings.js');
+const { buildSlicerLink } = await import('../src/slicer-handoff.js');
 const { makePreview, previewTarget } = await import('../api/_lib/model-preview.js');
 const privateStore = await import('../api/_lib/private-store.js');
 
@@ -84,7 +85,8 @@ let screen;
 
 async function call(method, path = '', body, headers = {}) {
 	const m = /^\/([0-9a-f-]{36})(?:\/(\w+))?(\?.*)?$/.exec(path);
-	const query = m ? `?id=${m[1]}${m[2] ? `&op=${m[2]}` : ''}${m[3] ? `&${m[3].slice(1)}` : ''}` : path;
+	const plate = /^\/plates\/([\w-]+)\/(.+)$/.exec(path);
+	const query = plate ? `?op=plate&token=${plate[1]}&file=${plate[2]}` : m ? `?id=${m[1]}${m[2] ? `&op=${m[2]}` : ''}${m[3] ? `&${m[3].slice(1)}` : ''}` : path;
 	const req = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]);
 	Object.assign(req, { method, url: `/api/model-listings${query}`, headers: { 'content-type': 'application/json', ...headers }, socket: { remoteAddress: '203.0.113.9' } });
 	const chunks = [];
@@ -362,5 +364,23 @@ describe('browsing and editing', () => {
 		expect(priceAtomics(4.99)).toBe('4990000');
 		expect(priceAtomics(0.5)).toBe('500000');
 		for (const bad of [0, 0.49, 10_001, NaN, '5', undefined]) expect(() => priceAtomics(bad)).toThrow(/Set a price/);
+	});
+});
+
+describe('plates of a private model', () => {
+	it('open through a link a slicer accepts, for that one file and for an hour', async () => {
+		const key = `print/job/${'a'.repeat(32)}/plate-1.3mf`;
+		await store.putPrivate(key, 'plate one');
+		await store.putPrivate(key.replace('plate-1', 'plate-2'), 'plate two');
+		const url = plateUrl(key);
+		expect(buildSlicerLink('bambu', url)).toMatch(/plate-1\.3mf$/);
+		const path = new URL(url).pathname.replace('/api/model-listings', '');
+		const ok = await call('GET', path);
+		expect([ok.status, ok.raw.toString(), ok.headers['content-type']]).toEqual([200, 'plate one', 'model/3mf']);
+		expect(ok.headers['content-disposition']).toBe('attachment; filename="plate-1.3mf"');
+		expect((await call('GET', path.replace('plate-1', 'plate-2'))).status).toBe(403);
+		expect((await call('GET', path.replace('plate-1.3mf', '..%2Foriginal.glb'))).status).toBe(403);
+		const old = new URL(plateUrl(key, Date.now() - 3_700_000)).pathname.replace('/api/model-listings', '');
+		expect((await call('GET', old)).status).toBe(403);
 	});
 });

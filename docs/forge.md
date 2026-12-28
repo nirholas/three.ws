@@ -967,7 +967,7 @@ record again.
 
 ## Open in a 3D-printing slicer
 
-The format menu's **Open in OrcaSlicer** and **Open in Bambu Studio** rows,
+The **Send to printer** row in the format menu,
 and the **3D print** action on a model page, send a saved model straight to a
 slicer. The slicer downloads a print-ready file from
 `/api/slicer/<id>/model.stl` (or `/<N>mm/model.3mf`): Z-up, in millimetres,
@@ -984,7 +984,14 @@ route contract is in [api-reference.md](api-reference.md#slicer-file-get-apislic
 | Slicer | How it opens | Notes |
 |---|---|---|
 | OrcaSlicer | `orcaslicer://open?file=<url>` | Opens the file directly. |
-| Bambu Studio | `bambustudio://open?file=<url>` | Asks you to trust three.ws the first time. |
+| Bambu Studio | `bambustudio://open?file=<url>`, on a Mac `bambustudioopen://<url>` | Always gets a 3MF: it refuses an STL from a link. Asks whether to open a file from an untrusted site. |
+| UltiMaker Cura | `cura://open?file=<url>` | |
+| Creality Print | `crealityprintlink://open?file=<url>` | |
+| Elegoo Slicer | `elegooslicer://open?file=<url>` | Gets a 3MF. |
+| Snapmaker Orca | `snapmaker-orca://open?file=<url>` | |
+| Flash Studio | `orcaflashforge://open?file=<url>` | |
+| Lychee Slicer | `lycheeslicer://open/<url>` | May ask where to save the file; keep the `.stl` ending. |
+| PreForm | `preform://open?file=<url>` | Version 3.66 or newer, Windows and Mac. |
 | PrusaSlicer | Download STL, then File > Import | Its `prusaslicer://` handler only accepts Printables and Thingiverse links, so there is no direct button. |
 
 If nothing happens after a click (the slicer is not installed, or the browser
@@ -992,7 +999,7 @@ blocked the handler), the panel says so and offers the install page plus
 **Download STL** and **Download 3MF** links, which work with every slicer.
 The slicer rows appear once the model is saved, and they always send the
 saved model: mesh tool edits are local, so after an edit the row reports
-"sent (saved model, not your edits)". To print an edit, download it as STL
+"Sent the saved model to OrcaSlicer, without your unsaved edits.". To print an edit, download it as STL
 from the format menu and import it into the slicer by hand.
 
 ```bash

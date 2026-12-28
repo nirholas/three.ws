@@ -8,6 +8,7 @@
 
 import { apiFetch } from './api.js';
 import { renderCraftcloudPrint } from './craftcloud-print.js';
+import { mountSendToPrinter } from './slicer-handoff.js';
 import { extensionOf, MODEL_EXTENSIONS, modelToGlb } from './print-file.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ const PAGE = 24;
 const PRINTER_KEY = 'threews_printer';
 const CUSTOM = 'custom';
 
-let chosen = null; // { title, glbUrl, creationId?, catalogId? }
+let chosen = null; // { title, glbUrl, creationId?, catalogId?, listingId? }
 let search = 0;
 let job = 0;
 
@@ -176,6 +177,7 @@ const urlFor = (m) => {
 	const params = new URLSearchParams();
 	if (m?.creationId) params.set('creation', m.creationId);
 	else if (m?.catalogId) params.set('item', m.catalogId);
+	else if (m?.listingId) params.set('listing', m.listingId);
 	else if (m) params.set('glb', m.glbUrl);
 	return params.size ? `/print?${params}` : '/print';
 };
@@ -197,6 +199,9 @@ function choose(model, { push = true } = {}) {
 	viewer.setAttribute('camera-controls', '');
 	viewer.setAttribute('shadow-intensity', '0.6');
 	$('pp-stage').replaceChildren(viewer);
+	// A library file is reached by a link that expires, too soon for an order
+	// that three.ws prints itself days later.
+	$('pp-materialize').closest('p').hidden = Boolean(model.listingId);
 	const pass = model.creationId ? { creation: model.creationId } : { glb: model.glbUrl };
 	$('pp-materialize').href = `/materialize?${new URLSearchParams(pass)}`;
 	renderCraftcloudPrint($('pp-ship'), { creationId: model.creationId || null, glbUrl: model.glbUrl });
@@ -216,7 +221,7 @@ function showPicker() {
 /** Open whatever the URL names, or the picker. */
 async function openFromUrl() {
 	const params = new URLSearchParams(location.search);
-	const [creation, item, glb] = ['creation', 'item', 'glb'].map((k) => params.get(k));
+	const [creation, item, listing, glb] = ['creation', 'item', 'listing', 'glb'].map((k) => params.get(k));
 	try {
 		if (creation) {
 			const body = await api(`/api/forge-creation?id=${encodeURIComponent(creation)}`);
@@ -225,6 +230,13 @@ async function openFromUrl() {
 		if (item) {
 			const body = await api(`/api/catalog?id=${encodeURIComponent(item)}`);
 			return choose(fromLibrary(body.item), { push: false });
+		}
+		if (listing) {
+			const path = `/api/model-listings/${encodeURIComponent(listing)}`;
+			const { listing: found, can_download: allowed } = await api(path);
+			if (!allowed) return location.replace(`/models/${found.id}`);
+			const { url } = await api(`${path}/download`, { method: 'POST' });
+			return choose({ title: found.title, glbUrl: url, listingId: found.id }, { push: false });
 		}
 		if (glb && new URL(glb).protocol === 'https:') return choose({ title: 'Your model', glbUrl: glb }, { push: false });
 		showPicker();
@@ -272,7 +284,7 @@ async function prepare(event) {
 	}
 	const size = $('pp-size').valueAsNumber;
 	const body = {
-		...(chosen.creationId ? { creation_id: chosen.creationId } : chosen.catalogId ? { catalog_id: chosen.catalogId } : { glb_url: chosen.glbUrl }),
+		...(chosen.creationId ? { creation_id: chosen.creationId } : chosen.catalogId ? { catalog_id: chosen.catalogId } : chosen.listingId ? { listing_id: chosen.listingId } : { glb_url: chosen.glbUrl }),
 		...(printer === CUSTOM ? { bed_mm: [220, 220, 250] } : { printer }),
 		...(Number.isFinite(size) ? { size_mm: size } : {}),
 	};
@@ -280,7 +292,7 @@ async function prepare(event) {
 	go.textContent = 'Preparing...';
 	result.replaceChildren(node('p', { className: 'pp-note', textContent: 'Repairing, turning and fitting the model to your printer.' }));
 	try {
-		const send = chosen.creationId || chosen.catalogId ? fetch : apiFetch;
+		const send = chosen.creationId || chosen.catalogId || chosen.listingId ? fetch : apiFetch;
 		const res = await send('/api/print/job', {
 			method: 'POST',
 			credentials: 'include',
@@ -308,6 +320,20 @@ async function prepare(event) {
 	}
 }
 
+/** The buttons for one plate, with room below for what the menu reports. */
+function plateActions(plate) {
+	const host = node('div');
+	const help = node('p', { className: 'sh-help', hidden: true });
+	help.setAttribute('role', 'status');
+	mountSendToPrinter(host, {
+		help,
+		buttonClass: 'pp-btn pp-btn-main',
+		fileUrl: (format) => (format === '3mf' ? plate.threemf_url : plate.stl_url),
+	});
+	const stl = node('a', { className: 'pp-btn', href: plate.stl_url, download: `plate-${plate.plate}.stl`, textContent: 'Download STL' });
+	return [node('div', { className: 'pp-row' }, host, stl), help];
+}
+
 function jobView(out) {
 	const parts = out.parts.filter((p) => p.name.startsWith('part-')).length;
 	const many = out.plates.length > 1;
@@ -324,18 +350,12 @@ function jobView(out) {
 				node(
 					'li',
 					{},
-					many ? `Plate ${p.plate} of ${out.plates.length}` : 'Open it in your slicer, then press print',
-					node(
-						'div',
-						{ className: 'pp-row' },
-						node('a', { className: 'pp-btn', href: p.slicer_links.bambu_studio, textContent: 'Bambu Studio' }),
-						node('a', { className: 'pp-btn', href: p.slicer_links.orcaslicer, textContent: 'OrcaSlicer' }),
-						node('a', { className: 'pp-btn', href: p.stl_url, download: `plate-${p.plate}.stl`, textContent: 'Download STL' }),
-					),
+					many ? `Plate ${p.plate} of ${out.plates.length}` : 'Open it in the app you print from, then press print',
+					...plateActions(p),
 				),
 			),
 		),
-		node('p', { className: 'pp-note', textContent: 'Nothing opened? Download the STL and drag it into any slicer, including Cura and PrusaSlicer.' }),
+		node('p', { className: 'pp-note', textContent: 'Using PrusaSlicer or another app? Download the STL and open it there.' }),
 	];
 }
 

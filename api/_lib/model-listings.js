@@ -199,7 +199,13 @@ export async function maySee(row, userId) {
 // Short-lived so a preview cannot be hot-linked or shared as a file address.
 // This is a speed bump, not the protection: that is the preview being rough.
 
-const sign = (id, exp) => createHmac('sha256', env.JWT_SECRET).update(`model-preview:v1:${id}:${exp}`).digest('base64url');
+const mac = (text) => createHmac('sha256', env.JWT_SECRET).update(text).digest('base64url');
+const sign = (id, exp) => mac(`model-preview:v1:${id}:${exp}`);
+
+function macMatches(want, given) {
+	const [a, b] = [Buffer.from(want), Buffer.from(given || '')];
+	return a.length === b.length && timingSafeEqual(a, b);
+}
 
 export function previewUrl(id, now = Date.now()) {
 	const exp = Math.floor(now / 1000) + PREVIEW_TTL_S;
@@ -207,11 +213,29 @@ export function previewUrl(id, now = Date.now()) {
 }
 
 export function previewTokenValid(id, token, now = Date.now()) {
-	const [exp, mac] = String(token || '').split('.');
-	if (!/^\d{10}$/.test(exp || '') || Number(exp) * 1000 < now) return false;
-	const want = Buffer.from(sign(id, exp));
-	const got = Buffer.from(mac || '');
-	return want.length === got.length && timingSafeEqual(want, got);
+	const [exp, given] = String(token || '').split('.');
+	return /^\d{10}$/.test(exp || '') && Number(exp) * 1000 >= now && macMatches(sign(id, exp), given);
+}
+
+const PLATE_TTL_S = 3600;
+const PLATE_KEY_RE = /^print\/job\/([0-9a-f]{32})\/(plate-\d{1,3}\.(?:stl|3mf))$/;
+
+/**
+ * A link to a plate in the private bucket. A slicer names the download after the
+ * end of the path and takes no query string, so the pass sits inside the path.
+ */
+export function plateUrl(key, now = Date.now()) {
+	const [, job, file] = PLATE_KEY_RE.exec(key);
+	const exp = Math.floor(now / 1000) + PLATE_TTL_S;
+	return `${env.APP_ORIGIN}/api/model-listings/plates/${job}-${exp}-${mac(`model-plate:v1:${job}:${file}:${exp}`)}/${file}`;
+}
+
+/** The private key a plate link opens, or null when it is wrong or too old. */
+export function plateKey(token, file, now = Date.now()) {
+	const [, job, exp, given] = /^([0-9a-f]{32})-(\d{10})-([\w-]+)$/.exec(token || '') || [];
+	const key = `print/job/${job}/${file}`;
+	if (!job || !PLATE_KEY_RE.test(key) || Number(exp) * 1000 < now) return null;
+	return macMatches(mac(`model-plate:v1:${job}:${file}:${exp}`), given) ? key : null;
 }
 
 // ── Writes ──────────────────────────────────────────────────────────────────

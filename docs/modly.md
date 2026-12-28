@@ -130,7 +130,7 @@ it, already signed in. Get it from
 - **Mesh tools** on every finished model in the Forge and on `/m/:id`: repair,
   Taubin or Laplacian smoothing and decimation in a browser worker, with undo.
   See [Forge: mesh tools](./forge.md#mesh-tools-repair-smooth-decimate).
-- **Slicer handoff**: **Open in OrcaSlicer** and **Open in Bambu Studio** send a
+- **Slicer handoff**: **Send to printer** opens nine slicers with a
   print-ready STL or 3MF (upright, in millimetres, on the bed) from
   `/api/slicer/<id>/model.stl`. You type the print size in millimetres or
   inches (5 to 500 mm), and a colored model can be split into 2 to 8 filaments

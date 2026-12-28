@@ -2872,9 +2872,9 @@ If-None-Match: "<etag>"                    # optional: 304 when unchanged
 
 A finished public or unlisted creation, converted on the fly into a file a
 3D-printing slicer opens ready to slice. The path ends in a literal
-`model.stl` and carries no query string on purpose: the "Open in OrcaSlicer"
-and "Open in Bambu Studio" deep links (`orcaslicer://open?file=<url>`,
-`bambustudio://open?file=<url>`) hand the slicer this URL, and slicers pick
+`model.stl` and carries no query string on purpose: the "Send to printer"
+deep links (such as `orcaslicer://open?file=<url>`; the full list is in
+[forge.md](forge.md#open-in-a-3d-printing-slicer)) hand the slicer this URL, and slicers pick
 the importer from the last path segment. Any HTTP client can use it the same
 way, with CORS open to every origin.
 

@@ -3,9 +3,23 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
-			"title": "3D print anything from one page",
-			"summary": "The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Open it in Bambu Studio or OrcaSlicer, download the STL, or compare live prices to have it shipped.",
+			"title": "Share and sell your 3D models",
+			"summary": "The new model library lets you give a model away, sell the file, or only show it. Visitors turn a lower-detail copy around in 3D; the real file stays private until someone pays, and then downloads or goes straight to the Print page. Sellers are paid in USDC, less a 10% fee.",
 			"tags": ["feature"],
+			"link": "/models"
+		},
+		{
+			"date": "2026-12-27",
+			"title": "3D print anything from one page",
+			"summary": "The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Send it to your slicer, download the STL, or compare live prices to have it shipped.",
+			"tags": ["feature"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-27",
+			"title": "Send to printer, in nine apps",
+			"summary": "Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.",
+			"tags": ["feature", "fix"],
 			"link": "/print"
 		},
 		{

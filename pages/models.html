@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot */(function(){document.documentElement.classList.add('js');try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>3D models · three.ws</title>
+	<meta name="description" content="Find a 3D model to print, free or from the person who made it. Look at it in 3D, then download it, print it, or have it shipped." />
+	<link rel="canonical" href="https://three.ws/models" />
+	<meta property="og:title" content="3D models · three.ws" />
+	<meta property="og:description" content="Find a 3D model to print, free or from the person who made it. Look at it in 3D, then download it, print it, or have it shipped." />
+	<meta property="og:url" content="https://three.ws/models" />
+	<meta property="og:image" content="https://three.ws/og-image.png" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="stylesheet" href="/style.css" />
+	<link rel="stylesheet" href="/nav.css" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
+	<link rel="stylesheet" href="/src/models.css" />
+</head>
+<body>
+	<main class="ml" id="main">
+		<header class="ml-head">
+			<div>
+				<h1>3D models</h1>
+				<p>Free ones, and ones you can buy from the people who made them.</p>
+			</div>
+			<a class="ml-btn" href="/models/mine">Share or sell a model</a>
+		</header>
+		<form class="ml-filters" id="ml-search" role="search">
+			<input type="search" id="ml-q" placeholder="Search models" aria-label="Search models" maxlength="80" />
+			<select id="ml-access" aria-label="Price">
+				<option value="">Any price</option>
+				<option value="free">Free</option>
+				<option value="paid">For sale</option>
+			</select>
+			<select id="ml-sort" aria-label="Order">
+				<option value="popular">Popular</option>
+				<option value="new">Newest</option>
+			</select>
+			<button type="submit" class="ml-btn">Search</button>
+		</form>
+		<div class="ml-chips" id="ml-chips" role="group" aria-label="Category"></div>
+		<p class="ml-note" id="ml-status" role="status"></p>
+		<ul class="ml-grid" id="ml-grid"></ul>
+		<button type="button" class="ml-btn" id="ml-more" hidden>Show more</button>
+
+		<section id="ml-library" aria-labelledby="ml-library-h" hidden>
+			<div class="ml-row-head">
+				<h2 id="ml-library-h">Free library</h2>
+				<a href="/print">See all</a>
+			</div>
+			<ul class="ml-grid ml-strip"></ul>
+		</section>
+		<section id="ml-community" aria-labelledby="ml-community-h" hidden>
+			<div class="ml-row-head">
+				<h2 id="ml-community-h">Made on three.ws</h2>
+				<a href="/archive">See all</a>
+			</div>
+			<ul class="ml-grid ml-strip"></ul>
+		</section>
+	</main>
+
+	<script src="/nav.js"></script>
+	<script type="module" src="/src/models-page.js"></script>
+	<script type="module" src="/i18n.js"></script>
+</body>
+</html>

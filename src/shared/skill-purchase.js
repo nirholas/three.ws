@@ -942,9 +942,7 @@ async function handleAssetPurchaseAsAgent(agent) {
 		showToast(`${asset.label} purchased by ${agent.name || 'your agent'}.`, { type: 'success' });
 		renderPaymentSuccess({
 			title: `${asset.label} purchased`,
-			message: `Paid from ${agent.name || 'your agent'}'s wallet. ${
-				asset.item_type === 'avatar' ? 'Your new avatar' : asset.item_type === 'agent' ? 'Your new agent' : 'Your purchase'
-			} is in your dashboard.`,
+			message: `Paid from ${agent.name || 'your agent'}'s wallet. ${assetReadyMessage(asset)}`,
 			primaryHref: target.href,
 			primaryLabel: target.label,
 		});
@@ -979,6 +977,13 @@ async function pollAssetConfirm(reference, windowMs = 60_000) {
 		await new Promise((res) => setTimeout(res, 2500));
 	}
 	return false;
+}
+
+/** The sentence under "purchased": what the buyer now has, and where. */
+function assetReadyMessage(asset) {
+	if (asset.item_type === 'model') return 'Your file is ready to download.';
+	const what = asset.item_type === 'avatar' ? 'Your new avatar' : asset.item_type === 'agent' ? 'Your new agent' : 'Your purchase';
+	return `${what} is in your dashboard.`;
 }
 
 function assetViewTarget(asset) {
@@ -1164,7 +1169,7 @@ async function handleAssetPurchase() {
 			showToast(`${asset.label} purchased.`, { type: 'success' });
 			renderPaymentSuccess({
 				title: `${asset.label} purchased`,
-				message: `${asset.item_type === 'avatar' ? 'Your new avatar' : asset.item_type === 'agent' ? 'Your new agent' : 'Your purchase'} is in your dashboard.`,
+				message: assetReadyMessage(asset),
 				primaryHref: target.href,
 				primaryLabel: target.label,
 			});
@@ -1196,7 +1201,7 @@ async function handleAssetPurchase() {
 					showToast(`${asset.label} purchased.`, { type: 'success' });
 					renderPaymentSuccess({
 						title: `${asset.label} purchased`,
-						message: `${asset.item_type === 'avatar' ? 'Your new avatar' : 'Your purchase'} is in your dashboard.`,
+						message: assetReadyMessage(asset),
 						primaryHref: target.href,
 						primaryLabel: target.label,
 					});

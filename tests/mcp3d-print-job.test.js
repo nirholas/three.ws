@@ -80,7 +80,7 @@ describe('buildPrintJob', () => {
 describe('prepare_print_job', () => {
 	it('prints a library listing only for someone allowed its file, and keeps paid plates private', async () => {
 		const loadListing = async (_id, userId) => (userId === 'buyer' ? { mesh: await cube(0.05), title: 'vase', isPrivate: true } : null);
-		const storePrivate = async (key) => `https://private.test/${key}?sig=1`;
+		const storePrivate = async (key) => `https://private.test/${key}`;
 		const { t, stored } = tool({ loadListing, storePrivate });
 		const denied = await t.handler({ listing_id: ID }, { rateKey: 'ip' });
 		expect(denied.structuredContent.code).toBe('listing_not_available');
@@ -89,15 +89,17 @@ describe('prepare_print_job', () => {
 		expect(stored.size).toBe(0);
 	});
 
-	it('stores one STL per plate and returns slicer links that end in .stl', async () => {
+	it('stores an STL and a 3MF per plate and links each slicer to the one it opens', async () => {
 		const { t, stored } = tool();
 		const out = await t.handler({ creation_id: ID.toUpperCase(), size_mm: 300, printer: 'bambu-a1-mini' }, { userId: 'u' });
 		expect(out.isError).toBeUndefined();
 		const s = out.structuredContent;
 		expect(s.printer).toBe('Bambu Lab A1 mini');
-		expect(stored.size).toBe(s.plates.length);
+		expect(stored.size).toBe(2 * s.plates.length);
 		s.plates.forEach((p, i) => {
 			expect(p.stl_url).toMatch(new RegExp(`/print/job/[0-9a-f]{32}/plate-${i + 1}\\.stl$`));
+			expect(p.threemf_url).toBe(p.stl_url.replace(/stl$/, '3mf'));
+			expect(p.slicer_links.bambu_studio).toBe(`bambustudio://open?file=${encodeURIComponent(p.threemf_url)}`);
 			expect(p.slicer_links.orcaslicer).toBe(`orcaslicer://open?file=${encodeURIComponent(p.stl_url)}`);
 		});
 		const again = await t.handler({ creation_id: ID, size_mm: 300, printer: 'bambu-a1-mini' }, {});

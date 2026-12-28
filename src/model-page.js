@@ -306,7 +306,7 @@ function renderInfo() {
 			<button class="mp-action" id="mp-readme3d" type="button" title="Copy a block that GitHub renders as an interactive 3D model in any README">Copy for GitHub README</button>
 			<button class="mp-action" id="mp-embed" type="button">&lt;/&gt; Embed</button>
 			<button class="mp-action" id="mp-share" type="button">↗ Share</button>
-			<button class="mp-action" id="mp-slicer" type="button" aria-controls="mp-print-tools" title="Open this model in OrcaSlicer or Bambu Studio, or download a print-ready STL">⎙ 3D print</button>
+			<button class="mp-action" id="mp-slicer" type="button" aria-controls="mp-print-tools" title="Send this model to your slicer, or download a print-ready STL">⎙ 3D print</button>
 			<button class="mp-action" id="mp-craftcloud" type="button" aria-controls="mp-craftcloud-tools" title="Get live prices from Craftcloud's print network and buy directly from them">🖨 Get it printed</button>
 			<button class="mp-action" id="mp-heroclip" type="button" aria-controls="mp-heroclip-tools" title="Turn this model into a short video made from real renders of it, ready to share">▶ Make a hero clip</button>
 			${c.remixable ? `<button class="mp-action" id="mp-remix" type="button">Remix · $0.25</button>` : ''}
@@ -320,7 +320,7 @@ function renderInfo() {
 				<div class="mp-tool-body" id="mp-mesh-host"></div>
 			</details>
 			<details class="mp-tool" id="mp-print-tools">
-				<summary>3D print <span>open in OrcaSlicer or Bambu Studio in up to 8 colors, or download STL</span></summary>
+				<summary>3D print <span>send it to your slicer in up to 8 colors, or download STL</span></summary>
 				<div class="mp-tool-body" id="mp-slicer-host"></div>
 			</details>
 			<details class="mp-tool" id="mp-craftcloud-tools">
