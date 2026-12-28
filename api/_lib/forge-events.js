@@ -61,7 +61,7 @@ function minuteBucket(ts = Date.now()) {
 const submitTrace = new AsyncLocalStorage();
 
 export function newSubmitTrace() {
-	return { stage: 'gate', jobCreated: false, error: null };
+	return { stage: 'gate', jobCreated: false, error: null, lanes: [] };
 }
 
 export function runWithSubmitTrace(trace, fn) {
@@ -78,6 +78,12 @@ export function markSubmitStage(stage) {
 	if (trace && typeof stage === 'string') trace.stage = stage;
 }
 
+// Remember a 3D lane this POST asked to take the job, in the order asked.
+export function noteSubmitLane(id) {
+	const trace = submitTrace.getStore();
+	if (trace && typeof id === 'string' && id && !trace.lanes?.includes(id)) (trace.lanes ||= []).push(id);
+}
+
 // Keep the fields of a caught provider error that say who refused and how.
 // Never the prompt, never a URL, never a credential: code, status, wait, and
 // the first words of the message (where the provider names itself).
@@ -89,6 +95,7 @@ export function noteSubmitError(err) {
 		providerStatus: Number.isFinite(err.providerStatus) ? err.providerStatus : null,
 		retryAfter: Number.isFinite(err.retryAfter) ? err.retryAfter : null,
 		provider: typeof err.provider === 'string' ? err.provider : null,
+		bucket: typeof err.bucket === 'string' ? err.bucket : null,
 		message: typeof err.message === 'string' ? err.message.slice(0, 80) : '',
 	};
 }
@@ -235,6 +242,7 @@ export async function recordSubmitOutcome({
 	retryAfterS = null,
 	upstreamStatus = null,
 	internal = false,
+	context = null,
 } = {}) {
 	try {
 		console.log(
@@ -248,6 +256,7 @@ export async function recordSubmitOutcome({
 				retry_after_s: Number.isFinite(retryAfterS) ? retryAfterS : null,
 				upstream_status: upstreamStatus,
 				internal: Boolean(internal),
+				...(context || {}),
 			}),
 		);
 	} catch {

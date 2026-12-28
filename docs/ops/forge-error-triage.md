@@ -123,7 +123,23 @@ Where to look, in order:
 3. **Logs, per request.** Every ending logs one line,
    `jsonPayload.evt="forge_submit"`, with `outcome`, `stage`, `cause`,
    `provider`, `http_status`, `retry_after_s`. Showcase seed jobs log with
-   `internal: true` and are never counted.
+   `internal: true` and are never counted. A failed submit also logs `route`,
+   `surface` (the assistant server the person used), `caller` (`session`,
+   `token`, `assistant_user`, `on_behalf`, `platform`, `signed_out`),
+   `territory_source` (`relay`, `cloudflare`, `load_balancer`, `none`),
+   `territory` (`allowed`, `restricted`, `unknown`), `lanes` asked, `refusal`
+   (the last error's code) and `bucket` (the spending limit that refused).
+   No address, account, country or prompt.
+
+Cause `spend_limited` (provider `replicate`) is our own dollar budget
+(`SPEND_*`, [api/_lib/spend-guard.js](../../api/_lib/spend-guard.js)), not a
+Replicate throttle: `bucket` says which limit, and `GET /api/admin/spend` shows
+the day's totals. Until 2026-12-28 these were counted as `rate_limited` with no
+provider and a stated wait of 12 seconds.
+
+When the NVIDIA lane fails, `backends.nvidia.last_failure` in the health payload
+holds its last answer for a day: time, code, HTTP status, wording and how many
+failed in a row.
 
 The stages, in the order a request meets them: `sign_in`, `input`, `access`
 (credit, pass or plan gates), `rate_limit` (the platform limiter), `image_check`,

@@ -153,7 +153,7 @@ import {
 } from './_lib/forge-store.js';
 import { isStorageInfrastructureError } from './_lib/r2.js';
 import { normalizeTraceId, recordForgeProgress, readForgeProgress } from './_lib/forge-progress.js';
-import { markSubmitStage, noteSubmitError } from './_lib/forge-events.js';
+import { markSubmitStage, noteSubmitError, noteSubmitLane } from './_lib/forge-events.js';
 import { forgeFailureBody } from './_lib/forge-public-error.js';
 import { observeForgeSubmit } from './_lib/forge-prejob.js';
 import { requireCreator, resolveCreator } from './_lib/creator-account.js';
@@ -203,6 +203,7 @@ import { providersInCooldown } from './_lib/provider-health.js';
 import { forgeToolAvailabilityLive, toolFix } from './_lib/forge-tool-availability.js';
 import {
 	NIM_TRELLIS_COOLDOWN_KEY,
+	nimFailureStreak,
 	noteNimLaneFailure,
 	noteNimLaneSuccess,
 	noteNimPollOutcome,
@@ -259,6 +260,8 @@ import {
 	freeLaneOutage,
 	freeTimeUsedUpMessage,
 	spokenWait,
+	isSpendLimited,
+	spendLimitedAnswer,
 } from './_lib/forge-capacity.js';
 import {
 	laneAllowedInTerritory,
@@ -409,6 +412,12 @@ function providerBusyResult(retryAfterSeconds) {
 	return { limit: 1, remaining: 0, reset: Date.now() + Math.max(1, Number(retryAfterSeconds) || 10) * 1000 };
 }
 
+// Our own spending limit refused the job and no other engine is left.
+function spendLimited(res, err) {
+	const { result, message, extra } = spendLimitedAnswer(err);
+	return rateLimited(res, result, message, extra);
+}
+
 function clientKeyFrom(req) {
 	const raw = req.headers['x-forge-client'];
 	return hashClient(Array.isArray(raw) ? raw[0] : raw);
@@ -511,6 +520,7 @@ function unconfigured(res) {
 function isUpstreamUnavailable(err) {
 	return (
 		err?.code === 'rate_limited' ||
+		isSpendLimited(err) ||
 		err?.providerStatus === 429 ||
 		err?.code === 'provider_error' ||
 		err?.code === 'provider_unreachable' ||
@@ -665,9 +675,13 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 	const poseApplied = Boolean(poseText);
 	const withPose = (p) => (poseText ? `${p}, ${poseText}` : p);
 	let submitted;
+	// A lane that has been failing is asked briefly, so the request keeps its time
+	// for the engine that will serve it.
+	const probe = (await nimFailureStreak()) > 0;
 	try {
+		noteSubmitLane('nvidia');
 		const nv = await loadNvidiaProvider();
-		submitted = await nv.textTo3d({ prompt: withPose(prompt), tier, seed: opts?.seed ?? undefined });
+		submitted = await nv.textTo3d({ prompt: withPose(prompt), tier, seed: opts?.seed ?? undefined, ...(probe ? { probe } : {}) });
 	} catch (err) {
 		// A timed-out / unreachable / throttled / 5xx NIM lane is degraded, and a
 		// dead key or exhausted account is broken until an operator acts: cool the
@@ -678,8 +692,10 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 		console.warn(`[forge] free NVIDIA NIM lane unavailable: ${err?.message || err}`);
 		return false;
 	}
-	// The lane took the job: a later failure starts from the short window again.
-	noteNimLaneSuccess().catch(() => {});
+	// A finished model proves the lane works: a later failure starts from the short
+	// window again. A job only accepted during a failure streak proves nothing yet;
+	// its poll ends the streak (noteNimPollOutcome).
+	if (!probe || submitted.resultGlbUrl) noteNimLaneSuccess().catch(() => {});
 
 	const backendId = 'nvidia';
 	const provenance = {
@@ -940,6 +956,7 @@ async function runHfImageLane({
 	// South Korea and unknown countries. false means "could not serve" and every
 	// caller already falls through to the next lane.
 	if (!laneAllowedInTerritory('huggingface', requestTerritory(req))) return false;
+	noteSubmitLane('huggingface');
 	let provider;
 	try {
 		const mod = await import('./_providers/huggingface.js');
@@ -1866,6 +1883,7 @@ async function startJobWithBody(req, res, body, line) {
 			let job;
 			try {
 				if (!gcp) throw new Error('no sketch worker on this deployment');
+				noteSubmitLane('triposg');
 				job = await gcp.submit({
 					mode: 'sketch',
 					sourceUrl: sketchUrl,
@@ -2560,6 +2578,7 @@ async function startJobWithBody(req, res, body, line) {
 			// retries on TRELLIS.2 first.
 			for (;;) {
 				try {
+					noteSubmitLane(backendId);
 					job = await gcp.submit(MODLY_LANES.includes(backendId) ? {
 						mode: backendId,
 						sourceUrl: referenceImageUrl,
@@ -2945,13 +2964,16 @@ async function startJobWithBody(req, res, body, line) {
 				}))
 			) {
 				console.warn('[forge] platform Replicate submit throttle hit; shedding to free lane');
+				noteSubmitLane(backendId);
 				throw Object.assign(new Error('platform submit throttle'), {
 					code: 'rate_limited',
 					providerStatus: 429,
+					provider: 'replicate',
 				});
 			}
 			if (backendId === 'trellis' && freeOnly) throw paidLaneReservedError();
 			if (backendId === 'trellis' && (await paidLaneDown())) throw paidLaneSkippedError();
+			noteSubmitLane(backendId);
 			job = await provider.submit({
 				// The self-host Hunyuan3D worker speaks the standard /infer +
 				// /tasks/:id task shape (gcp provider mode 'hunyuan'), not the
@@ -3007,6 +3029,7 @@ async function startJobWithBody(req, res, body, line) {
 					);
 					try {
 						const gcp = createGcpProvider();
+						noteSubmitLane('trellis_selfhost');
 						job = await gcp.submit({
 							mode: 'trellis',
 							sourceUrl: referenceImageUrl,
@@ -3045,6 +3068,7 @@ async function startJobWithBody(req, res, body, line) {
 				reconstructParams.path = path;
 				if (opts.textureSize) reconstructParams.texture_size = opts.textureSize;
 				try {
+					noteSubmitLane(backendId);
 					job = await provider.submit({
 						mode: 'hunyuan',
 						sourceUrl: referenceImageUrl,
@@ -3283,6 +3307,9 @@ async function startJobWithBody(req, res, body, line) {
 			res.setHeader('retry-after', String(answer.retryAfter));
 			return json(res, answer.status, answer.body);
 		}
+		// A spending limit refused the job and no free engine could take it. Not a
+		// busy engine: the wait is hours, so no place in the waiting line is held.
+		if (isSpendLimited(err)) return spendLimited(res, err);
 		// Upstream throttling is a transient 429, not a server fault, return it as
 		// such with a retry hint so the page can show a "busy, try again" state.
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
@@ -3538,6 +3565,7 @@ async function startRigJob(req, res) {
 		});
 	} catch (err) {
 		if (err?.code === 'mode_unconfigured') return rigUnconfigured(res);
+		if (isSpendLimited(err)) return spendLimited(res, err);
 		if (err?.code === 'rate_limited' || err?.providerStatus === 429) {
 			// The rigger turned the job away, so this call does not count: the 429
 			// hands the hourly, daily and breaker hits back (refundUnlessServed).
@@ -4197,7 +4225,7 @@ export default wrap(async (req, res) => {
 		// Every generation POST is counted by how it ended, the ones that never
 		// made a job included (_lib/forge-prejob.js). Installed before the sign-in
 		// check so its refusals are seen too.
-		const submit = isRig ? null : observeForgeSubmit(res, { internal: isShowcaseSeedRequest(req) || isSmokeRequest(req) });
+		const submit = isRig ? null : observeForgeSubmit(res, { req, internal: isShowcaseSeedRequest(req) || isSmokeRequest(req) });
 		// Making a model needs an account or a platform job (see
 		// _lib/creator-account.js). Checked before idempotency, rate limits and
 		// any provider spend, so an anonymous caller learns the one thing they

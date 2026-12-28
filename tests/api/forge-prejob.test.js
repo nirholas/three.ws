@@ -175,6 +175,16 @@ describe('classifySubmitExit: one stage per pre-job ending', () => {
 		).toMatchObject({ stage: 'submit', cause: 'backend_unconfigured', provider: 'triposg' });
 	});
 
+	it('submit: a spending limit is its own cause, with the provider and the real wait', () => {
+		expect(
+			classifySubmitExit({
+				status: 429,
+				body: { error: 'rate_limited', reason: 'spend_limited', retry_after: 7200 },
+				trace: trace({ stage: 'submit', error: { code: 'spend_limited', provider: 'replicate', providerStatus: 429, bucket: 'person' } }),
+			}),
+		).toMatchObject({ outcome: 'failed', stage: 'submit', cause: 'spend_limited', provider: 'replicate', retryAfterS: 7200 });
+	});
+
 	it('gate: an unknown failure before provider work began', () => {
 		expect(classifySubmitExit({ status: 503, body: { error: 'unconfigured' }, trace: trace() })).toMatchObject({
 			stage: 'gate',

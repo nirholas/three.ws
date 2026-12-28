@@ -21,6 +21,7 @@
  * provider, the image ladder, the creation store and lane health.
  */
 
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 
 vi.mock('node:dns', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsModule(await orig()));
@@ -288,6 +289,37 @@ describe('the visitor survives a self-call', () => {
 		const auth = creatorForgeAuth({ userId: 'acct-1' }, visitor);
 		expect(auth['x-forge-seed']).toBe('test-cron-secret');
 		expect(requestTerritory({ headers: { ...auth, ...LB_STAMP_US } })).toBe('FR');
+	});
+});
+
+describe('every /mcp/3d generation path carries the visitor', () => {
+	it('regenerate_region: the job that builds the new part gets the visitor, not our server', async () => {
+		const spy = vi.fn(async () => ({ status: 404, body: { message: 'gone' } }));
+		vi.resetModules();
+		vi.doMock('../../api/_lib/region-edit-job.js', async (orig) => ({ ...(await orig()), advanceRegionJob: spy }));
+		const { regionStatusResult } = await import('../../api/_mcp3d/region-edit.js');
+		for (const [region, want] of [['FR', 'FR'], ['JP', 'JP'], [null, null]]) {
+			await regionStatusResult('job', { userId: 'acct-1' }, { url: '/api/mcp/3d', headers: { host: 'three.ws', ...(region ? { 'x-client-region': region } : {}) } }, { viewerArtifact: () => ({}) });
+			const { forgeHeaders } = spy.mock.calls.at(-1)[1];
+			expect(forgeHeaders['x-forge-on-behalf-user']).toBe('acct-1');
+			expect(requestTerritory({ headers: { ...forgeHeaders, ...LB_STAMP_US } })).toBe(want);
+		}
+		vi.doUnmock('../../api/_lib/region-edit-job.js');
+	});
+
+	it('a tool with no request behind it is an unknown location, never our own', () => {
+		const headers = creatorForgeAuth({ userId: 'acct-1' }, { headers: {} });
+		expect(requestTerritory({ headers: { ...headers, ...LB_STAMP_US } })).toBeNull();
+	});
+
+	it('no MCP module sends the platform credential without the relay beside it', () => {
+		for (const dir of ['_mcp', '_mcp3d', '_mcpall', '_mcp-studio']) {
+			const root = new URL(`../../api/${dir}/`, import.meta.url);
+			for (const file of readdirSync(root, { recursive: true }).filter((f) => String(f).endsWith('.js'))) {
+				const src = readFileSync(new URL(String(file), root), 'utf8');
+				if (/\bplatformAuthHeaders\(\{/.test(src)) expect(src, `${dir}/${file}`).toMatch(/territoryRelayHeaders\(req\)|pickTerritoryRelay\(/);
+			}
+		}
 	});
 });
 

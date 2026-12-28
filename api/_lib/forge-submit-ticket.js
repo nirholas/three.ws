@@ -176,6 +176,18 @@ export function resolveTicket(record, now = Date.now(), ticket = null) {
 				message: `This generation is ${where} for the image step${starts}. Make the same request again ${when} to keep the place.`,
 			};
 		}
+		// A spending limit resets at a known time, often hours away: keep its own
+		// words and that time, or the poller would start again into the same refusal.
+		if (body.reason === 'spend_limited' && typeof body.message === 'string' && body.message.trim()) {
+			return {
+				kind: 'failed',
+				busy: true,
+				retryAfter,
+				limited: 'spend_limited',
+				...(typeof body.reset_at === 'string' ? { resetAt: body.reset_at } : {}),
+				message: body.message.trim(),
+			};
+		}
 		// Any other busy refusal holds no place, whatever its own copy said to a
 		// caller who was still waiting on the socket.
 		return {

@@ -22,6 +22,7 @@ import {
 	providerCooldownUntil,
 } from './provider-health.js';
 import { laneCooldownKey, markLaneUnhealthy, HF_LANE_COOLDOWN_SECONDS } from './forge-lane-health.js';
+import { SPEND_LIMITED } from './spend-guard.js';
 
 export const REPLICATE_PAID_COOLDOWN_KEY = 'forge-replicate-paid';
 
@@ -173,6 +174,31 @@ export function spokenWait(seconds) {
 	if (s < 90) return say(s, 'second');
 	if (s < 90 * 60) return say(Math.round(s / 60), 'minute');
 	return say(Math.round(s / 3600), 'hour');
+}
+
+/** Our own spending limit refused the job. The engine is fine, and so is everyone else's request. */
+export function isSpendLimited(err) {
+	return err?.code === SPEND_LIMITED;
+}
+
+/**
+ * The answer when a spending limit refused the job and no other engine could
+ * take it: a 429 whose wait is the limit's real reset. `result` and `extra` are
+ * the arguments rateLimited() takes. Names no provider and no money.
+ */
+export function spendLimitedAnswer(err, now = Date.now()) {
+	const stated = Date.parse(err?.resetAt || '');
+	const reset = Number.isFinite(stated) && stated > now ? stated : now + Math.max(1, Number(err?.retryAfter) || 60) * 1000;
+	const seconds = Math.ceil((reset - now) / 1000);
+	const message = `3D generation is at capacity for now. It frees up in about ${spokenWait(seconds)}.`;
+	return {
+		result: { limit: 1, remaining: 0, reset },
+		message,
+		// `message` again in the body: the assistant clients and the submit ticket
+		// read it there. `queued: false` is how the pages tell a busy engine from a
+		// person's own allowance (src/forge-throttle.js).
+		extra: { reason: SPEND_LIMITED, limit: 'capacity', message, queued: false, reset_at: new Date(reset).toISOString() },
+	};
 }
 
 /**

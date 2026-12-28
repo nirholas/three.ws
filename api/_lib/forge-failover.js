@@ -40,7 +40,8 @@ import { encodeJobToken } from './forge-job-token.js';
 import { laneAllowedInTerritory } from './forge-territory.js';
 import { providerSubmitAllowed } from './forge-scale.js';
 import { decideStalledPoll } from './forge-job-deadline.js';
-import { notePaidLaneFailure, paidLaneDown, freeLaneOutage, freeTimeUsedUpMessage, spokenWait } from './forge-capacity.js';
+import { noteSubmitLane } from './forge-events.js';
+import { notePaidLaneFailure, paidLaneDown, freeLaneOutage, freeTimeUsedUpMessage, spokenWait, isSpendLimited, spendLimitedAnswer } from './forge-capacity.js';
 import { hfFullBody, HF_FULL_RETRY_S } from './forge-hf-admission.js';
 
 const PREFIX = 'fr:successor:';
@@ -348,11 +349,12 @@ export async function submitNextRedispatchLane({ attempted = [], country = null,
 			const { extJobId, handle } = await submitFailoverJob({ backend, imageUrl, prompt, tierId, path });
 			// The serving lane joins `attempted` only if it fails later; refusers join now.
 			if (extJobId && handle) return { backend, extJobId, handle, attempted: tried.filter((id) => id !== backend) };
+			await markLaneUnhealthy(backend);
 		} catch (err) {
 			console.warn(`[forge] poll-time lane ${backend} refused the job: ${err?.message || err}`);
 			if (backend === 'trellis') await notePaidLaneFailure(err);
+			if (!isSpendLimited(err)) await markLaneUnhealthy(backend);
 		}
-		await markLaneUnhealthy(backend);
 	}
 	return null;
 }
@@ -413,13 +415,14 @@ export async function submitLastResortLane({ attempted = [], country = null, ima
 		if (!(await handoverAdmitted(backend))) continue;
 		spent++;
 		asked.push(backend);
+		noteSubmitLane(backend);
 		try {
 			const { extJobId, handle } = await submitFailoverJob({ backend, imageUrl, prompt, tierId, path });
 			if (extJobId && handle) return { backend, extJobId, handle };
 		} catch (err) {
 			console.warn(`[forge] last-resort lane ${backend} refused the job: ${err?.message || err}`);
 			if (backend === 'trellis') await notePaidLaneFailure(err);
-			await markLaneUnhealthy(backend);
+			if (!isSpendLimited(err)) await markLaneUnhealthy(backend);
 		}
 	}
 	return null;
@@ -625,6 +628,14 @@ export async function allLanesFailedAnswer(err, { country = null, hasImage = tru
 	// The free engine out of its daily GPU time, and nothing behind it but the paid
 	// account: only the clock helps, so the wait is the real one, however long.
 	const free = lanesTried.includes('huggingface') && lanesTried.every((id) => id === 'huggingface' || id === 'trellis') ? await freeLaneOutage(now) : null;
+	// The limit that refused the paid engine resets before the free one is back.
+	if (free?.usedUp && isSpendLimited(err.cause)) {
+		const { result, message, extra } = spendLimitedAnswer(err.cause, now);
+		const wait = Math.ceil((result.reset - now) / 1000);
+		if (wait < free.retryAfter) {
+			return { status: 429, retryAfter: wait, body: { error: 'rate_limited', error_description: message, retry_after: wait, ...extra } };
+		}
+	}
 	const retryAfter = free?.usedUp ? free.retryAfter : Math.min(ALL_FAILED_MAX_WAIT_S, Math.max(ALL_FAILED_MIN_WAIT_S, wait));
 	const message = free?.usedUp
 		? freeTimeUsedUpMessage(retryAfter)

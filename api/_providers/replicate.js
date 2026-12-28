@@ -34,7 +34,7 @@
 // machine.
 
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
-import { isSpendRefusal, noteReplicateVersion } from '../_lib/spend-guard.js';
+import { isSpendRefusal, noteReplicateVersion, spendLimitedError } from '../_lib/spend-guard.js';
 
 const REPLICATE_BASE = 'https://api.replicate.com/v1';
 
@@ -462,6 +462,13 @@ export function createRegenProvider({ apiToken } = {}) {
 				// text-to-image.js) so the paid forge endpoint returns 429 + a
 				// Retry-After hint instead of a blind 502, and never settles a
 				// payment it can't fulfill.
+				// Our own spending limit answered, not Replicate: its own code, the limit
+				// that was hit and when it really resets, never the capped throttle wait.
+				if (isSpendRefusal(response)) {
+					const refusal = spendLimitedError(response, 'replicate');
+					console.warn(`[replicate] create-prediction refused by spending limit: ${refusal.bucket}, resets in ${refusal.retryAfter}s`);
+					throw refusal;
+				}
 				if (response.status === 429) {
 					// Replicate's throttle `detail` names the account's credit balance and
 					// raw rate-limit numbers ("…less than $5.0 in credit…"). That's internal
@@ -477,6 +484,7 @@ export function createRegenProvider({ apiToken } = {}) {
 							code: 'rate_limited',
 							status: 429,
 							providerStatus: 429,
+							provider: 'replicate',
 							providerDetail,
 							retryAfter: Math.ceil(throttleDelayMs(response, data) / 1000),
 						},

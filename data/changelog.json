@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "Forge says when it frees up",
+			"summary": "When 3D generation is at capacity, Forge and the AI apps connected to it now say so and give the time it frees up, instead of asking you to retry in a few seconds. People using an AI app each get their own share instead of splitting one.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "Free 3D models have colour again",
 			"summary": "Models from the free Forge engine were coming back plain grey. Forge now colours them from the picture each one was built from. The side the picture shows matches it closely; the far side is a best guess.",
 			"tags": [

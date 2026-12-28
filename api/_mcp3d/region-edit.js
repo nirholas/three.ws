@@ -9,6 +9,7 @@
 // signed-in account when there is one.
 
 import { platformAuthHeaders } from '../_lib/creator-account.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 import { originFromReq } from '../_mcp-studio/forge-client.js';
 import { RegionEditError } from '../_lib/glb-region-replace.js';
 import {
@@ -83,7 +84,9 @@ export async function regionStatusResult(jobId, auth, req, { viewerArtifact }) {
 	const out = await advanceRegionJob(jobId, {
 		owner: ownerOf(auth),
 		base: originFromReq(req),
-		forgeHeaders: platformAuthHeaders({ onBehalf: true, userId: auth?.userId || null }),
+		// The engine licence gate decides on where the person is, so their territory
+		// travels with the platform's credential.
+		forgeHeaders: { ...platformAuthHeaders({ onBehalf: true, userId: auth?.userId || null }), ...territoryRelayHeaders(req) },
 	});
 	if (out.status !== 200) {
 		return failureResult({

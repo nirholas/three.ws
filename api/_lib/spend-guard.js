@@ -59,6 +59,27 @@ export function isSpendRefusal(response) {
 	return Boolean(response?.headers?.get?.(SPEND_REFUSED_HEADER));
 }
 
+/** The error code a refusal by this guard carries, apart from a provider's own throttle. */
+export const SPEND_LIMITED = 'spend_limited';
+
+/**
+ * A refusal as an error the generation routes can route around and answer
+ * honestly: which limit was hit (`bucket`), and when it really resets. The
+ * message is safe to show a person and names no provider and no money.
+ */
+export function spendLimitedError(response, provider, now = Date.now()) {
+	const retryAfter = Math.max(1, Math.ceil(Number(response?.headers?.get?.('retry-after'))) || 1);
+	return Object.assign(new Error('Generation is at capacity for now.'), {
+		code: SPEND_LIMITED,
+		status: 429,
+		providerStatus: 429,
+		provider,
+		bucket: response?.headers?.get?.(SPEND_REFUSED_HEADER) || null,
+		retryAfter,
+		resetAt: new Date(now + retryAfter * 1000).toISOString(),
+	});
+}
+
 // ── Limits ────────────────────────────────────────────────────────────────────
 
 // An unset or malformed value keeps the default. Zero is a real setting: it
@@ -235,7 +256,9 @@ async function resolveCaller(ctx, req) {
 	const network = networkOf(clientIp(req));
 	try {
 		const { resolveCreator } = await import('./creator-account.js');
-		const { user, platform } = await resolveCreator(req);
+		const resolved = await resolveCreator(req);
+		const { platform } = resolved;
+		const user = resolved.user || (ASSISTANT_ROUTE.test(route) ? await mcpAccount(req, route) : null);
 		if (user?.id) {
 			const { actingForOf } = await import('./acting-for.js');
 			const subject = actingForOf(req);
@@ -257,6 +280,21 @@ async function resolveCaller(ctx, req) {
 		console.warn(`[spend-guard] caller lookup failed, counting them as signed out: ${err?.message || err}`);
 	}
 	return { kind: 'guest', id: `net:${network}`, network };
+}
+
+// A connector's OAuth token is issued for the MCP server it connects to
+// (https://three.ws/mcp/3d), which the ordinary lookup does not accept. Checked
+// against that server's own audience, as the server itself did. Without this,
+// everyone using an assistant counted as one signed-out visitor at its address.
+async function mcpAccount(req, route) {
+	const [{ authenticateBearer, extractBearer }, { acceptedAudiences, mcpResourceFor }] = await Promise.all([
+		import('./auth.js'),
+		import('./mcp-resources.js'),
+	]);
+	const token = extractBearer(req);
+	if (!token) return null;
+	const account = await authenticateBearer(token, { audience: acceptedAudiences(mcpResourceFor(route)) });
+	return account?.userId ? { id: account.userId } : null;
 }
 
 async function isNewAccount(userId) {

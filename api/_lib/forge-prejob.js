@@ -19,6 +19,8 @@ import {
 	recordSubmitOutcome,
 	runWithSubmitTrace,
 } from './forge-events.js';
+import { resolveCreator } from './creator-account.js';
+import { describeTerritory } from './forge-territory.js';
 
 // Stages, in request order. `gate` is everything before provider work starts
 // that is not one of the named checks (routing, the result cache, coalescing).
@@ -169,6 +171,37 @@ function parseBody(chunk) {
 	}
 }
 
+// A self-call from one of our own servers names the surface the person used
+// (creatorForgeAuth). Only a call that proved the platform secret is believed.
+const SURFACE_RE = /^\/[a-z0-9/_-]{1,60}$/i;
+
+/**
+ * Who a refused submit came from and what was tried for it, for the log line:
+ * route, surface, kind of caller, territory verdict, lanes asked and the limit
+ * that refused. No address, account, country, prompt or credential.
+ */
+export async function submitContext(req, trace) {
+	const who = await resolveCreator(req).catch(() => null);
+	const onBehalf = Boolean(req.headers?.['x-forge-on-behalf']);
+	const caller = who?.platform
+		? who.user ? 'assistant_user' : onBehalf ? 'on_behalf' : 'platform'
+		: who?.user
+			? req.headers?.authorization ? 'token' : 'session'
+			: 'signed_out';
+	const surface = who?.platform ? req.headers?.['x-forge-surface'] : null;
+	const territory = describeTerritory(req);
+	return {
+		route: String(req.url || '').split('?')[0].slice(0, 60) || null,
+		surface: SURFACE_RE.test(String(surface || '')) ? String(surface) : null,
+		caller,
+		territory_source: territory.source,
+		territory: territory.class,
+		lanes: trace?.lanes || [],
+		refusal: trace?.error?.code || null,
+		bucket: trace?.error?.bucket || null,
+	};
+}
+
 function header(res, name) {
 	try {
 		return typeof res.getHeader === 'function' ? res.getHeader(name) : undefined;
@@ -182,10 +215,11 @@ function header(res, name) {
  * seen too, then run the submit through `run` so the handler's stage marks land
  * on this request's trace.
  * @param {import('http').ServerResponse} res
- * @param {{ internal?: boolean, record?: typeof recordSubmitOutcome }} [opts]
+ * @param {{ req?: object, internal?: boolean, record?: typeof recordSubmitOutcome }} [opts]
+ *   req: the request, so a failed submit's log line can say who it came from.
  *   internal: a platform showcase seed job (logged, never counted).
  */
-export function observeForgeSubmit(res, { internal = false, record = recordSubmitOutcome } = {}) {
+export function observeForgeSubmit(res, { req = null, internal = false, record = recordSubmitOutcome } = {}) {
 	const trace = newSubmitTrace();
 	const end = res.end;
 	let seen = false;
@@ -202,9 +236,10 @@ export function observeForgeSubmit(res, { internal = false, record = recordSubmi
 					retryAfterHeader: header(res, 'retry-after'),
 				});
 				if (exit.outcome !== 'replay' && exit.outcome !== 'duplicate') {
-					Promise.resolve(
-						record({ ...exit, httpStatus: res.statusCode, internal }),
-					).catch(() => {});
+					const httpStatus = res.statusCode;
+					const send = (context) => record({ ...exit, httpStatus, internal, ...(context ? { context } : {}) });
+					const sent = req && exit.outcome === 'failed' ? submitContext(req, trace).catch(() => null).then(send) : send(null);
+					Promise.resolve(sent).catch(() => {});
 				}
 			} catch {
 				/* observing must never break a response */
