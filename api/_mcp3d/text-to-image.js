@@ -32,7 +32,10 @@ import {
 	recordRungSuccess,
 	classifyRungFailure,
 	statedRetryAfterSeconds,
+	MAX_STATED_WAIT_SECONDS,
 } from '../_lib/image-rung-breaker.js';
+import { isSpendRefusal } from '../_lib/spend-guard.js';
+import { paidLaneDown, notePaidLaneFailure } from '../_lib/forge-capacity.js';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import { reserveProviderRateSlot, SCALE_LIMITS } from '../_lib/forge-scale.js';
@@ -51,6 +54,9 @@ import {
 
 const REPLICATE_BASE = 'https://api.replicate.com/v1';
 const DEFAULT_TXT2IMG_MODEL = 'black-forest-labs/flux-schnell';
+// The wait stated when our own spending limit closes the paid rung: the keyless
+// rung's interval, the next moment a free image can be made.
+const SPEND_REFUSED_RETRY_S = 45;
 
 // `Prefer: wait` asks Replicate to hold the create request open until the
 // prediction finishes, but it only waits ~60s and, under load or with a cold
@@ -225,9 +231,9 @@ function extractImageUrl(output) {
 function parseRetryAfter(headers, message) {
 	const header = headers?.get?.('retry-after');
 	const fromHeader = header ? Number.parseInt(header, 10) : NaN;
-	if (Number.isFinite(fromHeader) && fromHeader > 0) return fromHeader;
+	if (Number.isFinite(fromHeader) && fromHeader > 0) return Math.min(MAX_STATED_WAIT_SECONDS, fromHeader);
 	const m = /resets in ~?(\d+)\s*s/i.exec(message || '');
-	if (m) return Number.parseInt(m[1], 10);
+	if (m) return Math.min(MAX_STATED_WAIT_SECONDS, Number.parseInt(m[1], 10));
 	return 10;
 }
 
@@ -765,7 +771,13 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 	// routed, Pollinations, Livepeer, Replicate flux); NIM FLUX.2 klein and the
 	// Vertex/Gemini image API have no seed input, so it is not sent there.
 	const hasSeed = Number.isInteger(seed) && seed >= 0;
-	const token = readEnv('REPLICATE_API_TOKEN');
+	const replicateToken = readEnv('REPLICATE_API_TOKEN');
+	// An account known to be out of credit is no backstop: the ladder then ends at
+	// the keyless rung, as it does with no token, and holds back no time for a call
+	// certain to be refused. The health probe brings the account back.
+	const replicateDry = !!replicateToken && (await paidLaneDown().catch(() => false));
+	const token = replicateDry ? null : replicateToken;
+	if (replicateDry) attempts.push({ rung: 'replicate', outcome: 'skipped', failureClass: 'credits' });
 	// A project, a credential, and VERTEX_IMAGEN_ENABLED not switched off. Without
 	// a credential the rung is skipped here, before its breaker is ever consulted.
 	const hasVertex = vertexImageConfigured();
@@ -1030,6 +1042,16 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 		// `detail` names the account's credit balance ("…less than $5.0 in credit…")
 		// — parse its reset hint for backoff and log it, but never relay that
 		// internal state to the buyer.
+		// Our own daily spending limit, answered by spend-guard.js without a call. Its
+		// wait runs to the end of the day; the free rungs above are back far sooner,
+		// and a wait of hours here would hold everyone in the waiting line.
+		if (isSpendRefusal(res)) {
+			throw Object.assign(new Error('Image generation is briefly busy upstream, please retry in a few seconds.'), {
+				code: 'rate_limited',
+				providerDetail: detail,
+				retryAfter: SPEND_REFUSED_RETRY_S,
+			});
+		}
 		if (res.status === 429) {
 			if (detail) console.warn(`[text-to-image] replicate throttled: ${detail}`);
 			throw Object.assign(
@@ -1051,11 +1073,13 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 		// dry must read as a transient platform issue, not a user-facing dead end.
 		if (res.status === 402 || /credit|billing|purchase|payment required/i.test(detail)) {
 			if (detail) console.warn(`[text-to-image] replicate billing/credit failure: ${detail}`);
-			throw Object.assign(new Error('image provider billing error'), {
+			const billing = Object.assign(new Error('image provider billing error'), {
 				code: 'billing',
 				providerStatus: 402,
 				providerDetail: detail,
 			});
+			await notePaidLaneFailure(billing).catch(() => {});
+			throw billing;
 		}
 		throw Object.assign(new Error(detail || `text-to-image returned ${res.status}`), {
 			providerStatus: res.status,

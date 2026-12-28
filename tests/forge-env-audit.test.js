@@ -7,11 +7,41 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseEnvFile, isSet, buildAudit, actionFor, main, WORKERS_UP_COMMAND } from '../scripts/forge-env-audit.mjs';
 import { BACKENDS } from '../api/_lib/forge-tiers.js';
+import { paidLaneDown } from '../api/_lib/forge-capacity.js';
 import { FORGE_TOOLS } from '../api/_lib/forge-tool-availability.js';
 
 const SECRET = 'r8_SuperSecretValue_1234567890';
 
-afterEach(() => vi.restoreAllMocks());
+const REAL_FETCH = globalThis.fetch;
+afterEach(() => {
+	vi.restoreAllMocks();
+	globalThis.fetch = REAL_FETCH;
+});
+
+// Replicate as the audit sees it: who the token is, and the credit gate.
+function stubReplicate({ account = { type: 'user', username: 'acme', name: 'Acme', github_url: 'x' }, accountStatus = 200, gate = 422, trellis = 422 } = {}) {
+	const sent = [];
+	globalThis.fetch = vi.fn(async (url, init = {}) => {
+		const u = String(url);
+		sent.push({ url: u, method: init.method || 'GET', body: init.body ?? null, auth: init.headers?.authorization });
+		const json = (status, body) => new Response(JSON.stringify(body), { status });
+		if (u.endsWith('/v1/account')) return json(accountStatus, accountStatus === 200 ? account : { detail: 'Unauthenticated' });
+		if (u.includes('flux-schnell')) return json(gate, { detail: 'x' });
+		if (u.endsWith('/v1/models/firtoz/trellis')) return json(200, { latest_version: { id: 'v1' } });
+		if (u.endsWith('/v1/predictions')) return json(trellis, { detail: 'images is required' });
+		throw new Error(`unexpected fetch ${u}`);
+	});
+	return sent;
+}
+
+async function auditOutput(args, envText) {
+	const file = path.join(mkdtempSync(path.join(tmpdir(), 'env-audit-')), 'app.env');
+	writeFileSync(file, envText);
+	const lines = [];
+	vi.spyOn(console, 'log').mockImplementation((...a) => lines.push(a.join(' ')));
+	expect(await main(['--env-file', file, ...args])).toBe(0);
+	return lines.join('\n');
+}
 
 describe('forge env audit', () => {
 	it('parses a dotenv file: export, quotes, comments, empty quoted pairs', () => {
@@ -46,6 +76,7 @@ describe('forge env audit', () => {
 	});
 
 	it('never prints a value, in text or JSON output', async () => {
+		stubReplicate();
 		const dir = mkdtempSync(path.join(tmpdir(), 'env-audit-'));
 		const file = path.join(dir, 'app.env');
 		writeFileSync(file, `REPLICATE_API_TOKEN=${SECRET}\nHF_TOKEN=hf_${SECRET}\nJWT_SECRET=${SECRET}\n`);
@@ -57,6 +88,42 @@ describe('forge env audit', () => {
 		expect(out).toContain('REPLICATE_API_TOKEN');
 		expect(out).not.toContain(SECRET);
 		expect(out).not.toContain('SuperSecret');
+	});
+
+	it('names the Replicate account behind the token and says whether it can run, without the token', async () => {
+		// A funded account today: the gate answers 500, the TRELLIS version 422.
+		const sent = stubReplicate({ gate: 500 });
+		const out = await auditOutput([], `REPLICATE_API_TOKEN=${SECRET}\n`);
+		expect(out).toContain('username acme, type user');
+		expect(out).toContain('probe    passed');
+		expect(out).not.toContain('SuperSecret');
+		// Read-only: the audited token is the one asked about, and no POST carries an input.
+		expect(sent.every((s) => s.auth === `Bearer ${SECRET}`)).toBe(true);
+		for (const s of sent.filter((x) => x.method === 'POST')) expect(JSON.parse(s.body).input).toEqual({});
+	});
+
+	it('names the account to top up when the probe is refused for credit, and leaves the lane alone', async () => {
+		stubReplicate({ gate: 402 });
+		const json = JSON.parse(await auditOutput(['--json'], `REPLICATE_API_TOKEN=${SECRET}\n`));
+		expect(json.replicate).toEqual({
+			account: { username: 'acme', type: 'user' },
+			account_error: null,
+			probe: { passed: false, status: 'down', http_status: 402, message: 'The Replicate account is out of credit.' },
+		});
+		expect(await paidLaneDown()).toBe(false);
+		stubReplicate({ gate: 402 });
+		expect(await auditOutput([], `REPLICATE_API_TOKEN=${SECRET}\n`)).toContain('add credit to the account "acme"');
+	});
+
+	it('reports a rejected token, and asks nothing when there is no token or --offline is given', async () => {
+		stubReplicate({ accountStatus: 401, gate: 401 });
+		const out = await auditOutput([], `REPLICATE_API_TOKEN=${SECRET}\n`);
+		expect(out).toContain('unknown (HTTP 401)');
+		expect(out).toContain('replace the token');
+		const sent = stubReplicate();
+		await auditOutput([], 'HF_TOKEN=x\n');
+		await auditOutput(['--offline'], `REPLICATE_API_TOKEN=${SECRET}\n`);
+		expect(sent).toEqual([]);
 	});
 
 	// The six workers cpu-workers.sh runs. It writes GCP_<WORKER>_URL and _KEY, so

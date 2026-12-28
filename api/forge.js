@@ -243,6 +243,8 @@ import {
 	ALL_LANES_FAILED,
 	ALL_LANES_FAILED_POLL_MESSAGE,
 	submitLaneUsable,
+	lanesAfterFreeLane,
+	freePickFallback,
 	allLanesFailedError,
 	allLanesFailedAnswer,
 } from './_lib/forge-failover.js';
@@ -654,7 +656,7 @@ export function qualityGateFailed(verdict) {
 // Returns true once it has written a 200 response, or false when the lane is
 // itself unavailable (so the caller can fall through to the next lane). Prompt
 // is required: NVCF is text-only; photo submissions never reach here.
-async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts = null, cacheKey = null }) {
+async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts = null, cacheKey = null, extra = null }) {
 	// NVCF emits the mesh directly from text, no FLUX-synthesized reference
 	// image exists for this lane, so a pose directive (if honorable at all,
 	// see forge-tiers.js poseControlFor) has to be appended here rather than
@@ -690,6 +692,7 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 		reference_image_urls: [],
 		eta_seconds: estimateEtaSeconds({ backendId, tier }),
 		estimated_credits: estimateCredits({ backendId, path, tier }),
+		...(extra || {}),
 	};
 
 	const clientKey = clientKeyFrom(req);
@@ -836,9 +839,29 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 	return true;
 }
 
-// The caller explicitly picked the free HuggingFace engine and it could not
-// serve the request. The pick is honoured (never silently swapped), but this is
-// a temporary capacity state, not a gateway fault: answer 503 with Retry-After,
+// A request that started on a free engine is about to use the paid one: count it
+// against the same platform and per-person caps as a request that started there.
+// False when either is spent, and the request goes on without the paid engine.
+async function admitPaidFallback(req, res) {
+	if (isInternalSeedRequest(req)) return true;
+	const accountId = await sessionUserIdFromReq(req);
+	const dailyKey = accountId ? `user:${accountId}` : clientKeyFrom(req);
+	const globalRl = await limits.mcp3dGenerateGlobal();
+	if (!globalRl.success) return false;
+	const daily = await dailyPaidAllowed(dailyKey, { limit: SCALE_LIMITS.paidDailyPerClient });
+	if (!daily.ok) {
+		await limits.mcp3dGenerateGlobalRefund();
+		return false;
+	}
+	refundIfTurnedAway(res, () => limits.mcp3dGenerateGlobalRefund());
+	refundUnlessServed(res, () => dailyPaidRefund(dailyKey));
+	noteGenerationCharge(res, { dailyKey });
+	return true;
+}
+
+// The free HuggingFace engine could not serve the request and no other lane set
+// up here can take it now (the paid account is down or its caps are spent). A
+// temporary capacity state, not a gateway fault: answer 503 with Retry-After,
 // and name the configured engines that can take a fresh retry so the client can
 // hop to one visibly instead of looping its countdown on the same dead Spaces.
 // The lane always holds reference views by now (uploaded, or synthesized from
@@ -2797,9 +2820,11 @@ async function startJobWithBody(req, res, body, line) {
 				})
 			)
 				return;
-			// Failover instead of a dead end: see laneAfterHfFailure for why an
-			// auto-routed request lands here while our own GPU worker is healthy.
-			const nextLane = laneAfterHfFailure({ explicit: backendExplicit, userImages: isImageMode, country });
+			// Failover instead of a dead end: see laneAfterHfFailure for why a
+			// request lands here while our own GPU worker is healthy. A caller who
+			// named this engine moves on too, and the answer says so (freePickFallback):
+			// ending here refused 150 requests in the day before 2026-12-28.
+			const nextLane = laneAfterHfFailure({ userImages: isImageMode, country });
 			if (nextLane === 'hunyuan3d') {
 				handoverAttempted = ['huggingface'];
 				console.warn('[forge] free HuggingFace lane could not serve this request; failing over to self-hosted Hunyuan3D');
@@ -2813,15 +2838,21 @@ async function startJobWithBody(req, res, body, line) {
 					console.warn('[forge] free HuggingFace lane could not serve this request; free NVIDIA NIM is cooling, so it is skipped');
 				} else {
 					console.warn('[forge] free HuggingFace lane could not serve this request; failing over to free NVIDIA NIM');
-					if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey })) return;
+					if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey, extra: freePickFallback(body?.backend, 'nvidia') })) return;
 				}
 			}
-			// The paid engine is the documented last resort for a request that never
-			// named an engine: go on to it unless its account is known to be unable.
-			if (backendId === 'huggingface' && !backendExplicit && !freeOnly && backendIsConfigured('trellis') && !(await paidLaneDown())) {
-				handoverAttempted = [...new Set([...(handoverAttempted || []), 'huggingface'])];
-				backendId = 'trellis';
-				provider = createRegenProvider();
+			// Go on to the paid engine when its account can run a job and the caps
+			// admit one more, and behind it to every other lane set up here (the submit
+			// below walks them). Only with nothing left does the answer say "busy". Our
+			// own seed jobs never fall back to paid, whichever engine leads.
+			if (backendId === 'huggingface') {
+				const rest = await lanesAfterFreeLane({ country, paid: !isShowcaseSeedRequest(req) });
+				const paid = rest.includes('trellis') && (await admitPaidFallback(req, res));
+				if (paid || rest.some((id) => id !== 'trellis')) {
+					handoverAttempted = [...new Set([...(handoverAttempted || []), 'huggingface'])];
+					backendId = 'trellis';
+					provider = paid ? createRegenProvider() : undefined;
+				}
 			}
 			if (backendId === 'huggingface') {
 				return hfLaneBusy(req, res, country);
@@ -3172,6 +3203,7 @@ async function startJobWithBody(req, res, body, line) {
 			options: opts.hasOptions ? summarizeForgeOptions(opts, { poseApplied }) : undefined,
 			eta_seconds: estimateEtaSeconds({ backendId, tier, cold }),
 			estimated_credits: estimateCredits({ backendId, path, tier }),
+			...freePickFallback(body?.backend, backendId),
 		});
 	} catch (err) {
 		noteSubmitError(err);
@@ -3233,7 +3265,7 @@ async function startJobWithBody(req, res, body, line) {
 					`[forge] paid TRELLIS lane unavailable (${err?.providerStatus || err?.code}); degrading text→3D to free NVIDIA NIM`,
 				);
 				try {
-					if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey })) return;
+					if (await runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opts, cacheKey, extra: freePickFallback(body?.backend, 'nvidia') })) return;
 				} catch (fallbackErr) {
 					console.warn(`[forge] NVIDIA NIM fallback also failed: ${fallbackErr?.message || fallbackErr}`);
 				}

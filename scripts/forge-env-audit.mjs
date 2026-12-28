@@ -9,9 +9,16 @@
 //   npm run forge:env-audit -- --health                       add live provider health from
 //                                                             https://three.ws/api/forge?health=1
 //   npm run forge:env-audit -- --health-url <url>             health from another server
+//   npm run forge:env-audit -- --offline                      skip the Replicate account check
 //   npm run forge:env-audit -- --json                         machine-readable output
 //   npm run forge:env-audit -- --check                        exit 1 when no free 3D lane or
 //                                                             no LLM provider is configured
+//
+// When REPLICATE_API_TOKEN is set in the audited env, the audit also asks
+// Replicate whose account it is and whether that account can start a run. Both
+// questions are read-only and unbilled, and nothing is written to the shared
+// lane state. The answer shows whether a top-up went to the account production
+// uses: only its username and type are printed, never the token.
 //
 // It never prints a value, a prefix, a length or a hash of one: only "set" or
 // "unset". The health columns come from the public health endpoint, which
@@ -219,6 +226,44 @@ function faultAction(row, h) {
 	return null;
 }
 
+// ── Replicate account ────────────────────────────────────────────────────────
+
+/**
+ * Which Replicate account the token belongs to, and what the health probe says
+ * about it: { account: { username, type } | null, account_error, probe }.
+ * Null without a token. Nothing here can carry the token: only the two account
+ * fields and the probe's own fixed sentences are copied out.
+ */
+export async function replicateCheck(source) {
+	if (!isSet(source, 'REPLICATE_API_TOKEN')) return null;
+	const token = source.REPLICATE_API_TOKEN.trim();
+	const { probeReplicate } = await import(pathToFileURL(path.join(ROOT, 'api/_lib/forge-health.js')).href);
+	const [who, probe] = await Promise.all([
+		fetch('https://api.replicate.com/v1/account', { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) })
+			.then(async (res) => (res.ok ? { body: await res.json() } : { error: `HTTP ${res.status}` }))
+			.catch(() => ({ error: 'no answer' })),
+		probeReplicate({ token, record: false }),
+	]);
+	const { username, type } = who.body || {};
+	return {
+		account: username ? { username: String(username), type: String(type ?? 'unknown') } : null,
+		account_error: username ? null : who.error || 'no username in the answer',
+		probe: { passed: probe.status === 'ok', status: probe.status, http_status: probe.http_status ?? null, message: probe.message },
+	};
+}
+
+function printReplicate(check) {
+	const { account, account_error: error, probe } = check;
+	console.log('\nReplicate account behind REPLICATE_API_TOKEN');
+	console.log(account ? `  username ${account.username}, type ${account.type}` : `  unknown (${error})`);
+	console.log(`  probe    ${probe.passed ? 'passed' : `NOT passed (${probe.status}${probe.http_status ? `, HTTP ${probe.http_status}` : ''})`}: ${probe.message}`);
+	if (probe.http_status === 402) {
+		console.log(`  -> add credit to ${account ? `the account "${account.username}"` : 'this account'}, or set the token of the account that has it`);
+	} else if (probe.http_status === 401 || probe.http_status === 403) {
+		console.log('  -> replace the token');
+	}
+}
+
 // ── Audit ────────────────────────────────────────────────────────────────────
 
 export function buildAudit({ source, BACKENDS, FORGE_TOOLS = [], health = null }) {
@@ -312,12 +357,14 @@ export async function main(argv = process.argv.slice(2)) {
 	const { BACKENDS } = await import(pathToFileURL(path.join(ROOT, 'api/_lib/forge-tiers.js')).href);
 	const { FORGE_TOOLS } = await import(pathToFileURL(path.join(ROOT, 'api/_lib/forge-tool-availability.js')).href);
 	const audit = buildAudit({ source, BACKENDS, FORGE_TOOLS, health });
+	const replicate = argv.includes('--offline') ? null : await replicateCheck(source);
 	if (argv.includes('--json')) {
-		console.log(JSON.stringify({ source: envFile || 'process.env', health_url: healthUrl, ...audit }, null, 2));
+		console.log(JSON.stringify({ source: envFile || 'process.env', health_url: healthUrl, ...audit, replicate }, null, 2));
 	} else {
 		console.log(`Forge env audit: ${envFile || 'this process env'}${healthUrl ? `, health from ${healthUrl}` : ''}. Values are never printed.`);
 		if (health) console.log(`Forge health: ${health.status}; LLM chain: ${health.llm?.overall ?? 'unknown'}`);
 		printTable(audit, { withHealth: Boolean(health) });
+		if (replicate) printReplicate(replicate);
 	}
 	if (argv.includes('--check') && !(audit.summary.free_3d_lane_configured && audit.summary.llm_provider_configured)) return 1;
 	return 0;

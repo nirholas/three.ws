@@ -8,6 +8,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { probeForgeHealth, resetForgeHealthCache } from '../../api/_lib/forge-health.js';
 import { BACKENDS } from '../../api/_lib/forge-tiers.js';
+import { paidLaneDown, REPLICATE_PAID_COOLDOWN_KEY } from '../../api/_lib/forge-capacity.js';
+import { clearProviderCooldown } from '../../api/_lib/provider-health.js';
 
 const ENV_VARS = [
 	'NVIDIA_API_KEY',
@@ -55,6 +57,19 @@ function mockUpstreams(routes) {
 	});
 }
 
+// Replicate's two answers: the credit gate (flux-schnell), then the TRELLIS version.
+function mockReplicate({ gate, trellis, posts = [] }) {
+	global.fetch = vi.fn(async (url, init = {}) => {
+		const u = String(url);
+		if (u.includes('world.three.ws')) return new Response(JSON.stringify({ protected: true, blueprints: [] }), { status: 200 });
+		if (init.method === 'POST') posts.push(JSON.parse(init.body));
+		if (u.includes('/flux-schnell/predictions')) return new Response('{}', { status: gate });
+		if (u.endsWith('/models/firtoz/trellis')) return new Response(JSON.stringify({ latest_version: { id: 'trellis-v1' } }), { status: 200 });
+		if (u.endsWith('/v1/predictions')) return new Response('{}', { status: trellis });
+		throw new Error(`unrouted probe fetch: ${url}`);
+	});
+}
+
 // The world is the only always-on probe; these helpers assert that no
 // credentialed *backend* upstream was hit when nothing is configured.
 const backendProbes = () =>
@@ -69,13 +84,15 @@ function expectReason(health, component, status = 'degraded') {
 	expect(health.reasons).toContainEqual(expect.objectContaining({ component, status }));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
 	for (const v of ENV_VARS) {
 		savedEnv[v] = process.env[v];
 		delete process.env[v];
 	}
 	savedFetch = global.fetch;
 	resetForgeHealthCache();
+	// A 402 in one test marks the paid account dry for the next.
+	await Promise.all([REPLICATE_PAID_COOLDOWN_KEY, 'forge-lane:trellis'].map((k) => clearProviderCooldown(k)));
 });
 
 afterEach(() => {
@@ -123,6 +140,43 @@ describe('forge-health — per-backend verdicts', () => {
 		mockUpstreams([['api.replicate.com', 422]]);
 		const health = await probeForgeHealth();
 		expect(health.backends.trellis.status).toBe('ok');
+	});
+
+	// A funded account since 2026-12-28: the empty flux-schnell input answers 500.
+	// Read as down, it kept a topped-up account out of rotation for good.
+	it('passes a funded Replicate account whose credit gate answers 500, and clears its credit trip', async () => {
+		process.env.REPLICATE_API_TOKEN = 'r8_test';
+		mockUpstreams([['api.replicate.com', 402]]);
+		expect((await probeForgeHealth()).backends.trellis.status).toBe('down');
+		expect(await paidLaneDown()).toBe(true);
+		resetForgeHealthCache();
+		const posts = [];
+		mockReplicate({ gate: 500, trellis: 422, posts });
+		const health = await probeForgeHealth();
+		expect(health.backends.trellis.status).toBe('ok');
+		expect(await paidLaneDown()).toBe(false);
+		// Neither question can start a run: both carry an empty input.
+		expect(posts.map((p) => p.input)).toEqual([{}, {}]);
+		expect(posts[1].version).toBe('trellis-v1');
+	});
+
+	it('still reports Replicate down when both questions fail, or the second one names the credit', async () => {
+		process.env.REPLICATE_API_TOKEN = 'r8_test';
+		mockReplicate({ gate: 500, trellis: 503 });
+		expect((await probeForgeHealth()).backends.trellis).toMatchObject({ status: 'down', http_status: 503 });
+		expect(await paidLaneDown()).toBe(false);
+		resetForgeHealthCache();
+		mockReplicate({ gate: 500, trellis: 402 });
+		expect((await probeForgeHealth()).backends.trellis).toMatchObject({ status: 'down', http_status: 402 });
+		expect(await paidLaneDown()).toBe(true);
+	});
+
+	it('never asks the second question of an account refused for credit', async () => {
+		process.env.REPLICATE_API_TOKEN = 'r8_test';
+		const posts = [];
+		mockReplicate({ gate: 402, trellis: 422, posts });
+		expect((await probeForgeHealth()).backends.trellis).toMatchObject({ status: 'down', http_status: 402 });
+		expect(posts).toHaveLength(1);
 	});
 
 	it('flags a throttled Replicate account as degraded (429)', async () => {

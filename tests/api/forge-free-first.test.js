@@ -270,10 +270,12 @@ describe('forge free-first reconstruct ordering', () => {
 		}
 	});
 
-	it('surfaces a designed busy error (never a paid fallback) when an explicit free pick has no lane', async () => {
-		// HF_TOKEN unset → the free Spaces provider is unavailable. An explicit free
-		// pick must NOT silently spend on the paid Replicate account; it returns a
-		// designed, retryable error instead.
+	it('surfaces a designed busy error when an explicit free pick has no lane and the paid one is resting', async () => {
+		// HF_TOKEN unset → the free Spaces provider is unavailable, and the paid lane
+		// is cooling, so nothing is left to go on to: a designed, retryable error.
+		// Where the request goes when a lane IS left: forge-provider-busy.test.js.
+		const { markLaneUnhealthy } = await import('../../api/_lib/forge-lane-health.js');
+		await markLaneUnhealthy('trellis', 60);
 		delete process.env.HF_TOKEN;
 		replicateSubmit.mockClear();
 		const req = makeReq({

@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "Forge moves on when the free engine is busy",
+			"summary": "When you pick the free 3D engine and its daily time is used up, your request now goes on to the next engine that can take it instead of stopping at \"busy\". The result says when another engine made it.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "Paid engines are shared fairly, with the free engines always open",
 			"summary": "The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.",
 			"tags": ["improvement"],

@@ -23,6 +23,7 @@ const {
 	notePaidLaneFailure,
 	notePaidLaneProbe,
 	paidLaneDown,
+	paidLaneSkippedError,
 	isPaidAccountRefusal,
 	REPLICATE_PAID_COOLDOWN_KEY,
 	PAID_ACCOUNT_COOLDOWN_SECONDS,
@@ -205,5 +206,18 @@ describe('hosted NVIDIA TRELLIS lane: repeated gateway failures back off', () =>
 	it('a prompt NVIDIA rejects (caller fault) neither cools the lane nor grows the streak', async () => {
 		expect(await noteNimLaneFailure({ providerStatus: 422 })).toBe(false);
 		expect(await providerCooldownEntry(NIM_TRELLIS_COOLDOWN_KEY)).toBeNull();
+	});
+});
+
+describe('a skipped submit is not a new refusal', () => {
+	// Counted as one, each request that skipped the lane restarted its half hour,
+	// so under steady traffic a topped-up account never came back by itself.
+	it('leaves the pause where it was, and does not start one', async () => {
+		expect(await notePaidLaneFailure(paidLaneSkippedError())).toBe(false);
+		expect(await paidLaneDown()).toBe(false);
+		await markProviderCooldown(REPLICATE_PAID_COOLDOWN_KEY, 40, 'auth');
+		const before = (await providerCooldownEntry(REPLICATE_PAID_COOLDOWN_KEY)).until;
+		await notePaidLaneFailure(paidLaneSkippedError());
+		expect((await providerCooldownEntry(REPLICATE_PAID_COOLDOWN_KEY)).until).toBe(before);
 	});
 });

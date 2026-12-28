@@ -547,6 +547,33 @@ export async function submitLaneUsable(backendId, { attempted = [], country = nu
 	return handoverAdmitted(backendId);
 }
 
+/**
+ * The configured lanes a request can still go to after the free Spaces lane could
+ * not serve it, in redispatch order. Cooling lanes, and the paid lane while its
+ * account cannot run a job, are left out. `paid: false` leaves the paid lane out
+ * altogether (our own background jobs). Spends no handover slot.
+ */
+export async function lanesAfterFreeLane({ country = null, paid = true } = {}) {
+	const configured = ASYNC_REDISPATCH_ORDER.filter(
+		(id) => (paid || id !== 'trellis') && BACKENDS[id] && backendIsConfigured(id) && laneAllowedInTerritory(id, country),
+	);
+	const cooling = await Promise.all(configured.map((id) => laneCooling(id).catch(() => false)));
+	return withoutDeadPaidLane(configured.filter((_, i) => !cooling[i]));
+}
+
+/**
+ * What a response adds when the caller picked the free engine by name and another
+ * one made the model: the page and the assistants show the note, so the change of
+ * engine is never silent. Empty when nothing was swapped.
+ */
+export function freePickFallback(requested, served) {
+	if (requested !== 'huggingface' || !served || served === 'huggingface') return {};
+	return {
+		failover_from: 'huggingface',
+		failover_note: 'The free engine you picked could not take this one, so another engine made it.',
+	};
+}
+
 export const ALL_LANES_FAILED = 'all_lanes_failed';
 
 // What a polling client is told when its job failed on its lane and no other

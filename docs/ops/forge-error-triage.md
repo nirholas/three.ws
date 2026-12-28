@@ -537,6 +537,14 @@ npm run forge:env-audit -- --health                        # this env, plus live
 sudo node scripts/forge-env-audit.mjs --env-file /opt/three-ws/app.env --health   # on the server
 ```
 
+When `REPLICATE_API_TOKEN` is set, the audit also names the Replicate account the
+token belongs to (username and type) and says whether the health probe passes for
+it, so a top-up that went to another account shows at once. Both questions are
+unbilled and change nothing; `--offline` skips them. The token is never printed.
+A funded account answers the probe's empty input with HTTP 500 since 2026-12-28,
+so the probe then asks the TRELLIS version itself, where 422 is a pass. An account
+without credit still answers 402 to the first question.
+
 [scripts/forge-env-audit.mjs](../../scripts/forge-env-audit.mjs) lists every
 variable the 3D lanes (read from `BACKENDS` in `forge-tiers.js`), the reference
 image ladder, the LLM chain and the shared store need, whether each is set, what

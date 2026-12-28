@@ -46,6 +46,11 @@ const CACHE_TTL_MS = 60_000;
 // on request-shape or version-lookup validation before billing is ever
 // checked, hiding a real out-of-credit account behind a false "ok").
 const REPLICATE_PROBE_MODEL_URL = 'https://api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions';
+// The model the paid 3D lane really runs, asked only when the billing gate above
+// answers a 5xx (see probeReplicate). Not the configured override: this one is
+// known to require an image, so an empty input can never start a run.
+const REPLICATE_TRELLIS_MODEL_URL = 'https://api.replicate.com/v1/models/firtoz/trellis';
+const REPLICATE_PREDICTIONS_URL = 'https://api.replicate.com/v1/predictions';
 const NVCF_STATUS_URL = 'https://api.nvcf.nvidia.com/v2/nvcf/pexec/status';
 // Valid UUID shape that no real NVCF request will ever have — auth is checked
 // before the id is resolved, so 404 proves the key works.
@@ -95,6 +100,16 @@ async function probeFetch(url, options = {}) {
 // (confirmed: neither response contains a prediction id). So probing a real
 // model with empty input reaches the actual gate this health check exists to
 // verify, at zero cost either way.
+//
+// Since 2026-12-28 an account WITH credit gets HTTP 500 for that same empty
+// input (9 of 9 tries on two machines, while a real flux-schnell image on the
+// same key succeeded). Read as "down", it reported a funded account as broken
+// and never cleared the credit trip. An empty account still answers 402 there,
+// so a 5xx means the credit check passed and the model's own validation broke.
+// To tell that from a Replicate outage, the probe then sends an empty input to
+// the TRELLIS version the lane runs: 422 "images is required" is a pass and
+// starts no run. That second question never runs alone: whether it checks
+// credit before the input is unknown, so only the first can clear an account.
 // Asking for a job that does not exist checks the key without starting anything.
 async function probePollinations() {
 	const id = 'pollinations';
@@ -114,23 +129,37 @@ async function probePollinations() {
 	return result(id, 'ok', 'Pollinations accepted the key; about one model a minute.', { latency_ms: latency });
 }
 
-async function probeReplicate() {
+async function replicateRejectsEmptyTrellis(headers) {
+	const model = await probeFetch(REPLICATE_TRELLIS_MODEL_URL, { headers });
+	if (!model?.ok) return model;
+	const version = (await model.json().catch(() => null))?.latest_version?.id;
+	if (!version) return null;
+	return probeFetch(REPLICATE_PREDICTIONS_URL, { method: 'POST', headers, body: JSON.stringify({ version, input: {} }) });
+}
+
+/**
+ * `token` probes another account than this deployment's, and `record: false`
+ * leaves the shared breaker alone: together they make the check read-only for
+ * `npm run forge:env-audit`.
+ */
+export async function probeReplicate({ token = readEnv('REPLICATE_API_TOKEN'), record = true } = {}) {
 	const id = 'trellis';
-	const token = readEnv('REPLICATE_API_TOKEN');
 	if (!token) return result(id, 'unconfigured', 'REPLICATE_API_TOKEN is not set on this deployment.');
 	const started = Date.now();
-	const res = await probeFetch(REPLICATE_PROBE_MODEL_URL, {
-		method: 'POST',
-		headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-		body: JSON.stringify({ input: {} }),
-	});
+	const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+	let res = await probeFetch(REPLICATE_PROBE_MODEL_URL, { method: 'POST', headers, body: JSON.stringify({ input: {} }) });
+	if (res?.status >= 500) {
+		const second = await replicateRejectsEmptyTrellis(headers);
+		// A 404 there means the model moved, which says nothing good about the lane.
+		if (second && second.status >= 400 && second.status !== 404) res = second;
+	}
 	const latency = Date.now() - started;
 	if (!res) return result(id, 'down', 'Replicate is unreachable.', { latency_ms: latency });
 	// The probe's answer feeds the paid-lane breaker (forge-capacity.js): 401,
 	// 402 or 403 takes the lane out of rotation before any person's request
 	// finds out, and a passed probe returns a topped-up account to rotation at
 	// once. Awaited so the rotation column of this same report reflects it.
-	await notePaidLaneProbe(res.status).catch(() => {});
+	if (record) await notePaidLaneProbe(res.status).catch(() => {});
 	if (res.status === 401 || res.status === 403) {
 		return result(id, 'down', 'Replicate rejected the platform API token.', { http_status: res.status, latency_ms: latency });
 	}

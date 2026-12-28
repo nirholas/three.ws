@@ -850,12 +850,14 @@ export function resolveBackendIdWithHealth({ path, tier, backend, userImages = f
 // could not serve now tries our self-host Hunyuan3D worker, and a text prompt
 // with no self-host lane still gets the free NVIDIA NIM text lane.
 //
-// An explicitly chosen HuggingFace engine keeps its designed busy state: the
-// caller named that engine, so it is never silently swapped.
+// An explicitly chosen HuggingFace engine moves on the same way, and the answer
+// says another engine made the model (freePickFallback, forge-failover.js). It
+// used to stop at its busy state, which on 2026-12-27 was the most common way a
+// request ended without a model (150 of 628) while other engines stood by.
 //
-// Returns 'hunyuan3d' | 'nvidia' | null (null = surface the busy state).
-export function laneAfterHfFailure({ explicit = false, userImages = false, country = null } = {}) {
-	if (explicit) return null;
+// Returns 'hunyuan3d' | 'nvidia' | null (null = the handler goes on to the paid
+// engine and the other lanes set up, and says "busy" only when none is left).
+export function laneAfterHfFailure({ userImages = false, country = null } = {}) {
 	if (backendIsConfigured('hunyuan3d') && laneAllowedInTerritory('hunyuan3d', country)) return 'hunyuan3d';
 	if (!userImages && backendIsConfigured('nvidia')) return 'nvidia';
 	return null;

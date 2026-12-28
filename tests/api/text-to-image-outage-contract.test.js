@@ -39,7 +39,8 @@ vi.mock('../../api/_lib/image-persist.js', async (importOriginal) => {
 const { textToImage, laneTimeoutMs, keylessReserveMs, ladderBudgetMs } = await import('../../api/_mcp3d/text-to-image.js');
 const breaker = await import('../../api/_lib/image-rung-breaker.js');
 const { resetImageRungBreakers, describeImageLadder, imageLadderRungs, IMAGE_RUNG_KEYS, LONG_COOLDOWN_SECONDS, SHORT_COOLDOWN_SECONDS } = breaker;
-const { providersInCooldown } = await import('../../api/_lib/provider-health.js');
+const { providersInCooldown, clearProviderCooldown } = await import('../../api/_lib/provider-health.js');
+const { paidLaneDown } = await import('../../api/_lib/forge-capacity.js');
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
@@ -112,6 +113,7 @@ beforeEach(async () => {
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 	vi.spyOn(console, 'log').mockImplementation(() => {});
 	await resetImageRungBreakers();
+	await clearProviderCooldown('forge-replicate-paid');
 });
 
 afterEach(async () => {
@@ -716,5 +718,50 @@ describe('a filter that refuses every prompt is an outage, not a verdict on each
 		lane.nim = nimOk;
 		expect((await ask('a mug')).model).toContain('flux.2-klein');
 		expect((await nimHealth()).state).toBe('closed');
+	});
+});
+
+// Production, 2026-12-28: both Hugging Face rungs 402, NVIDIA refusing every
+// image, no Vertex credential, and a Replicate account that had just been topped up.
+describe('with the Hugging Face credits gone, Replicate backs the keyless rung', () => {
+	beforeEach(() => {
+		process.env.HF_TOKEN = 'hf_test';
+		process.env.REPLICATE_API_TOKEN = 'r8_test';
+		lane.fal = () => json(402, { error: 'Purchase pre-paid credits' });
+		lane.wavespeed = () => json(402, { error: 'Purchase pre-paid credits' });
+		lane.pollinations = () => json(429, { error: 'too many requests' }, { 'retry-after': '45' });
+	});
+
+	it('a funded account paints the image, and the next request skips both 402 rungs', async () => {
+		const first = await textToImage('a fox', { budgetMs: 20_000 });
+		expect(first.model).toBe('black-forest-labs/flux-schnell');
+		expect(first.imageUrl).toMatch(/^https:/);
+		hits = [];
+		const second = await textToImage('a fox', { budgetMs: 20_000 });
+		expect(second.model).toBe('black-forest-labs/flux-schnell');
+		expect(hitsOn('router.huggingface.co')).toBe(0);
+		expect(hitsOn('api.replicate.com')).toBe(1);
+	});
+
+	it('an account out of credit is asked once, then skipped, and the 3D lane learns it too', async () => {
+		lane.replicate = () => json(402, { detail: 'You have insufficient credit to run this model.' });
+		await expect(textToImage('a fox', { budgetMs: 20_000 })).rejects.toMatchObject({ code: 'rate_limited', retryAfter: 45 });
+		expect(await paidLaneDown()).toBe(true);
+		hits = [];
+		await expect(textToImage('a fox', { budgetMs: 20_000 })).rejects.toMatchObject({ code: 'rate_limited' });
+		expect(hitsOn('api.replicate.com')).toBe(0);
+	});
+
+	it('our own daily spending limit states a short wait, not the hours to the end of the day', async () => {
+		lane.pollinations = () => json(503, {});
+		lane.replicate = () => json(429, { detail: 'platform spending limit reached' }, { 'x-spend-refused': 'daily', 'retry-after': '50000' });
+		await expect(textToImage('a fox', { budgetMs: 20_000 })).rejects.toMatchObject({ code: 'rate_limited', retryAfter: 45 });
+		expect(await paidLaneDown()).toBe(false);
+	});
+
+	it('a wait Replicate states itself is believed up to ten minutes', async () => {
+		lane.pollinations = () => json(503, {});
+		lane.replicate = () => json(429, { detail: 'throttled' }, { 'retry-after': '50000' });
+		await expect(textToImage('a fox', { budgetMs: 20_000 })).rejects.toMatchObject({ code: 'rate_limited', retryAfter: 600 });
 	});
 });

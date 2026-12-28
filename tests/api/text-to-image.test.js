@@ -14,6 +14,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resetImageRungBreakers } from '../../api/_lib/image-rung-breaker.js';
 import { cacheDel } from '../../api/_lib/cache.js';
+import { clearProviderCooldown } from '../../api/_lib/provider-health.js';
 
 const vertexState = { configured: false, generate: null };
 vi.mock('../../api/_mcp3d/vertex-imagen.js', () => ({
@@ -99,6 +100,8 @@ beforeEach(async () => {
 	// Every rung starts with a closed breaker: the breaker keeps its state in
 	// the shared cache, which outlives a single test.
 	await resetImageRungBreakers();
+	// A test whose Replicate answered 402 leaves the paid account marked dry.
+	await clearProviderCooldown('forge-replicate-paid');
 	vertexState.configured = false;
 	vertexState.generate = null;
 	r2State.puts.length = 0;

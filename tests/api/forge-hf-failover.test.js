@@ -43,12 +43,6 @@ describe('laneAfterHfFailure', () => {
 		expect(laneAfterHfFailure({ userImages: true, country: 'US' })).toBeNull();
 	});
 
-	it('keeps an explicitly chosen HuggingFace engine on its designed busy state', () => {
-		process.env.GCP_HUNYUAN3D_URL = 'https://hunyuan.example.run.app';
-		process.env.GCP_RECONSTRUCTION_KEY = 'k';
-		expect(laneAfterHfFailure({ explicit: true, country: 'US' })).toBeNull();
-	});
-
 	it('has nowhere to go when nothing else is configured', () => {
 		expect(laneAfterHfFailure({country: 'US' })).toBeNull();
 	});

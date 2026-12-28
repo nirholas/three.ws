@@ -77,6 +77,10 @@ async function tripPaidLane() {
 
 /** Remember a paid-account refusal. Any other failure is left to the caller. Never throws. */
 export async function notePaidLaneFailure(err) {
+	// A submit skipped because the lane is already down is not a new refusal. Counted
+	// as one, every request that skipped it restarted the half-hour pause, so under
+	// steady traffic a topped-up account waited on a health probe to be asked again.
+	if (err?.skipped) return false;
 	if (!isPaidAccountRefusal(err)) return false;
 	await tripPaidLane();
 	return true;
@@ -119,6 +123,7 @@ export function paidLaneSkippedError() {
 		code: 'provider_unreachable',
 		status: 502,
 		providerStatus: 402,
+		skipped: true,
 	});
 }
 
