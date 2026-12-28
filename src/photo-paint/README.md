@@ -10,7 +10,7 @@ Paints the reference picture onto a shape that came back from an engine with no 
 
 `pose.js` and `bake.js` are pure math on typed arrays (no DOM, no three.js), so they also run in a browser worker.
 
-**Status:** a library with tests. The Forge save step (`scoreAndCompress` in `api/_lib/forge-store.js`) does not call it yet.
+**Status:** live in the Forge save step. `scoreAndCompress` in `api/_lib/forge-store.js` calls `api/_lib/forge-paint.js` for every finished model that has no texture and was built from a picture. Sketches are skipped. It gives up after 20 seconds and delivers the plain shape.
 
 ## How it works
 
@@ -42,4 +42,4 @@ The white T-shirt scores no better than grey because it is nearly grey already. 
 - **The unseen side is a guess.** It gets plausible colour, not detail. The back of the guitar came out the colour of its front, where the original is dark.
 - **`MIN_OVERLAP` only catches clear mismatches.** Correct pairs overlapped 0.83 to 0.93. Of twelve deliberately wrong pairs, four also passed 0.82 (up to 0.88), because simple boxes resemble each other from some angle.
 - **The picture's own shading stays in the colour.** Removing it was tried and changed the scores by about a point either way, so it was left out.
-- **It costs CPU.** One 200,000 triangle model took 74 seconds on a two-core machine under heavy load, past the 40 second default deadline. Time it on the production container before connecting it.
+- **It costs CPU.** A production model of 215,000 triangles (painted at 200,000) took 5.3 seconds and 7.5 seconds of CPU on the dev machine (2026-12-28). An earlier 74 second reading came from a two-core machine under heavy load. The log line `[forge-paint]` gives the time and outcome for each model.

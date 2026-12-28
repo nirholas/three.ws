@@ -35,6 +35,7 @@ import { classifyModelCategory } from './forge-classify.js';
 import { stripSeedFraming } from './seed-prompts.js';
 import { cleanupGlb } from './glb-cleanup.js';
 import { derivePbrChannels } from './glb-pbr-derive.js';
+import { paintFromPicture } from './forge-paint.js';
 import { fetchUpstream, fetchUpstreamPublic } from './upstream-fetch.js';
 import { gradeSimReadiness } from './sim-readiness.js';
 import { putGrade } from './sim-readiness-store.js';
@@ -549,12 +550,13 @@ const COPY_TIMEOUT_MS = 120_000;
 // (normal + packed occlusion/roughness/metallic + the class's measured
 // extension layer); on by default, pass false to deliver the lane's own
 // materials untouched.
-async function scoreAndCompress(buf, { computeQuality, compress, cleanup = false, derivePbr = false, bbox = null, prompt = '', tier = '', materialClass = '' }) {
+async function scoreAndCompress(buf, { computeQuality, compress, cleanup = false, derivePbr = false, bbox = null, paintFrom = null, prompt = '', tier = '', materialClass = '' }) {
 	let quality = null;
 	let compression = null;
 	let cleaned = null;
 	let pbr = null;
 	let fit = null;
+	let painted = null;
 	let outBuf = buf;
 	// Cleanup FIRST: a welded, de-duplicated, decimated mesh both renders better
 	// and compresses better than the raw soup, so the codec below operates on the
@@ -607,6 +609,16 @@ async function scoreAndCompress(buf, { computeQuality, compress, cleanup = false
 			console.warn('[forge-store] bbox fit failed, delivering at native scale:', err?.message);
 		}
 	}
+	// Colour for a bare shape, from the picture it was built from (forge-paint.js).
+	// On the settled geometry, and before material completion, which reads the
+	// colour texture this writes. It never throws and leaves a coloured model alone.
+	if (paintFrom) {
+		const r = await paintFromPicture(outBuf, paintFrom);
+		if (r.painted) {
+			outBuf = r.buffer;
+			painted = r.stats;
+		}
+	}
 	// Material completion THIRD: it reads the albedo the lane baked and writes
 	// derived maps onto the geometry cleanup just settled, so it has to run after
 	// cleanup and before the codec pass (a Draco/meshopt-encoded buffer would
@@ -656,7 +668,7 @@ async function scoreAndCompress(buf, { computeQuality, compress, cleanup = false
 			compression = { mode: compress, skipped: true, reason: 'compression_failed' };
 		}
 	}
-	return { buf: outBuf, quality, compression, cleaned, pbr, fit };
+	return { buf: outBuf, quality, compression, cleaned, pbr, fit, painted };
 }
 
 // An upstream Content-Type ends up as the object's stored type, which the CDN
@@ -670,7 +682,7 @@ function mediaTypeOr(header, fallback) {
 	return STORABLE_TYPE_RE.test(type) ? type : fallback;
 }
 
-async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, computeQuality = false, compress = null, cleanup = false, derivePbr = false, bbox = null, prompt = '', tier = '', materialClass = '', forceContentType = null, untrustedSource = false, requireGlb = false }) {
+async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, computeQuality = false, compress = null, cleanup = false, derivePbr = false, bbox = null, paintFrom = null, prompt = '', tier = '', materialClass = '', forceContentType = null, untrustedSource = false, requireGlb = false }) {
 	// fetchUpstream retries network errors and 408/425/429/5xx with jittered
 	// backoff and gives up immediately on 404/410 (the ephemeral asset has
 	// already expired; no retry can recover it), rejecting with an error that
@@ -701,14 +713,16 @@ async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, com
 	let cleaned = null;
 	let pbr = null;
 	let fit = null;
-	if (computeQuality || compress || cleanup || derivePbr || bbox) {
-		const scored = await scoreAndCompress(buf, { computeQuality, compress, cleanup, derivePbr, bbox, prompt, tier, materialClass });
+	let painted = null;
+	if (computeQuality || compress || cleanup || derivePbr || bbox || paintFrom) {
+		const scored = await scoreAndCompress(buf, { computeQuality, compress, cleanup, derivePbr, bbox, paintFrom, prompt, tier, materialClass });
 		buf = scored.buf;
 		quality = scored.quality;
 		compression = scored.compression;
 		cleaned = scored.cleaned;
 		pbr = scored.pbr;
 		fit = scored.fit;
+		painted = scored.painted;
 	}
 	// verify: storage checks the MD5 of what it received, so the row this copy
 	// feeds is only marked done once the bytes are confirmed in our bucket.
@@ -720,7 +734,7 @@ async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, com
 	// domain: a browser <img>/<model-viewer> consumer of this field is exactly
 	// what Chrome's ORB blocked above, so every durable forge URL must be
 	// ORB-safe the same way avatar thumbnails already are (thumbnailUrl()).
-	return { bytes: buf.length, publicUrl: cdnUrl(key), quality, compression, cleaned, pbr, fit, buffer: buf };
+	return { bytes: buf.length, publicUrl: cdnUrl(key), quality, compression, cleaned, pbr, fit, painted, buffer: buf };
 }
 
 export const INVALID_MODEL = 'invalid_model';
@@ -971,17 +985,20 @@ function settledCopy(row) {
 		cleaned: null,
 		pbr: null,
 		fit: null,
+		painted: null,
 		settled: true,
 	};
 }
 
+// paint:false leaves a bare shape bare. For a model built from a line drawing,
+// whose strokes are not its colours; sketch rows are skipped without being asked.
 // recordEvent:false is for the second attempt of a quality retry: the request is
 // one generation and the first attempt already added its 'done' to the counters.
 // rejectInvalidModel:true refuses a body that is not a complete GLB with a mesh:
 // nothing is stored, the row is left as it was, and the caller gets
 // { invalidModel: true, error } in place of the usual null so it can fail the
 // job over to another lane. Without it the copy behaves exactly as before.
-export async function materializeCreation({ replicateJobId, clientKey, glbUrl, quality = false, compress = null, cleanup = true, derivePbr = true, bbox = null, lods = false, workerStats = null, recordEvent = true, rejectInvalidModel = false }) {
+export async function materializeCreation({ replicateJobId, clientKey, glbUrl, quality = false, compress = null, cleanup = true, derivePbr = true, bbox = null, paint = true, lods = false, workerStats = null, recordEvent = true, rejectInvalidModel = false }) {
 	if (!forgeStoreEnabled() || !replicateJobId || !glbUrl) return null;
 	const existing = await findByJob({ replicateJobId, clientKey });
 	if (!existing) return null;
@@ -1003,6 +1020,10 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 			cleanup,
 			derivePbr,
 			bbox,
+			paintFrom:
+				paint && existing.path !== 'sketch' && existing.preview_image_url
+					? { pictureUrl: existing.preview_image_url, creationId: existing.id }
+					: null,
 			// The row carries the words the material classifier reads and the tier
 			// that sets the derived maps' resolution, so no caller has to thread
 			// either through the poll path.
@@ -1154,6 +1175,7 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 			cleaned: glb.cleaned ?? null,
 			pbr: glb.pbr ?? null,
 			fit: glb.fit ?? null,
+			painted: glb.painted ?? null,
 		};
 	} catch (err) {
 		// A caller that opted in (the async poll handlers) is told the lane handed

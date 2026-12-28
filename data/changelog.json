@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "Free 3D models have colour again",
+			"summary": "Models from the free Forge engine were coming back plain grey. Forge now colours them from the picture each one was built from. The side the picture shows matches it closely; the far side is a best guess.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "AI apps can reach your 3D printer",
 			"summary": "A new helper, @three-ws/printer-mcp, runs on a computer at home and lets your AI app see a Klipper, OctoPrint or PrusaLink printer and send it a checked file. It can start a print only if you allow that.",
 			"tags": ["feature"],
