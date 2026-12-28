@@ -11,7 +11,7 @@
 			"type": "skill-md",
 			"description": "Take a 3D model to a real 3D print with three.ws. Use when the user wants to 3D print something, asks for an STL, 3MF or G-code file, asks \"will this print?\", names a printer (Bambu, Prusa, Ender, Creality, Elegoo, Voron), wants a stand, a name, a keychain loop or a magnet hole on a model, wants a model larger than their printer, or wants a printed copy shipped. Covers text, photo, library and uploaded models, checking, preparing plates, a preview on the printer bed, slicing, and shipping.",
 			"url": "https://three.ws/.well-known/agent-skills/3d-print/SKILL.md",
-			"digest": "sha256:e261ff01aa66606fe1ee1551b4500dd89a30f5bc063078fc4220032a702df1df",
+			"digest": "sha256:9843d8e75243614d65412e0b833d284908fb26e57813f407cd4acda91de15a99",
 			"license": "MIT",
 			"category": "3d/creative"
 		},

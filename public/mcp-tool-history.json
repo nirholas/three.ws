@@ -1528,13 +1528,22 @@
 				"mcp-3d": [
 					"prepare_print_job",
 					"slice_print_plate"
+				],
+				"printer-mcp": [
+					"cancel_print",
+					"check_print_file",
+					"pause_print",
+					"printer_status",
+					"resume_print",
+					"send_print_file",
+					"start_print"
 				]
 			},
 			"removed": {},
 			"counts": {
-				"added": 2,
+				"added": 9,
 				"removed": 0,
-				"total": 909
+				"total": 916
 			}
 		}
 	]

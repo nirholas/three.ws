@@ -67,7 +67,7 @@ The MCP server configuration is at `.mcp.json` in the project root, which Claude
 
 ## The full three.ws MCP ecosystem
 
-This page documents the hosted avatar/3D server at `/api/mcp`, but it's one of **<!-- mcp-count:all.servers -->57<!-- /mcp-count --> three.ws MCP servers** (<!-- mcp-count:hosted.servers -->12<!-- /mcp-count --> hosted, <!-- mcp-count:stdio.servers -->45<!-- /mcp-count --> on npm, listed below), and the [official MCP registry](https://registry.modelcontextprotocol.io/?q=io.github.nirholas) carries 80 `io.github.nirholas` entries for them as of 2026-11-04, so any MCP-compatible client can discover them by name.
+This page documents the hosted avatar/3D server at `/api/mcp`, but it's one of **<!-- mcp-count:all.servers -->58<!-- /mcp-count --> three.ws MCP servers** (<!-- mcp-count:hosted.servers -->12<!-- /mcp-count --> hosted, <!-- mcp-count:stdio.servers -->46<!-- /mcp-count --> on npm, listed below), and the [official MCP registry](https://registry.modelcontextprotocol.io/?q=io.github.nirholas) carries 80 `io.github.nirholas` entries for them as of 2026-11-04, so any MCP-compatible client can discover them by name.
 
 The hosted servers are also self-describing: [`https://three.ws/.well-known/mcp.json`](https://three.ws/.well-known/mcp.json) is a machine-readable directory of every hosted endpoint with its transport, auth model, and a one-line description, so an agent can enumerate all of them with a single fetch. Its `clients` block adds per-client setup (recommended server, auth mode, exact connector settings); see [Setup an agent can read](#setup-an-agent-can-read-the-clients-block).
 
@@ -177,6 +177,7 @@ npx -y @three-ws/alibaba-cloud-mcp  # Qwen chat + embeddings on your own DashSco
 
 # The physical world
 npx -y @three-ws/home-mcp          # run a real Home Assistant house: rooms, scenes, gated service calls
+node packages/printer-mcp/src/index.js  # your own 3D printer: see it, send it checked files (from this repository until it is on npm)
 
 # Coordination, gaming & learning
 npx -y @three-ws/agenc-mcp         # AgenC on-chain task marketplace + agent registry

@@ -5,9 +5,9 @@
 	"method": "Computed, never typed: each hosted endpoint is counted by importing the exact catalog, resource table and prompt set it serves, and each stdio package by loading its server in-process and calling tools/list, resources/list and prompts/list over an in-memory MCP transport. tools: every tool an endpoint can serve, including financial-tier tools the policy hides until a session enables them (defaultOn is what a fresh session sees). resources: fixed-URI resources/list entries. templates: resources/templates/list entries. prompts: prompts/list entries rendered against that endpoint's own catalog. unique: distinct tool names across all servers. /api/mcp-chatgpt and /api/mcp-grok serve subsets of /api/mcp-studio, so per-server figures overlap and unique is the headline total. Recomputed on every build (public/mcp-catalog.json, public/tools.json) and on every request to /api/mcp-census; npm run check:mcp-counts fails the gate when a doc quotes a number that no longer matches.",
 	"totals": {
 		"all": {
-			"servers": 57,
-			"tools": 909,
-			"uniqueTools": 766,
+			"servers": 58,
+			"tools": 916,
+			"uniqueTools": 773,
 			"resources": 24,
 			"uniqueResources": 11,
 			"templates": 21,
@@ -27,9 +27,9 @@
 			"uniquePrompts": 25
 		},
 		"stdio": {
-			"servers": 45,
-			"tools": 326,
-			"uniqueTools": 321,
+			"servers": 46,
+			"tools": 333,
+			"uniqueTools": 328,
 			"resources": 2,
 			"uniqueResources": 2,
 			"templates": 0,
@@ -6289,6 +6289,20 @@
 			"defaultOn": 6,
 			"readOnly": 5,
 			"destructive": 1,
+			"resources": 0,
+			"templates": 0,
+			"prompts": 0,
+			"auth": "api-key"
+		},
+		{
+			"id": "printer-mcp",
+			"title": "@three-ws/printer-mcp",
+			"endpoint": "npx -y @three-ws/printer-mcp",
+			"transport": "stdio",
+			"tools": 7,
+			"defaultOn": 7,
+			"readOnly": 2,
+			"destructive": 3,
 			"resources": 0,
 			"templates": 0,
 			"prompts": 0,
@@ -14703,6 +14717,76 @@
 			"price": 0,
 			"whenToUse": "Use this after preview_transfer, and only on the person's explicit yes to that recipient and amount.",
 			"page": "https://three.ws/mcp-tools/portfolio-mcp/send_transfer"
+		},
+		{
+			"name": "printer_status",
+			"server": "printer-mcp",
+			"title": "Look at the printer",
+			"category": "integrations",
+			"safety": "read",
+			"price": 0,
+			"whenToUse": "Call it first.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/printer_status"
+		},
+		{
+			"name": "check_print_file",
+			"server": "printer-mcp",
+			"title": "Check a print file",
+			"category": "integrations",
+			"safety": "read",
+			"price": 0,
+			"whenToUse": "Use this when you want to know whether a G-code file is right for this printer before sending it.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/check_print_file"
+		},
+		{
+			"name": "send_print_file",
+			"server": "printer-mcp",
+			"title": "Send a file to the printer",
+			"category": "integrations",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when the person wants a G-code file on their printer.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/send_print_file"
+		},
+		{
+			"name": "start_print",
+			"server": "printer-mcp",
+			"title": "Start a print",
+			"category": "integrations",
+			"safety": "irreversible",
+			"price": 0,
+			"whenToUse": "Use this when the person says to start printing.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/start_print"
+		},
+		{
+			"name": "pause_print",
+			"server": "printer-mcp",
+			"title": "Pause the print",
+			"category": "integrations",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when the person wants a break in the print or something looks wrong.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/pause_print"
+		},
+		{
+			"name": "resume_print",
+			"server": "printer-mcp",
+			"title": "Carry on with a paused print",
+			"category": "integrations",
+			"safety": "irreversible",
+			"price": 0,
+			"whenToUse": "Use this when the person says to carry on with a paused print.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/resume_print"
+		},
+		{
+			"name": "cancel_print",
+			"server": "printer-mcp",
+			"title": "Stop the print",
+			"category": "integrations",
+			"safety": "irreversible",
+			"price": 0,
+			"whenToUse": "Use this when the person wants to stop the print for good, or something is going wrong right now.",
+			"page": "https://three.ws/mcp-tools/printer-mcp/cancel_print"
 		},
 		{
 			"name": "list_agent_actions",

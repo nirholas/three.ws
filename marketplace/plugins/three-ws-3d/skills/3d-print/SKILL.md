@@ -61,6 +61,7 @@ Always give the person `preview_url`. It opens the plate on their printer's bed,
 
 - **They use a slicer app** (always for Bambu Lab): give the link from `plates[].slicer_links`, or the STL.
 - **They want a file to print as it is:** `slice_print_plate` with a plate's `stl_url`, the same printer, and `pla` or `petg`. It returns the G-code, the time and the grams. Put it on a USB stick or SD card, or send it from the preview page to a Klipper or OctoPrint printer.
+- **The three.ws printer server is connected** (you have `printer_status` and `send_print_file`): call `printer_status`, then `send_print_file` with the G-code link. It refuses a file that does not suit the printer. Unless its owner allowed starts, the person presses print themselves.
 - **Several colours** on an AMS, MMU or tool changer: `prepare_color_print` instead of steps 4 to 6.
 
 Say this once, before they start: the bed is empty, the right filament is loaded, and someone stays near for the first layer.

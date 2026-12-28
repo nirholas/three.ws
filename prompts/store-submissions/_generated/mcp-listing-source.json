@@ -23,9 +23,9 @@
     "icon": "Card/avatar image on all directories."
   },
   "counts": {
-    "total": 59,
+    "total": 60,
     "remote": 10,
-    "stdio": 49
+    "stdio": 50
   },
   "servers": [
     {
@@ -1059,6 +1059,37 @@
       "websiteUrl": "https://three.ws",
       "repository": "https://github.com/nirholas/three.ws",
       "registryUrl": "https://registry.modelcontextprotocol.io/?q=io.github.nirholas%2Fportfolio-mcp",
+      "icon": "https://three.ws/three-ws-mcp-icon.svg"
+    },
+    {
+      "name": "io.github.nirholas/printer-mcp",
+      "title": "three.ws Printer",
+      "type": "stdio",
+      "transport": "stdio",
+      "connect": "npx -y @three-ws/printer-mcp",
+      "npmPackage": "@three-ws/printer-mcp",
+      "version": "0.1.0",
+      "description": "See your home 3D printer, send it checked print files and, if you allow it, start prints.",
+      "tagline": "See your home 3D printer, send it checked print files and, if you allow it, start prints.",
+      "category": "3d",
+      "tags": [
+        "3d-printing",
+        "klipper",
+        "octoprint",
+        "prusalink",
+        "gcode"
+      ],
+      "examplePrompts": [
+        "Is my printer free, and how big is its bed?",
+        "Check this G-code file against my printer and send it over.",
+        "Pause the print."
+      ],
+      "requiredEnv": [
+        "PRINTER_URL"
+      ],
+      "websiteUrl": "https://three.ws",
+      "repository": "https://github.com/nirholas/three.ws",
+      "registryUrl": "https://registry.modelcontextprotocol.io/?q=io.github.nirholas%2Fprinter-mcp",
       "icon": "https://three.ws/three-ws-mcp-icon.svg"
     },
     {

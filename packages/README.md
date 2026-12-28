@@ -75,6 +75,7 @@ Every directory with a non-private `package.json`: what `npm run publish:package
 | [portal](portal/README.md) | Turns any website into a walkable 3D city: sections become buildings, links become doors, images become billboards. |
 | [portfolio-mcp](portfolio-mcp/README.md) | MCP server for an agent's trading state: portfolio, balances, PnL feed, and one signed Solana transfer. |
 | [pose](pose/README.md) | Deterministic named pose seeds: a natural-language prompt to a stable seed and full joint-rotation map. |
+| [printer-mcp](printer-mcp/README.md) | MCP server for a 3D printer at home (Klipper, OctoPrint, PrusaLink): see it, send it checked G-code, and start prints only when its owner allowed that. |
 | [provenance-mcp](provenance-mcp/README.md) | MCP server for the agent action-provenance log: append-only, ERC-191 signed, on-chain verifiable. |
 | [pumpfun-mcp](pumpfun-mcp/README.md) | Free read-only pump.fun and Solana MCP server: token discovery, curve and holder analysis, fee tracking, quotes. |
 | [pumpfun-skills](pumpfun-skills/README.md) | pump.fun launch and trade skills as composable agent tools, with a runtime-supplied mint. |

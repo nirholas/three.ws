@@ -192,6 +192,7 @@
 		"packages/tty-avatar",
 		"packages/home-bridge",
 		"packages/home-mcp",
+		"packages/printer-mcp",
 		"packages/blender-mcp",
 		"packages/ai-sdk",
 		"packages/langchain",

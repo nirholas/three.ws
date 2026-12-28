@@ -870,6 +870,16 @@ export const POLICY = {
 		announce_result: w('mail'),
 		check_rail: r('mail'),
 	},
+	'printer-mcp': {
+		printer_status: r('integrations'),
+		check_print_file: r('integrations'),
+		send_print_file: w('integrations'),
+		// start_print and resume_print are refused unless the owner set PRINTER_ALLOW_START.
+		start_print: w('integrations'),
+		pause_print: w('integrations'),
+		resume_print: w('integrations'),
+		cancel_print: w('integrations'),
+	},
 	'home-mcp': {
 		home_overview: r('integrations'),
 		list_entities: r('integrations'),

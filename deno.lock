@@ -830,6 +830,14 @@
           ]
         }
       },
+      "packages/printer-mcp": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@modelcontextprotocol/sdk@^1.29.0",
+            "npm:zod@^4.6.7"
+          ]
+        }
+      },
       "packages/provenance-mcp": {
         "packageJson": {
           "dependencies": [

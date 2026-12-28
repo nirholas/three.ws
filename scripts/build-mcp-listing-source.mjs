@@ -84,6 +84,16 @@ const OVERLAY = {
 			"Compose the armchair and the lamp into one scene and give me a single AR link to send.",
 		],
 	},
+	"io.github.nirholas/printer-mcp": {
+		tagline: "See your home 3D printer, send it checked print files and, if you allow it, start prints.",
+		category: "3d",
+		tags: ["3d-printing", "klipper", "octoprint", "prusalink", "gcode"],
+		examplePrompts: [
+			"Is my printer free, and how big is its bed?",
+			"Check this G-code file against my printer and send it over.",
+			"Pause the print.",
+		],
+	},
 	"io.github.nirholas/home-mcp": {
 		tagline: "Read and safely act on a real Home Assistant house: rooms, live state, scenes, gated actions.",
 		category: "home",
