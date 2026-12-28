@@ -493,6 +493,13 @@ export function keylessVisionProvider() {
 // NVIDIA: on 2026-12-28 NVIDIA's image screening was down, so NIM stalled and
 // Kilo answered 503 "content safety screening is temporarily unavailable", while
 // this one described the same picture in 1.1 s.
+//
+// OFF unless VISION_OVH_IMAGES=1: it sends users' images to a company that so far
+// received only text, and the owner decides that and whether users are told first
+// (the privacy policy promises notice of material changes).
+export function ovhVisionEnabled() {
+	return process.env.VISION_OVH_IMAGES === '1';
+}
 export const OVH_VISION_MODEL = 'Qwen2.5-VL-72B-Instruct';
 export function ovhVisionProvider() {
 	return openaiCompatVisionProvider({
@@ -678,8 +685,11 @@ function normalizeStatus(status) {
 // answerers; cooldowns still apply on top, so a cooling lead rung drops to the
 // back like any other.
 //
-// `keyless: true` appends the free lanes that need no key (Kilo, then OVH) after
-// every keyed rung, so a deployment with no working vision key still answers.
+// `keyless: true` appends the free lanes that need no key (Kilo, then OVH when
+// enabled) after every keyed rung, so a deployment with no working vision key still
+// answers. `keyless: 'ovh'` leaves Kilo out: its free NVIDIA endpoints are "trial
+// use only", log sessions to improve NVIDIA products and ask for no personal data,
+// which rules them out for pictures of people.
 //
 // Returns { text, provider, model, usage:{input,output}, raw }.
 // Throws VisionUnavailableError when nothing is configured, or the last upstream
@@ -716,7 +726,10 @@ export async function describeImage({
 	extraImages = null,
 	keyless = false,
 }) {
-	const chain = leadWith(keyless ? [...visionChain(), keylessVisionProvider(), ovhVisionProvider()] : visionChain(), lead);
+	const free = [];
+	if (keyless === true) free.push(keylessVisionProvider());
+	if (keyless && ovhVisionEnabled()) free.push(ovhVisionProvider());
+	const chain = leadWith([...visionChain(), ...free], lead);
 	if (!chain.length) throw new VisionUnavailableError();
 	const deadlineAt = deadlineMs != null ? Date.now() + deadlineMs : Infinity;
 
