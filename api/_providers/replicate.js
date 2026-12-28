@@ -34,6 +34,7 @@
 // machine.
 
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
+import { isSpendRefusal, noteReplicateVersion } from '../_lib/spend-guard.js';
 
 const REPLICATE_BASE = 'https://api.replicate.com/v1';
 
@@ -314,7 +315,8 @@ async function createPrediction(endpoint, body, authHeaders) {
 			});
 		}
 		const data = await response.json().catch(() => ({}));
-		if (response.status !== 429) return { response, data };
+		// Our own spending limit (spend-guard.js) resets in hours, not seconds.
+		if (response.status !== 429 || isSpendRefusal(response)) return { response, data };
 		last = { response, data };
 		if (attempt < THROTTLE_MAX_ATTEMPTS - 1) await sleep(throttleDelayMs(response, data));
 	}
@@ -446,6 +448,7 @@ export function createRegenProvider({ apiToken } = {}) {
 			if (response.status === 404 && slugMatch && !isVersionHash) {
 				const [, owner, name, pinnedVersion] = slugMatch;
 				const version = pinnedVersion || (await resolveLatestVersion(owner, name, authHeaders));
+				noteReplicateVersion(version, `${owner}/${name}`);
 				({ response, data } = await createPrediction(
 					`${REPLICATE_BASE}/predictions`,
 					JSON.stringify({ ...requestBody, version }),

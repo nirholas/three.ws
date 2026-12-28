@@ -80,6 +80,16 @@ const MAX_OUTPUT_TOKENS = 16_384;
 function buildUpstreamBody(body, model) {
 	const out = {};
 	for (const k of UPSTREAM_BODY_FIELDS) if (body[k] !== undefined) out[k] = body[k];
+	// Only the caller's own functions. OpenRouter also accepts tools it runs
+	// itself (web search and others) and bills them even on a `:free` model.
+	if (out.tools !== undefined) {
+		out.tools = Array.isArray(out.tools) ? out.tools.filter((t) => t?.type === 'function') : [];
+		if (!out.tools.length) {
+			delete out.tools;
+			delete out.tool_choice;
+			delete out.parallel_tool_calls;
+		}
+	}
 	for (const k of ['max_tokens', 'max_completion_tokens']) {
 		const n = Number(body[k]);
 		if (Number.isFinite(n) && n > 0) out[k] = Math.min(Math.floor(n), MAX_OUTPUT_TOKENS);

@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "Paid engines are shared fairly, with the free engines always open",
+			"summary": "The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.",
+			"tags": ["improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "A shorter homepage",
 			"summary": "The homepage no longer ends with the \"See it in action\" and \"Your AI deserves a body\" sections. It now closes on the live agents grid, and the page loads two fewer 3D scenes.",
 			"tags": ["improvement"],
