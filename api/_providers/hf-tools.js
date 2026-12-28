@@ -39,6 +39,7 @@ import { fetchModel } from '../_lib/fetch-model.js';
 import { putObject, publicUrl, getObjectBuffer } from '../_lib/r2.js';
 
 const JOB_PREFIX = 'hft_';
+const JOB_ID_RE = /^hft_[a-f0-9]{32}$/;
 const STORE_PREFIX = 'forge/hf-tools';
 const INPUT_MAX_BYTES = 64 * 1024 * 1024;
 const OUTPUT_MAX_BYTES = 96 * 1024 * 1024;
@@ -167,6 +168,39 @@ async function persist(job) {
 	}
 }
 
+// The job's record: from memory, else the copy stored beside its outputs. Null
+// when neither has it.
+async function loadJob(extJobId, { fresh = false } = {}) {
+	if (!isHfToolJob(extJobId) || !JOB_ID_RE.test(extJobId)) return null;
+	const held = jobs.get(extJobId);
+	if (held && !fresh) return held;
+	try {
+		return JSON.parse((await getObjectBuffer(`${STORE_PREFIX}/${extJobId}.json`)).toString('utf8'));
+	} catch {
+		return held || null;
+	}
+}
+
+/**
+ * What a rig needs to continue elsewhere after the Space's quota ran out under
+ * it: `{ sourceUrl, handoff }`, or null for any other job. `handoff` is
+ * whatever saveHandoff() last recorded, so a job is only ever handed on once.
+ */
+export async function readHandoff(extJobId, opts) {
+	const job = await loadJob(extJobId, opts);
+	if (job?.status !== 'failed' || job.errorKind !== 'quota' || !job.sourceUrl) return null;
+	return { sourceUrl: job.sourceUrl, handoff: job.handoff || null };
+}
+
+/** Record where a quota-failed job continues, in memory and beside its outputs. */
+export async function saveHandoff(extJobId, handoff) {
+	const job = await loadJob(extJobId);
+	if (!job) return;
+	job.handoff = handoff;
+	jobs.set(extJobId, job);
+	await persist(job);
+}
+
 async function rehost(job, name, node, base, prefix, token) {
 	const buf = await downloadFirst(fileCandidates(node, base, prefix), { token, maxBytes: OUTPUT_MAX_BYTES });
 	const ext = (node.path.match(/\.([a-z0-9]+)$/i)?.[1] || 'bin').toLowerCase();
@@ -226,7 +260,11 @@ async function run(job, req) {
 				status: 'failed',
 				error: `Today's free GPU time for this tool is used up. It comes back in about ${Math.max(1, Math.round(seconds / 60))} minutes.`,
 				errorKind: 'quota',
+				retryAt: Date.now() + seconds * 1000,
 			});
+			// A rig can continue on another rigger (api/_lib/rig-provider.js), which
+			// needs the model again. Kept only for a job that ended this way.
+			if (job.mode === 'rerig' && req.sourceUrl) job.sourceUrl = req.sourceUrl;
 		} else {
 			console.warn(`[hf-tools] ${job.mode} on ${space} failed: ${err?.message || err}`);
 			Object.assign(job, {
@@ -263,20 +301,22 @@ export function createHfToolProvider() {
 		},
 
 		async status(extJobId) {
-			if (!isHfToolJob(extJobId) || !/^hft_[a-f0-9]{32}$/.test(extJobId)) return { status: 'failed', error: 'malformed job id' };
-			let job = jobs.get(extJobId);
+			if (!isHfToolJob(extJobId) || !JOB_ID_RE.test(extJobId)) return { status: 'failed', error: 'malformed job id' };
+			const job = await loadJob(extJobId);
 			if (!job) {
-				try {
-					job = JSON.parse((await getObjectBuffer(`${STORE_PREFIX}/${extJobId}.json`)).toString('utf8'));
-				} catch {
-					// Unknown here and never stored: a job from before a restart that
-					// had not finished. Its stream died with the process.
-					return { status: 'failed', error: 'This job was interrupted by a server restart. Please run it again.', code: 'hf_job_missing' };
-				}
+				// Unknown here and never stored: a job from before a restart that
+				// had not finished. Its stream died with the process.
+				return { status: 'failed', error: 'This job was interrupted by a server restart. Please run it again.', code: 'hf_job_missing' };
 			}
 			if (job.status === 'done') return { status: 'done', ...job.result, backend: 'hf-space' };
 			if (job.status === 'failed') {
-				return { status: 'failed', error: job.error, ...(job.errorKind ? { errorKind: job.errorKind } : {}), ...(job.cause ? { cause: job.cause } : {}) };
+				return {
+					status: 'failed',
+					error: job.error,
+					...(job.errorKind ? { errorKind: job.errorKind } : {}),
+					...(job.retryAt ? { retryAfter: Math.max(1, Math.ceil((job.retryAt - Date.now()) / 1000)) } : {}),
+					...(job.cause ? { cause: job.cause } : {}),
+				};
 			}
 			return { status: job.status === 'queued' ? 'queued' : 'running' };
 		},

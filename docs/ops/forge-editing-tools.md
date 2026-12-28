@@ -82,6 +82,82 @@ moment they exist (a Space's temporary files vanish within minutes), and the job
 record is stored beside them, so a poll after a restart still finds a finished
 job.
 
+## Where `auto_rig_model` on `/mcp/3d` runs
+
+The MCP tool picks its rigger itself (`api/_lib/rig-provider.js`), in the same
+order as the site's Rig button:
+
+1. **The rig worker**, when `GCP_UNIRIG_URL` and a key are set and the worker is
+   not paused as unreachable.
+2. **The free Space lane** (`rerig` in `api/_providers/hf-tools.js`), when
+   `HF_TOKEN` is set and its daily quota is not spent.
+3. **A paid Replicate rigger**, when `REPLICATE_RERIG_MODEL` is set.
+
+On 2026-12-28 production has only the second, so that is where every rig runs.
+
+| What happens | What the caller gets |
+| --- | --- |
+| A rigger takes the job | A `job_id` for `generation_status`. Space ids start with `hft_`. |
+| The job finishes | The rigged GLB, copied to first-party storage on the account's own creation row (unlisted), so the link outlives the job |
+| The Space quota is spent and nothing else is configured | A `rate_limited` tool error with `reason: "rig_busy"`, `retry_after` and `available_at`. Nothing is charged. |
+| The quota runs out after the job started, Replicate configured | One retry of the same model on Replicate, under the same `job_id` |
+| The quota runs out after the job started, nothing else configured | `generation_status` reports `rig_busy` with `retry_after`, and the allowance is handed back |
+| No rigger at all | `engine_unavailable`: "Auto-rigging is not configured on this deployment." |
+
+The limits are the ones `POST /api/forge?action=rig` applies, on the same
+buckets: the account's hourly and daily paid allowances, the platform's hourly
+breaker, and the per-person allowance when a service account acts for an X
+user. The model goes through the same preflight (`api/_lib/rig-preflight.js`).
+
+The x402 pipeline (`api/_lib/pipeline.js`) and background rigging
+(`api/_lib/auto-rig.js`, `api/_lib/reconstruct-finalize.js`) never use the
+Space, so they cannot spend the quota people rig with.
+`REPLICATE_RERIG_MODEL` turns on both background paths. The reconstruction one
+rigs only humanoids: a prompt that names an object or an animal is delivered
+unrigged, and on Replicate the prompt has to name a humanoid. Selfies have no
+prompt and count as people.
+
+### A second rigger for when the free quota is spent (checked 2026-12-28)
+
+Neither of these is connected.
+
+**Our own rig worker on the server's CPU: the better option.** `workers/rig`
+runs the same model as the Space and does not need a GPU for one model at a
+time. Measured on a 4 vCPU, 16 GB Cloud Shell machine that was also running
+other work, not on the server:
+
+| | 5,196-vertex mannequin | 73,719-vertex mesh |
+| --- | --- | --- |
+| Time per model | 43 to 62 s | 24 to 34 s |
+| Peak memory | 3.2 GB | 4.3 GB |
+
+It holds about 3 GB while idle, takes 21 to 31 s to load, and needs 2.3 GB of
+model files on disk. The output has the 52 `mixamorig:` bones and
+`src/glb-canonicalize.js` maps all of them. The measurement read the bone
+hierarchy from a finished rig, because the Mixamo template file the worker loads
+is behind a sign-in. Still to do: a CPU image (the current one is built for
+CUDA), that template file, and a timing on the server, which has fewer cores to
+spare than the test machine. Then `GCP_UNIRIG_URL` puts it first in the order.
+Licence: MIT, no cost per model.
+
+**`uthana/create-character-v1` on Replicate**, version
+`6b1fe45c55256a159804f4794afcdcdf9a54c5ca90e9883ddc725863153c727f`. The only
+public humanoid rigger there besides the old UniRig.
+
+- Input: `character_file` (GLB or FBX URL, required), `auto_rig` (default true),
+  `front_facing` (default true). Output: one GLB URL.
+- One test rig of `/avatars/mannequin.glb`: 22 s, one output, $0.20 at the list
+  price. It has the same 52 bones, and `src/glb-canonicalize.js` maps all of them.
+- One figure in a T-pose or A-pose only.
+- Licence: none is stated on Replicate. Uthana's own terms let paying customers
+  use outputs commercially without attribution, and let Uthana train on inputs
+  and outputs. Ask Uthana whether those terms cover use through Replicate, and
+  list them as a subprocessor first.
+
+Do not set `REPLICATE_RERIG_MODEL` to it yet. `api/_providers/replicate.js` sends
+the model as `source_url`, which this one does not accept, the spend guard has no
+price for it, and the variable also turns on both background paths above.
+
 ## CPU workers on the server (`deploy/oracle/cpu-workers.sh`)
 
 remesh, stylize, segment, rembg, text2motion (MoMask) and texture-region (the Magic Brush, inpaint on a Space) need no GPU. They run in their own

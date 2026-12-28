@@ -66,6 +66,22 @@ export function rigInfoIsRigged(rigInfo) {
 	return typeof joints === 'number' && joints > 0;
 }
 
+/**
+ * The humanoid check automatic rigging runs on the words a model was made from.
+ * `humanoid: false` is a confident no. `named` says the words themselves name a
+ * humanoid: false for an ambiguous prompt, which only reads as humanoid by
+ * default. Null when there are no words to read (an upload, a selfie).
+ *
+ * @param {string|null} prompt
+ * @returns {{ humanoid: boolean, named: boolean, reason: string } | null}
+ */
+export function humanoidVerdict(prompt) {
+	const text = typeof prompt === 'string' ? prompt.trim() : '';
+	if (text.length < 3) return null;
+	const { humanoid, confidence, reason } = classifyHumanoidPrompt(text);
+	return { humanoid, named: humanoid && confidence !== 'low', reason };
+}
+
 // Re-run bone-name + up-axis canonicalization on a rigged GLB so the new
 // skeleton lands in the canonical convention the clip retargeter expects —
 // identical to the canonicalization every other stored avatar gets at ingest.
@@ -197,9 +213,8 @@ export async function maybeAutoRigAvatar({
 		// on a garbage skeleton. Mirror forge_avatar: ONLY hard-skip on a confident
 		// humanoid:false; ambiguity proceeds (the user explicitly created an avatar).
 		// No prompt (raw GLB upload) → proceed; the spend caps remain the backstop.
-		const promptText = typeof prompt === 'string' ? prompt.trim() : '';
-		if (promptText.length >= 3) {
-			const verdict = classifyHumanoidPrompt(promptText);
+		const verdict = humanoidVerdict(prompt);
+		if (verdict) {
 			if (verdict.humanoid === false) {
 				await stampSourceMeta({
 					avatarId: avatar.id,

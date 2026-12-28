@@ -9,11 +9,15 @@
 //
 // createEditProvider() throws exactly when there is nothing to call at all, the
 // same "not configured" signal createRegenProvider() gave callers before.
+//
+// `workerDown` sends new jobs past the worker to the Space lane, for a caller
+// that knows the worker is unreachable (api/_lib/rig-provider.js). Jobs already
+// on the worker are still polled there.
 
 import { createRegenProvider as createGcpProvider } from '../_providers/gcp.js';
 import { createHfToolProvider, isHfToolJob } from '../_providers/hf-tools.js';
 
-export function createEditProvider() {
+export function createEditProvider({ workerDown = false } = {}) {
 	let gcp = null;
 	try {
 		gcp = createGcpProvider();
@@ -24,7 +28,7 @@ export function createEditProvider() {
 	if (!gcp && !hf.hasAnyMode()) {
 		throw new Error('GCP_RECONSTRUCTION_KEY env var is required for the gcp provider');
 	}
-	const laneFor = (mode) => (gcp?.supportsMode(mode) ? 'worker' : hf.supportsMode(mode) ? 'space' : null);
+	const laneFor = (mode) => (!workerDown && gcp?.supportsMode(mode) ? 'worker' : hf.supportsMode(mode) ? 'space' : null);
 
 	return {
 		laneFor,
