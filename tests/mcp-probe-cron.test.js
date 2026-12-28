@@ -60,6 +60,8 @@ describe('transition', () => {
 describe('runMcpProbe', () => {
 	it('writes one real row per Grok-facing server, every step timed', async () => {
 		const out = await cron.runMcpProbe({ base: origin, stepTimeoutMs: 60_000, alert });
+		// Compared as a list so a failure prints the server, the step and the reason.
+		expect(out.results.filter((r) => !r.ok)).toEqual([]);
 		expect(out.ok).toBe(true);
 		expect(out.results.map((r) => new URL(r.server).pathname).sort()).toEqual(['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams']);
 		const stored = await holder.db.sql`select * from mcp_probe_results order by server`;

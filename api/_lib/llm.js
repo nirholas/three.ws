@@ -18,9 +18,7 @@
 //     Z.AI GLM Flash, Cloudflare Workers AI, and SiliconFlow are optional
 //     keyed rungs (each skipped when its env var is unset). Cloudflare bills
 //     overage past its daily neuron allowance, so it follows the keyless rungs. NVIDIA NIM runs
-//     three Nemotron models (Super, Ultra, Lightning) on one key, each its
-//     own NIM function, so one model's throttle or retirement is not the
-//     lane's. Every new
+//     Nemotron 3.5 Lightning, one rung per nvapi key. Every new
 //     free provider is an independent quota pool, so adding one raises the
 //     ceiling of traffic the platform serves at zero marginal cost.
 //
@@ -156,18 +154,16 @@ const VERTEX_GEMINI_MODEL = process.env.VERTEX_GEMINI_MODEL || 'google/gemini-2.
 // twice as NVIDIA retired catalog entries, and each time a test restating it by
 // hand went red for a reason that had nothing to do with the code.
 export const NVIDIA_NEMOTRON_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
-// Nemotron 3 Ultra 550B on the same nvapi key: the largest free model in the
-// chain (1.6s, clean content with thinking off, measured 2026-10-08). It leads
-// the NIM rungs since Super was retired. Every NIM model is its own NVCF
-// function with its own queue and retirement date, so the Lightning rung in
-// the step-down group still answers when the Ultra function 429s, 410s, or
-// queues. The third-party models NIM also lists (DeepSeek, Kimi, GLM, Gemma)
-// queued past 60s on the free tier the same day, so they are deliberately not
-// rungs.
+// Nemotron 3 Ultra 550B, kept for the evals that name it. It led the NIM rungs
+// until 2026-12-28, when it answered 404 on the production key while Lightning,
+// on the same key and endpoint, answered in 1.2 s and 1.4 s. NVIDIA still lists
+// Ultra in GET /v1/models, so the listing proves nothing: before pinning it (or
+// any id) again, make one real chat call with the production key.
 export const NVIDIA_ULTRA_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
 // Every NIM id the free chain pins, for /api/cron/free-model-audit. The first
-// entry is the default rung that /api/cron/nvidia-lane-probes probes.
-export const NVIDIA_PINNED_MODELS = Object.freeze([NVIDIA_ULTRA_MODEL, NVIDIA_NEMOTRON_MODEL]);
+// entry is the default rung that /api/cron/nvidia-lane-probes probes and that
+// the health report pings (llm-health.js takes the first rung of each family).
+export const NVIDIA_PINNED_MODELS = Object.freeze([NVIDIA_NEMOTRON_MODEL]);
 // Kilo Code's gateway (api.kilo.ai) serves a free model pool with NO key and no
 // signup, about 200 req/hr. Its free Nemotron routes run on Kilo's own NVIDIA
 // capacity, so they are a quota pool independent of our nvapi key. Only
@@ -887,14 +883,18 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 			}));
 		});
 	}
-	// One NIM rung per nvapi key: each free key carries its own rate limit.
+	// One NIM rung per nvapi key: each free key carries its own rate limit. The
+	// first is skipped when a preferNvidia caller already led the chain with this
+	// exact key and model.
+	const nvidiaLedWithDefault = preferNvidia && (nvidiaModel || NVIDIA_NEMOTRON_MODEL) === NVIDIA_NEMOTRON_MODEL;
 	const nvidiaKeys = [...new Set([env.NVIDIA_API_KEY, ...env.NVIDIA_FALLBACK_KEYS].filter(Boolean))];
 	nvidiaKeys.forEach((key, i) => {
+		if (nvidiaLedWithDefault && key === env.NVIDIA_API_KEY) return;
 		chain.push(openaiCompatProvider({
 			name: i === 0 ? 'nvidia' : `nvidia#${i + 1}`,
 			key,
 			url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-			model: NVIDIA_ULTRA_MODEL,
+			model: NVIDIA_NEMOTRON_MODEL,
 			extraBody: NVIDIA_NO_THINK,
 			// NIM free tier queues under load (observed hanging 25s on a 900-token
 			// prompt while every other free lane failed fast), so the lane stays
@@ -1029,20 +1029,6 @@ export function providerChain({ anthropicKey, anthropicModel, grokKey = null, gr
 			url: 'https://api.siliconflow.com/v1/chat/completions',
 			model: SILICONFLOW_MODEL,
 			extraBody: { enable_thinking: false },
-		}));
-	}
-	// NIM's compact Lightning model on the primary key: a third NIM function,
-	// in the step-down group because it is a 30B. Skipped when a preferNvidia
-	// caller already led the chain with this exact model.
-	const nvidiaLedWithLightning = preferNvidia && (nvidiaModel || NVIDIA_NEMOTRON_MODEL) === NVIDIA_NEMOTRON_MODEL;
-	if (env.NVIDIA_API_KEY && !nvidiaLedWithLightning) {
-		chain.push(openaiCompatProvider({
-			name: 'nvidia:lightning',
-			key: env.NVIDIA_API_KEY,
-			url: 'https://integrate.api.nvidia.com/v1/chat/completions',
-			model: NVIDIA_NEMOTRON_MODEL,
-			extraBody: NVIDIA_NO_THINK,
-			timeoutMs: nvidiaLaneTimeoutMs(),
 		}));
 	}
 	// Last free rung: Groq's instant lane. Smaller model (a capability

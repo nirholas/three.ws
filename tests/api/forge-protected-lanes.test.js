@@ -201,7 +201,8 @@ const VARS = [
 	'REPLICATE_API_TOKEN',
 	'FORGE_SELFHOST_PRIMARY',
 	'FORGE_PREFER_FREE',
-	'GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON',
+	'GOOGLE_CLOUD_PROJECT',
+	'GCP_SERVICE_ACCOUNT_JSON',
 	'VERTEX_IMAGEN_ENABLED',
 	'VERTEX_IMAGEN_FIRST',
 	'LIVEPEER_FEDERATION_ENABLED',
@@ -773,7 +774,8 @@ function rungOrder() {
 
 function enableEveryImageRung() {
 	process.env.GOOGLE_CLOUD_PROJECT = 'protected-project';
-	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+	// A project alone no longer configures Vertex (vertexImageConfigured).
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	process.env.NVIDIA_API_KEY = 'nvidia-protected';
 	process.env.HF_TOKEN = 'hf-protected';
 	process.env.LIVEPEER_FEDERATION_ENABLED = '1';

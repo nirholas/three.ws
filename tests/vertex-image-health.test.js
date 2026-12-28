@@ -34,7 +34,7 @@ const BILLING_HOLD = Object.assign(
 beforeEach(async () => {
 	for (const k of ENV) delete process.env[k];
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
-	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	globalThis.fetch = vi.fn(async (url) => {
 		const u = String(url);
 		if (u.includes('aiplatform.googleapis.com')) return new Response('{}', { status: 200 });

@@ -38,7 +38,7 @@ const FLAT_B64 = await encodeTestImage({ flat: true });
 const THUMB_B64 = await encodeTestImage({ width: 64, height: 64 });
 
 const ORIGINAL_FETCH = globalThis.fetch;
-const ENV_KEYS = ['GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'VERTEX_IMAGEN_MODEL', 'VERTEX_IMAGEN_EDIT_MODEL'];
+const ENV_KEYS = ['GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON', 'GOOGLE_CLOUD_LOCATION', 'VERTEX_IMAGEN_MODEL', 'VERTEX_IMAGEN_EDIT_MODEL'];
 const ORIGINAL_ENV = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 
 function stubFetch(responder) {
@@ -73,6 +73,7 @@ function imagenPredictResponse(b64 = PNG_B64) {
 beforeEach(async () => {
 	for (const k of ENV_KEYS) delete process.env[k];
 	process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	// Failure cases cool the shared Vertex breaker; each case starts closed.
 	await resetVertexBreaker();
 	vi.spyOn(console, 'warn').mockImplementation(() => {});

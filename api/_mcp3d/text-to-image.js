@@ -26,7 +26,6 @@
 // The image-to-3D backend (TRELLIS / Hunyuan3D / TripoSR) reconstructs a
 // textured GLB from the generated image. Both steps share the same call site.
 
-import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import {
 	IMAGE_RUNG_KEYS,
 	readRungStates,
@@ -37,6 +36,7 @@ import {
 	statedRetryAfterSeconds,
 } from '../_lib/image-rung-breaker.js';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
+import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import { reserveProviderRateSlot, SCALE_LIMITS } from '../_lib/forge-scale.js';
 import { persistImageBase64, persistImageBytes, looksLikeImageBytes } from '../_lib/image-persist.js';
 import { editXaiImage, xaiImageConfigured } from '../_lib/xai-image.js';
@@ -768,6 +768,8 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 	// Vertex/Gemini image API have no seed input, so it is not sent there.
 	const hasSeed = Number.isInteger(seed) && seed >= 0;
 	const token = readEnv('REPLICATE_API_TOKEN');
+	// A project, a credential, and VERTEX_IMAGEN_ENABLED not switched off. Without
+	// a credential the rung is skipped here, before its breaker is ever consulted.
 	const hasVertex = vertexImageConfigured();
 	const { livepeerFederationEnabled, livepeerTextToImage } = await import('../_providers/livepeer.js');
 	const hasLivepeer = livepeerFederationEnabled();
@@ -941,7 +943,7 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 	if (!token) {
 		throw Object.assign(
 			new Error(
-				'text-to-image is not configured: set NVIDIA_API_KEY (NIM), GOOGLE_CLOUD_PROJECT (Vertex AI), or REPLICATE_API_TOKEN (Replicate)',
+				'text-to-image is not configured: set NVIDIA_API_KEY (NIM), GOOGLE_CLOUD_PROJECT with GCP_SERVICE_ACCOUNT_JSON (Vertex AI), or REPLICATE_API_TOKEN (Replicate)',
 			),
 			{ code: 'unconfigured' },
 		);

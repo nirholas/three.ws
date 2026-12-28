@@ -83,7 +83,7 @@ function routeFetch() {
 function vertexFails(err) {
 	vertexState.configured = true;
 	process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	vertexState.generate = vi.fn(async () => {
 		throw err;
 	});
@@ -412,7 +412,7 @@ describe('the time budget leaves the keyless rung enough to finish', () => {
 		process.env.HF_TOKEN = 'hf-test';
 		vertexState.configured = true;
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.generate = vi.fn(
 			(_p, { timeoutMs }) =>
 				new Promise((_, reject) =>

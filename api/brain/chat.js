@@ -400,6 +400,9 @@ const PROVIDERS = {
 		maxOutput: 16384,
 		description: 'NVIDIA’s largest Nemotron MoE. Strongest reasoning, math, code and planning, free on NIM.',
 		reasoningTrace: true,
+		// NVIDIA answers 404 for Ultra on the production key (2026-12-28) while
+		// still listing it, so the same model's free OpenRouter route backs it up.
+		openrouterModel: 'nvidia/nemotron-3-ultra-550b-a55b:free',
 		native: () => (env.NVIDIA_API_KEY ? nvidia('nvidia/nemotron-3-ultra-550b-a55b') : null),
 	},
 	'nvidia-nemotron-nano': {
@@ -519,6 +522,9 @@ function buildFallback(spec, primary) {
 	return openrouter()(spec.openrouterModel);
 }
 
+// Picks that already run on the NVIDIA model freeFallbackChain would add.
+const NVIDIA_LIGHTNING_PICKS = new Set(['nvidia-nemotron-120b', 'nvidia-nemotron-nano']);
+
 // The last line of defense: free providers the platform can always fall back to
 // when the requested model's primary AND mirror routes both fail before any
 // token streamed. Free-first platform policy (api/_lib/llm.js): the user gets
@@ -545,7 +551,9 @@ export function freeFallbackChain(providerKey, spec, primary) {
 			meter: { provider: i > 0 ? `openrouter#${i + 1}` : 'openrouter', model: DEFAULT_FREE_MODEL },
 		});
 	});
-	if (env.NVIDIA_API_KEY && !providerKey.startsWith('nvidia-')) {
+	// Skipped only when the pick itself already ran on this model: someone who
+	// picked Ultra and got NVIDIA's refusal still has Lightning to fall back on.
+	if (env.NVIDIA_API_KEY && !NVIDIA_LIGHTNING_PICKS.has(providerKey)) {
 		chain.push({
 			label: 'nvidia/nemotron-3.5-lightning-30b-a3b',
 			model: nvidia('nvidia/nemotron-3.5-lightning-30b-a3b'),

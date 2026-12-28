@@ -16,6 +16,9 @@ const RETIRED_NIM_MODELS = Object.freeze({
 	'nvidia/nemotron-3-super-120b-a12b': '2026-10-03',
 	'nvidia/nemotron-3-nano-30b-a3b': '2026-09-10',
 	'meta/llama-3.3-70b-instruct': '2026-08-26',
+	// Still listed by GET /v1/models, but 404 on the production key while
+	// Lightning answered on the same key (measured 2026-12-28).
+	'nvidia/nemotron-3-ultra-550b-a55b': '2026-12-28',
 });
 
 const ENV_KEYS = ['NVIDIA_API_KEY', 'NVIDIA_FALLBACK_KEYS'];
@@ -56,5 +59,37 @@ describe('NIM pins in the free chain', () => {
 		const names = llm.providerChain().map((p) => p.name);
 		expect(names).toContain('nvidia');
 		expect(names).toContain('nvidia#2');
+	});
+
+	// 2026-12-28: forge health read `nvidia: 404 Not Found` because the first NIM
+	// rung, which is the one the probe pings, was on Ultra. Both paths must send
+	// the same model to the same endpoint.
+	it('the health probe and a real completion call the live model on the NIM chat endpoint', async () => {
+		const NIM = 'https://integrate.api.nvidia.com/v1/chat/completions';
+		const LIVE = 'nvidia/nemotron-3.5-lightning-30b-a3b';
+		expect(llm.NVIDIA_PINNED_MODELS[0]).toBe(LIVE);
+		const sent = [];
+		const realFetch = globalThis.fetch;
+		// NVIDIA as measured: Lightning answers, any other id is a 404.
+		globalThis.fetch = vi.fn(async (url, opts = {}) => {
+			if (String(url) !== NIM) return new Response('{}', { status: 503 });
+			const body = JSON.parse(opts.body);
+			sent.push({ model: body.model, auth: new Headers(opts.headers).get('authorization'), thinking: body.chat_template_kwargs?.enable_thinking });
+			if (body.model !== LIVE) return new Response('404 page not found', { status: 404, statusText: 'Not Found' });
+			return new Response(JSON.stringify({ model: LIVE, choices: [{ message: { content: 'pong' } }], usage: { prompt_tokens: 1, completion_tokens: 1 } }), { status: 200, headers: { 'content-type': 'application/json' } });
+		});
+		try {
+			const { probeLlmHealth } = await import('../../api/_lib/llm-health.js');
+			const health = await probeLlmHealth();
+			expect(health.nvidia).toMatchObject({ status: 'ok' });
+			expect(sent).toEqual([{ model: LIVE, auth: 'Bearer nvapi-x', thinking: false }]);
+
+			sent.length = 0;
+			const out = await llm.llmComplete({ user: 'ping', timeoutMs: 20_000 });
+			expect(out).toMatchObject({ provider: 'nvidia', text: 'pong' });
+			expect(sent).toEqual([{ model: LIVE, auth: 'Bearer nvapi-x', thinking: false }]);
+		} finally {
+			globalThis.fetch = realFetch;
+		}
 	});
 });

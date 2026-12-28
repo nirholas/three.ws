@@ -845,7 +845,7 @@ export function createRegenProvider() {
 			const resets = live.map((f) => f.quotaResetSeconds).filter((n) => n > 0);
 			const resetSeconds = quotaExhausted && resets.length ? Math.min(...resets) : null;
 			if (quotaExhausted) {
-				await markLaneUnhealthy('huggingface', Math.min(HF_QUOTA_COOLDOWN_SECONDS, resetSeconds ?? HF_QUOTA_COOLDOWN_SECONDS));
+				await markLaneUnhealthy('huggingface', Math.min(HF_QUOTA_COOLDOWN_SECONDS, resetSeconds ?? HF_QUOTA_COOLDOWN_SECONDS), 'quota');
 				await noteFreeQuotaReset(resetSeconds ?? HF_QUOTA_COOLDOWN_SECONDS);
 			}
 			throw Object.assign(

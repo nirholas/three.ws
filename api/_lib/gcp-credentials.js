@@ -46,20 +46,19 @@ export function gcpCredentialsAvailable(source = globalThis.process?.env || {}) 
 	return adcFileExists(source);
 }
 
-/** True when the Vertex Gemini rung can run: a project and a credential. */
-export function vertexGeminiConfigured(source = globalThis.process?.env || {}) {
-	return Boolean(read(source, 'GOOGLE_CLOUD_PROJECT')) && gcpCredentialsAvailable(source);
-}
-
 /**
- * True when the Vertex text-to-image rung can run: a project, a credential, and
- * VERTEX_IMAGEN_ENABLED not switched off (0/false/no/off; unset means on). The
- * ladder (text-to-image.js), its health view (image-rung-breaker.js) and the
- * image-lane report (ai-image-lanes.js) all read this one gate, so a rung that
- * could only fail its token exchange is unconfigured everywhere, not a tripped
- * breaker.
+ * True when the Vertex image rung can run: a project, a credential, and
+ * VERTEX_IMAGEN_ENABLED not set to 0/false/no/off. Every surface that paints on
+ * Vertex or reports on it asks this, so a server with a project name and no
+ * credential reads as unconfigured instead of failing the token exchange,
+ * tripping the rung's breaker and being reported as a broken provider.
  */
 export function vertexImageConfigured(source = globalThis.process?.env || {}) {
 	if (/^(0|false|no|off)$/i.test(read(source, 'VERTEX_IMAGEN_ENABLED'))) return false;
 	return vertexGeminiConfigured(source);
+}
+
+/** True when the Vertex Gemini rung can run: a project and a credential. */
+export function vertexGeminiConfigured(source = globalThis.process?.env || {}) {
+	return Boolean(read(source, 'GOOGLE_CLOUD_PROJECT')) && gcpCredentialsAvailable(source);
 }

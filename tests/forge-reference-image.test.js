@@ -12,6 +12,8 @@ import { REAL_PNG_B64 } from './_helpers/real-image.js';
 import { resetVertexBreaker } from '../api/_lib/vertex-image-breaker.js';
 
 process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+
+process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 delete process.env.VERTEX_IMAGEN_ENABLED;
 delete process.env.VERTEX_IMAGEN_MODEL;
 

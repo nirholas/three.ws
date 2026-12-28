@@ -513,6 +513,21 @@ than the paid default if the paid account is tripped: a cooling free lane
 answers at once with its real wait, while a tripped paid lane can only repeat
 its 402. With the paid account healthy, it stays the documented last resort.
 
+When the free Spaces lane is the only one left, three things no longer refuse a
+request (`api/_lib/forge-hf-admission.js`, `hfPauseSeconds` in
+`forge-capacity.js`): a request that finds every slot taken waits up to 20 s for
+one (`FORGE_HF_SLOT_WAIT_MS`) and otherwise answers `free_lane_full` with a 20 s
+retry, counted apart from `all_lanes_failed`; a job a Space took and failed does
+not pause the lane for the next person; and a finished job clears the stored
+quota reset time. `all_lanes_failed` with the lane cooling for `quota` means the
+Hugging Face account's daily GPU time is spent, which only the clock or a bigger
+plan fixes.
+
+The Vertex image rung follows the same credential rule as the Vertex chat rung:
+`GOOGLE_CLOUD_PROJECT` without a credential reads `unconfigured` in
+`image_ladder` and is skipped (`vertexImageConfigured` in
+`api/_lib/gcp-credentials.js`).
+
 The LLM chain (`api/_lib/llm.js`) keeps its own per-instance rung memory: 401,
 402, 403, 404, 410 and any billing refusal (including OpenAI's 429
 `billing_not_active`) sit out 30 minutes; a plain 429 sits out as long as the
@@ -534,7 +549,8 @@ sudo node scripts/forge-env-audit.mjs --env-file /opt/three-ws/app.env --health 
 variable the 3D lanes (read from `BACKENDS` in `forge-tiers.js`), the reference
 image ladder, the LLM chain and the shared store need, whether each is set, what
 live health says about the provider behind it, and a "To do" list (set, top up,
-replace key, fix billing). It never prints a value. Production's env is
+replace key, fix billing). It also lists the CPU editing workers and, when any is
+missing, the one server command that starts them all. It never prints a value. Production's env is
 `/opt/three-ws/app.env` on the Oracle server.
 
 ## Credentials

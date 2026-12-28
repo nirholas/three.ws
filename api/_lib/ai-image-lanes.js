@@ -181,10 +181,11 @@ async function probeNim() {
 async function probeVertex() {
 	const project = readEnv('GOOGLE_CLOUD_PROJECT');
 	if (!vertexImageConfigured()) {
-		// A project with no credential is a rung the ladder leaves out, not a lane
-		// that is down; say which half is missing.
-		const detail = project && !gcpCredentialsAvailable() ? { detail: 'GOOGLE_CLOUD_PROJECT is set but no GCP credential is' } : {};
-		return { configured: false, status: 'unconfigured', ...detail };
+		return {
+			configured: false,
+			status: 'unconfigured',
+			...(project && !gcpCredentialsAvailable() ? { detail: 'GCP_SERVICE_ACCOUNT_JSON not set' } : {}),
+		};
 	}
 	// Probe the model the lane will actually call: the primary, and the retired
 	// fallback only when Vertex says the primary is not served, exactly like a

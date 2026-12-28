@@ -1023,9 +1023,11 @@ describe('/api/llm/anthropic: fallback chain integrity', () => {
 		expect(chain).not.toContain('llama-3.3-70b-versatile');
 	});
 
-	it('backs the requested model with a live Groq rung, then NVIDIA Ultra', () => {
+	it('backs the requested model with a live Groq rung, then NVIDIA Lightning', () => {
 		const chain = modelFallbackChain('google/gemma-4-31b-it:free');
-		expect(chain.slice(1, 3)).toEqual(['qwen/qwen3.8-27b', 'nvidia/nemotron-3-ultra-550b-a55b']);
+		expect(chain.slice(1, 3)).toEqual(['qwen/qwen3.8-27b', 'nvidia/nemotron-3.5-lightning-30b-a3b']);
+		// Ultra answers 404 on the production key (2026-12-28): never an automatic rung.
+		expect(chain).not.toContain('nvidia/nemotron-3-ultra-550b-a55b');
 	});
 });
 

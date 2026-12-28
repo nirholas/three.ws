@@ -123,7 +123,7 @@ describe('textToImage: Vertex quality lane leads by default', () => {
 	it('serves from Vertex before NIM when both are configured (credit-burner first)', async () => {
 		process.env.NVIDIA_API_KEY = 'nvapi-test';
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		const png = Buffer.from('vertex-first-png').toString('base64');
 		vertexState.generate = vi.fn(async () => ({
@@ -143,7 +143,7 @@ describe('textToImage: Vertex quality lane leads by default', () => {
 	it('falls from a failed Vertex lead to NIM without surfacing an error', async () => {
 		process.env.NVIDIA_API_KEY = 'nvapi-test';
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		vertexState.generate = vi.fn(async () => {
 			throw new Error('vertex down');
@@ -163,7 +163,7 @@ describe('textToImage: Vertex quality lane leads by default', () => {
 		process.env.VERTEX_IMAGEN_FIRST = '0';
 		process.env.NVIDIA_API_KEY = 'nvapi-test';
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		vertexState.generate = vi.fn(async () => ({ imageUrl: 'data:image/png;base64,AAAA' }));
 		const calls = stubFetch([['ai.api.nvidia.com', () => nimSuccessResponse()]]);
@@ -187,7 +187,7 @@ describe('textToImage: NIM FLUX free lane (legacy NIM-first order)', () => {
 	it('serves from NIM and never touches Vertex or Replicate', async () => {
 		process.env.NVIDIA_API_KEY = 'nvapi-test';
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.REPLICATE_API_TOKEN = 'r8_test_token';
 		vertexState.configured = true;
 		vertexState.generate = vi.fn(async () => ({ imageUrl: 'data:image/png;base64,AAAA' }));
@@ -228,7 +228,7 @@ describe('textToImage: NIM FLUX free lane (legacy NIM-first order)', () => {
 	it('falls through to Vertex when NIM fails', async () => {
 		process.env.NVIDIA_API_KEY = 'nvapi-test';
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		const png = Buffer.from('vertex-png').toString('base64');
 		vertexState.generate = vi.fn(async () => ({
@@ -250,7 +250,7 @@ describe('textToImage: NIM FLUX free lane (legacy NIM-first order)', () => {
 	it('falls all the way through NIM → Vertex → Replicate', async () => {
 		process.env.NVIDIA_API_KEY = 'nvapi-test';
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.REPLICATE_API_TOKEN = 'r8_test_token';
 		vertexState.configured = true;
 		vertexState.generate = vi.fn(async () => {
@@ -492,7 +492,7 @@ describe('textToImage: Livepeer federation lane counts as a real fallback', () =
 
 	it('hands a failed Vertex lead off to Livepeer when it is the only lane downstream', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		vertexState.generate = async () => {
 			throw new Error('vertex exploded');
@@ -525,7 +525,7 @@ describe('textToImage: Livepeer federation lane counts as a real fallback', () =
 describe('textToImage: Vertex → Replicate fallback', () => {
 	it('falls back to Replicate flux when the Vertex path throws', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.REPLICATE_API_TOKEN = 'r8_test_token';
 		vertexState.configured = true;
 		vertexState.generate = async () => {
@@ -545,7 +545,7 @@ describe('textToImage: Vertex → Replicate fallback', () => {
 
 	it('hands a Vertex failure to the keyless rung when no Replicate token exists (2026-11-26: it was thrown as the terminal error)', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		vertexState.generate = async () => {
 			throw Object.assign(new Error('vertex broke'), { providerStatus: 403 });
@@ -803,7 +803,7 @@ describe('textToImage: Vertex → Replicate fallback', () => {
 
 	it('persists a Vertex data: URI to object storage and returns the https URL', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		vertexState.configured = true;
 		const png = Buffer.from('fake-png-bytes').toString('base64');
 		vertexState.generate = async () => ({
@@ -825,7 +825,7 @@ describe('textToImage: Vertex → Replicate fallback', () => {
 describe('textToImage: VERTEX_IMAGEN_ENABLED gate', () => {
 	it('unset ⇒ current behavior: Vertex serves when the project is set', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.REPLICATE_API_TOKEN = 'r8_test_token';
 		vertexState.configured = true;
 		vertexState.generate = vi.fn(async () => ({
@@ -844,7 +844,7 @@ describe('textToImage: VERTEX_IMAGEN_ENABLED gate', () => {
 
 	it('=0 forces the Vertex lane off, falling through to Replicate', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.REPLICATE_API_TOKEN = 'r8_test_token';
 		process.env.VERTEX_IMAGEN_ENABLED = '0';
 		vertexState.configured = true;
@@ -863,7 +863,7 @@ describe('textToImage: VERTEX_IMAGEN_ENABLED gate', () => {
 
 	it('=1 keeps the Vertex lane on', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
-		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		process.env.VERTEX_IMAGEN_ENABLED = '1';
 		vertexState.configured = true;
 		vertexState.generate = vi.fn(async () => ({

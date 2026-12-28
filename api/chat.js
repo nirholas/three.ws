@@ -2109,10 +2109,9 @@ const FALLBACK_SIBLINGS = {
 	openrouter: OPENROUTER_SIBLINGS,
 	groq: ['openai/gpt-oss-20b'],
 	// Like Groq, NVIDIA NIM rate-limits per key (one account), so a second NIM
-	// model would re-hit the same throttle: keep a single slot and give the
-	// next fallback slot to a different provider. Every NIM model is its own
-	// function with its own queue, so the step-down is Lightning, the other
-	// model the free chain pins (NVIDIA_PINNED_MODELS in api/_lib/llm.js).
+	// model would re-hit the same throttle: keep a single slot, the model the
+	// free chain pins (NVIDIA_PINNED_MODELS in api/_lib/llm.js). It is also the
+	// default, so it only adds a rung when the caller picked another NIM model.
 	nvidia: ['nvidia/nemotron-3.5-lightning-30b-a3b'],
 	// Same one-account rationale as Groq/NVIDIA: one slot each, then move on
 	// to a different provider.

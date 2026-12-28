@@ -18,6 +18,7 @@
 
 import { llmComplete } from '../llm.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from '../openrouter-attribution.js';
+import { PROVIDER_MODEL_DEFAULTS } from '../chat-models.js';
 import { recordEvent } from '../usage.js';
 import { costMicroUsd } from '../llm-pricing.js';
 
@@ -194,15 +195,13 @@ export function writerRungs(env = process.env) {
 		}
 	}
 	if (env.NVIDIA_API_KEY) {
-		// Three separate NIM functions on one key: Kimi writes the best specs,
-		// the Nemotron pair answers when Kimi's host is queued or stalled.
-		for (const model of ['moonshotai/kimi-k3', 'nvidia/nemotron-3-ultra-550b-a55b']) {
-			rungs.push(
-				chat('nvidia', 'https://integrate.api.nvidia.com/v1/chat/completions', env.NVIDIA_API_KEY, model, {
-					body: { chat_template_kwargs: { thinking: false, enable_thinking: false } },
-				}),
-			);
-		}
+		// The model the free chain pins. Kimi K3 is gone from NVIDIA's catalog and
+		// Ultra answers 404 on the production key (both seen 2026-12-28).
+		rungs.push(
+			chat('nvidia', 'https://integrate.api.nvidia.com/v1/chat/completions', env.NVIDIA_API_KEY, PROVIDER_MODEL_DEFAULTS.nvidia, {
+				body: { chat_template_kwargs: { thinking: false, enable_thinking: false } },
+			}),
+		);
 	}
 	return rungs;
 }

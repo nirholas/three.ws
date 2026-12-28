@@ -24,7 +24,7 @@ production are routinely dead and a chain that depends on them fails:
 | 2 | Cerebras `llama-3.3-70b` | `CEREBRAS_API_KEY` | free | not configured in prod |
 | 3 | OpenRouter `:free` routes, one rung per key | `OPENROUTER_API_KEY`, `OPENROUTER_FALLBACK_KEYS` | free | **model id was dead 2026-09-04**: `openai/gpt-oss-20b:free` was retired and 404'd all five rungs at once (fixed, now `google/gemma-4-31b-it:free`). The account is separately capped at 1,000 free-model requests/DAY across every key (they share one owner), and was at 0 remaining when measured. |
 | 4 | NVIDIA NIM `nvidia/nemotron-3-super-120b-a12b` | `NVIDIA_API_KEY` (+ `NVIDIA_FALLBACK_KEYS`, one rung each) | free | **retired upstream 2026-10-24**: NVIDIA stopped serving the Super function while still listing it, so it answers 404 (it served 200 in 1.8s-10.5s on 2026-09-04, when it carried the whole platform with Groq token-capped, OpenRouter dead and both paid anchors on billing holds). It is still pinned in `llm.js`, so the chain attempts it and falls through to 4b. Chat, the tool chain, `/brain` and the CAD and anatomy writers no longer default to it: `PROVIDER_MODEL_DEFAULTS.nvidia` is now the Lightning model (14b), with Ultra (4b) as its fallback. |
-| 4b | NVIDIA NIM `nvidia/nemotron-3-ultra-550b-a55b` | `NVIDIA_API_KEY` | free | **serving** (200, 1.8s through `llmComplete`, 2026-10-08). Added 2026-10-08. A separate NIM function on the same key, so it survives the Super function being throttled, queued, or retired (which is what happened on 2026-10-24). |
+| 4b | NVIDIA NIM `nvidia/nemotron-3-ultra-550b-a55b` | `NVIDIA_API_KEY` | free | **removed from the chain 2026-12-28**: it answers 404 on the production key, though NVIDIA still lists it in `GET /v1/models`. Lightning (`nvidia/nemotron-3.5-lightning-30b-a3b`) answered on the same key in 1.2 s and 1.4 s and now holds the NIM rung, one per key. Before pinning any NIM id, make one real chat call with the production key; the listing is not proof. |
 | 5 | SambaNova `Meta-Llama-3.3-70B-Instruct` | `SAMBANOVA_API_KEY` | free | added 2026-08-05; skipped when the key is unset |
 | 6 | Mistral `mistral-small-latest` (Experiment tier) | `MISTRAL_API_KEY` | free | added 2026-08-05; skipped when the key is unset |
 | 7 | Z.AI `glm-4.7-flash` | `ZAI_API_KEY` | free | added 2026-08-05; skipped when the key is unset |
@@ -37,7 +37,7 @@ production are routinely dead and a chain that depends on them fails:
 | 12 | Pollinations `openai-fast` | none (keyless) | free | **serving** (200, ~3.7s, 2026-08-02) |
 | 13 | LLM7.io `gemma4:31b` | none (keyless); `LLM7_API_KEY` optional | free | **serving keyless** (200, 1.1s through `llmComplete`, 2026-10-08). The anonymous tier answered 401 on 2026-09-02 and reopened for LLM7's `turbo` models; the old pin `gemini-3.1-flash-lite` moved to the paid `pro` tier. Keyless again since 2026-10-08. |
 | 14 | SiliconFlow `Qwen/Qwen3-8B` | `SILICONFLOW_API_KEY` | free | added 2026-08-05; skipped when the key is unset |
-| 14b | NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` | `NVIDIA_API_KEY` | free | **serving** (200, 0.7s through `llmComplete`, 2026-10-08). Added 2026-10-08 as a step-down: a third NIM function on the primary key. |
+| 14b | NVIDIA NIM `nvidia/nemotron-3.5-lightning-30b-a3b` | `NVIDIA_API_KEY` | free | **serving** (200, 0.7s through `llmComplete`, 2026-10-08). Since 2026-12-28 it is the NIM rung itself (row 4b), one per key, not a separate step-down. |
 | 15 | Groq `openai/gpt-oss-20b` | `GROQ_API_KEY` | free | serving (a third separate per-model quota) |
 | 16 | Vertex Claude | GCP service account + `VERTEX_CLAUDE_ENABLED=1` | GCP credits | **off and unentitled** (see below) |
 | 17 | Anthropic first-party | `ANTHROPIC_API_KEY` | paid | **absent** (no key anywhere) |
@@ -48,7 +48,7 @@ production are routinely dead and a chain that depends on them fails:
 The 2026-08-05 widening (SambaNova, Mistral, Z.AI, Cloudflare, LLM7,
 SiliconFlow) added six independent free quota pools; each is documented with
 its tier limits in `docs/free-llm-providers.md`. The 2026-10-08 round added
-the Nemotron Ultra and Lightning rungs on the existing NIM key, the keyless
+the Nemotron Lightning rung on the existing NIM key, the keyless
 Kilo Code gateway, and made LLM7 keyless again, so the keyless floor a
 zero-env deployment falls to is now five rungs across four providers: Kilo
 (Ultra, then Super), OVH, Pollinations, and LLM7. OVH and Pollinations both
@@ -120,7 +120,7 @@ to read, edit or undo.
 Printed by `providerChain({ task: 'forge_director' })` with the keys production
 holds (Vertex Claude primary, Groq, OpenRouter, NVIDIA, Hugging Face, OpenAI).
 `forge_enhance` builds the same list. Forge Spark sends `engine: 'nemotron'`,
-which puts NVIDIA Lightning first and drops its later Lightning rung.
+which puts NVIDIA Lightning first and drops the later rung on the same key.
 
 1. `vertex-anthropic` Claude Haiku 4.5 (Vertex)
 2. `groq` `qwen/qwen3.8-27b`
@@ -128,7 +128,7 @@ which puts NVIDIA Lightning first and drops its later Lightning rung.
 4. `openrouter` `google/gemma-4-31b-it:free`
 5. `openrouter:nemotron-3.5-super-vl` (`:free`)
 6. `openrouter:nemotron-3-ultra-550b-a55b` (`:free`)
-7. `nvidia` Nemotron Ultra on `integrate.api.nvidia.com`
+7. `nvidia` `nvidia/nemotron-3.5-lightning-30b-a3b` on `integrate.api.nvidia.com`
 8. `huggingface` `meta-llama/Llama-3.3-70B-Instruct`
 9. `kilo` Nemotron Ultra (keyless)
 10. `kilo:super` Nemotron Super VL (keyless)
@@ -136,9 +136,8 @@ which puts NVIDIA Lightning first and drops its later Lightning rung.
 12. `vertex-gemini` `google/gemini-2.5-flash`
 13. `pollinations` `openai-fast` (keyless)
 14. `llm7` `gemma4:31b` (keyless)
-15. `nvidia:lightning` `nvidia/nemotron-3.5-lightning-30b-a3b`
-16. `groq#instant` `openai/gpt-oss-20b`
-17. `openai` `gpt-5.4-nano` (paid tail)
+15. `groq#instant` `openai/gpt-oss-20b`
+16. `openai` `gpt-5.4-nano` (paid tail)
 
 The director also tries watsonx Granite first, for at most 4 s of its budget, when
 `WATSONX_API_KEY` is set. Enhance tries Vertex Gemini directly first, for at

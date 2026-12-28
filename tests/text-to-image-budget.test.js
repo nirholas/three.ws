@@ -12,7 +12,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { resetImageRungBreakers } from '../api/_lib/image-rung-breaker.js';
 
 process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
-process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
+
+process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 process.env.NVIDIA_API_KEY = 'nim-test-key';
 delete process.env.REPLICATE_API_TOKEN;
 delete process.env.LIVEPEER_FEDERATION_ENABLED;

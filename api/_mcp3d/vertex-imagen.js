@@ -58,7 +58,7 @@
 // after the window exactly one request probes. A safety block never cools.
 
 import { getGcpAccessToken } from '../_lib/gcp-auth.js';
-import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
+import { gcpCredentialsAvailable, vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import { imageModelChain, isModelNotFound } from '../_lib/image-model.js';
 import { validateGeneratedImage } from '../_lib/image-validate.js';
 import {
@@ -201,10 +201,20 @@ function isKnobRejection(err) {
   return err?.providerStatus === 400 && classifyVertexFailure(err) !== 'safety';
 }
 
-// Return true if the Vertex image lane can run: a GCP project, a credential to
-// mint a token with, and the lane not switched off (gcp-credentials.js).
+// True when this lane can run: a GCP project, a credential, and the lane not
+// switched off with VERTEX_IMAGEN_ENABLED.
 export function isConfigured() {
   return vertexImageConfigured();
+}
+
+// Thrown before the breaker, so a missing credential is never recorded there as
+// a Vertex failure.
+function assertCredential() {
+  if (gcpCredentialsAvailable()) return;
+  throw Object.assign(
+    new Error('Vertex AI image lane is not configured (no Google Cloud credential, set GCP_SERVICE_ACCOUNT_JSON)'),
+    { code: 'unconfigured' },
+  );
 }
 
 // Generate an image from a text prompt.
@@ -238,6 +248,7 @@ export async function generateImage(
       { code: 'unconfigured' },
     );
   }
+  assertCredential();
 
   const location = imageLaneLocation();
 
@@ -372,6 +383,7 @@ export async function editImage(imageUrl, prompt, { maskUrl = null, ignoreBreake
       { code: 'unconfigured' },
     );
   }
+  assertCredential();
 
   const location = imageLaneLocation();
   // The caller's source image is decoded before the breaker: a bad source is the

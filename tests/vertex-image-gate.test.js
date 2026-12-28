@@ -43,7 +43,7 @@ describe('a GCP project with no credential', () => {
 		globalThis.fetch = vi.fn(async () => new Response(null, { status: 200 }));
 		expect(vertexImageConfigured()).toBe(false);
 		expect(imageLaneConfig().vertex).toBe(false);
-		expect((await imageLaneHealth()).lanes.vertex).toMatchObject({ configured: false, status: 'unconfigured', detail: expect.stringMatching(/no GCP credential/) });
+		expect((await imageLaneHealth()).lanes.vertex).toMatchObject({ configured: false, status: 'unconfigured', detail: expect.stringMatching(/GCP_SERVICE_ACCOUNT_JSON not set/) });
 		expect(await vertexRung()).toMatchObject({ configured: false, state: 'unconfigured' });
 	});
 

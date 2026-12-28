@@ -34,9 +34,9 @@
 // reference-image module's own Vertex attempt (forge-reference-image.js) and the
 // NIM line of the image health probe (ai-image-lanes.js).
 
-import { vertexImageConfigured } from './gcp-credentials.js';
 import { createHash } from 'node:crypto';
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from './cache.js';
+import { vertexImageConfigured } from './gcp-credentials.js';
 import { markProviderCooldown, clearProviderCooldown, providersInCooldown, providerCooldownUntil } from './provider-health.js';
 
 // Breaker keys, one per rung. The Vertex key is shared with the

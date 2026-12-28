@@ -700,11 +700,11 @@ export const PROVIDER_MODEL_DEFAULTS = {
 	openrouter: DEFAULT_FREE_MODEL,
 	groq: 'qwen/qwen3.8-27b',
 	// The lead NIM rung of api/_lib/llm.js (NVIDIA_PINNED_MODELS[0]), which is the
-	// model /api/cron/nvidia-lane-probes watches. Lightning led here until
-	// 2026-11-26, when it stalled past the per-call cutoff on every request while
-	// the probed model answered in 1.3 s; tests/chat-models.test.js holds the two
-	// in step. This file cannot import llm.js (llm.js imports this file).
-	nvidia: 'nvidia/nemotron-3-ultra-550b-a55b',
+	// model /api/cron/nvidia-lane-probes watches; tests/chat-models.test.js holds
+	// the two in step. Ultra led from 2026-11-26 (Lightning was stalling that day)
+	// until 2026-12-28, when it answered 404 on the production key and Lightning
+	// answered in 1.2 s. This file cannot import llm.js (llm.js imports this file).
+	nvidia: 'nvidia/nemotron-3.5-lightning-30b-a3b',
 	sambanova: 'Meta-Llama-3.3-70B-Instruct',
 	mistral: 'mistral-small-latest',
 	zai: 'glm-4.7-flash',

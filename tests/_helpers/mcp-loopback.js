@@ -39,6 +39,10 @@ export async function startMcpLoopback({ extraRoutes = {} } = {}) {
 		}
 		return handler(req, res);
 	});
+	// Node drops an idle connection after 5 s. On a busy machine a cold import
+	// blocks this process for longer than that, and the client's next request then
+	// lands on a closed socket (ECONNRESET). Same value as server/index.mjs.
+	server.keepAliveTimeout = 620_000;
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const origin = `http://127.0.0.1:${server.address().port}`;
 	process.env.PUBLIC_APP_ORIGIN = origin;
