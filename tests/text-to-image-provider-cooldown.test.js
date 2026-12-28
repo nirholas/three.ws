@@ -15,6 +15,7 @@ import { resetImageRungBreakers } from '../api/_lib/image-rung-breaker.js';
 process.env.NVIDIA_API_KEY = 'nim-test-key';
 process.env.HF_TOKEN = 'hf-token';
 process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 delete process.env.REPLICATE_API_TOKEN;
 delete process.env.LIVEPEER_FEDERATION_ENABLED;
 delete process.env.TEXT_TO_IMAGE_BUDGET_MS;

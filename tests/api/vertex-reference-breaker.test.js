@@ -24,6 +24,7 @@ delete process.env.KV_REST_API_URL;
 delete process.env.KV_REST_API_TOKEN;
 delete process.env.REDIS_URL;
 process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 delete process.env.VERTEX_IMAGEN_ENABLED;
 delete process.env.VERTEX_IMAGEN_MODEL;
 delete process.env.FORGE_REF_IMAGE_PROVIDER;

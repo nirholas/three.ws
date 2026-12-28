@@ -10,6 +10,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+
+process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 delete process.env.NVIDIA_API_KEY;
 delete process.env.REPLICATE_API_TOKEN;
 delete process.env.HF_TOKEN;

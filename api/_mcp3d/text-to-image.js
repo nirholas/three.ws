@@ -34,6 +34,7 @@ import {
 	statedRetryAfterSeconds,
 } from '../_lib/image-rung-breaker.js';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
+import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
 import { reserveProviderRateSlot, SCALE_LIMITS } from '../_lib/forge-scale.js';
 import { persistImageBase64, persistImageBytes, looksLikeImageBytes } from '../_lib/image-persist.js';
 import { editXaiImage, xaiImageConfigured } from '../_lib/xai-image.js';
@@ -193,18 +194,6 @@ const NIM_DIMENSIONS = {
 function readEnv(name) {
 	if (typeof process !== 'undefined' && process.env && process.env[name]) return process.env[name];
 	return null;
-}
-
-// Explicit on/off gate for the Vertex image lane, independent of
-// GOOGLE_CLOUD_PROJECT (which Vertex Claude and the workers also need — too blunt
-// to double as this lane's switch). Unset ⇒ today's behavior: the lane is active
-// whenever the project is set. Set VERTEX_IMAGEN_ENABLED to 0/false/no/off to
-// force the lane off without unsetting the shared GCP project; anything else
-// (1/true/…) keeps it on.
-function vertexImagenEnabled() {
-	const raw = readEnv('VERTEX_IMAGEN_ENABLED');
-	if (raw == null) return true; // unset ⇒ preserve current behavior
-	return !/^(0|false|no|off)$/i.test(String(raw).trim());
 }
 
 // Record which provider actually served an image so spend attribution and
@@ -777,7 +766,9 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 	// Vertex/Gemini image API have no seed input, so it is not sent there.
 	const hasSeed = Number.isInteger(seed) && seed >= 0;
 	const token = readEnv('REPLICATE_API_TOKEN');
-	const hasVertex = !!readEnv('GOOGLE_CLOUD_PROJECT') && vertexImagenEnabled();
+	// A project, a credential, and VERTEX_IMAGEN_ENABLED not switched off. Without
+	// a credential the rung is skipped here, before its breaker is ever consulted.
+	const hasVertex = vertexImageConfigured();
 	const { livepeerFederationEnabled, livepeerTextToImage } = await import('../_providers/livepeer.js');
 	const hasLivepeer = livepeerFederationEnabled();
 	// Quality-first ordering: the Vertex Gemini image model outdraws 4-step
@@ -950,7 +941,7 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 	if (!token) {
 		throw Object.assign(
 			new Error(
-				'text-to-image is not configured: set NVIDIA_API_KEY (NIM), GOOGLE_CLOUD_PROJECT (Vertex AI), or REPLICATE_API_TOKEN (Replicate)',
+				'text-to-image is not configured: set NVIDIA_API_KEY (NIM), GOOGLE_CLOUD_PROJECT with GCP_SERVICE_ACCOUNT_JSON (Vertex AI), or REPLICATE_API_TOKEN (Replicate)',
 			),
 			{ code: 'unconfigured' },
 		);
@@ -1126,7 +1117,7 @@ const TURNAROUND_VIEW_INSTRUCTIONS = [
 async function vertexTurnaroundPainter() {
 	try {
 		const vertex = await import('./vertex-imagen.js');
-		if (!vertex.isConfigured() || !vertexImagenEnabled()) return null;
+		if (!vertex.isConfigured()) return null;
 		return (url, instruction) => vertex.editImage(url, instruction).then(persistDataUriImage);
 	} catch {
 		return null;

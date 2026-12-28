@@ -36,6 +36,7 @@
 
 import { createHash } from 'node:crypto';
 import { cacheGet, cacheSet, cacheDel, cacheSetIfAbsent } from './cache.js';
+import { vertexImageConfigured } from './gcp-credentials.js';
 import { markProviderCooldown, clearProviderCooldown, providersInCooldown, providerCooldownUntil } from './provider-health.js';
 
 // Breaker keys, one per rung. The Vertex key is shared with the
@@ -346,9 +347,7 @@ function envSet(name) {
 // backstop. The self-hosted engine follows Replicate and is listed only when
 // MODEL_IMAGE_URL is set: unset, the rung does not exist.
 export function imageLadderRungs() {
-	const vertexGate = process.env.VERTEX_IMAGEN_ENABLED;
-	const vertexConfigured =
-		envSet('GOOGLE_CLOUD_PROJECT') && (vertexGate == null || vertexGate === '' || !/^(0|false|no|off)$/i.test(vertexGate.trim()));
+	const vertexConfigured = vertexImageConfigured();
 	const vertexFirst = vertexConfigured && process.env.VERTEX_IMAGEN_FIRST !== '0';
 	const vertex = { rung: 'vertex', key: IMAGE_RUNG_KEYS.vertex, configured: vertexConfigured };
 	return [

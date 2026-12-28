@@ -57,6 +57,7 @@
 
 import { createHash } from 'node:crypto';
 import { getGcpAccessToken } from './gcp-auth.js';
+import { gcpCredentialsAvailable, vertexImageConfigured } from './gcp-credentials.js';
 import { imageModelChain, isModelNotFound } from './image-model.js';
 import { persistImageBase64, looksLikeImageBytes } from './image-persist.js';
 import { subjectNegativePrompt } from '../forge-enhance.js';
@@ -144,16 +145,6 @@ const DEFAULT_IMAGE_SIZE = process.env.VERTEX_IMAGE_SIZE || '2K';
 const GEMINI_ASPECTS = new Set([
 	'1:1', '3:2', '2:3', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9',
 ]);
-
-// Match the private gate in text-to-image.js / ai-image-lanes.js: the Vertex
-// image lane is active when GOOGLE_CLOUD_PROJECT is set unless VERTEX_IMAGEN_ENABLED
-// explicitly disables it.
-function vertexImageEnabled() {
-	if (!process.env.GOOGLE_CLOUD_PROJECT) return false;
-	const raw = process.env.VERTEX_IMAGEN_ENABLED;
-	if (raw == null) return true;
-	return !/^(0|false|no|off)$/i.test(String(raw).trim());
-}
 
 function aiplatformHost(location) {
 	return location === 'global'
@@ -409,7 +400,7 @@ function qaRubric(prompt) {
 async function scoreReferenceImage({ b64, mime, prompt }) {
 	try {
 		const project = process.env.GOOGLE_CLOUD_PROJECT;
-		if (!project) return null;
+		if (!project || !gcpCredentialsAvailable()) return null;
 		const location = process.env.GOOGLE_CLOUD_LOCATION_QUALITY || process.env.GOOGLE_CLOUD_LOCATION || 'us-central1';
 		const token = await getGcpAccessToken();
 		const host = location === 'global' ? 'https://aiplatform.googleapis.com' : `https://${location}-aiplatform.googleapis.com`;
@@ -582,7 +573,7 @@ export async function generateReferenceImage(
 	// to the ladder; after the window exactly one request probes. The breaker is
 	// shared with text-to-image.js's own Vertex rung, so one refusal silences
 	// both call sites.
-	const gate = vertexImageEnabled() ? await vertexBreakerGate() : null;
+	const gate = vertexImageConfigured() ? await vertexBreakerGate() : null;
 	if (gate && !gate.allow) {
 		console.warn(
 			`[forge-reference-image] vertex lane skipped (${gate.probing ? 'probe in flight' : `cooling, class=${gate.state?.kind || 'unknown'}`}), falling through`,

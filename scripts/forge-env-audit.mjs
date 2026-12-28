@@ -22,6 +22,9 @@
 //
 // The 3D lane rows are read from BACKENDS in api/_lib/forge-tiers.js, the same
 // table the router uses, so a lane added there appears here without an edit.
+// The editing-worker rows are read the same way, from FORGE_TOOLS in
+// api/_lib/forge-tool-availability.js. When any of them is missing, the audit
+// prints the one server command that brings them all online.
 //
 // Exit codes: 0 audited, 1 --check found no free 3D lane or no LLM provider,
 // 2 the env file or the health endpoint could not be read.
@@ -133,6 +136,29 @@ export function laneRows(BACKENDS) {
 		}));
 }
 
+// What brings the CPU editing workers online. The first needs doing once ever:
+// cpu-workers.sh will not connect the site to a worker whose public hostname
+// does not answer, so without the tunnel routes it builds and starts them all
+// and connects none.
+export const WORKERS_UP_COMMAND = 'sudo bash /opt/three-ws/cpu-workers.sh up all';
+export const WORKERS_SETUP_DOC = 'docs/ops/forge-editing-tools.md';
+
+/**
+ * The CPU editing workers (deploy/oracle/cpu-workers.sh): one URL and one key
+ * row each. That script writes both, so neither is set by hand.
+ */
+export function workerRows(FORGE_TOOLS) {
+	return FORGE_TOOLS.filter((t) => t.host === 'cpu' && !t.usd).flatMap((t) => {
+		const url = t.altUrlEnv || t.urlEnv;
+		const alt = t.altUrlEnv ? t.urlEnv : null;
+		const base = { group: 'Editing workers (CPU, on the server)', need: 'capacity', tool: t.id, health: `editing:${t.id}` };
+		return [
+			{ ...base, name: url, alt, purpose: `${t.label} [${t.id}]: worker address` },
+			{ ...base, name: url.replace(/_URL$/, '_KEY'), alt: alt ? alt.replace(/_URL$/, '_KEY') : null, purpose: `${t.label} [${t.id}]: worker key` },
+		];
+	});
+}
+
 function rowsFrom(group, list) {
 	return list.map(([name, need, purpose, health]) => ({ group, name, need, purpose, health: health ? (health.includes(':') ? health : `llm:${health}`) : null }));
 }
@@ -159,6 +185,10 @@ export function healthFor(row, health) {
 		if (!rung) return null;
 		return { status: rung.configured ? (rung.state === 'closed' ? 'ok' : `breaker ${rung.state}`) : 'unconfigured', detail: rung.last_failure_detail || '' };
 	}
+	if (kind === 'editing') {
+		const tool = health.editing?.[id];
+		return tool ? { status: tool.status, detail: tool.message || '' } : null;
+	}
 	if (kind === 'state' && id === 'limiter') {
 		return health.limiter ? { status: health.limiter.status, detail: health.limiter.message || '' } : null;
 	}
@@ -171,6 +201,8 @@ export function healthFor(row, health) {
  * an audit run away from the server still names the account to top up.
  */
 export function actionFor(row, set, h) {
+	// Live health knows whether production has the worker; this env may be a laptop's.
+	if (row.tool) return (h ? h.status === 'unconfigured' : !set) ? 'start worker' : null;
 	const fault = h ? faultAction(row, h) : null;
 	if (fault) return fault;
 	return !set && row.need === 'core' ? 'set' : null;
@@ -189,21 +221,31 @@ function faultAction(row, h) {
 
 // ── Audit ────────────────────────────────────────────────────────────────────
 
-export function buildAudit({ source, BACKENDS, health = null }) {
+export function buildAudit({ source, BACKENDS, FORGE_TOOLS = [], health = null }) {
 	const rows = [
 		...laneRows(BACKENDS),
 		...rowsFrom('Reference image (text prompts)', REFERENCE_ROWS),
 		...rowsFrom('LLM chain (prompt direction)', LLM_ROWS),
 		...rowsFrom('Shared state and storage', SHARED_ROWS),
+		...workerRows(FORGE_TOOLS),
 	].map((row) => {
-		const set = isSet(source, row.name);
+		const set = isSet(source, row.name) || Boolean(row.alt && isSet(source, row.alt));
 		const h = healthFor(row, health);
 		return { ...row, set, health_status: h?.status ?? null, health_detail: h?.detail ?? null, action: actionFor(row, set, h) };
 	});
 	const freeLane = Object.values(BACKENDS).some((b) => b.free && !b.byok && b.requiresEnv.every((n) => isSet(source, n)));
 	const llmNames = LLM_ROWS.map(([n]) => n).filter((n) => !['OPENROUTER_FALLBACK_KEYS', 'CLOUDFLARE_ACCOUNT_ID', 'GOOGLE_CLOUD_PROJECT', 'XAI_API_KEY', 'GROK_API_KEY'].includes(n));
 	const llmProvider = llmNames.some((n) => isSet(source, n));
-	return { rows, summary: { free_3d_lane_configured: freeLane, llm_provider_configured: llmProvider } };
+	const missing = [...new Set(rows.filter((r) => r.action === 'start worker').map((r) => r.tool))];
+	return {
+		rows,
+		summary: {
+			free_3d_lane_configured: freeLane,
+			llm_provider_configured: llmProvider,
+			editing_workers_missing: missing,
+			editing_workers_command: missing.length ? WORKERS_UP_COMMAND : null,
+		},
+	};
 }
 
 function printTable(audit, { withHealth }) {
@@ -219,15 +261,21 @@ function printTable(audit, { withHealth }) {
 		const action = r.action ? `  -> ${r.action}` : '';
 		console.log(`  ${state}  ${pad(r.name, 28)} ${pad(r.need, 8)} ${r.purpose}${health}${action}`);
 	}
-	const todo = audit.rows.filter((r) => r.action);
+	const { editing_workers_missing: missing, editing_workers_command: command } = audit.summary;
+	const todo = audit.rows.filter((r) => r.action && !r.tool);
 	const seen = new Set();
 	console.log('\nTo do');
-	if (!todo.length) console.log('  nothing: every core variable is set and no configured provider reports a key or billing fault');
+	if (!todo.length && !missing.length) console.log('  nothing: every core variable is set and no configured provider reports a key or billing fault');
 	for (const r of todo) {
 		const k = `${r.name}|${r.action}`;
 		if (seen.has(k)) continue;
 		seen.add(k);
 		console.log(`  ${pad(r.action, 22)} ${r.name}  (${r.purpose})`);
+	}
+	if (missing.length) {
+		console.log(`  ${pad('start workers', 22)} ${missing.join(', ')}`);
+		console.log(`    on the server:  ${command}`);
+		console.log(`    first, once:    the six tunnel hostnames and the script itself (${WORKERS_SETUP_DOC}, "CPU workers on the server")`);
 	}
 	console.log(`\nfree 3D lane configured: ${audit.summary.free_3d_lane_configured ? 'yes' : 'NO'}`);
 	console.log(`LLM provider configured: ${audit.summary.llm_provider_configured ? 'yes' : 'NO'}`);
@@ -262,7 +310,8 @@ export async function main(argv = process.argv.slice(2)) {
 		}
 	}
 	const { BACKENDS } = await import(pathToFileURL(path.join(ROOT, 'api/_lib/forge-tiers.js')).href);
-	const audit = buildAudit({ source, BACKENDS, health });
+	const { FORGE_TOOLS } = await import(pathToFileURL(path.join(ROOT, 'api/_lib/forge-tool-availability.js')).href);
+	const audit = buildAudit({ source, BACKENDS, FORGE_TOOLS, health });
 	if (argv.includes('--json')) {
 		console.log(JSON.stringify({ source: envFile || 'process.env', health_url: healthUrl, ...audit }, null, 2));
 	} else {

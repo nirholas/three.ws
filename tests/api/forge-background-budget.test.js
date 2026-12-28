@@ -83,7 +83,7 @@ async function run(handler, url) {
 	return res.body;
 }
 
-const ENV_KEYS = ['FORGE_BACKGROUND', 'FORGE_BACKGROUND_SHARE', 'FORGE_GPU_JOBS_PER_HOUR', 'SEED_CRON_BATCH', 'GOOGLE_CLOUD_PROJECT', 'CRON_SECRET'];
+const ENV_KEYS = ['FORGE_BACKGROUND', 'FORGE_BACKGROUND_SHARE', 'FORGE_GPU_JOBS_PER_HOUR', 'SEED_CRON_BATCH', 'GOOGLE_CLOUD_PROJECT', 'GCP_SERVICE_ACCOUNT_JSON', 'CRON_SECRET'];
 let savedEnv;
 
 beforeEach(async () => {
@@ -92,6 +92,7 @@ beforeEach(async () => {
 	// Two healthy rungs (Vertex and the keyless one) so the seed path is not on
 	// its last rung unless a case says so.
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	process.env.CRON_SECRET = 'seed-secret';
 	queries.length = 0;
 	pendingCount = 0;

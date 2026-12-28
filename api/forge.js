@@ -162,12 +162,12 @@ import {
 	forgeRequestHash,
 	coalesceInFlight,
 	registerInFlight,
-	acquireBlockingSlot,
 	providerSubmitAllowed,
 	dailyPaidAllowed,
 	dailyPaidRefund,
 	SCALE_LIMITS,
 } from './_lib/forge-scale.js';
+import { acquireHfSlot, hfLaneWasFull, hfFullBody, HF_FULL_RETRY_S } from './_lib/forge-hf-admission.js';
 import {
 	REFERENCE_LINE,
 	backgroundThrottled,
@@ -841,7 +841,11 @@ async function runNvidiaTextLane({ req, res, ip, prompt, aspect, tier, path, opt
 // hop to one visibly instead of looping its countdown on the same dead Spaces.
 // The lane always holds reference views by now (uploaded, or synthesized from
 // the prompt), so the suggestions are scoped to image-capable lanes.
-async function hfLaneBusy(res, country = null) {
+async function hfLaneBusy(req, res, country = null) {
+	if (hfLaneWasFull(req)) {
+		res.setHeader('retry-after', String(HF_FULL_RETRY_S));
+		return json(res, 503, hfFullBody());
+	}
 	const outage = await freeLaneOutage();
 	const paidDown = await paidLaneDown();
 	const retryBackends = retryBackendSuggestions({ attempted: ['huggingface', ...(paidDown ? ['trellis'] : [])], hasImage: true, country });
@@ -936,6 +940,7 @@ async function runHfImageLane({
 	// The Space call HOLDS this request open for up to ~280s. Under an influx that
 	// runs the app server out of sockets and memory and stalls /forge for everyone, so we cap
 	// fleet-wide concurrent holds with a self-healing TTL lease. Over the cap the
+	// request waits briefly for a slot (forge-hf-admission.js); if none frees, the
 	// lane reports "not served" (false) and the caller degrades, to the paid
 	// reconstruct fallback on the free-first path, or a designed "free lane busy"
 	// error on an explicit free pick: instead of piling onto an exhausted pool.
@@ -944,10 +949,7 @@ async function runHfImageLane({
 	// this caller wait out the same dead Spaces again.
 	if (await hfLaneCooling()) return false;
 
-	const slot = await acquireBlockingSlot('hf', {
-		max: SCALE_LIMITS.hfConcurrent,
-		ttlMs: SCALE_LIMITS.hfSlotTtlMs,
-	});
+	const slot = await acquireHfSlot(req);
 	if (!slot.ok) {
 		console.warn('[forge] free HuggingFace lane at concurrency cap; shedding this request');
 		return false;
@@ -972,7 +974,8 @@ async function runHfImageLane({
 			hasImage: true,
 			country: requestTerritory(req),
 		});
-		await markLaneUnhealthy('huggingface', hfPauseSeconds(alternatives));
+		const pause = hfPauseSeconds(alternatives, err);
+		if (pause > 0) await markLaneUnhealthy('huggingface', pause);
 		return false;
 	} finally {
 		await slot.release();
@@ -1882,6 +1885,7 @@ async function startJobWithBody(req, res, body, line) {
 							failover_note: SKETCH_FALLBACK_NOTE,
 						});
 					}
+					if (hfLaneWasFull(req)) return hfLaneBusy(req, res, country);
 					if (noWorker) {
 						return json(res, 501, {
 							error: 'backend_unconfigured',
@@ -2778,7 +2782,7 @@ async function startJobWithBody(req, res, body, line) {
 				provider = createRegenProvider();
 			}
 			if (backendId === 'huggingface') {
-				return hfLaneBusy(res, country);
+				return hfLaneBusy(req, res, country);
 			}
 		}
 
@@ -3030,7 +3034,8 @@ async function startJobWithBody(req, res, body, line) {
 				// error is the specific answer (a throttled lane stays a 429).
 				if (!rescued) {
 					const lanesTried = [...new Set([...fallbackAttempted, ...asked])];
-					if (lanesTried.length > 1) throw allLanesFailedError(submitErr, lanesTried);
+					const freeLaneFull = hfLaneWasFull(req);
+					if (lanesTried.length > 1 || freeLaneFull) throw allLanesFailedError(submitErr, lanesTried, { freeLaneFull });
 					throw submitErr;
 				}
 				console.warn(`[forge] ${mode3d} served by last-resort lane ${rescued.backend}`);

@@ -41,6 +41,7 @@ import { laneAllowedInTerritory } from './forge-territory.js';
 import { providerSubmitAllowed } from './forge-scale.js';
 import { decideStalledPoll } from './forge-job-deadline.js';
 import { notePaidLaneFailure, paidLaneDown, freeLaneOutage, freeTimeUsedUpMessage, spokenWait } from './forge-capacity.js';
+import { hfFullBody, HF_FULL_RETRY_S } from './forge-hf-admission.js';
 
 const PREFIX = 'fr:successor:';
 // Outlive the polling window of a slow cold-start generation, with margin.
@@ -558,11 +559,13 @@ export const ALL_LANES_FAILED_POLL_MESSAGE =
  * It reads as upstream-unavailable (providerStatus 503), so a text prompt still
  * gets the free NIM text lane before the handler answers with it.
  */
-export function allLanesFailedError(cause, lanesTried = []) {
+export function allLanesFailedError(cause, lanesTried = [], { freeLaneFull = false } = {}) {
 	return Object.assign(new Error(`every forge lane refused the job (${lanesTried.join(', ') || 'none'})`), {
 		code: ALL_LANES_FAILED,
 		providerStatus: 503,
 		lanesTried: [...new Set(lanesTried)],
+		// The free engine was healthy with every slot taken: it never refused.
+		freeLaneFull,
 		cause,
 	});
 }
@@ -580,6 +583,14 @@ const ALL_FAILED_MAX_WAIT_S = 300;
  */
 export async function allLanesFailedAnswer(err, { country = null, hasImage = true } = {}) {
 	const lanesTried = Array.isArray(err?.lanesTried) ? err.lanesTried : [];
+	if (err?.freeLaneFull) {
+		const tried = lanesTried.filter((id) => id !== 'huggingface');
+		return {
+			status: 503,
+			retryAfter: HF_FULL_RETRY_S,
+			body: { ...hfFullBody(), lanes_tried: tried, retry_backends: retryBackendSuggestions({ attempted: lanesTried, hasImage, country }) },
+		};
+	}
 	const now = Date.now();
 	const until = await Promise.all(lanesTried.map((id) => providerCooldownUntil(laneCooldownKey(id)).catch(() => null)));
 	const soonest = until.filter((t) => Number.isFinite(t) && t > now).sort((a, b) => a - b)[0];

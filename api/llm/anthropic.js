@@ -275,11 +275,10 @@ export function modelFallbackChain(requestedModel) {
 			// Groq is a different account and quota pool from the OpenRouter
 			// lane above, so an OpenRouter rate limit does not carry over into it.
 			'qwen/qwen3.8-27b',
-			// NVIDIA NIM free tier: Ultra first for answer quality, Lightning as
-			// the fast small model on the same key. Dead ids are not no-ops here:
+			// NVIDIA NIM free tier. Dead ids are not no-ops here:
 			// 'meta/llama-4-maverick-17b-128e-instruct' sat in this slot answering
-			// 410 Gone until 2026-09-10, spending a rung on every degradation.
-			'nvidia/nemotron-3-ultra-550b-a55b',
+			// 410 Gone until 2026-09-10, and Ultra answered 404 on 2026-12-28, each
+			// spending a rung on every degradation.
 			'nvidia/nemotron-3.5-lightning-30b-a3b',
 			// SambaNova free 70B: an independent quota pool between the NVIDIA
 			// free rung and the paid Anthropic backstop. Skipped at call time
@@ -698,11 +697,10 @@ export default wrap(async (req, res) => {
 	// Ordered fallback chain for 429 / 5xx from OpenRouter free tier:
 	//   1. Requested model (e.g. google/gemma-4-31b-it:free)
 	//   2. qwen/qwen3.8-27b                           (free Groq)
-	//   3. nvidia/nemotron-3-ultra-550b-a55b          (free NVIDIA NIM tier)
-	//   4. nvidia/nemotron-3.5-lightning-30b-a3b      (free NVIDIA NIM tier)
-	//   5. Meta-Llama-3.3-70B-Instruct                (free SambaNova)
-	//   6. claude-haiku-4-5-20251001                  (paid Anthropic)
-	//   7. Vertex Gemini credits anchor               (keyless last resort)
+	//   3. nvidia/nemotron-3.5-lightning-30b-a3b      (free NVIDIA NIM tier)
+	//   4. Meta-Llama-3.3-70B-Instruct                (free SambaNova)
+	//   5. claude-haiku-4-5-20251001                  (paid Anthropic)
+	//   6. Vertex Gemini credits anchor               (keyless last resort)
 	// The NVIDIA free tier sits ahead of paid Anthropic so a rate-limited OpenRouter
 	// free model exhausts every free option before any per-token cost is incurred.
 	// A non-reasoning model is used here on purpose: a reasoning model can spend a

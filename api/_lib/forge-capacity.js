@@ -128,8 +128,15 @@ export async function noteFreeQuotaReset(seconds) {
 	await markProviderCooldown(HF_QUOTA_RESET_KEY, Math.ceil(seconds), 'quota').catch(() => {});
 }
 
-/** How long to pause the Spaces lane after a chain-wide failure that was not quota. */
-export function hfPauseSeconds(alternatives = []) {
+/**
+ * How long to pause the Spaces lane after a chain-wide failure that was not
+ * quota; 0 means do not pause. With another engine to route to, five minutes.
+ * With none, a minute, and only when no Space answered at all: a Space that took
+ * the job and failed it (a photo it could not read, one crashed run) says nothing
+ * about the next person's job, and pausing the only engine refuses them all.
+ */
+export function hfPauseSeconds(alternatives = [], err = null) {
+	if (!alternatives.length && !err?.quotaExhausted && err?.failures?.some((f) => f.reachable && !f.quotaLike)) return 0;
 	return alternatives.length ? HF_LANE_COOLDOWN_SECONDS : HF_SOLE_LANE_COOLDOWN_SECONDS;
 }
 

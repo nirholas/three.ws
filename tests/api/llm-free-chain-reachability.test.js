@@ -54,9 +54,9 @@ const FREE_CHAIN = [
 	{ provider: 'openrouter:nemotron-3.5-super-vl', host: HOSTS.openrouter, model: 'nvidia/nemotron-3.5-super-vl:free' },
 	{ provider: 'openrouter:nemotron-3-ultra-550b-a55b', host: HOSTS.openrouter, model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
 	// One NIM rung per nvapi key; same host and model, told apart by the key.
-	// Ultra leads since NVIDIA retired Super on 2026-10-03.
-	{ provider: 'nvidia', host: HOSTS.nvidia, model: 'nvidia/nemotron-3-ultra-550b-a55b', auth: 'nvapi-x' },
-	{ provider: 'nvidia#2', host: HOSTS.nvidia, model: 'nvidia/nemotron-3-ultra-550b-a55b', auth: 'nvapi-y' },
+	// Lightning, since Ultra began answering 404 on the production key (2026-12-28).
+	{ provider: 'nvidia', host: HOSTS.nvidia, model: 'nvidia/nemotron-3.5-lightning-30b-a3b', auth: 'nvapi-x' },
+	{ provider: 'nvidia#2', host: HOSTS.nvidia, model: 'nvidia/nemotron-3.5-lightning-30b-a3b', auth: 'nvapi-y' },
 	{ provider: 'sambanova', host: HOSTS.sambanova, model: 'Meta-Llama-3.3-70B-Instruct' },
 	{ provider: 'mistral', host: HOSTS.mistral, model: 'mistral-small-latest' },
 	{ provider: 'zai', host: HOSTS.zai, model: 'glm-4.7-flash' },
@@ -75,7 +75,6 @@ const FREE_CHAIN = [
 	{ provider: 'pollinations', host: HOSTS.pollinations, model: 'openai-fast' },
 	{ provider: 'llm7', host: HOSTS.llm7, model: 'gemma4:31b' },
 	{ provider: 'siliconflow', host: HOSTS.siliconflow, model: 'Qwen/Qwen3-8B' },
-	{ provider: 'nvidia:lightning', host: HOSTS.nvidia, model: 'nvidia/nemotron-3.5-lightning-30b-a3b', auth: 'nvapi-x' },
 	{ provider: 'groq#instant', host: HOSTS.groq, model: 'openai/gpt-oss-20b' },
 ];
 
@@ -285,13 +284,13 @@ describe('free chain: every rung is reachable through a transport-level failure'
 		expect(out.text).toBe('keyed llm7');
 	}, 20_000);
 
-	// A preferNvidia caller that leads with Lightning must not meet the same
-	// model again as the step-down rung.
+	// A preferNvidia caller that leads with Lightning must not meet the same key
+	// and model again as the ordinary NIM rung; the second key still gets its turn.
 	it('does not repeat the Lightning rung when a preferNvidia caller already led with it', () => {
 		configureFreeLanes();
-		const led = llm.providerChain({ preferNvidia: true }).map((p) => `${p.name}|${p.model}`);
-		expect(led.filter((r) => r.endsWith('nemotron-3.5-lightning-30b-a3b'))).toHaveLength(1);
-		const other = llm.providerChain({ preferNvidia: true, nvidiaModel: 'nvidia/nemotron-3-ultra-550b-a55b' }).map((p) => p.name);
-		expect(other).toContain('nvidia:lightning');
+		const nim = (opts) => llm.providerChain(opts).filter((p) => String(p.url || '').includes(HOSTS.nvidia)).map((p) => `${p.name}|${p.model.split('/')[1]}`);
+		const LIGHTNING = 'nemotron-3.5-lightning-30b-a3b';
+		expect(nim({ preferNvidia: true })).toEqual([`nvidia|${LIGHTNING}`, `nvidia#2|${LIGHTNING}`]);
+		expect(nim({ preferNvidia: true, nvidiaModel: 'nvidia/other' })).toEqual(['nvidia|other', `nvidia|${LIGHTNING}`, `nvidia#2|${LIGHTNING}`]);
 	});
 });

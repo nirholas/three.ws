@@ -13,7 +13,8 @@
 // It never generates an image itself — health probes are auth/reachability
 // checks against each lane's cheap surface, so they cost nothing against quota.
 
-import { getGcpAccessToken, gcpAuthConfigured } from './gcp-auth.js';
+import { getGcpAccessToken } from './gcp-auth.js';
+import { gcpCredentialsAvailable, vertexImageConfigured } from './gcp-credentials.js';
 import { providersInCooldown } from './provider-health.js';
 import { describeImageLadder } from './image-rung-breaker.js';
 import { vertexBreakerState } from './vertex-image-breaker.js';
@@ -24,14 +25,6 @@ import { NIM_FLUX_MODEL, NIM_FLUX_URL } from './nim-flux.js';
 function readEnv(name) {
 	if (typeof process !== 'undefined' && process.env?.[name]) return process.env[name];
 	return null;
-}
-
-// Mirror of the private gate in text-to-image.js: the Vertex lane is active when
-// GOOGLE_CLOUD_PROJECT is set unless VERTEX_IMAGEN_ENABLED explicitly disables it.
-function vertexImagenEnabled() {
-	const raw = readEnv('VERTEX_IMAGEN_ENABLED');
-	if (raw == null) return true;
-	return !/^(0|false|no|off)$/i.test(String(raw).trim());
 }
 
 // The circuit-breaker key text-to-image.js records a NIM FLUX failure under, so
@@ -54,7 +47,7 @@ export const IMAGE_LANE_ENV = Object.freeze({
  */
 export function imageLaneConfig() {
 	const nim = Boolean(readEnv('NVIDIA_API_KEY'));
-	const vertex = Boolean(readEnv('GOOGLE_CLOUD_PROJECT')) && vertexImagenEnabled();
+	const vertex = vertexImageConfigured();
 	const replicate = Boolean(readEnv('REPLICATE_API_TOKEN'));
 	const hf = Boolean(readEnv('HF_TOKEN'));
 	// Pollinations needs no key, so an image lane is always configured.
@@ -187,13 +180,11 @@ async function probeNim() {
 // never made, so this costs nothing against the image budget.
 async function probeVertex() {
 	const project = readEnv('GOOGLE_CLOUD_PROJECT');
-	if (!project || !vertexImagenEnabled()) return { configured: false, status: 'unconfigured' };
-	if (!gcpAuthConfigured()) {
+	if (!vertexImageConfigured()) {
 		return {
-			configured: true,
-			status: 'down',
-			detail: 'GCP_SERVICE_ACCOUNT_JSON not set',
-			model: resolveImageModel(),
+			configured: false,
+			status: 'unconfigured',
+			...(project && !gcpCredentialsAvailable() ? { detail: 'GCP_SERVICE_ACCOUNT_JSON not set' } : {}),
 		};
 	}
 	// Probe the model the lane will actually call: the primary, and the retired
