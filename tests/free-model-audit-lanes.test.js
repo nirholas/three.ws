@@ -31,6 +31,18 @@ describe('auditCatalogLane', () => {
 		expect(probed).toEqual(['vendor/unlisted-but-serving', 'vendor/retired']);
 	});
 
+	// 2026-12-28: NVIDIA listed Nemotron 3 Ultra while it answered 404 on every call,
+	// so an audit that trusted the listing never paged anyone.
+	it('pingListed catches an id the catalog still lists but the host no longer serves', async () => {
+		globalThis.fetch = vi.fn(async (url, opts) => {
+			if (String(url).endsWith('/models')) return respond(200, { data: ids.map((id) => ({ id })) });
+			return respond(JSON.parse(opts.body).model === 'vendor/retired' ? 404 : 200);
+		});
+		const spec = { lane: 'nvidia', base: BASE, key: 'k', ids };
+		expect((await auditCatalogLane(spec)).status).toBe('ok');
+		expect(await auditCatalogLane({ ...spec, pingListed: true })).toMatchObject({ status: 'dead_rungs', live: 2, dead: ['vendor/retired'] });
+	});
+
 	it('treats a busy or throttled model as alive, not retired', async () => {
 		globalThis.fetch = vi.fn(async (url) => {
 			if (String(url).endsWith('/models')) return respond(200, { data: [{ id: 'other/model' }] });

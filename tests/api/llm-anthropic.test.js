@@ -807,6 +807,7 @@ describe('/api/llm/anthropic — free-provider routing', () => {
 		const savedAnthropic = process.env.ANTHROPIC_API_KEY;
 		delete process.env.ANTHROPIC_API_KEY;
 		process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 		try {
 			const { status, body } = await invoke({
 				body: { ...VALID_BODY, model: 'google/gemma-4-31b-it:free' },
@@ -823,6 +824,7 @@ describe('/api/llm/anthropic — free-provider routing', () => {
 		} finally {
 			process.env.ANTHROPIC_API_KEY = savedAnthropic;
 			delete process.env.GOOGLE_CLOUD_PROJECT;
+			delete process.env.GCP_SERVICE_ACCOUNT_JSON;
 		}
 	});
 

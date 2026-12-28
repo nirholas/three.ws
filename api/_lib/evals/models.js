@@ -37,7 +37,7 @@ export function evalRung(model) {
 	if (model.startsWith(VERTEX_PREFIX)) {
 		const id = model.slice(VERTEX_PREFIX.length);
 		if (!VERTEX_MODELS.includes(id)) throw new ModelUnavailableError(model, `Vertex models are ${VERTEX_MODELS.map((m) => VERTEX_PREFIX + m).join(', ')}`);
-		if (!vertexGeminiAvailable()) throw new ModelUnavailableError(model, 'GOOGLE_CLOUD_PROJECT is not set');
+		if (!vertexGeminiAvailable()) throw new ModelUnavailableError(model, 'GOOGLE_CLOUD_PROJECT or its credential is not set');
 		return { name: 'vertex-gemini', url: vertexGeminiChatUrl(), key: null, model: id, catalogModel: id, getHeaders: vertexGeminiHeaders };
 	}
 	const meta = MODEL_CATALOG[model];

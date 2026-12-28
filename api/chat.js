@@ -103,6 +103,7 @@ import {
 	toVertexBody,
 } from './_lib/vertex-claude.js';
 import { vertexGeminiBudget } from './_lib/vertex-gemini.js';
+import { vertexGeminiConfigured } from './_lib/gcp-credentials.js';
 import { withGrokConvId } from './_lib/xai-conv-id.js';
 import { z } from 'zod';
 import { platformSecret } from './_lib/xai-key-gate.js';
@@ -1923,11 +1924,11 @@ export async function governActions(actions, userMessage) {
 // Keyless Vertex routes carry no API key — their bearer token is minted per
 // request (makeRoute.resolveHeaders), and availability is gated by config, not an
 // env key: vertex-anthropic by vertexClaudeEnabled(), vertex-gemini by a GCP
-// project. Centralized so pickProvider and buildFallbackChain gate identically.
+// project and credential. Centralized so pickProvider and buildFallbackChain gate identically.
 const KEYLESS_VERTEX = new Set(['vertex', 'vertex-gemini']);
 function keylessVertexAvailable(name) {
 	if (name === 'vertex') return vertexClaudeEnabled();
-	if (name === 'vertex-gemini') return Boolean(process.env.GOOGLE_CLOUD_PROJECT);
+	if (name === 'vertex-gemini') return vertexGeminiConfigured();
 	return false;
 }
 
@@ -2006,12 +2007,12 @@ export function withRouteEffort(route, chatRoute) {
 //     ahead of first-party Anthropic (GCP credits before a paid Anthropic key).
 //   Both off → DEFAULT_PROVIDER_ORDER is returned verbatim.
 // In every case the credits-funded vertex-gemini anchor is appended at the TAIL
-// (when GOOGLE_CLOUD_PROJECT is set): never auto-selected as a primary route, but
+// (when a GCP project and credential are set): never auto-selected as a primary route, but
 // always present as the last-resort rung so a failover chain — anon or authed —
 // reaches a quota-free provider before it surfaces a capacity error.
 export function providerOrder() {
 	const withGeminiAnchor = (order) =>
-		process.env.GOOGLE_CLOUD_PROJECT && !order.includes('vertex-gemini')
+		vertexGeminiConfigured() && !order.includes('vertex-gemini')
 			? [...order, 'vertex-gemini']
 			: order;
 	if (vertexClaudePrimary()) return withGeminiAnchor(['vertex', ...DEFAULT_PROVIDER_ORDER]);

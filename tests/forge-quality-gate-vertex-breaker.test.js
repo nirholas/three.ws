@@ -43,6 +43,7 @@ const PNG_1PX =
 beforeAll(async () => {
 	process.env.NODE_ENV = 'development';
 	process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+	process.env.GCP_SERVICE_ACCOUNT_JSON = '{"type":"service_account"}';
 	globalThis.fetch = fetchSpy;
 	({ runQualityGate } = await import('../api/_lib/forge-quality-gate.js'));
 	({ clearProviderCooldown } = await import('../api/_lib/provider-health.js'));
@@ -51,6 +52,7 @@ beforeAll(async () => {
 afterAll(() => {
 	globalThis.fetch = realFetch;
 	delete process.env.GOOGLE_CLOUD_PROJECT;
+	delete process.env.GCP_SERVICE_ACCOUNT_JSON;
 });
 
 beforeEach(async () => {

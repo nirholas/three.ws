@@ -136,11 +136,6 @@ const MODELS = {
 		provider: 'nvidia',
 		envKey: 'NVIDIA_API_KEY',
 	},
-	'nvidia/nemotron-3-super-120b-a12b': {
-		kind: 'openai',
-		provider: 'nvidia',
-		envKey: 'NVIDIA_API_KEY',
-	},
 
 	// SambaNova Cloud free tier: Llama 3.3 70B on an independent quota pool.
 	// Selectable and a free fallback rung (see modelFallbackChain below).
@@ -371,6 +366,8 @@ const RETIRED_MODEL_IDS = {
 	// OpenRouter `:free` routes retired by 2026-11-25 (404 on call). Saved embed
 	// policies and the editor's old picker still name them.
 	'nvidia/nemotron-3-super-120b-a12b:free': 'nvidia/nemotron-3.5-super-vl:free',
+	// Retired by NVIDIA itself (410 Gone, 2026-12-28).
+	'nvidia/nemotron-3-super-120b-a12b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
 	'qwen/qwen3.8-27b:free': 'qwen/qwen3.8-27b',
 	'meta-llama/llama-3.1-8b-instruct:free': 'qwen/qwen3.8-27b',
 	'google/gemini-2.0-flash-exp:free': 'google/gemma-4-31b-it:free',
