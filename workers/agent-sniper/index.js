@@ -9,6 +9,7 @@
 //   SNIPER_MODE=live      — real trades from agent wallets
 //   SNIPER_GLOBAL_KILL=1  — halt new buys; positions still managed/exited
 
+import '../../api/_lib/spend-guard-install.js'; // first: this worker runs on the free engines
 import http from 'node:http';
 import { connectPumpFunFeed } from '../../api/_lib/pumpfun-ws-feed.js';
 import { loadConfig } from './config.js';

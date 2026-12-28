@@ -34,8 +34,9 @@ function setup({ env = {}, redis = () => null, respond } = {}) {
 		now: () => state.at,
 		alert,
 	});
-	const model = (key = 'r8_ours') =>
-		fetch(TRELLIS, { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ input: { images: ['x'] } }) });
+	let nth = 0;
+	const model = (key = 'r8_ours', image = `${nth++}.png`) =>
+		fetch(TRELLIS, { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ input: { images: [image] } }) });
 	const chat = (body, key = 'or_ours') =>
 		fetch(CHAT, { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
 	const report = () => spendReport({ ledger, env: { ...ENV, ...env }, now: () => state.at });
@@ -140,6 +141,41 @@ describe('Replicate budget', () => {
 		expect((await t.report()).providers.replicate.today.used_usd).toBe(0.04);
 	});
 
+	it('stops many accounts on one connection at $0.80 a day, and leaves other connections alone', async () => {
+		const t = setup({ env: { SPEND_HOURLY_SHARE: '1' } });
+		const on = (network, id) => ({ ...user(id), network });
+		let served = 0;
+		for (let i = 0; i < 60; i++) {
+			t.state.caller = on('9.9.9.9', `farm-${i % 12}`);
+			if ((await t.model()).ok) served++;
+		}
+		expect(served).toBe(20);
+		expect((await t.model()).headers.get('x-spend-refused')).toBe('network');
+		t.state.caller = on('8.8.8.8', 'real');
+		expect((await t.model()).status).toBe(201);
+	});
+
+	it('pays for the same request three times an hour, then again the next hour', async () => {
+		const t = setup();
+		const same = () => t.model('r8_ours', 'same.png');
+		for (let i = 0; i < 3; i++) expect((await same()).status).toBe(201);
+		expect((await same()).headers.get('x-spend-refused')).toBe('same-request');
+		expect((await t.model('r8_ours', 'other.png')).status).toBe(201);
+		t.state.caller = user('b');
+		expect((await same()).status).toBe(201);
+		t.state.caller = user('a');
+		t.state.at += 3_600_000;
+		expect((await same()).status).toBe(201);
+	});
+
+	it('does not count a request Replicate turned down as a repeat', async () => {
+		let ok = false;
+		const t = setup({ respond: async () => new Response('{}', { status: ok ? 201 : 422 }) });
+		for (let i = 0; i < 5; i++) expect((await t.model('r8_ours', 'x.png')).status).toBe(422);
+		ok = true;
+		expect((await t.model('r8_ours', 'x.png')).status).toBe(201);
+	});
+
 	it('prices a bare version hash by the model it came from', async () => {
 		const t = setup();
 		const send = (version) =>
@@ -214,6 +250,15 @@ describe('OpenRouter budget', () => {
 		expect((await t.report()).providers.openrouter.today.used_usd).toBeCloseTo(0.002, 6);
 	});
 
+	it('limits a repeated question even when each answer costs almost nothing', async () => {
+		const t = setup({ respond: replyWithCost(0.00001) });
+		for (let i = 0; i < 3; i++) {
+			expect((await t.chat(PAID)).status).toBe(200);
+			await settle();
+		}
+		expect((await t.chat(PAID)).headers.get('x-spend-refused')).toBe('same-request');
+	});
+
 	it('bounds a reply that named no length, and refuses one call that could cost too much', async () => {
 		const t = setup({ respond: replyWithCost(0) });
 		const { max_tokens: _drop, ...open } = PAID;
@@ -262,7 +307,7 @@ describe('who is asking', () => {
 	it('counts a signed-out visitor by network', async () => {
 		const req = { headers: { 'x-forwarded-for': '203.0.113.9' }, socket: {} };
 		const who = await runWithRequestContext({ req, rpcCaller: '/api/forge' }, () => identifyCaller());
-		expect(who).toEqual({ kind: 'guest', id: 'net:203.0.113.9' });
+		expect(who).toEqual({ kind: 'guest', id: 'net:203.0.113.9', network: '203.0.113.9' });
 	});
 
 	it('counts a whole IPv6 /64 as one visitor', () => {
@@ -292,12 +337,41 @@ describe('the server', () => {
 	it('installs the guard before anything else and only once', async () => {
 		const { readFileSync } = await import('node:fs');
 		const firstImport = readFileSync('server/index.mjs', 'utf8').match(/^import .*$/m)[0];
-		expect(firstImport).toContain('./spend-guard-install.mjs');
+		expect(firstImport).toContain('/api/_lib/spend-guard-install.js');
 		const { installSpendGuard } = await import('../api/_lib/spend-guard.js');
 		installSpendGuard();
 		const once = globalThis.fetch;
 		expect(once).not.toBe(original);
 		installSpendGuard();
 		expect(globalThis.fetch).toBe(once);
+	});
+
+	// Workers are their own processes with the same keys. The sniper once called
+	// any OpenRouter model a strategy named, with no limit and nobody charged.
+	it('is also the first import of every worker that can reach a paid provider', async () => {
+		const { existsSync, readFileSync, readdirSync, statSync } = await import('node:fs');
+		const { dirname, resolve } = await import('node:path');
+		const reaches = (entry) => {
+			const seen = new Set([entry]);
+			for (const file of seen) {
+				const text = readFileSync(file, 'utf8');
+				if (/openrouter\.ai\/api|api\.replicate\.com/.test(text) && !file.endsWith('/spend-guard.js')) return true;
+				for (const [, spec] of text.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+)['"]/g)) {
+					const next = resolve(dirname(file), spec);
+					if (existsSync(next) && statSync(next).isFile()) seen.add(next);
+				}
+			}
+			return false;
+		};
+		// It talks to a model through Claude Code in a child process, on a key of its own.
+		const OWN_KEY = new Set(['okx-chat-bot']);
+		const guarded = [];
+		for (const name of readdirSync('workers')) {
+			const entry = ['index.js', 'src/index.js'].map((f) => resolve('workers', name, f)).find((f) => existsSync(f));
+			if (!entry || OWN_KEY.has(name) || !reaches(entry)) continue;
+			expect(readFileSync(entry, 'utf8').match(/^import .*$/m)[0], name).toContain('/api/_lib/spend-guard-install.js');
+			guarded.push(name);
+		}
+		expect(guarded).toContain('agent-sniper');
 	});
 });

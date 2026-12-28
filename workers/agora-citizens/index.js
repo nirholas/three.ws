@@ -13,6 +13,7 @@
 // Scale the fleet with AGORA_MAX_CITIZENS; pace it with AGORA_TICK_MS /
 // AGORA_TICK_JITTER_MS. See README.md.
 
+import '../../api/_lib/spend-guard-install.js'; // first: this worker runs on the free engines
 import http from 'node:http';
 import { loadConfig } from './config.js';
 import { makeStore } from './store.js';

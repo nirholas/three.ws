@@ -16,6 +16,7 @@
 // Local: npm run dev (loads ../../.env and ../../.env.local). README.md has the
 // env vars and the deploy command.
 
+import '../../../api/_lib/spend-guard-install.js'; // first: this worker runs on the free engines
 import { pathToFileURL } from 'node:url';
 import { enqueueInbox } from '../../../api/_lib/gateway/store.js';
 import { loadConfig } from './config.js';

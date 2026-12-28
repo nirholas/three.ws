@@ -5,9 +5,9 @@
 // call sites can reach them. Request-count limits cannot protect a balance: 600
 // paid generations an hour is a legal rate and empties $50 in under three hours.
 // So the limit is in dollars, and it sits where no call site can miss it.
-// server/index.mjs installs this around the process-wide fetch before any
-// handler loads, and every call that would bill a platform key is checked
-// against these budgets first (UTC days):
+// server/index.mjs, and every worker that can reach a model, installs this
+// around the process-wide fetch before anything else loads, and every call that
+// would bill a platform key is checked against these budgets first (UTC days):
 //
 //   whole platform, per provider   $2 a day Replicate, $1 a day OpenRouter
 //   one hour                       a third of the day, so a burst cannot
@@ -16,8 +16,12 @@
 //                                  crowd of throwaway callers cannot use up
 //                                  what signed-in people need
 //   one person                     $0.40 a day signed in, $0.12 signed out
-//   our own background jobs        $0: seeds, crons and smoke runs use the free
-//                                  engines
+//   one internet connection        $0.80 a day between every account on it, so
+//                                  extra accounts do not buy a bigger share
+//   the same request again         three times an hour per person: a page being
+//                                  refreshed or a script in a loop pays no more
+//   our own background jobs        $0: seeds, crons, smoke runs and workers use
+//                                  the free engines
 //
 // A refused call never leaves the process. The caller gets a synthetic response
 // its existing fallback already understands, so people move to a free engine
@@ -31,6 +35,8 @@
 // Counts live in Redis and are mirrored in memory. When Redis is unreachable the
 // in-memory count decides, so an outage never lifts the limit.
 
+import { createHash } from 'node:crypto';
+
 import { getRedis } from './redis.js';
 import { requestContext } from './request-context.js';
 import { modelPrice } from './llm-pricing.js';
@@ -40,6 +46,8 @@ const MICRO = 1_000_000;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 const PREFIX = 'spend:';
+// A first try and two retries of exactly the same request.
+const SAME_REQUEST_PER_HOUR = 3;
 
 /** Present on every synthetic refusal; its value names the limit that was hit. */
 export const SPEND_REFUSED_HEADER = 'x-spend-refused';
@@ -72,6 +80,7 @@ export function spendLimits(provider, env = process.env) {
 		guests: micro(daily * Math.min(1, usd(env, 'SPEND_GUEST_SHARE', 0.4))),
 		user: micro(usd(env, 'SPEND_USER_DAILY_USD', 0.4)),
 		guest: micro(usd(env, 'SPEND_GUEST_DAILY_USD', 0.12)),
+		network: micro(usd(env, 'SPEND_NETWORK_DAILY_USD', 0.8)),
 		background: micro(usd(env, 'SPEND_BACKGROUND_DAILY_USD', 0)),
 	};
 }
@@ -196,7 +205,8 @@ export function networkOf(ip) {
 const callers = new WeakMap(); // request -> Promise<caller>
 
 /**
- * Who the current request belongs to: { kind: 'user'|'guest'|'background', id }.
+ * Who the current request belongs to: { kind: 'user'|'guest'|'background', id },
+ * plus `network` when the connection behind it is known.
  * An account under a day old counts as a guest, so signing up again and again
  * does not buy a bigger share.
  */
@@ -216,6 +226,7 @@ async function resolveCaller(ctx, req) {
 	const route = String(ctx.rpcCaller || '');
 	if (route.startsWith('/api/cron/') || route === '/api/llm/health') return { kind: 'background', id: route };
 	const { clientIp } = await import('./rate-limit.js');
+	const network = networkOf(clientIp(req));
 	try {
 		const { resolveCreator } = await import('./creator-account.js');
 		const { user, platform } = await resolveCreator(req);
@@ -223,7 +234,7 @@ async function resolveCaller(ctx, req) {
 			const { actingForOf } = await import('./acting-for.js');
 			const subject = actingForOf(req);
 			const id = subject ? `user:${user.id}|${subject}` : `user:${user.id}`;
-			return { kind: (await isNewAccount(user.id)) ? 'guest' : 'user', id };
+			return { kind: (await isNewAccount(user.id)) ? 'guest' : 'user', id, network };
 		}
 		if (platform) {
 			// A platform job for a person whose account we do not know (a ChatGPT
@@ -235,7 +246,7 @@ async function resolveCaller(ctx, req) {
 	} catch (err) {
 		console.warn(`[spend-guard] caller lookup failed, counting them as signed out: ${err?.message || err}`);
 	}
-	return { kind: 'guest', id: `net:${networkOf(clientIp(req))}` };
+	return { kind: 'guest', id: `net:${network}`, network };
 }
 
 async function isNewAccount(userId) {
@@ -325,10 +336,13 @@ function keysFor(provider, at) {
 		guests: `${PREFIX}${provider}:guests:${day}`,
 		background: `${PREFIX}${provider}:background:${day}`,
 		person: (id) => `${PREFIX}${provider}:person:${day}:${id}`,
+		network: (net) => `${PREFIX}${provider}:network:${day}:${net}`,
+		same: (id, request) =>
+			`${PREFIX}${provider}:same:${Math.floor(at / HOUR_MS)}:${createHash('sha256').update(`${id}\n${request}`).digest('hex').slice(0, 32)}`,
 	};
 }
 
-function bucketsFor(provider, caller, limits, at) {
+function bucketsFor(provider, caller, limits, at, { cost, request }) {
 	const keys = keysFor(provider, at);
 	const dayEnd = (Math.floor(at / DAY_MS) + 1) * DAY_MS;
 	const hourEnd = (Math.floor(at / HOUR_MS) + 1) * HOUR_MS;
@@ -337,7 +351,9 @@ function bucketsFor(provider, caller, limits, at) {
 		out.push({ name: 'background', key: keys.background, limit: limits.background, reset: dayEnd });
 	} else {
 		const limit = caller.kind === 'user' || caller.shared ? limits.user : limits.guest;
+		out.push({ name: 'same-request', key: keys.same(caller.id, request), limit: cost * SAME_REQUEST_PER_HOUR, reset: hourEnd });
 		out.push({ name: 'person', key: keys.person(caller.id), limit, reset: dayEnd });
+		if (caller.network) out.push({ name: 'network', key: keys.network(caller.network), limit: limits.network, reset: dayEnd });
 		if (caller.kind === 'guest') out.push({ name: 'guests', key: keys.guests, limit: limits.guests, reset: dayEnd });
 	}
 	out.push({ name: 'day', key: keys.day, limit: limits.day, reset: dayEnd });
@@ -446,7 +462,7 @@ export function createGuardedFetch({
 		const cost = micro(costUsd);
 		const limits = spendLimits(provider, env);
 		const caller = await identify();
-		const buckets = bucketsFor(provider, caller, limits, at);
+		const buckets = bucketsFor(provider, caller, limits, at, { cost, request: `${url.pathname}\n${text ?? ''}` });
 		const day = Math.floor(at / DAY_MS);
 
 		const full = await ledger.reserve(buckets, cost);
@@ -486,7 +502,9 @@ export function createGuardedFetch({
 			await ledger.adjust(buckets, -cost);
 			return res;
 		}
-		return provider === 'openrouter' ? settleFromBody(res, (usdSpent) => ledger.adjust(buckets, micro(usdSpent) - cost)) : res;
+		// A repeat is counted per call, so a cheap reply does not buy extra repeats.
+		const billed = buckets.filter((b) => b.name !== 'same-request');
+		return provider === 'openrouter' ? settleFromBody(res, (usdSpent) => ledger.adjust(billed, micro(usdSpent) - cost)) : res;
 	};
 }
 
@@ -528,6 +546,7 @@ export async function spendReport({ ledger = createLedger(), env = process.env, 
 			signed_out_and_new_today: row(guests, limits.guests),
 			background_today: row(background, limits.background),
 			per_person_daily_usd: { signed_in: limits.user / MICRO, signed_out: limits.guest / MICRO },
+			per_connection_daily_usd: limits.network / MICRO,
 		};
 	}
 	return { resets_at: new Date((Math.floor(at / DAY_MS) + 1) * DAY_MS).toISOString(), providers: out };

@@ -11,6 +11,7 @@
 //
 // Run: node workers/agent-orders  (npm run worker:orders / worker:orders:live)
 
+import '../../api/_lib/spend-guard-install.js'; // first: this worker runs on the free engines
 import http from 'node:http';
 import { sql } from '../../api/_lib/db.js';
 import { loadConfig } from './config.js';

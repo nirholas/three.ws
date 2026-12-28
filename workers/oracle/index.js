@@ -11,6 +11,7 @@
 //
 // Run: node workers/oracle/index.js   (or `npm run worker:oracle`)
 
+import '../../api/_lib/spend-guard-install.js'; // first: this worker runs on the free engines
 import { loadConfig } from './config.js';
 import { log } from './log.js';
 import { runScorePass } from './score-loop.js';
