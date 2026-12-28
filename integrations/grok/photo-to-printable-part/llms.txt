@@ -1,12 +1,13 @@
 # Photo to Printable Part
 
-> Python CLI that turns 1-4 phone photos of a broken or missing part, plus one known measurement, into a 3D-printable replacement. Grok (xAI) reads the photos into a structured part spec, writes parametric build123d CAD code, the code runs in a sandbox, renders are compared with the photos over review rounds, and the tool exports STEP, STL and 3MF with a printability report (wall thickness, overhangs, print orientation, bed fit, filament and time). MIT licensed.
+> Python CLI that turns 1-4 phone photos of a broken or missing part, plus one known measurement, into a 3D-printable replacement. Grok (xAI) reads the photos into a structured part spec, writes parametric build123d CAD code, the code runs in a sandbox, renders are compared with the photos over review rounds, and the tool exports STEP, STL and 3MF, an STL already turned the way to print it, and a printability report (wall thickness, overhangs, print orientation, bed fit, filament and time). MIT licensed.
 
 Key facts:
 
 - Install: Python 3.12+, `pip install -e ".[dev]"` (pulls in OpenCascade via build123d). Command: `photo-to-part`.
 - Run: `photo-to-part photos/*.jpg --known "hole diameter = 8 mm" --material PETG` with `XAI_API_KEY` set. Without a key, `--replay tests/fixtures/bracket` uses recorded answers.
 - Edit a dimension without the model: `photo-to-part rebuild output/<name>/part.py --set hole_d=5.4`.
+- Print: `part-print.stl` is turned the way the report suggests. Open it in a slicer, or upload it at https://three.ws/print (choose "Keep it upright") to open it in a slicer app, get G-code or have it shipped. `--printer bambu-a1` (29 printers) or `--bed WxDxH` sets the build volume.
 - Materials: PLA, PETG, ABS, ASA, TPU, NYLON, RESIN (set fit clearances and minimum wall).
 - Model-written code runs behind an AST allowlist, a restricted child interpreter with an audit hook, OS limits with no network, and allowlisted outputs.
 - Live test set (8 objects with known dimensions, grok-4.7, 2026-12-21, latest run of each part): 29/30 features found, 5.7% mean dimensional error (1.4% without the shelf pin, which is still scaled wrong), 8/8 printable; sizes are corrected against the photos' edges, and hidden ones are marked assumed and listed to measure

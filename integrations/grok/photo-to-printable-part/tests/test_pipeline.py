@@ -12,7 +12,7 @@ import trimesh
 from photo_to_part.grok import ReplayModel
 from photo_to_part.materials import DEFAULT_BED_MM, get_material
 from photo_to_part.params import find_parameters, parse_known
-from photo_to_part.pipeline import PipelineError, Request, Result, _output_dir, run
+from photo_to_part.pipeline import OUTPUTS, PipelineError, Request, Result, _output_dir, run
 from photo_to_part.prompts import header
 
 FIXTURES = Path(__file__).parent / "fixtures" / "bracket"
@@ -56,8 +56,9 @@ def test_rounds_take_the_expected_paths(bracket: Result) -> None:
 
 def test_outputs_exist(bracket: Result) -> None:
     out = bracket.out_dir
-    for name in ("part.py", "part.step", "part.stl", "part.3mf", "report.json", "report.html"):
+    for name in (*OUTPUTS, "report.json", "report.html"):
         assert (out / name).stat().st_size > 0, name
+    assert set(bracket.report["outputs"]) == set(OUTPUTS)
     for view in ("front", "right", "top", "iso"):
         assert (out / "renders" / f"{view}.png").exists()
     for number in (1, 2, 3):
@@ -92,7 +93,18 @@ def test_report_html_is_self_contained(bracket: Result) -> None:
     assert html.count("data:image/") >= 10
     assert "<script" not in html
     assert "http://" not in html and 'src="https' not in html
+    assert "<code>part-print.stl</code> is already turned this way" in html
     assert "Every round" in html and "Printability" in html and "Parameters" in html
+
+
+def test_print_stl_is_the_part_in_the_suggested_pose(bracket: Result) -> None:
+    part = trimesh.load_mesh(bracket.out_dir / "part.stl")
+    turned = trimesh.load_mesh(bracket.out_dir / "part-print.stl")
+    assert turned.is_watertight
+    assert turned.volume == pytest.approx(part.volume, rel=1e-4)
+    best = bracket.report["printability"]["best"]
+    assert list(turned.extents) == pytest.approx(best["size_mm"], abs=0.02)
+    assert turned.bounds[0][2] == pytest.approx(0, abs=1e-4)
 
 
 def test_golden_step_and_stl(bracket: Result) -> None:

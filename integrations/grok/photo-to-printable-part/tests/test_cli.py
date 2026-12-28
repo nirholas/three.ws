@@ -86,7 +86,7 @@ def test_rebuild_changes_the_number_and_the_files(tmp_path: Path) -> None:
     assert main(["rebuild", str(part), "--set", "hole_d=10", "--material", "PETG"]) == 0
     assert {p.name: p.value for p in find_parameters(part.read_text())}["hole_d"] == 10.0
     assert "# assumed" in part.read_text()
-    for name in ("part.step", "part.stl", "part.3mf", "renders/iso.png"):
+    for name in ("part.step", "part.stl", "part.3mf", "part-print.stl", "renders/iso.png"):
         assert (tmp_path / name).exists()
 
 
@@ -137,12 +137,22 @@ def test_rebuild_updates_report(tmp_path: Path) -> None:
         main(["rebuild", str(folder / "part.py"), "--set", "plate_w=50", "--material", "PETG"]) == 0
     )
     report = json.loads((folder / "report.json").read_text())
+    assert report["bed_mm"] == [220, 220, 250] and "part-print.stl" in report["outputs"]
     assert report["material"]["name"] == "PETG"  # the override is saved for the page and next time
     assert report["rebuilds"] == [
         {"set": {"plate_w": 50.0}, "seconds": pytest.approx(report["rebuilds"][0]["seconds"])}
     ]
     assert report["printability"]["printable"] is True
     assert (folder / "report.html").exists()
+    # --printer sets the bed and is remembered by the next rebuild.
+    again = ["rebuild", str(folder / "part.py"), "--set", "plate_w=52"]
+    assert main([*again, "--printer", "bambu-a1"]) == 0
+    assert main(again) == 0
+    report = json.loads((folder / "report.json").read_text())
+    assert report["printer"] == "bambu-a1" and report["bed_mm"] == [256, 256, 256]
+    assert main([*again, "--bed", "300x300x300"]) == 0
+    report = json.loads((folder / "report.json").read_text())
+    assert report["printer"] == "" and report["bed_mm"] == [300, 300, 300]
 
 
 def test_resume_needs_record(capsys: pytest.CaptureFixture[str]) -> None:

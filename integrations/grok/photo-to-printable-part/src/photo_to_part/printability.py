@@ -33,6 +33,8 @@ BED_TOLERANCE_MM = 0.05
 WALL_SAMPLES = 3000
 THIN_FAIL_SHARE = 0.003  # fail when more than this share of the samples is under the minimum
 THIN_WARN_SAMPLES = 2  # warn from this many thin samples
+NO_FIT = 1000.0  # added to a pose's score when it doesn't fit the bed
+BIGGER_BED_GAIN = 10.0  # suggest a bigger printer only for a pose at least this much better
 # Slicer assumptions for the estimates: two 0.45 mm perimeters and 4 x 0.2 mm top/bottom layers
 # average to a 0.85 mm shell; 20% infill; 0.2 mm layers; 3 s per layer for travel and layer change.
 SHELL_MM = 0.85
@@ -81,6 +83,7 @@ class Report:
     best: Pose
     poses: list[Pose]
     orientation_reason: str
+    bigger_bed: str  # a clearly better way up that only a bigger printer has room for, or ""
     fits_bed: bool
     bed_mm: list[float]
     estimate: dict[str, float]
@@ -330,7 +333,7 @@ def score_poses(
             + 30 * across
             + (10 if contact_area < 0.05 * footprint else 0)
             + 5 * size[2] / max(size.max(), 1e-9)
-            + (0 if fits else 1000)
+            + (0 if fits else NO_FIT)
         )
         poses.append(
             Pose(
@@ -358,7 +361,7 @@ def _fits(size: np.ndarray, bed: tuple[float, float, float]) -> bool:
 def _why_worse(other: Pose, best: Pose) -> str:
     """Name the score terms that made ``other`` lose to ``best`` (see ``score_poses``)."""
     reasons = []
-    if other.score >= 1000:
+    if other.score >= NO_FIT:
         reasons.append("it would not fit the bed")
     if other.stress_across_layers > best.stress_across_layers + 0.05:
         reasons.append("the stress would pull across the layers")
@@ -383,7 +386,7 @@ def explain(best: Pose, poses: list[Pose], stress_axes: Sequence[str]) -> str:
             "past 45 degrees and needs support, or a teardrop or chamfer in the model."
         )
         least = min(poses, key=lambda p: p.overhang_mm2)
-        if least.overhang_mm2 < best.overhang_mm2 - 1 and best.score < 1000:
+        if least.overhang_mm2 < best.overhang_mm2 - 1 and best.score < NO_FIT:
             parts.append(
                 f"Printed {least.name} it would overhang less ({least.overhang_mm2:.0f} mm2), "
                 f"but {_why_worse(least, best)}."
@@ -406,6 +409,52 @@ def explain(best: Pose, poses: list[Pose], stress_axes: Sequence[str]) -> str:
                 "or a tougher material."
             )
     return " ".join(parts)
+
+
+def bigger_bed(best: Pose, poses: Sequence[Pose], stress_axes: Sequence[str]) -> str:
+    """What a bigger printer would make possible, or "" when it wouldn't help much."""
+    too_big = [p for p in poses if p.score >= NO_FIT]
+    if not too_big:
+        return ""
+    pose = min(too_big, key=lambda p: p.score)
+    fits = best.score < NO_FIT
+    if fits and pose.score - NO_FIT > best.score - BIGGER_BED_GAIN:
+        return ""
+    short, long = sorted(math.ceil(s - 0.01) for s in pose.size_mm[:2])
+    room = (
+        f"a bed of at least {short} x {long} mm and {math.ceil(pose.height_mm - 0.01)} mm of height"
+    )
+    if not fits:
+        return f"It doesn't fit this printer any way up. Printed {pose.name}, it needs {room}."
+    support = (
+        "with no supports"
+        if pose.overhang_mm2 < 1
+        else f"with {pose.overhang_mm2:.0f} mm2 to support"
+    )
+    along = pose.stress_across_layers < 0.3 <= best.stress_across_layers
+    strength = ", and the stress would run along the layers" if along and stress_axes else ""
+    return (
+        f"A bigger printer would do this better: with {room}, print it {pose.name}. "
+        f"It would stand {pose.height_mm:.0f} mm tall instead of {best.height_mm:.0f}, "
+        f"{support}{strength}."
+    )
+
+
+def turned_for_printing(
+    mesh: trimesh.Trimesh, pose: Pose, bed: tuple[float, float, float]
+) -> trimesh.Trimesh:
+    """A copy of the mesh in ``pose``: standing on Z = 0, centred on the origin, and turned a
+    quarter on the bed when it only fits that way."""
+    turn = np.eye(4)
+    turn[:3, :3] = np.asarray(pose.rotation)
+    x, y = pose.size_mm[:2]
+    if (x > bed[0] or y > bed[1]) and y <= bed[0] and x <= bed[1]:
+        turn = np.array([[0.0, -1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) @ turn
+    out: trimesh.Trimesh = mesh.copy()
+    out.apply_transform(turn)
+    low, high = out.bounds
+    out.apply_translation((-(low[0] + high[0]) / 2, -(low[1] + high[1]) / 2, -low[2]))
+    return out
 
 
 # --- estimates --------------------------------------------------------------------------------
@@ -472,7 +521,7 @@ def analyze(
     poses = score_poses(mesh, stress_axes, bed)
     best = poses[0]
     as_modelled = overhang_regions(mesh, overhang_faces(mesh, np.eye(3)))
-    fits = bool(best.score < 1000)
+    fits = bool(best.score < NO_FIT)
     numbers = estimate(volume, area, best.height_mm, material)
 
     def check(name: str, ok: bool, value: str, detail: str, warn: bool = False) -> dict[str, str]:
@@ -535,6 +584,7 @@ def analyze(
         best=best,
         poses=poses,
         orientation_reason=explain(best, poses, stress_axes),
+        bigger_bed=bigger_bed(best, poses, stress_axes),
         fits_bed=fits,
         bed_mm=list(bed),
         estimate=numbers,

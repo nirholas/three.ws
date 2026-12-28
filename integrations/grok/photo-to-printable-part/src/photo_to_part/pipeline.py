@@ -52,7 +52,7 @@ from .params import (
 )
 from .photos import Photo, load_photos
 from .printability import Report as PrintReport
-from .printability import analyze
+from .printability import analyze, turned_for_printing
 from .render import (
     contact_sheet,
     crop_like_render,
@@ -73,6 +73,10 @@ MODEL_REVISION = "model revision"
 UNCONFIRMED = "; the model did not match the photos closely enough to confirm it"
 
 
+PRINT_STL = "part-print.stl"  # part.stl, turned the way the report says to print it
+OUTPUTS = ("part.py", "part.step", "part.stl", "part.3mf", PRINT_STL)
+
+
 class PipelineError(RuntimeError):
     pass
 
@@ -83,6 +87,7 @@ class Request:
     known: list[Known]
     material: Material
     bed: tuple[float, float, float]
+    printer: str = ""  # an id from printers.py, when the bed came from one
     purpose: str = ""
     name: str = ""
     rounds: int = DEFAULT_ROUNDS
@@ -265,6 +270,9 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
             f"Printability: {'printable' if printability.printable else 'needs attention'}; "
             f"{printability.estimate['grams']} g, about {printability.estimate['minutes']} min."
         )
+        if printability.bigger_bed:
+            say(printability.bigger_bed)
+        turned_for_printing(mesh, printability.best, request.bed).export(out_dir / PRINT_STL)
         final_program = (out_dir / "part.py").read_text(encoding="utf-8")
         report = _base_report(request, spec, photos, rounds, model, started) | {
             "ok": True,
@@ -274,7 +282,7 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
             "parameters": [asdict(p) for p in find_parameters(final_program)],
             "renders": {k: str(v.relative_to(out_dir)) for k, v in views.items()},
             "photo_renders": {k: str(v.relative_to(out_dir)) for k, v in photo_views.items()},
-            "outputs": {k: k for k in ("part.py", "part.step", "part.stl", "part.3mf")},
+            "outputs": {k: k for k in OUTPUTS},
             "printability": printability.to_dict(),
         }
         _write_report(out_dir, report)
@@ -666,6 +674,7 @@ def _base_report(
         "written_with_grok": written_by_grok(model),
         "material": request.material.to_dict(),
         "bed_mm": list(request.bed),
+        "printer": request.printer,
         "known": [{"what": k.what, "value_mm": k.value_mm, "text": k.text} for k in request.known],
         "purpose": request.purpose,
         "photos": [f"photos/{p.name}" for p in photos],

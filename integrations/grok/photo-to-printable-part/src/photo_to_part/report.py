@@ -220,6 +220,11 @@ final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</
             ]
             for c in printability["checks"]
         ]
+        turned = (
+            " <code>part-print.stl</code> is already turned this way."
+            if "part-print.stl" in (report.get("outputs") or {})
+            else ""
+        )
         regions = printability.get("overhangs_best_pose") or []
         region_text = (
             "; ".join(
@@ -232,7 +237,8 @@ final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</
             "<h2>Printability</h2>"
             + _table(["Check", "Result", "Value", "Detail"], rows)
             + '<div class="card" style="margin-top:12px"><h3>Orientation</h3>'
-            + f"<p>{e(printability['orientation_reason'])}</p>"
+            + f"<p>{e(printability['orientation_reason'])}{turned}</p>"
+            + (f"<p>{e(bigger)}</p>" if (bigger := printability.get("bigger_bed")) else "")
             + '<p class="muted">Overhang regions in that pose, centred at (x, y, z) in the '
             + f"model's coordinates: {e(region_text)}.</p>"
             + f'<p class="muted">Estimate: {estimate.get("printed_volume_mm3")} mm3 printed, '
