@@ -1,6 +1,6 @@
 # Startup credit applications
 
-Owner checklist and paste-ready answers for the startup credit programs three.ws has not joined yet. Programs three.ws already belongs to (Quicknode, xAI, Google Cloud for Web3 Startups, NVIDIA Inception) are in [listings.md](./listings.md#startup--credit-programs). When a program accepts three.ws, move it there. Credits offered through the NVIDIA Inception portal (AWS, Modal, Lambda, Azure, DeepInfra, Tavily and more) are in the [Inception benefits catalog](./nvidia-inception-benefits.md).
+Owner checklist and paste-ready answers for the startup credit programs three.ws has not joined yet. Programs three.ws already belongs to (Quicknode, xAI, Google Cloud for Web3 Startups, NVIDIA Inception) are in [listings.md](./listings.md#startup--credit-programs). When a program accepts three.ws, move it there. Credits offered through the NVIDIA Inception portal (AWS, Modal, Lambda, Azure, DeepInfra, Tavily and more) are in the [Inception benefits catalog](./nvidia-inception-benefits.md). **High priority since 2026-12-28:** claim [the Modal and Lambda GPU credits](./nvidia-inception-benefits.md#high-priority-gpu-capacity-for-forge) before anything on this page.
 
 Terms were checked on each program's own page on 2026-12-15 unless marked **[3P]** (third-party source). Programs change terms often, so re-read the page before submitting.
 

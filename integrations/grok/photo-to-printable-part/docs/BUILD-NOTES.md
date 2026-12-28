@@ -73,6 +73,7 @@ commands that produced them, the dependency and license audit, and what review f
 | D51 | The read prompt says a face in shade is part of the feature, and asks for one ratio to be compared between photos; the review prompt asks first whether the known size is on the right feature, whole | The shelf pin's shaded half was left out of the 5 mm reference, so every other size came out too large |
 | D52 | The fit builds each size 0.15% larger, not 1%, to see what it moves, and keeps the variants close together in the file | Grok overlaps solids by 0.05 mm; a 1% step moved corners further than that, so some were matched to their neighbours and a pin that should have shrunk to 17 mm came out bent at 22.7 |
 | D53 | `run.sh` installs again when the copied code changes | A newer skill copied over an older one went on running the old code without a word |
+| D54 | `part-print.stl` is saved in the suggested pose; `part.stl` stays as modelled | The report chose a pose, but the file didn't have it. Slicers and three.ws/print then pick their own by support alone: for `examples/gray-bracket` that gave a different way up. `part.stl` can't be turned itself, because the renders, the fit and the overhang positions use its axes |
 
 ## Evidence
 

@@ -58,8 +58,9 @@ easiest, like a hole, the overall width, or the thickness. A ruler in the photo
 helps too.
 
 Other options: `--material` (`PLA`, `PETG`, `ABS`, `ASA`, `TPU`, `NYLON`,
-`RESIN`) sets the fit clearances and minimum wall; `--bed 256x256x256` sets your
-printer's build volume; `--rounds` (default 3) caps the review rounds;
+`RESIN`) sets the fit clearances and minimum wall; `--printer bambu-a1` sets the
+build volume for one of 29 common printers (`--help` lists them), and
+`--bed 256x256x256` for any other; `--rounds` (default 3) caps the review rounds;
 `--max-usd` (default 1.00) stops before a call once the run has spent that much
 (a stopped run keeps the best part it had built and all its answers, and says how
 to go on without paying for them again); `--model` or `XAI_MODEL` changes the model (default `grok-4.7`); `--record DIR`
@@ -105,13 +106,49 @@ each call, so a run can end up to one call over it. A call cut off by the
 | --- | --- |
 | `part.py` | The parametric build123d source: a fixed header with the material's clearance table, then Grok's parameters and model |
 | `part.step` | For CAD programs (FreeCAD, Fusion, Onshape) |
-| `part.stl`, `part.3mf` | For slicers |
+| `part-print.stl` | The one to print: already turned the way the report suggests |
+| `part.stl`, `part.3mf` | The part as modelled, for other tools |
 | `renders/` | Front, right, top and iso views of the final part |
 | `rounds/<n>/` | Each round's source, STL, a four-view sheet, and views from each photo's angle |
 | `photos/` | The photos as sent: re-encoded, with EXIF and GPS removed |
 | `answers/` | Only after a run that stopped early: every answer so far, for `--record DIR --resume` |
 | `report.html` | One self-contained page: photos next to the final views, the sizes to measure before you print, every round with its mismatches, printability, parameters, what Grok read, and cost |
 | `report.json` | All of it as data |
+
+## Print it
+
+The report says which way up to print the part, weighing supports against the
+direction it gets pulled in use. `part-print.stl` is already turned that way.
+Check the sizes under "Measure these before you print" first.
+
+**In your slicer.** Open `part-print.stl` and don't let the slicer turn it.
+
+**On [three.ws/print](https://three.ws/print)**, by the maker of this project.
+Uploading needs a free account.
+
+1. Upload `part-print.stl` and choose your printer.
+2. Under **Change it first**, set **Side that goes down** to **Keep it upright**.
+   Otherwise the page turns the part to need the least support, and it doesn't
+   know which way the part gets pulled.
+3. Open the plate in your slicer app, or, for the printers that have the option,
+   get the G-code in PLA or PETG.
+
+The page keeps 5 mm clear at each edge of the bed and cuts anything longer into
+pieces to glue. If it shows more than one part and yours has to carry a load, use
+your own slicer or a bigger printer instead.
+
+To have the part made instead, the same page shows prices from print shops that ship it.
+
+**From an AI app.** [`@three-ws/printer-mcp`](https://www.npmjs.com/package/@three-ws/printer-mcp)
+puts a G-code file on a Klipper, OctoPrint or PrusaLink printer on your own network.
+It checks the file first, and starts a print only if you turned that on:
+
+```bash
+claude mcp add printer -e PRINTER_URL=http://192.168.1.50 -- npx -y @three-ws/printer-mcp
+```
+
+Stay near the printer for the first layer, and don't trust a printed part with a
+load that could hurt someone if it broke.
 
 ## Change a number, rebuild without the model
 
@@ -221,8 +258,12 @@ number:
   on overhang area, bed contact, height, and whether the axes the spec says the
   part is stretched or bent along (`stress_axes`) would pull layers apart (FDM
   parts are weakest across layers). The report explains the choice, and names
-  what ruled out a pose with fewer overhangs.
-- **Bed fit**, turning the part on the bed if needed.
+  what ruled out a pose with fewer overhangs. `part-print.stl` is saved in the
+  chosen pose.
+- **Bed fit**, turning the part on the bed if needed. When a bigger printer would
+  allow a much better pose, the report says how big. The gray bracket in
+  [`examples/`](examples) stands 250 mm tall on the default 220 x 220 mm bed, and
+  lies flat, 4 mm tall, with `--printer bambu-a1`.
 - **Filament and time**: shell = min(volume, area x 0.85 mm); printed volume =
   shell + 20% of the rest; grams = printed volume x density; minutes = printed
   volume / average flow + 3 s per 0.2 mm layer. Supports are not included.
@@ -408,7 +449,7 @@ chat, attach or point to the photos, and give a measurement. Regenerate the copy
 ## Tests
 
 ```bash
-python -m pytest -q            # 232 passed, 1 skipped, 1 deselected (the live test), no API calls
+python -m pytest -q            # 242 tests, no API calls (the live test is left out)
 ruff check . && ruff format --check .
 mypy
 python eval/run.py             # the test set, offline (make eval)
@@ -469,6 +510,7 @@ src/photo_to_part/
   render.py         numpy rasterizer: CAD views and synthetic photos
   printability.py   the checks, the orientation search and the estimates
   materials.py      clearances, minimum walls, densities
+  printers.py       build volumes for --printer
   photos.py         decode, bound, orient, strip and re-encode photos
   params.py         parameters, --known parsing, safe names
   report.py         report.html

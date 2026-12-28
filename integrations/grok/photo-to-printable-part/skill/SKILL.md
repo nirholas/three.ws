@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Photo to Printable Part
 
-Grok reads the photos into a part spec, writes the part as build123d code with every dimension a named parameter, and checks renders of the model against the photos until no serious mismatch is left. The code runs in a sandbox (AST allowlist, restricted interpreter, resource limits, no network). The result is `part.py`, `part.step`, `part.stl`, `part.3mf`, `report.html` and `report.json` in `output/<name>/`.
+Grok reads the photos into a part spec, writes the part as build123d code with every dimension a named parameter, and checks renders of the model against the photos until no serious mismatch is left. The code runs in a sandbox (AST allowlist, restricted interpreter, resource limits, no network). The result is `part.py`, `part.step`, `part.stl`, `part.3mf`, `part-print.stl` (turned the way to print it), `report.html` and `report.json` in `output/<name>/`.
 
 This skill can run as a project skill (`.cursor/skills/photo-to-printable-part`) or a personal skill (`~/.cursor/skills/photo-to-printable-part`). The entry point is `scripts/run.sh` inside the skill directory; set `PHOTO_TO_PART_DIR` to override the detected `scripts` directory.
 
@@ -23,7 +23,7 @@ You need:
 
 1. **1 to 4 photos of the same part**, as files in the workspace. JPEG, PNG or WebP. Several angles help; a ruler or a coin in the frame helps more.
 2. **At least one known measurement**, like `hole diameter = 8 mm`. A photo has no scale, so without one true size every dimension is a guess. If the user did not give one, ask for it, and suggest the easiest thing to measure: a hole, the overall width, or the thickness.
-3. Optional: the material (`PLA`, `PETG`, `ABS`, `ASA`, `TPU`, `NYLON`, `RESIN`; default `PLA`), what the part is for, and the printer's bed size (`--bed 256x256x256`).
+3. Optional: the material (`PLA`, `PETG`, `ABS`, `ASA`, `TPU`, `NYLON`, `RESIN`; default `PLA`), what the part is for, and the printer (`--printer bambu-a1`; `--help` lists them) or its bed size (`--bed 256x256x256`).
 
 ## Step 2: Run the pipeline
 
@@ -63,12 +63,12 @@ The first run creates a virtual environment in `scripts/.venv` and installs buil
 Read `output/<name>/report.json` and tell the user, briefly:
 
 - whether it is printable, and any check that failed or warned (thin walls, overhangs, bed fit);
-- the suggested print orientation and why (`printability.orientation_reason`);
+- the suggested print orientation and why (`printability.orientation_reason`), and `printability.bigger_bed` if it is not empty;
 - grams and minutes (`printability.estimate`), and the run's cost (`usage.total.cost_usd`);
 - **the sizes to measure before printing** (`to_measure`): the photos don't show them, show them poorly, or didn't confirm them, so they may be well off. List each with its value and ask the user to check it with calipers;
 - Grok's open questions (`spec.questions`);
 - if `stopped` is not empty, that the run ended early, why, and how to go on (Step 2);
-- a link to `output/<name>/report.html` and the path of `part.stl` or `part.3mf` to slice.
+- a link to `output/<name>/report.html` and the path of `part-print.stl`, the file to print.
 
 ## Step 4: Tweak without the model
 
@@ -80,6 +80,16 @@ Every dimension is a parameter at the top of `part.py`. `--list` prints their na
 ```
 
 Prefer this over a new run when the user's correction is a size. The clearances (`HOLE_CLEARANCE` and friends) are parameters too.
+
+## Step 5: Print it, if the user wants to
+
+`part-print.stl` is already turned the way the report suggests. Offer what fits the user:
+
+- **Their slicer**: open `part-print.stl` and keep it the way it stands.
+- **https://three.ws/print**: they upload `part-print.stl` (free account), choose their printer, and under "Change it first" set "Side that goes down" to "Keep it upright", or the page turns the part by support alone. It opens the plate in their slicer app, makes G-code for many printers in PLA or PETG, or shows prices to have the part shipped. It cuts a part that comes within 5 mm of the bed's edge into pieces to glue, so for a load-bearing part that is nearly as long as the bed, suggest their own slicer instead. The user does the upload; don't upload their part yourself.
+- **A printer on their network**, when the `@three-ws/printer-mcp` tools are available: `check_print_file`, then `send_print_file`, with a G-code file made for that exact printer. Never start a print without asking first whether the bed is empty.
+
+Remind them of any size still in `to_measure` before they print.
 
 ## Auth
 

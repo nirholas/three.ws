@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `part-print.stl`: the part turned the way the report says to print it, written
+  by every run and every `rebuild`.
+- `--printer`: the build volume of 29 common printers by name, instead of `--bed`.
+- The report says when a bigger printer would allow a much better way up, and how
+  big, or what a part that fits no way up would need.
+- "Print it" in the README and the skill: slicer, three.ws/print, or a printer on
+  your network.
 - `fit.py`: once a round builds, the pipeline slides the model's edges onto the
   edges in the photos and corrects the camera angles and every size the photos
   settle, with no model call. The report shows what changed. A fit that doesn't

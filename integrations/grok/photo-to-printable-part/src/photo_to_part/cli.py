@@ -27,8 +27,9 @@ from .grok import (
 from .materials import DEFAULT_BED_MM, DEFAULT_MATERIAL, MATERIALS, get_material
 from .params import find_parameters, format_number, parse_assignments, parse_known, set_parameters
 from .photos import PhotoError
-from .pipeline import ANSWERS, DEFAULT_ROUNDS, PipelineError, Request, run
-from .printability import analyze
+from .pipeline import ANSWERS, DEFAULT_ROUNDS, OUTPUTS, PRINT_STL, PipelineError, Request, run
+from .printability import analyze, turned_for_printing
+from .printers import PRINTERS, get_printer
 from .render import load_mesh, render_photo_views, render_views
 from .sandbox import SandboxError, run_program
 
@@ -47,6 +48,13 @@ def _bed(text: str) -> tuple[float, float, float]:
     if min(x, y, z) <= 0:
         raise argparse.ArgumentTypeError("bed sizes must be positive, like 220x220x250")
     return (x, y, z)
+
+
+def _printer(text: str) -> str:
+    try:
+        return get_printer(text)[0]
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def make_parser() -> argparse.ArgumentParser:
@@ -69,11 +77,17 @@ def make_parser() -> argparse.ArgumentParser:
         help="what it will be printed in; sets clearances and minimum wall (default PLA)",
     )
     parser.add_argument("--purpose", default="", help="what the part is for, in a few words")
-    parser.add_argument(
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument(
+        "--printer",
+        type=_printer,
+        metavar="ID",
+        help="your printer, for its bed size: " + ", ".join(PRINTERS),
+    )
+    size.add_argument(
         "--bed",
         type=_bed,
-        default=DEFAULT_BED_MM,
-        help="printer bed WxDxH in mm (default 220x220x250)",
+        help="printer bed WxDxH in mm, if --printer doesn't list yours (default 220x220x250)",
     )
     parser.add_argument("--name", default="", help="output folder name (default: from the part)")
     parser.add_argument(
@@ -128,7 +142,11 @@ def make_rebuild_parser() -> argparse.ArgumentParser:
         choices=sorted(MATERIALS),
         help="default: from report.json, else PLA",
     )
-    parser.add_argument("--bed", type=_bed, help="default: from report.json, else 220x220x250")
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument(
+        "--printer", type=_printer, metavar="ID", help="your printer, like bambu-a1 or prusa-mk4s"
+    )
+    size.add_argument("--bed", type=_bed, help="default: from report.json, else 220x220x250")
     parser.add_argument("--list", action="store_true", help="list the parameters and exit")
     return parser
 
@@ -181,7 +199,8 @@ def main(argv: list[str] | None = None) -> int:
         photos=args.photos,
         known=known,
         material=get_material(args.material),
-        bed=args.bed,
+        bed=PRINTERS[args.printer].bed_mm if args.printer else args.bed or DEFAULT_BED_MM,
+        printer=args.printer or "",
         purpose=args.purpose,
         name=args.name,
         rounds=args.rounds,
@@ -222,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         _say_resume(result.out_dir / ANSWERS)
         return 1
+    print(f"To print: {result.out_dir / PRINT_STL} (already turned the way the report suggests)")
     print(f"Done: {result.out_dir / 'report.html'} ({cost})")
     return 0
 
@@ -271,7 +291,12 @@ def rebuild(argv: list[str]) -> int:
     material = get_material(
         args.material or report.get("material", {}).get("name", DEFAULT_MATERIAL)
     )
-    bed = args.bed or tuple(report.get("bed_mm", DEFAULT_BED_MM))
+    if args.printer:
+        bed, printer = PRINTERS[args.printer].bed_mm, args.printer
+    elif args.bed:
+        bed, printer = args.bed, ""
+    else:
+        bed, printer = tuple(report.get("bed_mm", DEFAULT_BED_MM)), report.get("printer", "")
     stress_axes = report.get("spec", {}).get("stress_axes", [])
 
     try:
@@ -298,11 +323,14 @@ def rebuild(argv: list[str]) -> int:
         out_dir / "renders",
     )
     printability = analyze(mesh, material, bed, stress_axes)
+    turned_for_printing(mesh, printability.best, bed).export(out_dir / PRINT_STL)
     print(
         f"Rebuilt in {result.seconds:.1f} s: "
         f"{'printable' if printability.printable else 'needs attention'}, "
         f"{printability.estimate['grams']} g, about {printability.estimate['minutes']} min."
     )
+    if printability.bigger_bed:
+        print(printability.bigger_bed)
     if report:
         report["parameters"] = [
             {"name": p.name, "value": p.value, "comment": p.comment, "line": p.line}
@@ -311,6 +339,8 @@ def rebuild(argv: list[str]) -> int:
         report["printability"] = printability.to_dict()
         report["material"] = material.to_dict()
         report["bed_mm"] = list(bed)
+        report["printer"] = printer
+        report["outputs"] = {k: k for k in OUTPUTS}
         report["renders"] = {k: str(v.relative_to(out_dir)) for k, v in views.items()}
         report["photo_renders"] = {k: str(v.relative_to(out_dir)) for k, v in photo_views.items()}
         # A size the person just set is settled: no need to ask for it again.

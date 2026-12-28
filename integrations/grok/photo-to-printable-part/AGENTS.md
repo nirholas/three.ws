@@ -50,7 +50,7 @@ python eval/run.py                       # offline eval on recorded answers
 
 ```
 src/photo_to_part/   the package (cli, pipeline, prompts, spec, grok, sandbox,
-                     render, printability, materials, photos, params, report)
+                     render, printability, printers, materials, photos, params, report)
 skill/SKILL.md       source of the Cursor skill
 eval/                test set, scorer, runner
 tests/               pytest suite and fixtures

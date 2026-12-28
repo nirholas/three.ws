@@ -10,12 +10,14 @@ import trimesh
 
 from photo_to_part.materials import DEFAULT_BED_MM, get_material
 from photo_to_part.printability import (
+    BED_TOLERANCE_MM,
     analyze,
     count_bodies,
     edge_counts,
     estimate,
     overhang_faces,
     rotation_to_bed,
+    turned_for_printing,
     wall_thickness,
 )
 
@@ -227,3 +229,55 @@ def test_reason_names_what_decided_without_stress() -> None:
     report = analyze(tee(), PLA, DEFAULT_BED_MM)
     assert "stress" not in report.orientation_reason
     assert report.overhangs_best_pose == [] or report.best.overhang_mm2 >= 1
+
+
+def shelf_strip() -> trimesh.Trimesh:
+    """Like examples/gray-bracket: 4 mm thick, 250 x 150 mm, standing on its edge."""
+    return on_bed(trimesh.creation.box((4, 250, 150)))
+
+
+def test_a_bigger_bed_is_suggested_when_it_gives_a_much_better_pose() -> None:
+    report = analyze(shelf_strip(), PLA, DEFAULT_BED_MM, stress_axes=["y", "z"])
+    assert report.fits_bed and report.best.height_mm > 100
+    assert "at least 150 x 250 mm and 4 mm of height" in report.bigger_bed
+    assert "side down" in report.bigger_bed and "along the layers" in report.bigger_bed
+    roomy = analyze(shelf_strip(), PLA, (256, 256, 256), stress_axes=["y", "z"])
+    assert roomy.best.height_mm == pytest.approx(4)
+    assert roomy.bigger_bed == ""
+
+
+def test_a_part_too_big_for_the_printer_says_what_it_needs() -> None:
+    report = analyze(on_bed(trimesh.creation.box((400, 30, 10))), PLA, DEFAULT_BED_MM)
+    assert not report.fits_bed
+    assert "doesn't fit this printer any way up" in report.bigger_bed
+    assert "at least 30 x 400 mm" in report.bigger_bed
+
+
+def test_a_small_part_needs_no_bigger_bed() -> None:
+    assert analyze(tee(), PLA, DEFAULT_BED_MM).bigger_bed == ""
+
+
+def test_the_print_file_stands_in_the_suggested_pose() -> None:
+    mesh = angle_bracket()
+    before = mesh.bounds.copy()
+    best = analyze(mesh, PLA, DEFAULT_BED_MM, stress_axes=["y", "z"]).best
+    turned = turned_for_printing(mesh, best, DEFAULT_BED_MM)
+    assert np.allclose(mesh.bounds, before)  # a copy: the part itself doesn't move
+    assert turned.is_watertight and turned.volume == pytest.approx(mesh.volume)
+    assert turned.extents == pytest.approx(best.size_mm, abs=0.01)
+    assert turned.bounds[0][2] == pytest.approx(0, abs=1e-6)
+    assert turned.bounds.mean(axis=0)[:2] == pytest.approx([0, 0], abs=1e-6)
+    # As it stands, its overhangs and its flat face on the bed are the ones the report gives.
+    faces = overhang_faces(turned, np.eye(3))
+    assert turned.area_faces[faces].sum() == pytest.approx(best.overhang_mm2, abs=0.1)
+    down = turned.face_normals[:, 2] < -0.999
+    on_plate = down & (turned.triangles_center[:, 2] <= BED_TOLERANCE_MM)
+    assert turned.area_faces[on_plate].sum() == pytest.approx(best.bed_contact_mm2, rel=0.01)
+
+
+def test_the_print_file_turns_on_the_bed_when_it_only_fits_that_way() -> None:
+    bed = (250.0, 210.0, 220.0)  # a Prusa MK4S
+    plate = on_bed(trimesh.creation.box((200, 240, 5)))
+    best = analyze(plate, PLA, bed).best
+    assert best.height_mm == pytest.approx(5)
+    assert turned_for_printing(plate, best, bed).extents == pytest.approx([240, 200, 5])

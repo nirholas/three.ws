@@ -6,6 +6,25 @@ Every benefit in the NVIDIA Inception member portal, with what each one is good 
 
 **What this page knows.** The catalog list shows titles only. Amounts below come from those titles. Terms come from the vendor's public page where one is linked; everything else needs the item opened in the portal. The "Use at three.ws" notes are our own assessment, not NVIDIA's. No claim of any of these is recorded in this repo yet.
 
+## High priority: GPU capacity for Forge
+
+**Status: high priority since 2026-12-28.** Forge, our 3D generation, loses most requests because it has no GPU host of its own. The Modal credit is the first fix, with Lambda as backup.
+
+Production on 2026-12-28 at 22:45 UTC, last 24 hours (`GET /api/forge?health=1`):
+
+- **36.3% of 851 accepted requests became a model.** The target is 75%.
+- **The engines work once a job starts:** 99.4% of 326 jobs finished.
+- **540 requests ended before a job existed.** In 347 of them the 3D provider was throttled or busy, or every engine refused the job. Our own GPU host addresses that group.
+- **One free service carries the load.** Free Hugging Face Spaces ran 288 of the 326 jobs. The free NVIDIA engine was paused after failures, and our own TRELLIS worker has no host.
+
+| Step | Who | Action | Done when |
+|---|---|---|---|
+| 1 | Owner | Sign in to the [Inception portal](https://programs.nvidia.com/phoenix/application), open the **Modal** item and read its terms. Do not create a Modal account yet | Eligibility and expiry are recorded on this page |
+| 2 | Owner | Open the **Lambda** item and apply, so the backup is in review | The application date is recorded here |
+| 3 | Engineering | **Built 2026-12-28, not deployed:** [workers/modal-trellis](../workers/modal-trellis/README.md). It passes its unit tests. The image build and a real GPU job need the Modal account | The first job finishes on a Modal GPU |
+| 4 | Owner | Claim the Modal credit and set the workspace budget the same day | The amount and expiry are recorded here |
+| 5 | Engineering | Run 20 photos in a row on Modal, settle the [switch checklist](../workers/modal-trellis/README.md#before-production-is-switched-over) (engine licenses, privacy notice, keys), then ask the owner to approve the switch | Production uses the new host, and the [spending limits](#spending-limits) are in place |
+
 ## Claim these first
 
 | Order | Benefit | Why | Before you claim |
@@ -22,14 +41,14 @@ Set a spending cap or budget alert on every cloud account before using its credi
 
 ## Product map
 
-What each benefit can do for three.ws: first the features it repairs or improves, then what it lets us build. Feature states were read from production on **2026-12-25** (`GET /api/forge?health=1`, `GET /api/forge?catalog=1`). Nothing here is claimed, built or deployed yet.
+What each benefit can do for three.ws: first the features it repairs or improves, then what it lets us build. Feature states were read from production on **2026-12-28** (`GET /api/forge?health=1`, `GET /api/forge?catalog=1`). Nothing here is claimed, built or deployed yet.
 
 ### Where the product stands
 
-- **Forge works, but not well.** 55% of 478 accepted requests in 24 hours became a model. Of the 215 that did not, 80 needed the user's own API key, 70 found no 3D engine, 54 ended at the reference image step, and 11 had bad input or no access.
+- **Forge loses most requests.** 36.3% of 851 accepted requests in 24 hours became a model, down from 55% of 478 on 2026-12-25. Of the 540 that ended before a job existed, 352 failed when handed to a 3D engine, 94 ended at the reference image step, 74 needed the user's own API key, and 20 had other causes.
 - **Our best 3D engine can do more.** Our own TRELLIS worker finished 98.4% of its jobs in its 30-day stats. Free Hugging Face Spaces carry the load now.
-- **12 of the 13 Forge tools are off.** Only OpenUSD export is available.
-- **The text AI behind Forge is failing.** Every provider the health check probes returned an error.
+- **8 of the 13 Forge tools are off:** remesh, stylize, split into parts, background removal, text to motion, retexture, HoloPart and Grok image.
+- **The text AI behind Forge is degraded.** Three of the six providers the health check probed answered. OpenAI, Groq and Hugging Face returned errors.
 
 ### Improve what we have
 
@@ -37,7 +56,7 @@ What each benefit can do for three.ws: first the features it repairs or improves
 |---|---|---|---|---|
 | 1 | [Forge](./forge.md) photo and text to 3D | Needs a GPU host for our own engine | **Modal**, with **Lambda** as backup | Run [workers/model-trellis](../workers/model-trellis/README.md) on a Modal L4 and point `MODEL_TRELLIS_URL` at it. Its NGC build also passed on an A100, one of the GPUs Lambda rents |
 | 2 | Forge editing: optimize, stylize, split into parts, background removal | Workers need a host | **Modal** | These four run on CPU, so they are the cheapest tools to bring back: `workers/remesh`, `stylize`, `segment`, `rembg` |
-| 3 | Forge auto-rig, retexture, text to motion | Workers need a host | **Modal** | Port `workers/rig`, `texture` and `model-text2motion` once the TRELLIS port has proven the pattern |
+| 3 | Forge retexture, text to motion | Workers need a host | **Modal** | Port `workers/texture` and `model-text2motion` once the TRELLIS port has proven the pattern |
 | 4 | Agent web search (`/api/web-search` and the `web_search` tool) | Depends on a single search provider | **Tavily** | Add Tavily as a second provider in `api/_lib/web-search.js` |
 | 5 | [Fact checker](./fact-check.md) | Runs on its keyless sources (Wikipedia and DuckDuckGo) | **Tavily** | Set `TAVILY_API_KEY`. No code |
 | 6 | Chat, prompt help and other text AI | Several providers out of credit or throttled | **DeepInfra** | Add it to the [failover chain](./free-llm-providers.md#adding-the-next-provider) as a second Nemotron host with its own quota |
@@ -45,7 +64,7 @@ What each benefit can do for three.ws: first the features it repairs or improves
 | 8 | Forge reference images | Free image services throttle, and people leave the queue | **Bria** | Trial FIBO on the 40 prompts in `data/evals/ref-image-prompts.json`. It takes structured prompts and is [trained on licensed data](https://docs.bria.ai/). $100 covers a trial, not production |
 | 9 | [Product Shots](./product-shots.md) | Its GPU worker needs a host | **Modal** | Port `workers/product-shot`. It took 22 to 28 seconds an image on an L4 |
 
-None of these fixes the 80 requests a day that needed the user's own key. That is a routing and wording problem in Forge, not a GPU problem.
+None of these fixes the 74 requests a day that needed the user's own key. That is a routing and wording problem in Forge, not a GPU problem.
 
 ### Launch what is built but never went live
 
@@ -78,17 +97,14 @@ An estimate from [Modal's prices](https://modal.com/pricing) read on 2026-12-25,
 
 - **Per model: about $0.055.** $0.00033 a second for GPU, CPU and memory, times the 168 seconds a job took in our own measurements.
 - **The whole $5,000:** up to about 90,000 models, or one worker running nonstop for about 175 days. Startup and idle time reduce both.
-- Choosing a region costs 1.15 to 1.75 times more, and guaranteed (non-preemptible) machines 3 times more.
+- Choosing a region costs 1.15 to 1.75 times more, and guaranteed (non-preemptible) machines 3 times more. Modal does not offer the guarantee for GPUs, so a job can be interrupted and restarted.
 
 Measure the real cost on the first 20 jobs before relying on these numbers.
 
 ### Order of work
 
 1. **Read the terms.** The owner opens the Modal item and records eligibility and expiry here.
-2. **Host the main engine.** Put a Modal wrapper around `workers/model-trellis` without editing the worker, because that lane is [protected](./ops/forge-protected-lanes.md). The wrapper has to:
-   - load the public TRELLIS weights;
-   - keep the container alive until the job ends, because the worker answers `202` and carries on in the background;
-   - store finished models somewhere the site can read, such as our R2 bucket.
+2. **Host the main engine.** [workers/modal-trellis](../workers/modal-trellis/README.md) wraps `workers/model-trellis` without editing it, because that lane is [protected](./ops/forge-protected-lanes.md). It is built but not deployed. Its README has the setup commands and the 20-photo test.
 
    *Done when:* 20 photos in a row finish, with cost and time recorded, before production points at it. The switch needs the owner's yes.
 3. **Turn on the quick wins.** Tavily for the fact checker and agent search, then DeepInfra in the failover chain. *Done when:* the health check shows a working text provider.
