@@ -600,6 +600,7 @@ describe('protected lane trellis_selfhost: the request POST /api/forge sends its
 
 	it('appends the two turnaround views after the photo when the Vertex edit lane serves them', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'protected-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 		vertexEdit.serves = true;
 		const calls = captureFetch();
 		await forgeHandler(makeReq({ image_urls: [PHOTO] }), makeRes());

@@ -45,6 +45,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	delete process.env.GOOGLE_CLOUD_PROJECT;
+	delete process.env.GCP_SERVICE_ACCOUNT_JSON;
 });
 
 describe('image model resolution', () => {

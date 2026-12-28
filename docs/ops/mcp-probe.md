@@ -60,6 +60,7 @@ The cron pages ops (`sendOpsAlert`) on the second consecutive failure of a serve
       "name": "Grok",
       "path": "/api/mcp-grok",
       "server": "http://localhost:3297/api/mcp-grok",
+      "stale": false,
       "last": { "checkedAt": "2026-11-20T21:55:20.112Z", "ok": true, "failedStep": null },
       "windows": {
         "24h": { "probes": 6, "passed": 6, "successRate": 1, "handshakeP50Ms": 171, "handshakeP95Ms": 4020, "toolCallP50Ms": 33, "toolCallP95Ms": 219 }
@@ -69,6 +70,7 @@ The cron pages ops (`sendOpsAlert`) on the second consecutive failure of a serve
 }
 ```
 
+- `stale` is true when the newest probe is more than 15 minutes old. The probe has stopped, so `last` is history, not the server's current state. /status and /grok then show no pass or fail verdict.
 - `successRate` is `passed / probes` in the window (null when there were no probes).
 - `handshakeP50Ms` and `handshakeP95Ms` cover `initialize` + `notifications/initialized` + `tools/list`: how long a connector waits from opening a session to seeing the tool list. Percentiles cover passing probes only.
 - `toolCall*` is the one read-only `tools/call`.
@@ -91,6 +93,7 @@ For a broader compatibility sweep of every hosted server (SDK client, SSE fallba
 ## Production setup
 
 1. Apply the migration: `npm run db:status`, then `npm run db:migrate` (it applies at once, no dry run).
-2. Deploy (`npm run deploy:gcp:full`). There is no per-cron Cloud Scheduler job to create: the single `three-ws-scheduler-tick` job reads `vercel.json` every minute and fires `mcp-probe` when it is due. The cron profile ([`api/_lib/cron-profile.js`](../../api/_lib/cron-profile.js)) runs only the essential crons by default, and `mcp-probe` is not one of them, so turn it on with `CRON_EXTRA=mcp-probe` (or `CRON_PROFILE=all`) using `gcloud run services update --update-env-vars`. Until then the healthz subsystem reads `held`.
-   On the Oracle server nothing calls the tick, so the probe last ran on 2026-12-07. Schedule it there with [`deploy/oracle/probe-cron.sh`](../../deploy/oracle/probe-cron.sh) (`--install`), after adding `mcp-probe` to the comma-separated `CRON_EXTRA` in app.env. Keep the names already in that list.
-3. Check: `curl -s https://three.ws/api/healthz | jq '.subsystems.subsystems[] | select(.name=="mcp_probe")'` and `curl -s https://three.ws/api/status/mcp | jq`.
+2. Schedule it on the server, before the deploy in step 3: `sudo bash /opt/three-ws/probe-cron.sh --install` ([`deploy/oracle/probe-cron.sh`](../../deploy/oracle/probe-cron.sh), copied there first). Nothing on the server calls `/api/cron/scheduler-tick`, so without this the probe never runs; it last ran on 2026-12-07. If the full tick is scheduled later, remove this job: the tick reads the same `vercel.json` entry.
+3. Deploy with [`deploy/oracle/up.sh`](../../deploy/oracle/up.sh). `mcp-probe` is in `ESSENTIAL_CRONS` ([`api/_lib/cron-profile.js`](../../api/_lib/cron-profile.js)), so it needs no `CRON_EXTRA` entry. The order matters: on a build with it in that list, a probe that is not running reads `down`, not `held`, and takes the healthz roll-up with it.
+4. Run it once instead of waiting five minutes: `sudo bash /opt/three-ws/probe-cron.sh --run` prints `mcp-probe ok`.
+5. Check: `curl -s https://three.ws/api/healthz | jq '.subsystems.subsystems[] | select(.name=="mcp_probe")'` and `curl -s https://three.ws/api/status/mcp | jq`.

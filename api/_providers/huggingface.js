@@ -37,8 +37,8 @@ import { randomUUID } from 'node:crypto';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { foldSeed, HUNYUAN_SPACE_SEED_MAX } from '../_lib/forge-seed.js';
 import { markLaneUnhealthy, HF_QUOTA_COOLDOWN_SECONDS } from '../_lib/forge-lane-health.js';
-import { noteFreeQuotaReset, HF_QUOTA_RESET_KEY } from '../_lib/forge-capacity.js';
-import { markProviderCooldown, clearProviderCooldown, providersInCooldown } from '../_lib/provider-health.js';
+import { clearFreeQuotaReset, noteFreeQuotaReset } from '../_lib/forge-capacity.js';
+import { markProviderCooldown, providersInCooldown } from '../_lib/provider-health.js';
 
 const HF_INFERENCE_TIMEOUT_MS = 280_000; // leave headroom for response framing
 // Per-call deadlines. The SSE read is bounded by HF_INFERENCE_TIMEOUT_MS in
@@ -548,7 +548,7 @@ async function runOnSpace({ token, target, photos, params }) {
 	if (!token || !(refusal.quotaLike || refusal.noDetail)) throw refusal;
 	console.warn(`[hf] ${target.space} refused the platform token (${refusal.message}); retrying anonymously on per-IP quota`);
 	try {
-		return await attemptOnSpace({ token: null, target, photos, params });
+		return { ...(await attemptOnSpace({ token: null, target, photos, params })), anonymous: true };
 	} catch (err) {
 		// The account's refusal is the informative one: the anonymous allowance is
 		// two minutes a day, so its own failure says little about the lane.
@@ -799,16 +799,15 @@ export function createRegenProvider() {
 			const failures = [];
 			for (const target of await stalledSpacesLast(chain)) {
 				try {
-					const { resultGlbUrl, space, api } = await runOnSpace({
+					const { resultGlbUrl, space, api, anonymous } = await runOnSpace({
 						token,
 						target,
 						photos,
 						params: request.params,
 					});
-					// A finished job proves the GPU time is back. The reset time a Space
-					// stated earlier can be hours out, and while it stands every refusal
-					// tells people to come back then.
-					await clearProviderCooldown(HF_QUOTA_RESET_KEY).catch(() => {});
+					// An anonymous build spent the per-IP allowance and says nothing
+					// about the account's own quota, so only the account's clears it.
+					if (!anonymous) await clearFreeQuotaReset();
 					return {
 						extJobId: packExtJobId({ resultGlbUrl, space, api, fellBackFrom: failures.map((f) => f.space) }),
 						eta: 0,

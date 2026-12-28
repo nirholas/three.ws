@@ -943,6 +943,7 @@ describe('enhanceFluxPrompt: realism + 3D-reference isolation suffixes', () => {
 describe('vertex-imagen: service-account JSON hardening', () => {
 	it('rejects mangled GCP_SERVICE_ACCOUNT_JSON with a designed unconfigured error', async () => {
 		process.env.GOOGLE_CLOUD_PROJECT = 'demo-project';
+		process.env.GCP_SERVICE_ACCOUNT_JSON = '{"client_email":"t@test","private_key":"k"}';
 		// The classic secrets-UI mangle: escaped quotes but no usable key material.
 		process.env.GCP_SERVICE_ACCOUNT_JSON = '{\\"type\\":\\"service_account\\"}';
 		const real = await vi.importActual('../../api/_mcp3d/vertex-imagen.js');

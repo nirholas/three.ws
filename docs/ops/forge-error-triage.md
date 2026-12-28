@@ -493,6 +493,14 @@ instance's discovery protects every other one. `GET /api/forge?health=1` shows
 each lane's `rotation`, `cooling_reason` and `cooling_until`, read from the same
 keys the router reads.
 
+Two fields say more than a status. `backends.huggingface.quota_resets_at` appears
+when the free account's daily GPU time is spent: the lane rejoins rotation to try
+again well before that, so it reads `degraded`, not `ok`, until the account builds
+a model or the time passes. `llm.<provider>.unavailable_models` names a model the
+provider refused with a 404 or 410 while the key itself is fine; "this key's
+account has no access to the model" is NVIDIA's "Not found for account", fixed in
+the NVIDIA account, not by changing the model id.
+
 | Lane | Trips on | Window | Clears |
 | --- | --- | --- | --- |
 | `trellis` (platform Replicate account) | 402, 401, 403 or `invalid_key` on a submit, or on the health probe | 30 min (`PAID_ACCOUNT_COOLDOWN_SECONDS`), reason `auth` | the first probe the account passes |

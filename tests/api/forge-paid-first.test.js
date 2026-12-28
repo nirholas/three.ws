@@ -37,7 +37,7 @@ beforeAll(() => {
 		NVIDIA_API_KEY: 'test-nvidia-key',
 		JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
 	});
-	// No Hunyuan3D worker wired here — keep the reconstruct fallback to HF/Replicate
+	// No Hunyuan3D worker wired here, so keep the reconstruct fallback to HF/Replicate
 	// only, so the free-first ordering is the single variable under test.
 	delete process.env.GCP_HUNYUAN3D_URL;
 	delete process.env.GCP_RECONSTRUCTION_KEY;
@@ -57,7 +57,7 @@ vi.mock('../../api/_providers/nvidia.js', () => ({
 	createNvidiaProvider: () => ({ textTo3d: nvidiaTextTo3d }),
 }));
 
-// FLUX text-to-image (the free reference view) succeeds — the variable under test
+// FLUX text-to-image (the free reference view) succeeds: the variable under test
 // is which RECONSTRUCT lane runs, not image synthesis.
 vi.mock('../../api/_mcp3d/text-to-image.js', async (orig) => ({
 	...(await orig()),
@@ -66,7 +66,7 @@ vi.mock('../../api/_mcp3d/text-to-image.js', async (orig) => ({
 
 // Paid Replicate reconstruct. A single module-level spy lets a test assert it was
 // NEVER called (free chosen first). By default it is out of credit, exactly like
-// the broke prod account — so if a test DOES reach it, the leak path is exercised.
+// the broke prod account, so if a test DOES reach it, the leak path is exercised.
 const replicateSubmit = vi.fn(async () => {
 	throw Object.assign(
 		new Error(

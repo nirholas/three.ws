@@ -146,6 +146,15 @@ export async function noteFreeQuotaReset(seconds) {
 }
 
 /**
+ * The free account just built a model, so its GPU time is back: drop the note.
+ * Left standing it outlives the outage, and the next brief pause tells people to
+ * come back in hours. Never throws.
+ */
+export async function clearFreeQuotaReset() {
+	await clearProviderCooldown(HF_QUOTA_RESET_KEY).catch(() => {});
+}
+
+/**
  * How long to pause the Spaces lane after a chain-wide failure that was not
  * quota; 0 means do not pause. With another engine to route to, five minutes.
  * With none, a minute, and only when no Space answered at all: a Space that took

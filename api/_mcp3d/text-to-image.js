@@ -1,7 +1,9 @@
 // Text → image helper for the 3D Studio MCP.
 //
 // The ladder, walked in this order (first that serves wins):
-//   1. Vertex AI Gemini image (GOOGLE_CLOUD_PROJECT; leads unless VERTEX_IMAGEN_FIRST=0)
+//   1. Vertex AI Gemini image (GOOGLE_CLOUD_PROJECT and a GCP credential, see
+//      gcp-credentials.js; VERTEX_IMAGEN_ENABLED=0 turns it off; leads unless
+//      VERTEX_IMAGEN_FIRST=0)
 //   2. NVIDIA NIM FLUX.2 klein 4B (NVIDIA_API_KEY, free)
 //   3. Vertex in its legacy position (only when VERTEX_IMAGEN_FIRST=0)
 //   4. Hugging Face routed fal-ai, then 5. WaveSpeed (HF_TOKEN)

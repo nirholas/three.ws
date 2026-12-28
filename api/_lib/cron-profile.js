@@ -80,6 +80,10 @@ export const ESSENTIAL_CRONS = Object.freeze(
 		'studio-teams-photo-sweep',
 		'content-safety-sweep',
 		'uptime-check',
+		// The Grok-facing MCP connectors: a handshake that breaks is invisible to
+		// every reachability check, and /status and /grok publish this probe's
+		// history. It reads our own endpoints, writes one row each, spends nothing.
+		'mcp-probe',
 	]),
 );
 

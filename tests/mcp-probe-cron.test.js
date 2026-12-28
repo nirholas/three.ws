@@ -60,6 +60,8 @@ describe('transition', () => {
 describe('runMcpProbe', () => {
 	it('writes one real row per Grok-facing server, every step timed', async () => {
 		const out = await cron.runMcpProbe({ base: origin, stepTimeoutMs: 60_000, alert });
+		// Compared as a list so a failure prints the server, the step and the reason.
+		expect(out.results.filter((r) => !r.ok)).toEqual([]);
 		expect(out.ok).toBe(true);
 		expect(out.results.map((r) => new URL(r.server).pathname).sort()).toEqual(['/api/mcp-grok', '/api/mcp-studio', '/api/mcp-studio/teams']);
 		const stored = await holder.db.sql`select * from mcp_probe_results order by server`;
@@ -140,6 +142,7 @@ describe('GET /api/status/mcp', () => {
 		expect(grok.name).toBe('Grok');
 		expect(grok.path).toBe('/api/mcp-grok');
 		expect(grok.last.ok).toBe(true);
+		expect(grok.stale).toBe(false);
 
 		const [{ probes, passed }] = await holder.db.sql`
 			select count(*)::int as probes, count(*) filter (where ok)::int as passed
@@ -171,6 +174,18 @@ describe('GET /api/status/mcp', () => {
 		status.resetMcpStatusCache();
 		const fresh = await (await fetch(`${origin}/api/status/mcp`)).json();
 		expect(fresh.generatedAt).not.toBe(before.generatedAt);
+	});
+
+	it('flags every server as stale once the probe has stopped, and keeps its last result', async () => {
+		await holder.db.sql`update mcp_probe_results set checked_at = checked_at - interval '21 days'`;
+		status.resetMcpStatusCache();
+		const body = await (await fetch(`${origin}/api/status/mcp`)).json();
+		expect(body.servers.length).toBeGreaterThan(0);
+		for (const s of body.servers) {
+			expect(s.stale).toBe(true);
+			expect(s.windows['24h'].probes).toBe(0);
+			expect(Date.parse(s.last.checkedAt)).toBeLessThan(Date.now() - 20 * 86_400_000);
+		}
 	});
 
 	it('an empty ledger is an empty server list, which the page renders as its empty state', async () => {

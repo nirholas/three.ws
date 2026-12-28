@@ -18,7 +18,7 @@ import { gcpCredentialsAvailable, vertexImageConfigured } from './gcp-credential
 import { providersInCooldown } from './provider-health.js';
 import { describeImageLadder } from './image-rung-breaker.js';
 import { vertexBreakerState } from './vertex-image-breaker.js';
-import { imageModelChain, isModelNotFound, resolveImageModel } from './image-model.js';
+import { imageModelChain, isModelNotFound } from './image-model.js';
 import { HF_IMAGE_PROVIDERS } from '../_mcp3d/text-to-image.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL } from './nim-flux.js';
 

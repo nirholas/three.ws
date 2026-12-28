@@ -13,6 +13,7 @@ import {
 	laneCooldownKey,
 } from '../../api/_lib/forge-lane-health.js';
 import { clearProviderCooldown, providerCooldownUntil } from '../../api/_lib/provider-health.js';
+import { HF_QUOTA_RESET_KEY, freeLaneOutage, noteFreeQuotaReset } from '../../api/_lib/forge-capacity.js';
 
 const ORIGINAL_FETCH = globalThis.fetch;
 const saved = {};
@@ -149,5 +150,48 @@ describe('markLaneUnhealthy never shortens a standing pause', () => {
 		await markLaneUnhealthy('huggingface', 600);
 		const after = await providerCooldownUntil(laneCooldownKey('huggingface'));
 		expect(after).toBeGreaterThan(before);
+	});
+});
+
+describe('the note that the daily GPU time is used up', () => {
+	afterEach(() => clearProviderCooldown(HF_QUOTA_RESET_KEY));
+
+	// A Space that builds a model; `refuseToken` makes it refuse the account and
+	// serve the same request anonymously, as a spent account does.
+	const building = ({ refuseToken = false } = {}) =>
+		vi.fn(async (url, init = {}) => {
+			const u = String(url);
+			const authed = Boolean(new Headers(init.headers).get('authorization'));
+			if ((init.method || 'GET') === 'POST') {
+				if (refuseToken && authed) return new Response('{"error":"quota exceeded"}', { status: 429 });
+				return new Response('{"event_id":"e"}', { status: 200 });
+			}
+			if (u.includes('/call/')) {
+				const out = JSON.stringify([{ url: 'https://tencent-hunyuan3d-2.hf.space/file=/tmp/a.glb', path: '/tmp/a.glb' }]);
+				return new Response(`event: complete\ndata: ${out}\n\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+			}
+			const glb = Buffer.alloc(20);
+			glb.write('glTF', 0);
+			glb.writeUInt32LE(2, 4);
+			glb.writeUInt32LE(20, 8);
+			return new Response(glb, { status: 200 });
+		});
+
+	it('is dropped when the account builds again, so a brief pause does not say "come back in 5 hours"', async () => {
+		await noteFreeQuotaReset(5 * 3600);
+		globalThis.fetch = building();
+		await submit();
+		expect(await freeLaneOutage()).toBeNull();
+		await markLaneUnhealthy('huggingface', 60);
+		const outage = await freeLaneOutage();
+		expect(outage.usedUp).toBe(false);
+		expect(outage.retryAfter).toBeLessThanOrEqual(60);
+	});
+
+	it('stands when only the anonymous allowance served', async () => {
+		await noteFreeQuotaReset(5 * 3600);
+		globalThis.fetch = building({ refuseToken: true });
+		await submit();
+		expect(await freeLaneOutage()).toMatchObject({ usedUp: true });
 	});
 });

@@ -6,7 +6,9 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { GROK_ENDPOINT } from '../src/grok-connector.js';
-import { formatAgo, formatCount, formatMs, formatRate, statsTiles, uptimeRows } from '../src/grok-hub-live.js';
+import { readFileSync } from 'node:fs';
+import { PROBE_STALE_AFTER_MS, formatAgo, formatCount, formatMs, formatRate, statsTiles, uptimeRows } from '../src/grok-hub-live.js';
+import { STALE_AFTER_MS } from '../api/_lib/mcp-probe-health.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const pageJs = fs.readFileSync(path.join(ROOT, 'src/grok-page.js'), 'utf8');
@@ -148,12 +150,48 @@ describe('/grok live numbers', () => {
 
 	it('lists the Grok-facing servers in order and ignores the rest', () => {
 		const server = (p, rate) => ({ name: p, path: p, server: `https://three.ws${p}`, last: { checkedAt: '2026-11-20T11:58:00Z', ok: true }, windows: { '24h': { successRate: 1 }, '30d': { probes: 8640, successRate: rate, handshakeP50Ms: 310, toolCallP50Ms: 1250 } } });
-		const rows = uptimeRows({ servers: [server('/api/mcp', 1), server('/api/mcp-studio', 0.998), server('/api/mcp-grok', 0.9995)] });
+		const rows = uptimeRows({ generatedAt: '2026-11-20T12:00:00Z', servers: [server('/api/mcp', 1), server('/api/mcp-studio', 0.998), server('/api/mcp-grok', 0.9995)] });
 		expect(rows.map((r) => [r.path, r.up30d, r.probes30d, r.handshakeP50, r.toolCallP50, r.lastOk])).toEqual([
 			['/api/mcp-grok', '99.95%', '8,640', '310 ms', '1.3 s', true],
 			['/api/mcp-studio', '99.80%', '8,640', '310 ms', '1.3 s', true],
 		]);
 		expect(uptimeRows({ servers: [server('/api/mcp', 1)] })).toBeNull();
 		expect(uptimeRows({ error: 'down' })).toBeNull();
+	});
+
+	it('never presents a stopped probe as the state of the server', () => {
+		// The live answer on 2026-12-27: the probe last ran on Dec 7 and failed.
+		const feed = (checkedAt, probes24h, ok = false) => ({
+			generatedAt: '2026-12-27T21:36:09.164Z',
+			servers: [{ path: '/api/mcp-grok', last: { checkedAt, ok, failedStep: ok ? null : 'initialize' }, windows: { '24h': { probes: probes24h, successRate: null }, '30d': { probes: 1833, successRate: 0.9929 } } }],
+		});
+		const one = (...args) => uptimeRows(feed(...args))[0];
+		expect(one('2026-12-07T20:10:23.461Z', 0)).toMatchObject({ stale: true, lastOk: null, lastAt: '2026-12-07T20:10:23.461Z', up24h: 'No probes', up30d: '99.29%' });
+		expect(one('2026-12-07T20:10:23.461Z', 0, true)).toMatchObject({ stale: true, lastOk: null });
+		expect(one('2026-12-27T21:20:00Z', 200)).toMatchObject({ stale: true, lastOk: null });
+		expect(one('not a date', 200)).toMatchObject({ stale: true, lastOk: null });
+		// A probe that is running keeps its real verdict, a failure included.
+		expect(one('2026-12-27T21:32:00Z', 288)).toMatchObject({ stale: false, lastOk: false });
+		expect(one('2026-12-27T21:32:00Z', 288, true)).toMatchObject({ stale: false, lastOk: true });
+		expect(PROBE_STALE_AFTER_MS).toBe(STALE_AFTER_MS);
+	});
+
+	it('the status page judges a stopped probe the same way', () => {
+		// The page's own inline code, run as shipped.
+		const html = readFileSync(new URL('../pages/status.html', import.meta.url), 'utf8');
+		const code = html.slice(html.indexOf('const CONN_STALE_MS'), html.indexOf('async function loadConnectors'));
+		const page = new Function('esc', 'lagWord', `${code}\nreturn { CONN_STALE_MS, connectorRow };`)(String, (min) => `${min}m`);
+		const now = Date.parse('2026-12-27T21:36:09.164Z');
+		const row = (checkedAt, probes, ok = false) =>
+			page.connectorRow({ name: 'Grok', path: '/api/mcp-grok', last: { checkedAt, ok, failedStep: ok ? null : 'initialize' }, windows: { '24h': { probes, passed: 0, successRate: null } } }, now);
+		for (const html of [row('2026-12-07T20:10:23.461Z', 0), row('2026-12-27T21:20:00Z', 200), row('2026-12-27T21:32:00Z', 0), row('not a date', 200)]) {
+			expect(html).toContain('stale');
+			expect(html).not.toMatch(/failing|initialize failed|data-state="down"/);
+		}
+		// The feed's clock decides, so a running probe keeps its verdict whatever the reader's clock says.
+		expect(row('2026-12-27T21:32:00Z', 288)).toMatch(/failing/);
+		expect(row('2026-12-27T21:32:00Z', 288)).toContain('initialize failed');
+		expect(row('2026-12-27T21:32:00Z', 288, true)).toMatch(/operational/);
+		expect(page.CONN_STALE_MS).toBe(STALE_AFTER_MS);
 	});
 });

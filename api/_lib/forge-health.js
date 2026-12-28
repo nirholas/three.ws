@@ -30,7 +30,7 @@ import { readGenerationMetrics, readSubmitOutcomes } from './forge-events.js';
 import { providersInCooldown, providerCooldownEntry } from './provider-health.js';
 import { handoverBudget, handoverCounts } from './forge-failover.js';
 import { hfLaneCooling, laneCooldownKey, laneBreakerKeys, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
-import { notePaidLaneProbe } from './forge-capacity.js';
+import { freeLaneOutage, notePaidLaneProbe, spokenWait } from './forge-capacity.js';
 import { describeImageLadder } from './image-rung-breaker.js';
 import { describeBackground } from './forge-background-budget.js';
 import { metricsByLane } from './forge-lane-ids.js';
@@ -253,6 +253,17 @@ async function probeHuggingFace() {
 				'down',
 				'Hugging Face accepted the token, but every free Space failed a real generation in the last few minutes; the lane is paused while they recover.',
 				{ latency_ms: latency },
+			);
+		}
+		// The lane's pause ends (to try again) long before a spent daily quota comes
+		// back, so between the two it is in rotation on borrowed time: say so.
+		const outage = await freeLaneOutage();
+		if (outage?.usedUp) {
+			return result(
+				id,
+				'degraded',
+				`Hugging Face accepted the token, but the account's daily GPU time is used up for about ${spokenWait(outage.retryAfter)}; until then only the small anonymous allowance serves.`,
+				{ latency_ms: latency, quota_resets_at: new Date(Date.now() + outage.retryAfter * 1000).toISOString() },
 			);
 		}
 		return result(id, 'ok', 'Hugging Face accepted the token; the free Spaces lane is reachable (queue waits vary).', { latency_ms: latency });
