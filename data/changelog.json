@@ -18,7 +18,7 @@
 		{
 			"date": "2026-12-27",
 			"title": "Send to printer, in nine apps",
-			"summary": "Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.",
+			"summary": "Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. The ••• button on every model card has it too, next to Print and ship, Download STL and Copy link. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.",
 			"tags": ["feature", "fix"],
 			"link": "/print"
 		},

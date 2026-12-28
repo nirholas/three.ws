@@ -1,5 +1,7 @@
 // Shared by the three model library pages: /models, /models/:id, /models/mine.
 
+import { modelMenuButton } from './model-menu.js';
+
 export const CATEGORIES = {
 	art: 'Art', figures: 'Figures', home: 'Home', tools: 'Tools', toys: 'Toys and games', gadgets: 'Gadgets',
 	fashion: 'Fashion', vehicles: 'Vehicles', nature: 'Nature', architecture: 'Buildings', other: 'Other',
@@ -33,8 +35,8 @@ export async function read(promise) {
 export const get = (path) => read(fetch(path, { credentials: 'include' }));
 export const loginUrl = () => `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
 
-/** One card in a grid. The price sits where the eye goes after the name. */
-export function card({ href, title, thumb, price = '', by = '' }) {
+/** One card in a grid. The price sits where the eye goes after the name. `menu` fills its "..." button. */
+export function card({ href, title, thumb, price = '', by = '', menu }) {
 	const img = node('img', { src: thumb || '', alt: '', loading: 'lazy', width: 240, height: 240 });
 	img.addEventListener('error', () => (img.style.visibility = 'hidden'), { once: true });
 	return node(
@@ -49,6 +51,11 @@ export function card({ href, title, thumb, price = '', by = '' }) {
 				? node('span', { className: 'ml-tile-meta' }, node('span', { textContent: by }), price ? node('strong', { textContent: price }) : null)
 				: null,
 		),
+		menu ? modelMenuButton({ name: title, className: 'ml-more-btn' }, menu) : null,
 	);
 }
-export const listingCard = (m) => card({ href: `/models/${m.id}`, title: m.title, thumb: m.thumb_url, price: priceLabel(m), by: m.creator.name });
+export const listingCard = (m) => {
+	const href = `/models/${m.id}`;
+	const menu = { href, printHref: m.access === 'free' ? `/print?listing=${m.id}` : undefined };
+	return card({ href, title: m.title, thumb: m.thumb_url, price: priceLabel(m), by: m.creator.name, menu });
+};

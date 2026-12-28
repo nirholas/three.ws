@@ -104,6 +104,7 @@
 .mn-action--quiet { flex: 0 0 auto; color: var(--ink-dim, #999); }
 .mn-action--danger { flex: 0 0 auto; color: var(--danger, #f87171); }
 .mn-action--danger:hover { color: var(--ink-bright, #fff); background: var(--danger-quiet, rgba(248,113,113,.16)); border-color: var(--danger, #f87171); }
+.mn-actions > .mn-action--more { flex: 0 0 auto; }
 
 /* Owner row: who can open it, download, delete. */
 .mn-manage { display: flex; flex: 1 1 100%; gap: 6px; align-items: stretch; }

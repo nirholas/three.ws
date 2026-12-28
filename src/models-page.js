@@ -74,11 +74,17 @@ function rows({ q, category, access }, mine) {
 	};
 	fill('ml-library', plain, async () => {
 		const { items } = await get(`/api/catalog?${new URLSearchParams({ kind: 'object', limit: 12, ...(q ? { q } : {}) })}`);
-		return items.map((i) => card({ href: `/print?item=${encodeURIComponent(i.id)}`, title: i.title, thumb: i.thumb, price: 'Free' }));
+		return items.map((i) => {
+			const printHref = `/print?item=${encodeURIComponent(i.id)}`;
+			return card({ href: printHref, title: i.title, thumb: i.thumb, price: 'Free', menu: { printHref } });
+		});
 	});
 	fill('ml-community', plain && !q, async () => {
 		const { creations } = await get('/api/forge-gallery?scope=archive&limit=12');
-		return creations.map((c) => card({ href: `/m/${c.id}`, title: c.prompt || 'Untitled model', thumb: c.preview_image_url, price: 'Free' }));
+		return creations.map((c) => {
+			const href = `/m/${c.id}`;
+			return card({ href, title: c.prompt || 'Untitled model', thumb: c.preview_image_url, price: 'Free', menu: { href, creationId: c.id } });
+		});
 	});
 }
 

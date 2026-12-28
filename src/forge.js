@@ -39,6 +39,7 @@ import {
 	generateLabelText,
 	onLocaleChange,
 } from './forge-i18n.js';
+import { modelMenuButton } from './model-menu.js';
 import {
 	primeTierPass,
 	attachTierPass,
@@ -3312,6 +3313,11 @@ async function loadGallery() {
 		cell.className = 'creation-wrap';
 		cell.appendChild(card);
 		if (c.id) cell.appendChild(makeDeleteButton(c, cell));
+		if (c.id && c.glb_url) {
+			const name = c.prompt || ft('forge.ui.gallery_forged_model', 'Forged model');
+			const model = { creationId: c.id, href: `/m/${encodeURIComponent(c.id)}`, isPrivate: c.visibility === 'private' };
+			cell.appendChild(modelMenuButton({ name, className: 'creation-del creation-menu' }, model));
+		}
 		els.creationsGrid.appendChild(cell);
 	}
 	els.creationsCount.textContent = savedCount(creations.length);

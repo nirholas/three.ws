@@ -34,6 +34,10 @@
 .ml-chip[aria-pressed='true'] { border-color: currentColor; background: var(--ml-fill); font-weight: 600; }
 
 .ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 45%), 1fr)); gap: 0.9rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.ml-grid > li { position: relative; }
+.ml-more-btn { position: absolute; top: 8px; right: 8px; min-width: 36px; height: 32px; padding: 0 0.5rem; border: 0; border-radius: 8px; background: rgba(0, 0, 0, 0.62); color: #fff; font: inherit; font-size: 0.6875rem; line-height: 1; cursor: pointer; }
+.ml-more-btn:hover { background: rgba(0, 0, 0, 0.8); }
+.ml-more-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .ml-tile { display: block; height: 100%; overflow: hidden; border: 1px solid var(--ml-line); border-radius: 12px; background: var(--ml-fill); color: inherit; font-size: 0.875rem; text-decoration: none; }
 .ml-tile:hover { border-color: currentColor; }
 .ml-tile img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: #e9e9ec; }

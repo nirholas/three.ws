@@ -41,6 +41,8 @@
 
 import { sizeSegmentMm } from './print-units.js';
 import { mountPrintSizeField, printSizeFieldHtml } from './print-size-field.js';
+import { wirePopup } from './popup-menu.js';
+import { slicerIconHtml } from './slicer-icons.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GLB_ID_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.web)?\.glb(?:$|[?#])/i;
@@ -283,19 +285,6 @@ function injectStyles() {
 		.sp { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm, 0.6rem); }
 		.sp > .export-item { width: 100%; }
 		.sp > .sh-btn { background: var(--accent, #7c6cff); border-color: var(--accent, #7c6cff); color: var(--bg-0, #0a0a0a); font-weight: 600; }
-		.sp-menu {
-			position: fixed; inset: auto; width: 260px; max-width: calc(100vw - 16px); margin: 0; padding: 0.35rem; box-sizing: border-box; overflow-y: auto;
-			background: var(--surface-1, #16161d); background-color: color-mix(in srgb, var(--ink, #eee) 7%, var(--bg-0, #0a0a0a)); color: var(--ink, #eee);
-			border: 1px solid var(--stroke-strong, rgba(255,255,255,0.24)); border-radius: var(--radius-md, 8px); box-shadow: 0 12px 32px rgba(0,0,0,0.35);
-		}
-		.sp-item {
-			display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 40px; box-sizing: border-box; padding: 0 0.7rem;
-			border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: left; text-decoration: none; cursor: pointer;
-		}
-		.sp-item:hover, .sp-item:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); outline: none; }
-		.sp-item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent, #7c6cff); }
-		.sp-item small { font-size: 0.75rem; opacity: 0.7; }
-		.sp-menu hr { margin: 0.35rem 0; border: 0; border-top: 1px solid var(--stroke, rgba(255,255,255,0.12)); }
 		@keyframes sh-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 		@media (prefers-reduced-motion: reduce) { .sh-help, .sh-slot.is-skeleton { animation: none; } }
 	`;
@@ -330,6 +319,22 @@ function slicerChoices() {
 	}
 	const list = Object.values(SLICERS).filter((s) => s.id !== 'preform' || /Windows|Macintosh/.test(navigator.userAgent));
 	return list.sort((a, b) => (b.id === last) - (a.id === last)).map((slicer) => ({ slicer, last: slicer.id === last }));
+}
+
+/** Put this app first next time. */
+export function rememberSlicer(slicer) {
+	try {
+		localStorage.setItem(LAST_SLICER_KEY, slicer.id);
+	} catch {
+		/* storage blocked: nothing to remember */
+	}
+}
+
+/** One menu row per app. */
+export function slicerItemsHtml({ disabled = false } = {}) {
+	return slicerChoices()
+		.map(({ slicer, last }) => `<button class="sp-item" type="button" role="menuitem" data-slicer="${slicer.id}"${disabled ? ' disabled' : ''}>${slicerIconHtml(slicer)}${esc(slicer.name)}${last ? '<small>Last used</small>' : ''}</button>`)
+		.join('');
 }
 
 /**
@@ -368,67 +373,29 @@ export function mountSendToPrinter(
 	}
 	let off = false;
 
-	const close = () => menu.matches(':popover-open') && menu.hidePopover();
-	const items = () => [...menu.querySelectorAll('[role="menuitem"]')];
 	const fill = () => {
-		menu.innerHTML = `${slicerChoices()
-			.map(({ slicer, last }) => `<button class="sp-item" type="button" role="menuitem" data-slicer="${slicer.id}"${off ? ' disabled' : ''}>${esc(slicer.name)}${last ? '<small>Last used</small>' : ''}</button>`)
-			.join('')}
+		menu.innerHTML = `${slicerItemsHtml({ disabled: off })}
 			<hr role="separator">
 			${off ? '' : `<a class="sp-item" role="menuitem" href="${esc(fileUrl('stl'))}" download>Download STL<small>Any other app</small></a>`}
 			${shipHref ? `<a class="sp-item" role="menuitem" href="${esc(shipHref)}">Print and ship to me</a>` : ''}`;
 	};
-	// Under the button, or above it when there is more room there.
-	const place = () => {
-		const r = button.getBoundingClientRect();
-		const [below, above] = [innerHeight - r.bottom - 12, r.top - 12];
-		const down = below >= 360 || below >= above;
-		menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 268))}px`;
-		menu.style.top = down ? `${r.bottom + 4}px` : 'auto';
-		menu.style.bottom = down ? 'auto' : `${innerHeight - r.top + 4}px`;
-		menu.style.maxHeight = `${down ? below : above}px`;
-	};
-
-	menu.addEventListener('beforetoggle', (e) => {
-		const on = e.newState === 'open';
-		for (const type of ['scroll', 'resize']) window[on ? 'addEventListener' : 'removeEventListener'](type, place);
-		if (!on) return;
-		fill();
-		place();
-	});
-	menu.addEventListener('toggle', (e) => {
-		button.setAttribute('aria-expanded', String(e.newState === 'open'));
-		if (e.newState === 'open') items()[0]?.focus({ preventScroll: true });
-	});
-	menu.addEventListener('keydown', (e) => {
-		e.stopPropagation(); // the menu this one may sit in has arrow keys too
-		const list = items();
-		const at = list.indexOf(document.activeElement);
-		const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: list.length - 1 }[e.key];
-		if (to === undefined) return;
-		e.preventDefault();
-		list[(to + list.length) % list.length].focus();
-	});
-	menu.addEventListener('click', async (e) => {
-		e.stopPropagation();
-		const picked = e.target.closest('[role="menuitem"]');
-		if (!picked) return;
-		close();
-		const slicer = SLICERS[picked.dataset.slicer];
-		if (!slicer || button.getAttribute('aria-busy') === 'true') return;
-		try {
-			localStorage.setItem(LAST_SLICER_KEY, slicer.id);
-		} catch {
-			/* storage blocked: nothing to remember */
-		}
-		const url = fileUrl(slicer.format);
-		button.setAttribute('aria-busy', 'true');
-		report.hidden = false;
-		report.textContent = `Opening ${slicer.name}...`;
-		const opened = await openInSlicer(slicer, url);
-		button.removeAttribute('aria-busy');
-		if (opened) report.textContent = sentText(slicer);
-		else report.innerHTML = missedHandoffHtml(slicer, url);
+	const popup = wirePopup(menu, {
+		anchor: () => button,
+		fill,
+		async onPick(picked) {
+			popup.close();
+			const slicer = SLICERS[picked.dataset.slicer];
+			if (!slicer || button.getAttribute('aria-busy') === 'true') return;
+			rememberSlicer(slicer);
+			const url = fileUrl(slicer.format);
+			button.setAttribute('aria-busy', 'true');
+			report.hidden = false;
+			report.textContent = `Opening ${slicer.name}...`;
+			const opened = await openInSlicer(slicer, url);
+			button.removeAttribute('aria-busy');
+			if (opened) report.textContent = sentText(slicer);
+			else report.innerHTML = missedHandoffHtml(slicer, url);
+		},
 	});
 	fill();
 	return {

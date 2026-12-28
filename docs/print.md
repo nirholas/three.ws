@@ -20,7 +20,7 @@ Choose your printer and, if you like, a size. three.ws then:
 3. cuts it into parts when it is too big for the printer, with dowel holes and dowels to join them,
 4. arranges everything on plates.
 
-**Send to printer** opens each plate in the app you print from, and remembers your choice: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer or PreForm (Windows and Mac). For any other app, including PrusaSlicer, download the STL and open it there. The same menu is on every model page and in Forge's download menu. Your slicer still adds supports and makes the G-code for your filament. Parts are single-colour; the colour lane is `POST /api/print/color`.
+**Send to printer** opens each plate in the app you print from, and remembers your choice: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer or PreForm (Windows and Mac). For any other app, including PrusaSlicer, download the STL and open it there. The same menu is on every model page and in Forge's download menu, and behind the `•••` button on model cards in Forge, My models, Creations and the model library. Your slicer still adds supports and makes the G-code for your filament. Parts are single-colour; the colour lane is `POST /api/print/color`.
 
 ## Have it shipped
 
@@ -47,4 +47,4 @@ curl -s https://three.ws/api/print/job \
 
 The answer has `plates[]` (an STL, a 3MF and slicer links each; a Mac opens Bambu Studio with `bambustudioopen://<encoded 3MF link>` instead), `parts[]`, `dowels[]`, the orientation chosen, and `warnings[]`. The [content policy](./materialize.md#content-policy) applies: a refused model answers `451`.
 
-Code: page `pages/print.html` and `src/print-page.js`, file conversion `src/print-file.js`, endpoint `api/print/job.js`, geometry `api/_lib/print/build-steps.js`, the Send to printer menu `src/slicer-handoff.js`.
+Code: page `pages/print.html` and `src/print-page.js`, file conversion `src/print-file.js`, endpoint `api/print/job.js`, geometry `api/_lib/print/build-steps.js`, the Send to printer menu `src/slicer-handoff.js`, the card menu `src/model-menu.js` (both on `src/popup-menu.js`, app marks in `src/slicer-icons.js`).
