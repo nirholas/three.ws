@@ -231,6 +231,7 @@ faked.
 | `MODEL_LATO2_URL`       | Game-Ready "Artist mesh" | Cloud Run URL of `model-lato2` (LATO.2, MIT). Optional: unset means the Artist mesh topology quietly delivers QuadriFlow output. Deploy: run `workers/model-lato2/stage_weights.sh`, then `gcloud builds submit --config workers/model-lato2/cloudbuild.yaml`. |
 | `MODEL_FLORENCE2_URL`   | creation descriptions (post-gen) | Cloud Run URL of `model-florence2` (Florence-2, MIT): captions, tags and alt text from each creation's poster, run by `/api/cron/creation-describe`. Not a generation lane. Unset means the cron reports `worker_unconfigured` and creations stay queued. See `docs/creation-descriptions.md`. |
 | `FORGE_PREFER_FREE`     | routing (optional)     | Defaults on. Set `false` only to restore the paid-default ordering once the paid account is funded. |
+| `FORGE_PAID_FIRST`      | routing (optional)     | Off by default. Set `true` to use the prepaid Replicate account first on the image path at every tier. When it runs out of credit the free lanes take over by themselves, and a top-up brings it back on the next health probe. Our own seed and smoke jobs stay on the free lanes. People keep the free hourly allowance; past `FORGE_PAID_DAILY_CAP` (per person, default 60) or `FORGE_PAID_GLOBAL_HOURLY` (everyone, default 600) requests go to a free lane. |
 
 The URL each worker registers on the `three-ws-api` Cloud Run service env is
 printed at the end of `workers/deploy/deploy-all.sh`, or read it from

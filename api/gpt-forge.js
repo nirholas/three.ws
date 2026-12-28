@@ -96,6 +96,7 @@ import {
 	estimateEtaSeconds,
 	estimateCredits,
 	preferFreeReconstruct,
+	paidFirst,
 	backendIsConfigured,
 	laneAfterHfFailure,
 	buildCatalog,
@@ -237,6 +238,7 @@ import {
 	notePaidLaneFailure,
 	paidLaneDown,
 	paidLaneSkippedError,
+	paidLaneReservedError,
 	hfPauseSeconds,
 	freeLaneOutage,
 	freeTimeUsedUpMessage,
@@ -1140,7 +1142,10 @@ async function startJobUnguarded(req, res, line) {
 	// Lanes that run a Tencent model are not routed for the EU, the UK, South
 	// Korea or an unknown country (api/_lib/forge-territory.js).
 	const country = requestTerritory(req);
-	let backendId = resolveBackendId({ path, tier, backend: body?.backend, userImages: isImageMode, subjectClass, country });
+	// Paid-first mode (FORGE_PAID_FIRST) spends a prepaid balance, which is kept
+	// for people: our own seed and smoke jobs stay on the free engines.
+	const freeOnly = paidFirst() && isShowcaseSeedRequest(req);
+	let backendId = resolveBackendId({ path, tier, backend: body?.backend, userImages: isImageMode, subjectClass, country, freeOnly });
 	// Set when the "Match my photo" health gate sends a photo to the standard lane.
 	let laneFallback = null;
 	// Tracks whether the free NVIDIA NIM lane has already been attempted this
@@ -1202,7 +1207,7 @@ async function startJobUnguarded(req, res, line) {
 			if (rejected) return json(res, 401, rejectedKeyBody(KEY_SHAPES[defaultByok]?.label, rejected));
 			if (!key) {
 				path = 'image';
-				backendId = resolveBackendId({ path, tier, userImages: isImageMode, subjectClass, country });
+				backendId = resolveBackendId({ path, tier, userImages: isImageMode, subjectClass, country, freeOnly });
 			}
 		}
 	}
@@ -1215,6 +1220,7 @@ async function startJobUnguarded(req, res, line) {
 	// best-effort: any snapshot error leaves the env-resolved backendId in place, so
 	// a deployment with no telemetry behaves exactly as before. The snapshot is also
 	// reused below to decide an honest cold-start ETA without a second probe.
+	let laneHealth = {};
 	if (!backendExplicit && (path === 'image' || path === 'sketch')) {
 		try {
 			const candidates = freeLaneCandidates(path, tier.id, isImageMode, subjectClass, country);
@@ -1222,19 +1228,32 @@ async function startJobUnguarded(req, res, line) {
 				// The paid standing default rides along so a tripped paid account
 				// (forge-capacity.js) reads down and the resolver keeps a free lane.
 				const snap = await laneHealthSnapshot([...candidates, ...(DEFAULT_BACKEND_FOR_PATH[path] ? [DEFAULT_BACKEND_FOR_PATH[path]] : [])]);
+				laneHealth = snap.statusMap;
 				const healthAware = resolveBackendIdWithHealth({
 					path,
 					tier,
 					userImages: isImageMode,
-					health: snap.statusMap,
+					health: laneHealth,
 					subjectClass,
 					country,
+					freeOnly,
 				});
 				if (BACKENDS[healthAware]) backendId = healthAware;
 			}
 		} catch (err) {
 			console.warn(`[forge] lane-health routing skipped: ${err?.message || err}`);
 		}
+	}
+
+	// Paid-first mode: the page sends its preselected engine by name, so the paid
+	// lane is a default here even when it is named. Once the account is known to be
+	// out of credit the request starts on a free engine instead of being refused.
+	const freeDefault = () =>
+		resolveBackendIdWithHealth({ path, tier, userImages: isImageMode, health: laneHealth, subjectClass, country, freeOnly: true });
+	let paidFirstPick = paidFirst() && !freeOnly && path === 'image' && backendId === 'trellis';
+	if (paidFirstPick && (await paidLaneDown())) {
+		paidFirstPick = false;
+		backendId = freeDefault();
 	}
 
 	// Honest cold-start signal for a chosen self-host lane. The implementation is
@@ -1385,7 +1404,9 @@ async function startJobUnguarded(req, res, line) {
 	}
 
 	const backendMeta = BACKENDS[backendId];
-	const isFreeLane = backendMeta?.free === true;
+	// A person who gets the paid engine by default keeps the free allowance they
+	// already have; the spend caps below decide whether the paid engine is used.
+	const isFreeLane = backendMeta?.free === true || paidFirstPick;
 	if (!isInternalSeedRequest(req)) {
 		// Per account: a person keeps their allowance across networks, and a
 		// shared IP (an office, a campus, a mobile carrier) no longer pools
@@ -1416,6 +1437,27 @@ async function startJobUnguarded(req, res, line) {
 		// caller's own key, so the platform-budget ceiling must never throttle them.
 		// When it trips the free NVIDIA / HuggingFace lanes stay open, paid capacity
 		// degrades, it never dead-ends.
+		if (paidFirstPick) {
+			// Over a spend cap, the request moves to a free engine rather than failing.
+			const dailyKey = accountId ? `user:${accountId}` : clientKeyFrom(req);
+			const globalRl = await limits.mcp3dGenerateGlobal();
+			const daily = globalRl.success ? await dailyPaidAllowed(dailyKey, { limit: SCALE_LIMITS.paidDailyPerClient }) : null;
+			if (daily?.ok) {
+				refundIfTurnedAway(res, () => limits.mcp3dGenerateGlobalRefund());
+				refundUnlessServed(res, () => dailyPaidRefund(dailyKey));
+				noteGenerationCharge(res, { dailyKey });
+			} else {
+				if (globalRl.success) await limits.mcp3dGenerateGlobalRefund();
+				paidFirstPick = false;
+				backendId = freeDefault();
+				console.warn(`[forge] paid engine over its ${globalRl.success ? 'daily' : 'hourly'} cap; using ${backendId}`);
+				if (backendId === 'trellis') {
+					return daily
+						? dailyLimitReached(res, daily, 'You’ve reached today’s limit for this engine. Try again tomorrow.')
+						: rateLimited(res, globalRl, '3D generation is at capacity right now. Try again shortly.', { limit: 'paid_capacity' });
+				}
+			}
+		}
 		if (!isFreeLane && !backendMeta?.byok) {
 			const globalRl = await limits.mcp3dGenerateGlobal();
 			if (!globalRl.success) {
@@ -2586,7 +2628,7 @@ async function startJobUnguarded(req, res, line) {
 			}
 			// The paid engine is the documented last resort for a request that never
 			// named an engine: go on to it unless its account is known to be unable.
-			if (backendId === 'huggingface' && !backendExplicit && backendIsConfigured('trellis') && !(await paidLaneDown())) {
+			if (backendId === 'huggingface' && !backendExplicit && !freeOnly && backendIsConfigured('trellis') && !(await paidLaneDown())) {
 				handoverAttempted = [...new Set([...(handoverAttempted || []), 'huggingface'])];
 				backendId = 'trellis';
 				provider = createRegenProvider();
@@ -2606,7 +2648,7 @@ async function startJobUnguarded(req, res, line) {
 		// fails, we fall through to Replicate, which keeps its own fallback chain.
 		// Reversible via FORGE_PREFER_FREE=false. Provenance reports backend:huggingface
 		// so the chosen lane is never silent.
-		if (preferFreeReconstruct() && backendId === 'trellis' && !handoverAttempted?.includes('huggingface')) {
+		if ((preferFreeReconstruct() || freeOnly) && backendId === 'trellis' && !handoverAttempted?.includes('huggingface')) {
 			if (
 				await runHfImageLane({
 					req,
@@ -2683,6 +2725,7 @@ async function startJobUnguarded(req, res, line) {
 					providerStatus: 429,
 				});
 			}
+			if (backendId === 'trellis' && freeOnly) throw paidLaneReservedError();
 			if (backendId === 'trellis' && (await paidLaneDown())) throw paidLaneSkippedError();
 			job = await provider.submit({
 				// The self-host Hunyuan3D worker speaks the standard /infer +
@@ -3958,7 +4001,8 @@ export default wrap(async (req, res) => {
 	// of recomputing per request. stale-while-revalidate keeps it instant even as
 	// the cache refreshes in the background.
 	if (url.searchParams.has('catalog')) {
-		const catalogBody = buildCatalog();
+		// Paid-first mode with the account out of credit: name the free default that will run.
+		const catalogBody = buildCatalog({ freeOnly: paidFirst() && (await paidLaneDown()) });
 		// Measured health of "Match my photo", so a caller can state its real typical
 		// time and whether new photos are currently routed to the standard engine.
 		const pixalEntry = catalogBody.backends?.find((b) => b.id === 'pixal3d');

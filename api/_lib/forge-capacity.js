@@ -122,6 +122,18 @@ export function paidLaneSkippedError() {
 	});
 }
 
+/**
+ * The error raised instead of a paid submit for one of our own background jobs
+ * while the prepaid balance is kept for people. It says nothing about the
+ * account, so it must never read as a credit refusal and trip the lane.
+ */
+export function paidLaneReservedError() {
+	return Object.assign(new Error('paid engine kept for people; background jobs use the free engines'), {
+		code: 'provider_unreachable',
+		status: 502,
+	});
+}
+
 /** Record when the free GPU time comes back. Never throws. */
 export async function noteFreeQuotaReset(seconds) {
 	if (!(Number(seconds) > 0)) return;
