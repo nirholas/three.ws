@@ -13,6 +13,7 @@ import { cors, error, json, method, rateLimited, readJson, wrap } from '../_lib/
 import { clientIp } from '../_lib/rate-limit.js';
 import { requireCreator, resolveCreator } from '../_lib/creator-account.js';
 import { DEFAULT_PRINTER, PRINTERS } from '../_lib/print/printers.js';
+import { slicerConfigured } from '../_lib/print/slice-plate.js';
 import { createPrintJobTool, JOB_SIZE_MM } from '../_mcp3d/tools/print-job.js';
 
 const STATUS_BY_CODE = {
@@ -40,7 +41,7 @@ export function createPrintJobHandler({ tool = createPrintJobTool(), account = r
 		if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 		if (!method(req, res, ['GET', 'POST'])) return;
 		if (req.method === 'GET') {
-			const printers = Object.entries(PRINTERS).map(([id, p]) => ({ id, name: p.name, bed_mm: p.bed }));
+			const printers = Object.entries(PRINTERS).map(([id, p]) => ({ id, name: p.name, bed_mm: p.bed, slices: p.slices && slicerConfigured() }));
 			return json(res, 200, { printers, default_printer: DEFAULT_PRINTER, size_mm: JOB_SIZE_MM }, { 'cache-control': 'public, max-age=300' });
 		}
 

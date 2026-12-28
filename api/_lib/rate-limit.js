@@ -2847,6 +2847,10 @@ export const limits = {
 	// them, and downloading the fallback file, not for bulk conversion.
 	slicerFileIp: (ip) =>
 		getLimiter('slicer:file:ip', { limit: 30, window: '5 m', local: true }).limit(ip),
+	// Printer files (api/print/slice.js). Each runs OrcaSlicer for 1 to 75 s on a
+	// small worker. Sized for someone printing a many-plate model in two materials.
+	printSliceIp: (ip) =>
+		getLimiter('print:slice:ip', { limit: 30, window: '10 m', local: true }).limit(ip),
 	// PowerPoint export (api/forge/export-pptx.js). A miss downloads the GLB,
 	// re-encodes its textures for Office and renders a poster, so it is the
 	// heaviest per-call export; repeats are served from the deck cache and the

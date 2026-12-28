@@ -9,6 +9,7 @@
 import { apiFetch } from './api.js';
 import { renderCraftcloudPrint } from './craftcloud-print.js';
 import { mountSendToPrinter } from './slicer-handoff.js';
+import { homePrint } from './home-print.js';
 import { extensionOf, MODEL_EXTENSIONS, modelToGlb } from './print-file.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +21,7 @@ const CUSTOM = 'custom';
 let chosen = null; // { title, glbUrl, creationId?, catalogId?, listingId? }
 let search = 0;
 let job = 0;
+let printers = [];
 
 async function api(path, options = {}) {
 	const res = await fetch(path, { credentials: 'include', ...options });
@@ -259,7 +261,8 @@ function loadSavedPrinter() {
 async function loadPrinters() {
 	const select = $('pp-printer');
 	try {
-		const { printers, default_printer: fallback } = await api('/api/print/job');
+		const { printers: list, default_printer: fallback } = await api('/api/print/job');
+		printers = list;
 		select.replaceChildren(
 			...printers.map((p) => node('option', { value: p.id, textContent: p.name })),
 			node('option', { value: CUSTOM, textContent: 'Other (220 x 220 x 250 mm)' }),
@@ -306,7 +309,7 @@ async function prepare(event) {
 			err.signIn = res.status === 401;
 			throw err;
 		}
-		result.replaceChildren(...jobView(out));
+		result.replaceChildren(...jobView(out, printer));
 	} catch (err) {
 		if (turn !== job) return;
 		const box = node('p', { className: 'pp-error', role: 'alert' });
@@ -321,7 +324,7 @@ async function prepare(event) {
 }
 
 /** The buttons for one plate, with room below for what the menu reports. */
-function plateActions(plate) {
+function plateActions(plate, printerId) {
 	const host = node('div');
 	const help = node('p', { className: 'sh-help', hidden: true });
 	help.setAttribute('role', 'status');
@@ -331,10 +334,11 @@ function plateActions(plate) {
 		fileUrl: (format) => (format === '3mf' ? plate.threemf_url : plate.stl_url),
 	});
 	const stl = node('a', { className: 'pp-btn', href: plate.stl_url, download: `plate-${plate.plate}.stl`, textContent: 'Download STL' });
-	return [node('div', { className: 'pp-row' }, host, stl), help];
+	const printer = printers.find((p) => p.id === printerId && p.slices);
+	return [node('div', { className: 'pp-row' }, host, stl), help, ...(printer ? [homePrint({ plate, printer, title: chosen.title })] : [])];
 }
 
-function jobView(out) {
+function jobView(out, printerId) {
 	const parts = out.parts.filter((p) => p.name.startsWith('part-')).length;
 	const many = out.plates.length > 1;
 	const facts = [`Ready for ${out.printer}. Longest side ${out.longest_mm} mm.`];
@@ -351,7 +355,7 @@ function jobView(out) {
 					'li',
 					{},
 					many ? `Plate ${p.plate} of ${out.plates.length}` : 'Open it in the app you print from, then press print',
-					...plateActions(p),
+					...plateActions(p, printerId),
 				),
 			),
 		),
