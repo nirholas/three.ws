@@ -10,7 +10,7 @@
 // the same component /connect shows in its Grok Bot tab.
 
 import { GROK_ENDPOINT, mountGrokConnector } from './grok-connector.js';
-import { formatAgo, statsTiles, uptimeRows } from './grok-hub-live.js';
+import { CHECKING, formatAgo, statsTiles, uptimeRows } from './grok-hub-live.js';
 
 const ENDPOINT = '/api/mcp-grok';
 const POLL_MIN_S = 5;
@@ -666,7 +666,7 @@ function uptimeCard(row) {
 	head.className = 'gk-up-head';
 	head.append(textEl('h3', '', row.name), textEl('code', '', row.path));
 	const facts = document.createElement('dl');
-	const lastText = !row.lastAt ? 'Not probed yet' : row.stale ? `Ran ${formatAgo(row.lastAt)}` : `${row.lastOk ? 'Passed' : 'Failed'}, ${formatAgo(row.lastAt)}`;
+	const lastText = row.stale ? CHECKING : `${row.lastOk ? 'Passed' : 'Failed'}, ${formatAgo(row.lastAt)}`;
 	const last = textEl('span', 'gk-up-last', lastText);
 	if (row.lastOk != null) last.dataset.ok = String(row.lastOk);
 	for (const [term, value] of [
@@ -697,7 +697,7 @@ async function loadUptime() {
 	if (rows) {
 		grid.replaceChildren(...rows.map(uptimeCard));
 		grid.setAttribute('aria-busy', 'false');
-		if (rows.some((row) => row.stale)) note.append('The five-minute probe is not running right now, so these are its last recorded results, not the current state. ');
+		if (rows.some((row) => row.stale)) note.append('Checking: no probe has finished in the last 15 minutes, so the figures above are past results, not the current state. ');
 		note.append('Every server three.ws runs, with its own history, is on the ', statusLink(), '.');
 	} else {
 		grid.hidden = true;

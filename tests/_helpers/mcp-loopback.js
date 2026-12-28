@@ -1,6 +1,6 @@
 // A real node:http server in the test process that serves the real hosted MCP
 // handlers the connector probe drives: /api/mcp-grok, /api/mcp-studio,
-// /api/mcp-studio/teams, /api/mcp
+// /api/mcp-studio/teams, /mcp/3d, /api/mcp
 // and the protected-resource metadata route (api/wk.js) an OAuth challenge
 // points at, mapped the way vercel.json maps it. /api/hang accepts a request
 // and never answers (the timeout path); any other path is a 404.
@@ -11,8 +11,8 @@
 import { createServer } from 'node:http';
 
 // /.well-known/oauth-protected-resource(/api/<name>) -> /api/wk?name=...&path=$1,
-// plus the one nested resource vercel.json routes the same way.
-const WK_RE = /^\/\.well-known\/oauth-protected-resource(\/api\/mcp-studio\/teams|\/api\/[a-z0-9-]+)$/;
+// plus the two resources vercel.json routes the same way by name.
+const WK_RE = /^\/\.well-known\/oauth-protected-resource(\/mcp\/3d|\/api\/mcp-studio\/teams|\/api\/[a-z0-9-]+)$/;
 
 /**
  * Start the server and point PUBLIC_APP_ORIGIN at it, so the challenge and the
@@ -50,6 +50,7 @@ export async function startMcpLoopback({ extraRoutes = {} } = {}) {
 	routes.set('/api/mcp-grok', (await import('../../api/mcp-grok.js')).default);
 	routes.set('/api/mcp-studio', (await import('../../api/mcp-studio.js')).default);
 	routes.set('/api/mcp-studio/teams', (await import('../../api/mcp-studio/teams.js')).default);
+	routes.set('/mcp/3d', (await import('../../api/mcp/3d.js')).default);
 	routes.set('/api/mcp', (await import('../../api/mcp.js')).default);
 	routes.set('wk', (await import('../../api/wk.js')).default);
 	for (const [path, handler] of Object.entries(extraRoutes)) routes.set(path, handler);

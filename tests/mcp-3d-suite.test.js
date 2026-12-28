@@ -31,9 +31,14 @@ vi.mock('../api/_lib/usage.js', async (importOriginal) => ({
 	logger: () => ({ info: () => {}, warn: () => {}, error: () => {} }),
 }));
 
+// The credit meter of the main server. A view takes no payment, prepaid credits
+// included, so no call through /mcp/3d may reach it.
+const beginMeter = vi.hoisted(() => vi.fn(async () => null));
+vi.mock('../api/_lib/mcp-credits.js', async (importOriginal) => ({ ...(await importOriginal()), beginMeter }));
+
 const { default: handler } = await import('../api/mcp/3d.js');
 const { dispatch, unified, viewOf } = await import('../api/_mcpall/server.js');
-const { THREE_D_VIEW, THREE_D_PHRASE_EDITS, THREE_D_SOURCES_AUDIT } = await import('../api/_mcpall/views.js');
+const { THREE_D_VIEW, THREE_D_PHRASE_EDITS, THREE_D_HIDDEN_FIELDS, THREE_D_SOURCES_AUDIT } = await import('../api/_mcpall/views.js');
 const { hostedMcpPath, mcpResourceFor } = await import('../api/_lib/mcp-resources.js');
 const { scopesForResource } = await import('../api/_lib/oauth-scopes.js');
 const { spendSurfaceHits, readmeToolTable, calledTools } = await import('../scripts/lib/plugin-mcp.mjs');
@@ -74,6 +79,31 @@ function makeReq({ headers = {}, body = null, url = '/mcp/3d', method = 'POST' }
 
 // What a Streamable HTTP MCP client (Cursor) sends on every request.
 const MCP_CLIENT = { accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' };
+
+// Money, coin and chain wording, wider than SPEND_WORDS. "On the wallet, sale and
+// chain side" nothing is allowed; a `.usdc` file, a triangle budget and a deletion
+// token are 3D and job terms, so the pattern leaves them alone.
+const MONEY =
+	/\$THREE\b|\$\d|\b(solana|wallets?|coins?|memecoins?|crypto(?:currency)?|(?<!\.)usdc|on-?chain|blockchains?|mint(?:s|ed|ing)?|nfts?|token (?:id|holders?|gated|launch\w*|prices?)|trad(?:e|es|ed|ing|er|ers)|price[sd]?|pricing|x402|erc-?\d+|sell(?:s|ing|er|ers)?|sold|sales?|buy(?:s|ing|er|ers)?|bought|purchas\w*|checkout|marketplace|royalt\w*|charge[sd]?|charging|pay|pays|paid|paying|payments?|spend\w*|spent|launch\w*|airdrops?)\b/i;
+
+// Every string a model reads in a tool: its name, title and description, and in
+// the input schema each field's name, title, description and enum values.
+function textsOf(tool) {
+	const out = [tool.name, tool.title, tool.annotations?.title, tool.description];
+	const walk = (node) => {
+		if (Array.isArray(node)) return node.forEach(walk);
+		if (!node || typeof node !== 'object') return;
+		for (const [k, x] of Object.entries(node)) {
+			if ((k === 'description' || k === 'title') && typeof x === 'string') out.push(x);
+			else if (k === 'enum' && Array.isArray(x)) out.push(x.join(' '));
+			else if (k === 'properties' && x && typeof x === 'object') out.push(...Object.keys(x));
+			walk(x);
+		}
+	};
+	walk(tool.inputSchema);
+	return out.filter((s) => typeof s === 'string').map((s) => s.replace(/_/g, ' '));
+}
+const moneyHits = (label, texts) => texts.flatMap((t) => (MONEY.test(t) ? [`${label}: "${t.match(MONEY)[0]}" in ${t.slice(0, 120)}`] : []));
 
 describe('which tools the 3D suite carries', () => {
 	const { registry } = unified();
@@ -135,6 +165,19 @@ describe('which tools the 3D suite carries', () => {
 		}
 		// Local-only desktop tools never reach a hosted endpoint.
 		for (const t of v.tools) expect(['blender-mcp', 'forge-desktop'].includes(t.source), t.name).toBe(false);
+	});
+
+	it('serves nothing that sells a model or orders a print', () => {
+		// Model selling (api/model-listings.js) is a page feature. The print tools
+		// make files, and the suite's prepare_print_job cannot name a listing.
+		expect(THREE_D_HIDDEN_FIELDS.assets_prepare_print_job).toContain('listing_id');
+		for (const n of ['print_quote', 'create_print_order', 'generate_synthetic_dataset', 'mint_3d_asset', 'anchor_provenance']) {
+			expect(v.byPublished.has(n), n).toBe(false);
+		}
+		for (const t of v.tools) {
+			expect(['read', 'write'], t.name).toContain(t.tier);
+			expect(String(t.scope || ''), t.name).not.toMatch(/^(wallet|payments?|trade|trading|spend|launch)[:.]/);
+		}
 	});
 
 	it('reads only the 3D asset resource through its read_resource', async () => {
@@ -214,6 +257,19 @@ describe('tools/list on the 3D suite', () => {
 		expect(spendSurfaceHits(r.result.tools)).toEqual([]);
 	});
 
+	it('mentions no price, coin, sale or chain in any string a model reads, signed in or not', async () => {
+		// The pattern catches what the suite used to list, and passes 3D wording.
+		for (const bad of ['priced per clip', 'EVM chain id of an on-chain (ERC-8004) agent.', 'before shipping, minting', '$0.08 USDC per image']) expect(MONEY.test(bad), bad).toBe(true);
+		for (const fine of ['a .usda, .usdc or .usdz file', 'fit a triangle budget', 'delete token', 'Cost: free.']) expect(MONEY.test(fine), fine).toBe(false);
+		for (const who of [signedIn, anon]) {
+			const listed = await dispatch(list, who, bare(), VIEW);
+			expect(listed.result.tools.flatMap((t) => moneyHits(t.name, textsOf(t)))).toEqual([]);
+			const init = await dispatch({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }, who, bare(), VIEW);
+			// The one money sentence the instructions keep is the promise itself.
+			expect(moneyHits('instructions', [init.result.instructions.replace('nothing here costs money', '')])).toEqual([]);
+		}
+	});
+
 	it('quotes no x402 price and states the signed-in cost instead', async () => {
 		const r = await dispatch(list, signedIn, bare(), VIEW);
 		const byName = new Map(r.result.tools.map((t) => [t.name, t]));
@@ -224,8 +280,35 @@ describe('tools/list on the 3D suite', () => {
 
 	it('still finds every phrase it rewords, so no edit has gone stale', () => {
 		const v = viewOf(VIEW);
-		const raw = v.tools.map((t) => t.def.description || '').join('\n');
+		const strings = [];
+		for (const t of v.tools) {
+			strings.push(t.def.description || '');
+			JSON.stringify(t.def.inputSchema, (k, x) => (k === 'description' && typeof x === 'string' ? (strings.push(x), x) : x));
+		}
+		const raw = strings.join('\n');
 		for (const [from] of THREE_D_PHRASE_EDITS) expect(raw.includes(from), from).toBe(true);
+		for (const [name, fields] of Object.entries(THREE_D_HIDDEN_FIELDS)) {
+			const props = Object.keys(v.byUnified.get(name)?.def.inputSchema.properties || {});
+			expect(props, name).toEqual(expect.arrayContaining([...fields]));
+		}
+	});
+
+	it('changes only the wording and the hidden fields of an input schema, and leaves /mcp alone', async () => {
+		const strip = (schema, hidden = []) => {
+			const s = JSON.parse(JSON.stringify(schema, (k, x) => (k === 'description' && typeof x === 'string' ? undefined : x)));
+			for (const k of hidden) delete s.properties[k];
+			return s;
+		};
+		const v = viewOf(VIEW);
+		const r = await dispatch(list, signedIn, bare(), VIEW);
+		for (const t of r.result.tools) {
+			const own = v.byPublished.get(t.name);
+			expect(strip(t.inputSchema), t.name).toEqual(strip(own.def.inputSchema, THREE_D_HIDDEN_FIELDS[own.name]));
+		}
+		const embed = r.result.tools.find((t) => t.name === 'get_embed_code');
+		expect(Object.keys(embed.inputSchema.properties)).toEqual(expect.arrayContaining(['agent_id', 'creation_id']));
+		const all = await dispatch(list, signedIn, { headers: {}, url: '/mcp' });
+		expect(Object.keys(all.result.tools.find((t) => t.name === 'integrations_get_embed_code').inputSchema.properties)).toEqual(expect.arrayContaining(['chain_id', 'onchain_agent_id']));
 	});
 
 	it('refers to the tools it lists by the names it lists them under', async () => {
@@ -273,6 +356,26 @@ describe('tools/call on the 3D suite', () => {
 		expect(r.result.structuredContent).toMatchObject({ reason: 'auth_required', tool: 'retexture_model' });
 		expect(r.result.content[0].text.startsWith('retexture_model needs a three.ws account')).toBe(true);
 		expect(JSON.stringify(r.result._meta)).toContain('oauth-protected-resource/mcp/3d');
+	});
+
+	it('refuses a field it does not list, by either name of the tool', async () => {
+		for (const name of ['get_embed_code', 'integrations_get_embed_code']) {
+			const r = await dispatch(call(name, { chain_id: 8453, onchain_agent_id: '1' }), signedIn, bare(), VIEW);
+			expect(r.error?.code, name).toBe(-32602);
+			expect(r.error.message).toContain('unknown argument chain_id, onchain_agent_id');
+		}
+		const print = await dispatch(call('prepare_print_job', { listing_id: '6f1d2c3b-0000-4000-8000-00000000c0de' }), signedIn, bare(), VIEW);
+		expect(print.error?.message).toContain('unknown argument listing_id');
+	});
+
+	it('never draws on a credit plan, while the same tool on /mcp still does', async () => {
+		// A private address is refused before any request leaves, on both paths.
+		const args = { url: 'http://127.0.0.1/x.glb' };
+		beginMeter.mockClear();
+		await dispatch(call('inspect_model', args), signedIn, bare(), VIEW);
+		expect(beginMeter).not.toHaveBeenCalled();
+		await dispatch(call('assets_inspect_model', args), signedIn, { headers: {}, url: '/mcp' });
+		expect(beginMeter).toHaveBeenCalledTimes(1);
 	});
 
 	it('accepts the unified name of a tool in the view as well', async () => {

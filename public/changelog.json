@@ -1,11 +1,162 @@
 {
-	"generated_at": "2026-12-27T07:57:34.568Z",
+	"generated_at": "2026-12-28T09:03:37.125Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "A shorter homepage",
+			"summary": "The homepage no longer ends with the \"See it in action\" and \"Your AI deserves a body\" sections. It now closes on the live agents grid, and the page loads two fewer 3D scenes.",
+			"link": "/",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "Paid engines are shared fairly, with the free engines always open",
+			"summary": "The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "Print without a slicer",
+			"summary": "The Print page can now make the file your printer reads, with the print time and filament weight. Save it for a USB stick or SD card, or send it straight to a Klipper or OctoPrint printer on your network from Chrome or Edge.",
+			"link": "/print",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "The 3D suite connector is free for every account",
+			"summary": "Tools called through the 3D suite connector (three.ws/mcp/3d) never use up a prepaid credit plan, and never stop to ask for payment when one runs out. Their descriptions no longer mention prices or chain features. The status page now checks this connector every five minutes too.",
+			"link": "/grok",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "3D models",
+			"summary": "Find a free 3D model to print, or share your own. Look at it in 3D, then download it, print it, or have it shipped.",
+			"link": "/models",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "3D print anything",
+			"summary": "Describe it, photograph it, upload it or pick a free model, then print it at home or have it made and shipped to you.",
+			"link": "/print",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "Docs · Head Studio",
+			"summary": "How Head Studio runs Google's GNM Head model (Apache-2.0) in the browser: the 14 MB model pack and its quantisation error, the forward pass and semantic sampler ports, NumPy-exact seeds, parity tests against Google's Python code, coordinate conventions and the JavaScript API.",
+			"link": "/docs/head-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "Head Studio: Parametric 3D Heads in Your Browser",
+			"summary": "Shape a realistic 3D head with Google's open GNM Head model (Apache-2.0), computed entirely in your browser. Sample a person from gender, ethnicity and one of 20 expressions with a seed, blend two ethnicities and two expressions, or drive the leading identity and expression components and the neck, head and eye joints by hand. Clay and wireframe views, shareable links, the matching Python call, and GLB download. Free, no sign-in, nothing uploaded.",
+			"link": "/head-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "3D print anything from one page",
+			"summary": "The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Send it to your slicer, download the STL, or compare live prices to have it shipped.",
+			"link": "/print",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Forge editing tools say plainly when they are offline",
+			"summary": "The Forge only offers an editing tool (Optimize, Stylize, Segment, Background removal and the rest) when its worker is actually running, and checks the ones on our own server every 30 seconds instead of trusting a setting. A tool that is offline now says so in one sentence, keeps your model untouched, and tells whoever runs the server the one command that brings it back.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Forge skips an engine that is out of credit or down instead of making you wait on it",
+			"summary": "When a paid 3D engine runs out of credit or rejects its key, Forge now takes it out of rotation for half an hour and sends generations to the free engines at once, instead of trying it again every few minutes. A free engine that keeps timing out is backed off for longer each time, so text prompts reach the engine that is working without a 30 second wait first. The status report also counts the free AI providers that answer, so it no longer calls AI features down while they work.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "New agent skills for consistent characters, reference sheets, sprite packs and roster pages",
+			"summary": "Four new three.ws agent skills: design-a-3d-character keeps one character the same across avatars and variants, render-a-character-sheet renders a turnaround or pose sheet from one model, make-a-2d-sprite-pack turns a 3D character into an engine-ready sprite atlas from the Asset Studio and checks it with measurements, and build-a-character-select-scene builds a Three.js roster page. They ship in the skill pack and the Cursor and Grok plugins (2.1.0), adapted from fal-ai-community/skills under the MIT licence. Home and agent-registration thumbnails now crop around the model instead of the frame's centre.",
+			"link": "/skills/3d-studio/",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Send to printer, in nine apps",
+			"summary": "Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. The ••• button on every model card has it too, next to Print and ship, Download STL and Copy link. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.",
+			"link": "/print",
+			"tags": [
+				"feature",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Share your 3D models",
+			"summary": "The new model library lets you give a model away or only show it. Visitors turn a lower-detail copy around in 3D, and a free model downloads or goes straight to the Print page. Selling comes later, once free sharing has been tested.",
+			"link": "/models",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU",
+			"summary": "Gaussian splats, auto-rig and artist-mesh retopology can run on free Hugging Face GPU time when no GPU worker is connected, within a daily allowance; when it runs out the tool says when it is back. Animate from text now runs on an ordinary server CPU, and the Magic Brush does its texture work on the server with only the painting step on a free GPU.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-26",
 			"type": "update",

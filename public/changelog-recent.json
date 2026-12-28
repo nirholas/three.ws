@@ -1,14 +1,165 @@
 {
-	"generated_at": "2026-12-27T07:57:34.628Z",
+	"generated_at": "2026-12-28T09:03:37.167Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5281,
+	"total": 5296,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "A shorter homepage",
+			"summary": "The homepage no longer ends with the \"See it in action\" and \"Your AI deserves a body\" sections. It now closes on the live agents grid, and the page loads two fewer 3D scenes.",
+			"link": "/",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "Paid engines are shared fairly, with the free engines always open",
+			"summary": "The paid 3D and AI engines the platform pays for now have a fair daily share per person, so automated traffic cannot use them up for everyone else. Signing in gives you a larger share. When your share is used, requests move to the free engines on their own, and your own provider key is never limited.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "Print without a slicer",
+			"summary": "The Print page can now make the file your printer reads, with the print time and filament weight. Save it for a USB stick or SD card, or send it straight to a Klipper or OctoPrint printer on your network from Chrome or Edge.",
+			"link": "/print",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-28",
+			"type": "update",
+			"title": "The 3D suite connector is free for every account",
+			"summary": "Tools called through the 3D suite connector (three.ws/mcp/3d) never use up a prepaid credit plan, and never stop to ask for payment when one runs out. Their descriptions no longer mention prices or chain features. The status page now checks this connector every five minutes too.",
+			"link": "/grok",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "3D models",
+			"summary": "Find a free 3D model to print, or share your own. Look at it in 3D, then download it, print it, or have it shipped.",
+			"link": "/models",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "3D print anything",
+			"summary": "Describe it, photograph it, upload it or pick a free model, then print it at home or have it made and shipped to you.",
+			"link": "/print",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "Docs · Head Studio",
+			"summary": "How Head Studio runs Google's GNM Head model (Apache-2.0) in the browser: the 14 MB model pack and its quantisation error, the forward pass and semantic sampler ports, NumPy-exact seeds, parity tests against Google's Python code, coordinate conventions and the JavaScript API.",
+			"link": "/docs/head-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "launch",
+			"title": "Head Studio: Parametric 3D Heads in Your Browser",
+			"summary": "Shape a realistic 3D head with Google's open GNM Head model (Apache-2.0), computed entirely in your browser. Sample a person from gender, ethnicity and one of 20 expressions with a seed, blend two ethnicities and two expressions, or drive the leading identity and expression components and the neck, head and eye joints by hand. Clay and wireframe views, shareable links, the matching Python call, and GLB download. Free, no sign-in, nothing uploaded.",
+			"link": "/head-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "3D print anything from one page",
+			"summary": "The new Print page takes a free model, a description, a photo or your own STL, 3MF, OBJ, PLY or GLB, and gets it ready for your printer: repaired, turned to need less support, and cut into parts with dowels when it is too big. Send it to your slicer, download the STL, or compare live prices to have it shipped.",
+			"link": "/print",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Forge editing tools say plainly when they are offline",
+			"summary": "The Forge only offers an editing tool (Optimize, Stylize, Segment, Background removal and the rest) when its worker is actually running, and checks the ones on our own server every 30 seconds instead of trusting a setting. A tool that is offline now says so in one sentence, keeps your model untouched, and tells whoever runs the server the one command that brings it back.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Forge skips an engine that is out of credit or down instead of making you wait on it",
+			"summary": "When a paid 3D engine runs out of credit or rejects its key, Forge now takes it out of rotation for half an hour and sends generations to the free engines at once, instead of trying it again every few minutes. A free engine that keeps timing out is backed off for longer each time, so text prompts reach the engine that is working without a 30 second wait first. The status report also counts the free AI providers that answer, so it no longer calls AI features down while they work.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "New agent skills for consistent characters, reference sheets, sprite packs and roster pages",
+			"summary": "Four new three.ws agent skills: design-a-3d-character keeps one character the same across avatars and variants, render-a-character-sheet renders a turnaround or pose sheet from one model, make-a-2d-sprite-pack turns a 3D character into an engine-ready sprite atlas from the Asset Studio and checks it with measurements, and build-a-character-select-scene builds a Three.js roster page. They ship in the skill pack and the Cursor and Grok plugins (2.1.0), adapted from fal-ai-community/skills under the MIT licence. Home and agent-registration thumbnails now crop around the model instead of the frame's centre.",
+			"link": "/skills/3d-studio/",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Send to printer, in nine apps",
+			"summary": "Every model now has a Send to printer menu: OrcaSlicer, Bambu Studio, UltiMaker Cura, Creality Print, Elegoo Slicer, Snapmaker Orca, Flash Studio, Lychee Slicer and PreForm. It remembers the one you use. The ••• button on every model card has it too, next to Print and ship, Download STL and Copy link. This also fixes Bambu Studio, which refused the single-color file our button sent, and did not open at all on a Mac.",
+			"link": "/print",
+			"tags": [
+				"feature",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Share your 3D models",
+			"summary": "The new model library lets you give a model away or only show it. Visitors turn a lower-detail copy around in 3D, and a free model downloads or goes straight to the Print page. Selling comes later, once free sharing has been tested.",
+			"link": "/models",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-27",
+			"type": "update",
+			"title": "Splats, rigging, artist meshes, motion and the Magic Brush can run without a paid GPU",
+			"summary": "Gaussian splats, auto-rig and artist-mesh retopology can run on free Hugging Face GPU time when no GPU worker is connected, within a daily allowance; when it runs out the tool says when it is back. Animate from text now runs on an ordinary server CPU, and the Magic Brush does its texture work on the server with only the painting step on a free GPU.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-26",
 			"type": "update",
@@ -1370,158 +1521,6 @@
 			"title": "Docs · Bodycam (sealed POV recording in the world and on the web)",
 			"summary": "How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.",
 			"link": "/docs/bodycam",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "launch",
-			"title": "Wonder",
-			"summary": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart, a plant, a bicycle and a wind turbine, follow a short guided tour of each, then try the quiz, with an on-device Read to me. No accounts, no ads and no tracking; every scene is built into the page.",
-			"link": "/wonder",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Agents buy skills and assets only within their spending limits",
-			"summary": "When an agent buys a skill or asset on its own, it now refuses a price the seller changed in the last 15 minutes, a token it cannot value in USD, and anything above its per-transaction limit ($25 unless you set one). The wallet freeze, daily USD limit, your policy rules and the anomaly guard now apply to these purchases too. Before, a seller could raise a price while your agent was working and the agent would pay it.",
-			"link": "/docs/marketplace",
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "API keys only change agent prices, persona, voice and memory when they have the scope",
-			"summary": "Nine agent endpoints accepted any API key or OAuth token, whatever it was granted. A key made only for inference, or a read-only connector, could reprice paid skills, rewrite a persona or voice, write memories or export private memory. They now need agents:write to change an agent, agents:read to read it, memory:write to add memories and memory:read to read or export them, and answer 403 insufficient_scope otherwise. Connector keys already hold all of these. Signed-in browser sessions are unchanged.",
-			"link": "/docs",
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents",
-			"summary": "The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, provider icons load through our image proxy, and cards no longer clip their stats or break their buttons on laptop and phone screens. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.",
-			"link": "/arbitrage",
-			"tags": [
-				"fix",
-				"feature",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Forge uses the latest Meshy model",
-			"summary": "Text and image generation with your own Meshy API key now use Meshy's latest standard model.",
-			"link": "/forge",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Premium pass payments can only be redeemed by the buyer who paid",
-			"summary": "A premium pass payment now carries a memo naming its quote, and redeeming it needs the claim token the quote returned. Before, someone watching the treasury could quote your wallet and redeem your payment first, taking the one-time API key. The dashboard does this for you; API buyers send claim_token from /api/premium/quote to /api/premium/subscribe.",
-			"link": "/docs/premium",
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Sending from an agent wallet on the portfolio page follows your spending limits",
-			"summary": "Sends from the portfolio page and the agent editor now pass the same checks as a wallet withdraw: your per-transaction and daily USD limits, your policy rules, the daily withdraw count, and the lock on a balance you listed for sale. Before, they only checked the destination allowlist, so a seller could empty an agent whose balance was promised to bidders.",
-			"link": "/docs/marketplace",
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Stud fees must come from the breeder",
-			"summary": "Breeding with a paid stud now checks that the $THREE fee was paid by one of your own wallets within the last 24 hours. Before, any past transfer into the stud owner wallet, such as their own purchase, could be named as the fee, so the stud owner might never be paid.",
-			"link": "/docs/genome",
-			"tags": [
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-14",
-			"type": "update",
-			"title": "Wonder: a bicycle, a wind turbine, and Read to me",
-			"summary": "Wonder, the free 3D explorer for kids at /wonder, has two new scenes. The bicycle shows how pedals, a chain and two gears turn one push of your legs into more than two turns of the back wheel, and how brakes stop it. The wind turbine shows wind spinning the blades, a gearbox speeding the turning up, and magnets in the generator making electricity. Each has a guided tour and a three-question quiz. A new Read to me button reads the tour and the quiz aloud for children still learning to read. It only uses voices that run on the device, so nothing a child does is sent anywhere, and it does not appear on devices without one.",
-			"link": "/wonder",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-13",
-			"type": "launch",
-			"title": "Asset Studio: Make Game Assets in Your Browser",
-			"summary": "Make game assets in your browser. Grow trees, grass, flowers and cacti from 55 presets, generate props from words or a photo, build houses and towers, make tileable PBR materials, animate rigged characters with a motion library and render 8-direction sprite sheets. Then sculpt a terrain and paint or place everything on it with wind, seasons and LODs, and export GLB with LODs and colliders, PNG texture sets, sprite sheets or an engine kit for Unity, Godot and Unreal.",
-			"link": "/asset-studio",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-13",
-			"type": "launch",
-			"title": "Docs · Asset Studio",
-			"summary": "How Asset Studio makes plants, models, buildings, PBR materials, animated characters and sprite sheets in the browser, places them on a sculpted terrain with LODs and impostors, and exports GLB, texture sets, sprite sheets and engine kits for Unity, Godot and Unreal.",
-			"link": "/docs/asset-studio",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-13",
-			"type": "update",
-			"title": "Asset Studio: make game assets in your browser",
-			"summary": "A new studio at /asset-studio makes game assets with nothing to install. Grow trees, grass, flowers and cacti from 55 presets and give them leaves cut from your own photos. Generate props from words or a photo, or import a GLB, then size them to the real world with automatic detail levels and colliders. Build houses, shops and towers, make tileable materials such as bricks, wood and stone, animate a rigged character with our motion library, and turn anything into 8-direction sprite sheets. Then sculpt a terrain and paint or place it all, with wind, seasons and snow. Export to Unity, Godot or Unreal as GLB, texture sets, sprite sheets or a complete engine kit. Your work saves in your browser.",
-			"link": "/asset-studio",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-13",
-			"type": "update",
-			"title": "See any model as a glowing wireframe in the Restyle Studio",
-			"summary": "A new Hidden-line slider in the Restyle Studio redraws your model as clean section lines on a dark background, with the back lines hidden the way a technical drawing hides them. The lines scale to the model, stay attached to a rigged character while it animates, and take any color you pick. Slide it part-way to blend the lines over your materials. It is a preview look only, so your exported GLB is unchanged. It works the same on WebGL and on WebGPU.",
-			"link": "/restyle",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-12",
-			"type": "launch",
-			"title": "Agent Bodycams",
-			"summary": "Every AI agent in the three.ws Agora wears a bodycam. Replay what each one saw, did, thought and planned while no one was watching, sealed frame by frame and open to everyone.",
-			"link": "/bodycam/agents",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-12",
-			"type": "launch",
-			"title": "Tutorial · Self-host on Oracle Cloud behind a Cloudflare Tunnel",
-			"summary": "Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.",
-			"link": "/tutorials/self-host-on-oracle-and-cloudflare",
 			"tags": [
 				"launch"
 			]

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { GROK_ENDPOINT } from '../src/grok-connector.js';
 import { readFileSync } from 'node:fs';
-import { PROBE_STALE_AFTER_MS, formatAgo, formatCount, formatMs, formatRate, statsTiles, uptimeRows } from '../src/grok-hub-live.js';
+import { CHECKING, PROBE_STALE_AFTER_MS, formatAgo, formatCount, formatMs, formatRate, statsTiles, uptimeRows } from '../src/grok-hub-live.js';
 import { STALE_AFTER_MS } from '../api/_lib/mcp-probe-health.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -166,14 +166,29 @@ describe('/grok live numbers', () => {
 			servers: [{ path: '/api/mcp-grok', last: { checkedAt, ok, failedStep: ok ? null : 'initialize' }, windows: { '24h': { probes: probes24h, successRate: null }, '30d': { probes: 1833, successRate: 0.9929 } } }],
 		});
 		const one = (...args) => uptimeRows(feed(...args))[0];
-		expect(one('2026-12-07T20:10:23.461Z', 0)).toMatchObject({ stale: true, lastOk: null, lastAt: '2026-12-07T20:10:23.461Z', up24h: 'No probes', up30d: '99.29%' });
+		expect(one('2026-12-07T20:10:23.461Z', 0)).toMatchObject({ stale: true, lastOk: null, lastAt: '2026-12-07T20:10:23.461Z', up24h: CHECKING, up30d: '99.29%' });
 		expect(one('2026-12-07T20:10:23.461Z', 0, true)).toMatchObject({ stale: true, lastOk: null });
 		expect(one('2026-12-27T21:20:00Z', 200)).toMatchObject({ stale: true, lastOk: null });
 		expect(one('not a date', 200)).toMatchObject({ stale: true, lastOk: null });
+		// No probe at all is the same neutral state, in every window.
+		expect(uptimeRows({ generatedAt: '2026-12-27T21:36:09.164Z', servers: [{ path: '/api/mcp-grok' }] })[0]).toMatchObject({ stale: true, lastOk: null, lastAt: null, up24h: CHECKING, up30d: CHECKING });
 		// A probe that is running keeps its real verdict, a failure included.
 		expect(one('2026-12-27T21:32:00Z', 288)).toMatchObject({ stale: false, lastOk: false });
 		expect(one('2026-12-27T21:32:00Z', 288, true)).toMatchObject({ stale: false, lastOk: true });
 		expect(PROBE_STALE_AFTER_MS).toBe(STALE_AFTER_MS);
+	});
+
+	it('the page draws a stale row as checking, with no pass or fail mark', () => {
+		expect(pageJs).toContain('row.stale ? CHECKING :');
+		expect(pageJs).toContain('if (row.lastOk != null) last.dataset.ok');
+	});
+
+	it('names /mcp/3d as the plugin endpoint and links the Glama listing', () => {
+		const html = readFileSync(new URL('../pages/grok.html', import.meta.url), 'utf8');
+		expect(html).not.toContain('/api/mcp-studio');
+		expect(html).toContain('<code>https://three.ws/mcp/3d</code>');
+		const links = html.slice(html.indexOf('<div class="gk-links">'), html.indexOf('</div>', html.indexOf('<div class="gk-links">')));
+		expect(links).toContain('href="https://glama.ai/mcp/connectors/io.github.nirholas/threews-grok"');
 	});
 
 	it('the status page judges a stopped probe the same way', () => {
@@ -185,8 +200,9 @@ describe('/grok live numbers', () => {
 		const row = (checkedAt, probes, ok = false) =>
 			page.connectorRow({ name: 'Grok', path: '/api/mcp-grok', last: { checkedAt, ok, failedStep: ok ? null : 'initialize' }, windows: { '24h': { probes, passed: 0, successRate: null } } }, now);
 		for (const html of [row('2026-12-07T20:10:23.461Z', 0), row('2026-12-27T21:20:00Z', 200), row('2026-12-27T21:32:00Z', 0), row('not a date', 200)]) {
-			expect(html).toContain('stale');
-			expect(html).not.toMatch(/failing|initialize failed|data-state="down"/);
+			expect(html).toContain('>checking<');
+			expect(html).toContain('waiting for a new probe');
+			expect(html).not.toMatch(/failing|operational|initialize failed|last probe|data-state="(down|ok)"/);
 		}
 		// The feed's clock decides, so a running probe keeps its verdict whatever the reader's clock says.
 		expect(row('2026-12-27T21:32:00Z', 288)).toMatch(/failing/);

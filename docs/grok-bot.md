@@ -595,7 +595,9 @@ one agent receives only that agent's runs, automations, messages and approvals.
 
 A synthetic client connects to `/api/mcp-grok` and `/api/mcp-studio` every five
 minutes the way Grok Bot does (initialize, tools/list, one read-only tool call,
-and the `?auth=oauth` sign-in challenge) and records the result. The public
+and the `?auth=oauth` sign-in challenge) and records the result. `/mcp/3d`
+admits no client without an account, so there it checks that the sign-in
+challenge and its metadata answer. The public
 uptime numbers, per server, over 24 hours, 7 days and 30 days, with handshake
 latency percentiles:
 
@@ -621,7 +623,7 @@ anyone trying the connector from a clean Grok Bot. Every time below was measured
 against production on 2026-11-20 on `/api/mcp-grok`, whose studio tools
 (`search_catalog`, `forge_free`, `check_job`, `look_at_model`) `/mcp/3d` serves
 through the same handlers. The OAuth steps were rechecked on `/mcp/3d` on
-2026-12-27 (steps 1 to 6 of the script below, all PASS).
+2026-12-28 (steps 1 to 6 of the script below, all PASS).
 
 **1. Add the connector.** In Grok Bot, open Connect apps, choose Add a custom
 connector, and fill in:

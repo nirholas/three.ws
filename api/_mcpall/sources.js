@@ -138,7 +138,10 @@ function mainRunner(entry, name) {
 				throw rpcError(-32402, 'payment required for this tool', challenge);
 			}
 		}
-		const meter = await beginMeter({ auth, tool: name, args, rpcError });
+		// `unmetered` is set by the dispatcher for a view that takes no payment
+		// (/mcp/3d): the call draws on no plan, pass or trial, and a drained plan
+		// is never answered with a payment demand.
+		const meter = auth.unmetered ? null : await beginMeter({ auth, tool: name, args, rpcError });
 		try {
 			const result = await entry.handler(args, auth, req);
 			if (result?.isError) await refundMeter(meter);

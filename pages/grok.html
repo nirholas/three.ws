@@ -482,7 +482,7 @@
 					<li>Run <code>grok mcp doctor</code> to check the connection, or type <code>/mcps</code> inside <code>grok</code> to see <strong>three-ws-grok</strong> connected.</li>
 				</ol>
 				<h3 id="gk-plugin-h">Install the plugin</h3>
-				<p class="gk-panel-lede">The <a href="https://github.com/nirholas/three.ws/tree/main/integrations/grok/three-ws" target="_blank" rel="noopener">three.ws plugin for Grok Build</a> bundles the studio server (<code>/api/mcp-studio</code>), six 3D skills, five commands (<code>/make-3d</code>, <code>/rig</code>, <code>/embed</code>, <code>/three-ws-init</code>, <code>/three-ws-tour</code>) and a 3D art director agent, with no hooks or scripts. Copy its folder into <code>~/.grok/plugins/</code>:</p>
+				<p class="gk-panel-lede">The <a href="https://github.com/nirholas/three.ws/tree/main/integrations/grok/three-ws" target="_blank" rel="noopener">three.ws plugin for Grok Build</a> connects the whole 3D suite (<code>/mcp/3d</code>) and bundles ten 3D skills, five commands (<code>/make-3d</code>, <code>/rig</code>, <code>/embed</code>, <code>/three-ws-init</code>, <code>/three-ws-tour</code>) and a 3D art director agent, with no hooks or scripts. Copy its folder into <code>~/.grok/plugins/</code>:</p>
 				<div class="gk-snippet">
 					<div class="gk-snippet-head"><span>Install the plugin</span><button type="button" class="gk-btn gk-btn-sm" data-copy-target="gk-build-plugin">Copy</button></div>
 					<pre id="gk-build-plugin">git clone --depth 1 --filter=blob:none --sparse https://github.com/nirholas/three.ws three.ws-src
@@ -520,7 +520,7 @@ mkdir -p ~/.grok/plugins &amp;&amp; cp -r three.ws-src/integrations/grok/three-w
   }
 }</pre>
 				</div>
-				<p class="gk-src-note">The link follows Cursor's documented <a href="https://cursor.com/docs/context/mcp/install-links" target="_blank" rel="noopener">MCP install link</a> format: the server config as base64 JSON. Pick Grok models in Cursor's model menu. For skills as well, the <a href="https://github.com/nirholas/three.ws/tree/main/integrations/cursor/three-ws" target="_blank" rel="noopener">three.ws plugin for Cursor</a> bundles the studio server and four workflow skills.</p>
+				<p class="gk-src-note">The link follows Cursor's documented <a href="https://cursor.com/docs/context/mcp/install-links" target="_blank" rel="noopener">MCP install link</a> format: the server config as base64 JSON. Pick Grok models in Cursor's model menu. For skills as well, the <a href="https://github.com/nirholas/three.ws/tree/main/integrations/cursor/three-ws" target="_blank" rel="noopener">three.ws plugin for Cursor</a> connects the whole 3D suite (<code>/mcp/3d</code>) and bundles eight skills and 13 commands.</p>
 			</div>
 
 			<div class="gk-panel" role="tabpanel" id="install-any" aria-labelledby="tab-any" hidden>
@@ -921,6 +921,7 @@ print(chat.sample().content)</pre>
 					<a class="gk-link" href="https://github.com/nirholas/three.ws/tree/main/examples/grok-build-workflow" target="_blank" rel="noopener"><span class="gk-link-kind">Walk-through, three.js</span><strong>Grok Build to a three.js scene</strong><span>Install the plugin, run /make-3d, and load the GLB in a Vite starter.</span></a>
 					<a class="gk-link" href="/docs/grok"><span class="gk-link-kind">Guide</span><strong>The Grok guide</strong><span>Every setup path, the guided prompts and how the server behaves under Grok.</span></a>
 					<a class="gk-link" href="/docs/grok-bot"><span class="gk-link-kind">Reference</span><strong>Grok Bot connector</strong><span>The connector settings, your account on the same URL, and webhooks.</span></a>
+					<a class="gk-link" href="https://glama.ai/mcp/connectors/io.github.nirholas/threews-grok" target="_blank" rel="noopener"><span class="gk-link-kind">Directory</span><strong>three.ws on Glama</strong><span>The connector's listing in the Glama MCP directory.</span></a>
 					<a class="gk-link" href="/voice/grok"><span class="gk-link-kind">Demo</span><strong>Talk to an avatar by voice</strong><span>Speech to speech with a lip-synced 3D avatar.</span></a>
 					<a class="gk-link" href="/voice/grok/world"><span class="gk-link-kind">Demo</span><strong>Talk a 3D world into existence</strong><span>Grok builds a scene around its avatar while you talk.</span></a>
 				</div>
@@ -1026,7 +1027,7 @@ print(chat.sample().content)</pre>
 					<summary>Which URL should I use?</summary>
 					<div>
 						<p><code>https://three.ws/api/mcp-grok</code> is the server built for Grok: every call answers inside Grok's time limit, and the signed-in tools for your agents ride on the same URL. Use it in every Grok surface.</p>
-						<p>The plugins for Grok Build and Cursor connect the studio server, <code>https://three.ws/api/mcp-studio</code>, which serves the same 3D tools to any MCP client.</p>
+						<p>The plugins for Grok Build and Cursor connect the whole 3D suite, <code>https://three.ws/mcp/3d</code>: every 3D tool three.ws runs, behind one free sign-in.</p>
 					</div>
 				</details>
 				<details>

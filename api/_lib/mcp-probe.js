@@ -12,6 +12,10 @@
 // answer 401 with a WWW-Authenticate challenge naming the protected-resource
 // metadata, and that document must resolve with its authorization servers.
 //
+// A server whose sign-in URL is its own endpoint (/mcp/3d) refuses every MCP
+// client that has no token, so there is no anonymous session to drive. For it
+// that 401 challenge and its metadata document are the whole healthy answer.
+//
 // Every step is timed and bounded. The result says which step failed, how long
 // each step took, and why, in one structured record the cron stores in
 // mcp_probe_results and the operator CLI prints as a table.
@@ -149,7 +153,9 @@ export function onOrigin(endpoint, base) {
  * entry recommends, plus every server that connects with no credential and
  * upgrades through a published OAuth sign-in URL (`signIn`), which is the shape
  * a Grok or Cursor connector needs. A server added to the manifest in that shape
- * is probed with no code change.
+ * is probed with no code change. A server that admits nobody without an account
+ * (/mcp/3d, the Grok Bot marketplace listing) publishes its own endpoint as its
+ * `signIn`, and probeServer checks only its sign-in path.
  * @param {any} manifest
  * @param {{ base?: string|null }} [opts]
  * @returns {Array<{ server: string, path: string, name: string, signIn: string|null }>}
@@ -257,7 +263,9 @@ function clip(s, max = 300) {
 }
 
 /**
- * Probe one server.
+ * Probe one server. When `signIn` is the server's own URL, only the two OAuth
+ * steps run: a 401 challenge there is healthy, and an open answer is a failure,
+ * because a client starts sign-in only on a 401.
  * @param {{ server: string, path?: string, signIn?: string|null }} target
  * @param {{ fetchImpl?: typeof fetch, stepTimeoutMs?: number, now?: () => number }} [opts]
  * @returns {Promise<{
@@ -313,7 +321,8 @@ export async function probeServer(target, { fetchImpl = fetch, stepTimeoutMs = S
 		return msg.result;
 	}
 
-	try {
+	const signInOnly = target.signIn === target.server;
+	if (!signInOnly) try {
 		await step('initialize', async () => {
 			const r = await rpc(target.server, 'initialize', {
 				protocolVersion: PROBE_PROTOCOL_VERSION,

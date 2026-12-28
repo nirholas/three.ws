@@ -108,3 +108,28 @@ describe('troubleshooting covers every failure the connector probe reports', () 
 		expect(messages.filter((m) => m && !table.includes(m))).toEqual([]);
 	});
 });
+
+// The two text blocks the owner pastes into the marketplace form. The form cuts
+// at 600 characters, and xAI-facing copy carries no em dash and no coin, price or
+// trading wording.
+describe('the marketplace listing blocks in docs/partners/grok-bot-listings.md', () => {
+	const listing = fs.readFileSync(path.join(ROOT, 'docs/partners/grok-bot-listings.md'), 'utf8');
+	for (const [label, name] of [['Block A2', 'What it does'], ['Block B2', 'How to test it']]) {
+		it(`${label} fits the form, states its own length and names nothing off limits`, () => {
+			const m = new RegExp(`\\*\\*${label}: ${name}\\*\\* \\((\\d+) characters\\)\\s+\`\`\`text\\n([\\s\\S]*?)\\n\`\`\``).exec(listing);
+			expect(m, label).toBeTruthy();
+			const [, stated, text] = m;
+			expect(text.length).toBe(Number(stated));
+			expect(listing).toContain(`${label} below (${stated} characters, no em-dash)`);
+			expect(text.length).toBeLessThan(600);
+			expect(text).not.toMatch(/[\u2013\u2014]/);
+			expect(text).not.toMatch(/\$|\b(tokens?|coins?|crypto\w*|wallets?|price[sd]?|pricing|trad(?:e|es|ing|er|ers)|solana|on-?chain|nfts?)\b/i);
+		});
+	}
+
+	it('the review steps and the listing name the same server', () => {
+		const review = doc.slice(doc.indexOf('## Marketplace review'), doc.indexOf('## Troubleshooting'));
+		expect(review).toContain('| Server URL | `https://three.ws/mcp/3d` |');
+		expect(listing).toContain('| MCP server URL or public GitHub repository (200) | `https://three.ws/mcp/3d` |');
+	});
+});

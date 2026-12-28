@@ -14,8 +14,9 @@
 // A view takes a three.ws account only: no x402 challenge, no prices in
 // tools/list and no payment header honoured. A signed-in account runs every
 // tool in it operator-funded, bounded by the same per-account rate limits and
-// generation quotas as /mcp, so a client that lists a view (the Cursor plugin)
-// can promise its users that nothing in it costs money.
+// generation quotas as /mcp, and never debits a credit plan the account holds
+// for /api/mcp, so a client that lists a view (the Cursor plugin) can promise
+// its users that nothing in it costs money.
 
 import { accountCostFact, costFact } from '../_mcp3d/tool-facts.js';
 
@@ -99,7 +100,32 @@ export const THREE_D_PHRASE_EDITS = Object.freeze([
 	['Use this before assets_print_quote to check whether', 'Use this to check whether'],
 	['; to issue a credential for your own model call assets_anchor_provenance.', '.'],
 	['; for an embed that only token holders can view call integrations_create_gated_embed instead.', '.'],
+	// The suite lists no price, coin or chain wording, in a description or in a
+	// field's own text. Each tool runs exactly as it does on its own server.
+	['bakes them all into one GLB, priced per clip.', 'bakes them all into one GLB.'],
+	['retargeted onto the same rig in one call and priced per clip.', 'retargeted onto the same rig in one call.'],
+	['for a three.ws avatar, on-chain agent, or Forge creation.', 'for a three.ws agent or a Forge creation.'],
+	['agent_id, OR chain_id + onchain_agent_id, OR creation_id', 'agent_id OR creation_id'],
+	['render_avatar_image, embeds, and on-chain identity all work on the result', 'render_avatar_image, and embeds all work on the result'],
+	['checks the signed credential and its on-chain anchor, and returns', 'checks the signed credential and its public timestamp, and returns'],
+	['Use this before shipping, minting, or embedding a model', 'Use this before shipping or embedding a model'],
+	['No per-call charge; rate limited per caller.', 'Rate limited per caller.'],
+	['before you spend anything on it', 'before you put work into it'],
+	['makes the AR launch page lead with it', 'makes the AR page lead with it'],
 ]);
+
+// Input fields the suite leaves out, keyed by unified tool name. A call that
+// sends one is refused, so the list and the behaviour agree.
+//   get_embed_code     its chain and token id pair, which addresses an on-chain
+//                      agent. /api/mcp-grok hides the same two
+//                      (api/_mcp-studio/account-tools.js).
+//   prepare_print_job  its /models listing, which can be a model for sale: the
+//                      tool then answers "Buy it first". Every other way to name
+//                      a model stays, and listings print at three.ws/print.
+export const THREE_D_HIDDEN_FIELDS = Object.freeze({
+	assets_prepare_print_job: Object.freeze(['listing_id']),
+	integrations_get_embed_code: Object.freeze(['chain_id', 'onchain_agent_id']),
+});
 
 export const THREE_D_VIEW = Object.freeze({
 	id: '3d',
@@ -108,14 +134,16 @@ export const THREE_D_VIEW = Object.freeze({
 	path: '/mcp/3d',
 	endpoint: 'https://three.ws/mcp/3d',
 	serverInfo: Object.freeze({ name: 'three.ws-3d', title: 'three.ws 3D suite', version: '1.0.0' }),
+	hiddenFields: THREE_D_HIDDEN_FIELDS,
 	/** Every 3D tool: generation, editing, rigging, animation, rendering, export, print, scenes and the catalog. */
 	includes(t) {
 		if (THREE_D_EXTRAS.has(t.name)) return true;
 		return t.group === 'assets' && t.tier !== 'financial' && !ONCHAIN_ASSET_TOOLS.has(t.name) && !PURCHASE_ASSET_TOOLS.has(t.name);
 	},
 	/**
-	 * A tool's description as this view lists it: the 3D Studio's x402 price
-	 * sentence becomes the signed-in one, and the phrase edits above apply.
+	 * A tool's description, or one of its fields', as this view lists it: the 3D
+	 * Studio's x402 price sentence becomes the signed-in one, and the phrase
+	 * edits above apply.
 	 */
 	describe(t, text) {
 		if (typeof text !== 'string') return text;
@@ -138,6 +166,24 @@ export const THREE_D_VIEW = Object.freeze({
 });
 
 export const VIEWS = Object.freeze([THREE_D_VIEW]);
+
+/**
+ * A tool's input schema as a view lists it: the hidden fields left out, and
+ * every `description` in it passed through `word`.
+ * @param {object} schema
+ * @param {(text: string) => string} word
+ * @param {readonly string[]} [hidden] top-level field names to leave out
+ */
+export function viewSchema(schema, word, hidden = []) {
+	const walk = (node) => {
+		if (Array.isArray(node)) return node.map(walk);
+		if (!node || typeof node !== 'object') return node;
+		return Object.fromEntries(Object.entries(node).map(([k, x]) => [k, k === 'description' && typeof x === 'string' ? word(x) : walk(x)]));
+	};
+	const out = walk(schema);
+	if (hidden.length && out?.properties) out.properties = Object.fromEntries(Object.entries(out.properties).filter(([k]) => !hidden.includes(k)));
+	return out;
+}
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
