@@ -10,7 +10,7 @@ This document covers the MCP server's tools, authentication, client configuratio
 
 ## One endpoint for every tool
 
-`https://three.ws/mcp` is the default install target: one Streamable HTTP server, one sign-in, <!-- mcp-count:unified.tools -->519<!-- /mcp-count --> tools in <!-- mcp-count:unified.groups -->22<!-- /mcp-count --> groups. It merges the main, 3D, studio, agent, bazaar, partner and launch servers. A key or session lists the read and write tiers of every group by default (<!-- mcp-count:unified.defaultTools -->448<!-- /mcp-count --> tools); financial tiers are opt-in. The route behind it is `/api/mcp/all`, and the seven per-server endpoints below keep working unchanged.
+`https://three.ws/mcp` is the default install target: one Streamable HTTP server, one sign-in, <!-- mcp-count:unified.tools -->521<!-- /mcp-count --> tools in <!-- mcp-count:unified.groups -->22<!-- /mcp-count --> groups. It merges the main, 3D, studio, agent, bazaar, partner and launch servers. A key or session lists the read and write tiers of every group by default (<!-- mcp-count:unified.defaultTools -->450<!-- /mcp-count --> tools); financial tiers are opt-in. The route behind it is `/api/mcp/all`, and the seven per-server endpoints below keep working unchanged.
 
 For a stdio client, `npx -y @three-ws/mcp` proxies to the same endpoint using `THREE_WS_API_KEY` ([packages/mcp](../packages/mcp)). The live tool and group list is on [/mcp-tools](/mcp-tools).
 
@@ -1836,6 +1836,7 @@ Each server offers short guided workflows through `prompts/list` and `prompts/ge
 | `predictions` | `agentId`, `topic` | mcp, mcp-agent | Find a market, preview the position, place it with `confirm_trade` (mcp-agent); research only on mcp |
 | `embed-avatar` | `agentId` | mcp | Paste-ready `<agent-3d>` embed code and a preview |
 | `generate-3d` | `prompt` | mcp-3d | Sharpen the prompt, generate, poll, optionally rig, save to your library |
+| `3d-print` | `what`, `printer`, `size_mm` | mcp-3d | An idea, a photo or a library model to a print: get the model, fit it to the printer, show the plate on its bed, then the slicer link or the G-code |
 | `print-in-color` | `prompt`, `colors`, `size_mm` | mcp-3d | Generate a model with distinct color regions, split it into 2 to 8 filaments or your spool colors with `prepare_color_print`, return the painted 3MF and the OrcaSlicer and Bambu Studio links |
 | `agent-get-started` | none | mcp, mcp-studio, mcp-grok | For an unattended agent: every call it can make here with its exact arguments, the links contract, the rules for scheduled runs |
 | `daily-3d-brief` | `topic` (or `trending`) | mcp-studio, mcp-grok | Pick a topic, generate a model, check it, return the viewer, GLB, poster PNG and embed |
@@ -2162,6 +2163,16 @@ On `mcp-3d`:
 3. `generation_status` with the job id until it returns a GLB. Its done answer itself names `prepare_color_print` as the print step.
 4. **Spends money (one cent).** `prepare_color_print` with the GLB URL and either `filaments` (a count, from `colors: "3"`) or `palette` (the loaded spools in slot order, from `colors: "#1b2a6b,#c0392b,#f5f5f5"`), plus the size in millimeters when a size was named.
 5. Each slot's color and share of the surface, the printed size, the 3MF link, and the slicer links. A slot under 2% of the surface is called out with an offer to rerun with one filament fewer, since every slot adds tool changes and purge.
+
+### 3D print a model at home (`3d-print`)
+
+Goal: take an idea to a file the person's own printer accepts, and show it before anything is printed.
+
+1. Ask which printer they own, when it was not given.
+2. Get the model: `image_to_3d` for a photo, the free library for everyday objects, otherwise **spends money** `text_to_3d` after telling the price of the tier.
+3. `prepare_print_job` with the printer and size, and `stand_text`, `stand`, `loop` or `magnet_mm` when asked for.
+4. Give `preview_url`, read out the warnings, and wait for a yes.
+5. The slicer link, or `slice_print_plate` for a file the printer takes as it is.
 
 ### Get started as an autonomous agent (`agent-get-started`)
 

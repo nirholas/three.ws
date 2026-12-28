@@ -10746,6 +10746,8 @@
 			"local_offer_has_photo": "Builds from your first photo, in this browser.",
 			"local_offer_note": "Builds from a photo, in your browser. Nothing to install.",
 			"materialize": "Materialize",
+			"print_it": "3D print",
+			"print_it_title": "See it on a printer bed, then print it at home or have it shipped to you",
 			"materialize_title": "Order this model as a real, high-precision physical print, shipped to you",
 			"model_ready_announce": "Your model is ready.",
 			"modly_address": "Modly address",

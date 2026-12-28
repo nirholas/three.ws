@@ -563,6 +563,8 @@ export const POLICY = {
 		cad_generate: w('assets'),
 		cad_rebuild: w('assets'),
 		prepare_color_print: w('assets'),
+		prepare_print_job: w('assets'),
+		slice_print_plate: w('assets'),
 		scene_forge_generate: w('assets'),
 		scene_forge_compile: w('assets'),
 		three_live_validate: r('assets'),

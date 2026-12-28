@@ -17,6 +17,27 @@
 		},
 		{
 			"date": "2026-12-28",
+			"title": "See your print before you print it",
+			"summary": "The Print page now shows your model on your own printer's bed at true size, marks what needs support, and plays the finished file layer by layer. You can also put it on a stand with a name, add a keychain loop, make a magnet hole or turn it first.",
+			"tags": ["feature"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-28",
+			"title": "AI agents can prepare 3D prints",
+			"summary": "Two new tools on the three.ws 3D server fit a model to a named printer and make its G-code, and give you a link to look at the plate first. A 3d-print skill and prompt walk an agent through the whole job.",
+			"tags": ["feature"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-28",
+			"title": "Hollow resin prints drain properly",
+			"summary": "The drain holes of a hollowed model now open at the bottom. Before, they were made inside the model and did not reach the outside.",
+			"tags": ["fix"],
+			"link": "/print"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "Print without a slicer",
 			"summary": "The Print page can now make the file your printer reads, with the print time and filament weight. Save it for a USB stick or SD card, or send it straight to a Klipper or OctoPrint printer on your network from Chrome or Edge.",
 			"tags": ["feature"],

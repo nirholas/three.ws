@@ -294,7 +294,8 @@ export function hollowSolid(wasm, solid, { wallThickness, drainRadius, maxSample
 	const r = drainRadius ?? Math.max(wallThickness * 1.5, bounds.longest * 0.012);
 	const depth = bounds.size[1] * 0.5;
 	const punch = (x, z) =>
-		wasm.Manifold.cylinder(depth, r, r, 24, true).translate([
+		// Manifold's cylinders stand along Z; the way down here is Y.
+		wasm.Manifold.cylinder(depth, r, r, 24, true).rotate([90, 0, 0]).translate([
 			bounds.center[0] + x,
 			bounds.min[1] + depth * 0.25,
 			bounds.center[2] + z,

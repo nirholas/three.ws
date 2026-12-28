@@ -70,6 +70,11 @@
 					"arguments": ["prompt"]
 				},
 				{
+					"name": "3d-print",
+					"title": "3D print a model at home",
+					"arguments": ["what", "printer", "size_mm"]
+				},
+				{
 					"name": "print-in-color",
 					"title": "Print a model in color",
 					"arguments": ["prompt", "colors", "size_mm"]

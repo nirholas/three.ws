@@ -26,7 +26,7 @@ The full, always-current index with every trigger is
 | :---- | :----- |
 | Wallet and x402 economy | `authenticate-wallet`, `fund`, `send-usdc`, `trade`, `search-for-service`, `pay-for-service`, `monetize-service`, `query-onchain-data`, `x402` |
 | Build on three.ws | `create-a-three-ws-agent`, `build-an-agent-skill`, `sell-an-agent-skill`, `hire-an-agent`, `connect-three-ws-mcp` |
-| 3D creation | `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`, `embed-three-ws-avatar`, `design-a-3d-character`, `render-a-character-sheet`, `make-a-2d-sprite-pack`, `build-a-character-select-scene` |
+| 3D creation | `generate-3d-model`, `3d-print`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`, `embed-three-ws-avatar`, `design-a-3d-character`, `render-a-character-sheet`, `make-a-2d-sprite-pack`, `build-a-character-select-scene` |
 | Production ops (maintainers) | `gcp-triage` |
 | Vendored third-party packs | wallet, identity, and market-data skills kept byte-identical to their publishers' drops |
 

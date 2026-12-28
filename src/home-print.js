@@ -54,9 +54,11 @@ function setupSteps(kind) {
  * @param {{ plate: number, stl_url: string }} opts.plate
  * @param {{ id: string, name: string, bed_mm: number[] }} opts.printer
  * @param {string} opts.title
+ * @param {(file: Blob) => void} [opts.onFile]  called with a finished printer file, to preview its layers
+ * @param {() => void} [opts.onShow]  brings that preview into view
  * @returns {HTMLElement}
  */
-export function homePrint({ plate, printer, title }) {
+export function homePrint({ plate, printer, title, onFile = null, onShow = null }) {
 	const box = node('details', { className: 'hp' }, node('summary', { textContent: 'Print without a slicer' }));
 	const body = node('div', { className: 'hp-body' });
 	const note = node('p', { className: 'pp-note', hidden: true });
@@ -101,6 +103,7 @@ export function homePrint({ plate, printer, title }) {
 			const report = JSON.parse(res.headers.get('x-slice-report'));
 			file = { blob: await res.blob(), name: gcodeName(title, plate.plate, printer.id), report, material: material.value };
 			showFile();
+			onFile?.(file.blob);
 		}), true);
 		body.replaceChildren(
 			plain(`For ${printer.name} with a standard 0.4 mm nozzle. Pick another printer above if yours is different: a file for the wrong printer can damage it.`),
@@ -118,7 +121,7 @@ export function homePrint({ plate, printer, title }) {
 		const send = button(saved ? 'Send to my printer' : 'Connect my printer', () => (saved ? showConfirm(saved) : showConnect()), true);
 		body.replaceChildren(
 			node('p', { className: 'pp-summary', textContent: `Ready: about ${duration(report.time_s)} and ${report.filament_g} g of ${material.toUpperCase()}. Nozzle ${report.nozzle_c} °C, bed ${report.bed_c} °C.` }),
-			node('div', { className: 'pp-row' }, send, save, button('Change', () => (say(''), showOptions()))),
+			node('div', { className: 'pp-row' }, send, save, ...(onShow ? [button('See the layers', onShow)] : []), button('Change', () => (say(''), showOptions()))),
 		);
 	}
 

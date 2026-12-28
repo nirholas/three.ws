@@ -187,9 +187,11 @@
 			"label": "3D printing",
 			"tools": [
 				"print_analyze",
+				"prepare_print_job",
+				"slice_print_plate",
 				"prepare_color_print"
 			],
-			"what": "A printability score with wall thickness, holes and minimum height per material, and a multi-filament 3MF for AMS and MMU printers."
+			"what": "A printability score with wall thickness, holes and minimum height per material; plates repaired, turned and cut to fit a named printer, with stands, raised text, loops and magnet holes; a browser preview of the plate on the bed; G-code for 25 printers; and a multi-filament 3MF for AMS and MMU printers."
 		},
 		{
 			"label": "Capture",

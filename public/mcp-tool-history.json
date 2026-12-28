@@ -1521,6 +1521,21 @@
 				"removed": 0,
 				"total": 907
 			}
+		},
+		{
+			"date": "2026-12-28",
+			"added": {
+				"mcp-3d": [
+					"prepare_print_job",
+					"slice_print_plate"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 2,
+				"removed": 0,
+				"total": 909
+			}
 		}
 	]
 }

@@ -43,6 +43,7 @@ Load the skill that matches the task. Each is a standalone `SKILL.md` per the [A
 
 ### 3D models and avatars
 
+- [`3d-print`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/3d-print/SKILL.md): Take a 3D model to a real 3D print with three.ws.
 - [`anatomy`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/anatomy/SKILL.md): Explain how a machine works as an interactive isometric 3D cutaway.
 - [`build-a-character-select-scene`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/build-a-character-select-scene/SKILL.md): Build an interactive Three.js character-select (roster) page from three.ws 3D characters, with rigged, animated, compressed GLBs on a reflective floor with a seamless PBR texture per character, a colour palette that themes the UI, and portrait cards.
 - [`create-3d-avatar`](https://raw.githubusercontent.com/nirholas/three.ws/main/.agents/skills/create-3d-avatar/SKILL.md): Turn a text prompt (or reference image) into a rigged, animation-ready 3D avatar (GLB).

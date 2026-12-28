@@ -107,7 +107,7 @@
 			"descHead": "dynamic",
 			"descHash": "dynamic",
 			"annotations": "ref:GEN_ANNOTATIONS",
-			"schemaHash": "c515ce38f402"
+			"schemaHash": "68e61a818462"
 		},
 		{
 			"name": "look_at_model",
@@ -1896,6 +1896,36 @@
 				"openWorldHint": true
 			},
 			"schemaHash": "e4c9a9154062"
+		}
+	],
+	"api/_mcp3d/tools/print-job.js": [
+		{
+			"name": "prepare_print_job",
+			"title": "Prepare a model for a 3D printer",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			},
+			"schemaHash": "64cfb27b6feb"
+		}
+	],
+	"api/_mcp3d/tools/print-slice.js": [
+		{
+			"name": "slice_print_plate",
+			"title": "Make the printer file (G-code) for a plate",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"schemaHash": "09675d2d2c11"
 		}
 	],
 	"api/_mcp3d/tools/print.js": [

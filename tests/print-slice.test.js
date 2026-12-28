@@ -9,7 +9,8 @@ process.env.APP_ORIGIN ||= 'https://three.ws';
 process.env.S3_PUBLIC_DOMAIN ||= 'https://cdn.example.test';
 process.env.JWT_SECRET ||= 'test-secret-test-secret-test-secret';
 
-const { createSliceHandler, plateSource } = await import('../api/print/slice.js');
+const { createSliceHandler } = await import('../api/print/slice.js');
+const { plateSource } = await import('../api/_lib/print/plates.js');
 const { SliceError, slicePlate } = await import('../api/_lib/print/slice-plate.js');
 const { PRINTERS } = await import('../api/_lib/print/printers.js');
 const { plateUrl } = await import('../api/_lib/model-listings.js');

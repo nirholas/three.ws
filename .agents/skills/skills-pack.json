@@ -12,13 +12,22 @@
 		"ops/production": "Operating the three.ws production fleet. For maintainers, not for end users of the platform."
 	},
 	"counts": {
-		"3d/creative": 11,
+		"3d/creative": 12,
 		"intel/trading": 13,
 		"ops/production": 1,
 		"platform/agents": 5,
 		"wallet/payments": 24
 	},
 	"skills": [
+		{
+			"name": "3d-print",
+			"description": "Take a 3D model to a real 3D print with three.ws. Use when the user wants to 3D print something, asks for an STL, 3MF or G-code file, asks \"will this print?\", names a printer (Bambu, Prusa, Ender, Creality, Elegoo, Voron), wants a stand, a name, a keychain loop or a magnet hole on a model, wants a model larger than their printer, or wants a printed copy shipped. Covers text, photo, library and uploaded models, checking, preparing plates, a preview on the printer bed, slicing, and shipping.",
+			"whenToUse": "User wants a physical object from a model, a prompt or a photo. For the model itself without printing, use generate-3d-model. For an exact mechanical part with dimensions, use cad_generate first, then this skill from step 3.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/3d-print"
+		},
 		{
 			"name": "anatomy",
 			"description": "Explain how a machine works as an interactive isometric 3D cutaway. Use when the user asks how an engine, turbine, reactor, pump, clock, motor or any mechanism works and wants to see it, or types \"/anatomy <machine>\", for example \"/anatomy explain how a big airliner turbofan engine like the A380's makes thrust, interactive\". Produces a shareable three.ws link with real moving parts, shader effects (fire, exhaust, plasma, water, steam, sparks, arcs), flows, a section cut, an exploded view and a guided tour.",

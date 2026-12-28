@@ -639,6 +639,34 @@ export const PROMPTS = [
 		},
 	},
 	{
+		name: '3d-print',
+		title: '3D print a model at home',
+		description:
+			'An idea, a photo or a free library model to a print: make or find the model, check it, fit it to your printer, see it on the bed, then get the slicer link or the G-code.',
+		arguments: [
+			{ name: 'what', description: 'What to print: a description, an image link, or a model from three.ws.', required: true },
+			{ name: 'printer', description: 'The printer you own, e.g. Prusa MK4S or Bambu Lab A1.', required: false },
+			{ name: 'size_mm', description: 'Longest side in millimetres.', required: false },
+		],
+		available: (ctx) => ctx.hasAll('text_to_3d', 'image_to_3d', 'generation_status', 'prepare_print_job', 'slice_print_plate'),
+		render(args, ctx) {
+			const what = args.what || '{what}';
+			const size = Number(args.size_mm);
+			return [
+				`Help me 3D print this: ${what}.${args.printer ? ` My printer is a ${args.printer}.` : ''}`,
+				'',
+				numbered([
+					!args.printer && 'Ask which printer I own. If I have none, that is fine: offer a shipped copy at https://three.ws/print.',
+					`Get the model. If I gave an image link, call ${ctx.tool('image_to_3d')}. If it is an everyday object, look in the free library first${ctx.has('search_catalog') ? ` with ${ctx.tool('search_catalog')} (kind "object")` : ''}. Otherwise tell me the price of the tier, then call ${ctx.tool('text_to_3d')}, asking for one solid object with a flat base. Poll ${ctx.tool('generation_status')} until it returns a GLB.`,
+					`Call ${ctx.call('prepare_print_job', { creation_id: '<the creation_id, or catalog_id or glb_url>', printer: '<my printer from the tool list>', ...(Number.isFinite(size) && size >= 5 && size <= 1500 ? { size_mm: size } : {}) })}. If I asked for a name, a stand, a keychain loop or a magnet, pass stand_text, stand, loop or magnet_mm.`,
+					'Give me preview_url and read me the warnings in plain words. Wait for my yes.',
+					`Then ask whether I use a slicer app. If yes, or if the printer is a Bambu Lab, give me the slicer link. If not, call ${ctx.tool('slice_print_plate')} for each plate and tell me the time and the grams of filament.`,
+					'Before I start: remind me to check that the bed is empty and the right filament is loaded, and to stay near for the first layer.',
+				]),
+			].join('\n');
+		},
+	},
+	{
 		name: 'print-in-color',
 		title: 'Print a model in color',
 		description:

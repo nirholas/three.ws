@@ -16,8 +16,8 @@ plugins use.
   locally any more, and no server in the plugin takes a payment.
 - The 1.x skills `forge-3d`, `text-to-avatar`, `mesh-forge` and `auto-rig`
   (which quoted x402 prices for the npx server) are replaced by
-  `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets` and
-  `anatomy`, byte-identical to the three.ws skill pack in `.agents/skills/`.
+  `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`,
+  `3d-print` and `anatomy`, byte-identical to the three.ws skill pack in `.agents/skills/`.
 
 ### Added
 - Every 3D tool three.ws runs, listed by the server at run time: text and photo

@@ -26,7 +26,7 @@ Categories:
 
 | Category | Skills | Notes |
 | --- | --- | --- |
-| **3d/creative** | `find-3d-assets`, `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `embed-three-ws-avatar`, `dance-video-to-avatars`, `anatomy`, `design-a-3d-character`, `render-a-character-sheet`, `make-a-2d-sprite-pack`, `build-a-character-select-scene` | Text→GLB on the free lane, one-call rigged avatars, auto-rigging, the `<agent-3d>` embed, motion capture from a video of up to four people, interactive cutaway explainers, consistent characters, reference sheets, 2D sprite packs and character-select pages. **Cross-platform-safe**: zero coin/wallet/payment content, so this subset is reusable on non-Claude tracks (OpenAI, etc.). |
+| **3d/creative** | `find-3d-assets`, `generate-3d-model`, `3d-print`, `create-3d-avatar`, `rig-a-model`, `embed-three-ws-avatar`, `dance-video-to-avatars`, `anatomy`, `design-a-3d-character`, `render-a-character-sheet`, `make-a-2d-sprite-pack`, `build-a-character-select-scene` | Text→GLB on the free lane, one-call rigged avatars, auto-rigging, the `<agent-3d>` embed, motion capture from a video of up to four people, interactive cutaway explainers, consistent characters, reference sheets, 2D sprite packs and character-select pages. **Cross-platform-safe**: zero coin/wallet/payment content, so this subset is reusable on non-Claude tracks (OpenAI, etc.). |
 | **platform/agents** | `create-a-three-ws-agent`, `build-an-agent-skill`, `sell-an-agent-skill`, `hire-an-agent`, `connect-three-ws-mcp` | Building ON three.ws: create an agent with a body, wallet and persona; author an in-app skill bundle; publish and price it in $THREE; hire another agent; wire a client to the MCP servers. Written against the public REST + MCP surfaces, so they work from any Claude surface. |
 | **wallet/payments** | `authenticate-wallet`, `fund`, `send-usdc`, `trade`, `search-for-service`, `pay-for-service`, `monetize-service`, `query-onchain-data`, `x402`, `metamask-agent-*`, okx wallet/identity set | The x402 agent-economy set. Never bundle these on non-crypto tracks. |
 | **intel/trading** | okx dex/defi market-data and execution set | Vendored partner skills (byte-identical to the vendor drop; categorized only in the pack manifest). |
@@ -221,6 +221,9 @@ The platform's signature set, safe to reuse anywhere:
 - **`rig-a-model`**: existing GLB → animation-ready GLB via `rig_mesh` /
   `POST /api/forge?action=rig` (Make-It-Animatable). Returns `riggedGlbUrl` +
   pose-studio link.
+- **`3d-print`**: a prompt, a photo or a model → plates fitted to a named printer via
+  `prepare_print_job`, a preview on the printer bed, then the slicer link or the G-code
+  via `slice_print_plate`.
 - **`embed-three-ws-avatar`**: put a live `<agent-3d>` avatar on any site and drive
   its animations and moods from page code.
 - **`anatomy`**: explain how a machine works as an interactive isometric 3D

@@ -26,6 +26,21 @@ import {
 	layoutPlates,
 	orientForPrint,
 } from '../../_lib/print/build-steps.js';
+import {
+	addLoop,
+	addMagnetHole,
+	addStand,
+	hollowOut,
+	MAGNET_DEPTH_MM,
+	MAGNET_DIAMETER_MM,
+	missingLetters,
+	mirrorSolid,
+	STAND_TEXT_MAX,
+	STANDS,
+	turnSolid,
+	WALL_MM,
+} from '../../_lib/print/design-steps.js';
+import { previewUrl } from '../../_lib/print/plates.js';
 import { DEFAULT_PRINTER, PRINTERS } from '../../_lib/print/printers.js';
 import { objectStorageConfigured, publicUrl, putObject } from '../../_lib/r2.js';
 import { getListing, mayDownload, plateUrl } from '../../_lib/model-listings.js';
@@ -59,8 +74,8 @@ function numberIn(value, [lo, hi], name) {
 	return value;
 }
 
-function readFlag(value, name) {
-	if (value === undefined || value === null) return true;
+function readFlag(value, name, fallback = true) {
+	if (value === undefined || value === null) return fallback;
 	if (typeof value !== 'boolean') throw new PrintJobError('validation_error', `${name} must be true or false.`);
 	return value;
 }
@@ -82,11 +97,72 @@ function readBed(args) {
 	return PRINTERS[id];
 }
 
+/** The changes asked for, or null when there are none. */
+function readDesign(args) {
+	const text = typeof args.stand_text === 'string' ? args.stand_text.trim().replace(/\s+/g, ' ') : args.stand_text;
+	if (text !== undefined && text !== null && (typeof text !== 'string' || text.length > STAND_TEXT_MAX)) {
+		throw new PrintJobError('validation_error', `Stand text can be up to ${STAND_TEXT_MAX} letters.`);
+	}
+	const missing = text ? missingLetters(text) : [];
+	if (missing.length) throw new PrintJobError('validation_error', `Stand text can use Latin, Greek and Cyrillic letters, not ${missing.join(' ')}.`);
+	const stand = args.stand ?? (text ? 'square' : null);
+	if (stand !== null && !STANDS.includes(stand)) throw new PrintJobError('validation_error', `stand must be ${STANDS.join(' or ')}.`);
+	if (text && stand !== 'square') throw new PrintJobError('validation_error', 'Text needs a square stand.');
+	let magnet = null;
+	if (args.magnet_mm !== undefined && args.magnet_mm !== null) {
+		if (!Array.isArray(args.magnet_mm) || args.magnet_mm.length !== 2) {
+			throw new PrintJobError('validation_error', 'magnet_mm must be [diameter, depth] in millimetres.');
+		}
+		magnet = {
+			diameter: numberIn(args.magnet_mm[0] ?? NaN, MAGNET_DIAMETER_MM, 'The magnet diameter'),
+			depth: numberIn(args.magnet_mm[1] ?? NaN, MAGNET_DEPTH_MM, 'The magnet depth'),
+		};
+	}
+	let turn = null;
+	if (args.turn_deg !== undefined && args.turn_deg !== null) {
+		if (!Array.isArray(args.turn_deg) || args.turn_deg.length !== 3) {
+			throw new PrintJobError('validation_error', 'turn_deg must be [x, y, z] in degrees.');
+		}
+		turn = args.turn_deg.map((n) => numberIn(n ?? NaN, [-360, 360], 'Each turn_deg value'));
+	}
+	const design = {
+		turn,
+		mirror: readFlag(args.mirror, 'mirror', false),
+		loop: readFlag(args.loop, 'loop', false),
+		stand,
+		standText: text || null,
+		wallMm: numberIn(args.hollow_wall_mm, WALL_MM, 'hollow_wall_mm'),
+		magnet,
+	};
+	return Object.values(design).some(Boolean) ? design : null;
+}
+
+/** Turn, mirror, hollow, then add the loop and the stand. The model is upright here. */
+function applyDesign(wasm, solid, design, { hold, warnings }) {
+	const done = { turned_deg: design.turn, mirrored: design.mirror, hollow: null, loop: null, stand: null };
+	const take = (made, name) => {
+		if (!made.solid) return warnings.push(made.reason);
+		solid = hold(made.solid);
+		done[name] = made.report;
+	};
+	if (design.turn) solid = hold(turnSolid(solid, design.turn));
+	if (design.mirror) solid = hold(mirrorSolid(solid));
+	if (design.wallMm) take(hollowOut(wasm, solid, design.wallMm), 'hollow');
+	if (design.loop) take(addLoop(wasm, solid), 'loop');
+	if (design.stand) {
+		take(addStand(wasm, solid, { shape: design.stand, text: design.standText }), 'stand');
+		if (done.hollow) warnings.push('The stand closes the drain holes. For resin, leave the stand off or print it apart.');
+	}
+	return { solid, done };
+}
+
 /**
  * Run every step on a loaded mesh. Pure apart from the geometry kernel: no
  * network, no storage, so the tests and any other surface can call it directly.
  */
-export async function buildPrintJob(mesh, { sizeMm = null, bed, orient = true, flatBaseMm = 0, dowels = true }) {
+export async function buildPrintJob(mesh, { sizeMm = null, bed, orient = null, flatBaseMm = 0, dowels = true, design = null }) {
+	// A stand, a loop or a turn the caller chose already says which way is up.
+	orient ??= !(design?.stand || design?.loop || design?.turn);
 	const warnings = [];
 	const held = new Set();
 	const hold = (solid) => (held.add(solid), solid);
@@ -112,23 +188,44 @@ export async function buildPrintJob(mesh, { sizeMm = null, bed, orient = true, f
 			warnings.push(`The model has ${repaired.metrics.shells} bodies. Any that do not touch each other print as loose pieces.`);
 		}
 
-		let { positions } = repaired;
+		let { positions, indices } = repaired;
+		let base = null;
+		let designed = null;
+		if (design) {
+			let solid = repaired.solid;
+			// Flat first: a stand or a drain goes under the foot that is left.
+			if (flatBaseMm > 0 && !design.turn) {
+				const flat = flattenBase(solid, flatBaseMm);
+				solid = hold(flat.solid);
+				base = { cut_mm: flat.depthMm, contact_mm2: flat.contactMm2 };
+			}
+			const made = applyDesign(wasm, solid, design, { hold, warnings });
+			designed = made.done;
+			({ positions, indices } = solidToArrays(made.solid));
+		}
 		let orientation = null;
 		if (orient) {
-			const turned = orientForPrint(positions, repaired.indices);
+			const turned = orientForPrint(positions, indices);
 			positions = turned.positions;
 			orientation = { turned: turned.turned, before: turned.before, after: turned.after };
 		}
-		let solid = toSolid(wasm, positions, repaired.indices);
+		let solid = toSolid(wasm, positions, indices);
 		if (!solid) throw new PrintJobError('not_printable', 'This model did not stay a closed solid after it was turned.');
 		hold(solid);
 
-		let base = null;
-		if (flatBaseMm > 0) {
+		if (flatBaseMm > 0 && !base) {
 			const flat = flattenBase(solid, flatBaseMm);
 			solid = hold(flat.solid);
 			base = { cut_mm: flat.depthMm, contact_mm2: flat.contactMm2 };
 		}
+
+		if (design?.magnet) {
+			const made = addMagnetHole(wasm, solid, design.magnet);
+			if (made.solid) solid = hold(made.solid);
+			else warnings.push(made.reason);
+			designed.magnet = made.report;
+		}
+		const whole = solid.boundingBox();
 
 		const area = { x: bed[0] - 2 * BED_MARGIN_MM, y: bed[1] - 2 * BED_MARGIN_MM };
 		// A model that only fits the plate sideways is laid sideways, not cut.
@@ -188,7 +285,9 @@ export async function buildPrintJob(mesh, { sizeMm = null, bed, orient = true, f
 			parts,
 			report: {
 				longest_mm: round(targetMm),
+				finished_mm: [0, 1, 2].map((a) => round(whole.max[a] - whole.min[a])),
 				repair: repaired.strategy,
+				design: designed,
 				orientation,
 				flat_base: base,
 				cuts: cut.cuts,
@@ -273,7 +372,7 @@ async function storeObject(key, body) {
 	return publicUrl(key);
 }
 
-function describe(name, { parts, plates, report }) {
+function describe(name, { parts, plates, report, preview }) {
 	const o = report.orientation;
 	const cutParts = parts.filter((p) => p.name.startsWith('part-')).length;
 	return [
@@ -284,6 +383,7 @@ function describe(name, { parts, plates, report }) {
 		report.dowels.length ? `${report.dowels.length} dowels are included. Push them into the matching holes with glue.` : null,
 		...report.warnings,
 		...plates.map((p) => `Plate ${p.plate} (${p.parts.join(', ')}): ${p.stl_url}`),
+		preview ? `See it on the printer bed first: ${preview}` : null,
 	]
 		.filter(Boolean)
 		.join('\n');
@@ -319,8 +419,10 @@ export function createPrintJobTool({
 			'Use this when someone wants to print a model on their own 3D printer, or wants it larger than the printer can make in one piece. ' +
 			'It repairs the model, turns it onto the side that needs the least support, cuts it into parts that fit the build volume when it is too big ' +
 			'(with dowel holes across the joints and the dowels included), and arranges everything on plates. ' +
+			'It can also change the model first: put it on a stand with raised text, add a loop to hang it, hollow it for resin, make a magnet hole, mirror it or turn it. ' +
 			`Name a printer (default ${DEFAULT_PRINTER}) or pass bed_mm. size_mm sets the longest side, up to ${JOB_SIZE_MM[1]} mm. ` +
-			'Returns one print-ready STL per plate with OrcaSlicer and Bambu Studio links, the part list, and what was changed. ' +
+			'Returns one print-ready STL per plate with OrcaSlicer and Bambu Studio links, the part list, what was changed, and preview_url: a page that shows the plates on that printer, to show the person before anything is printed. ' +
+			'For a file the printer takes as it is, pass a plate to slice_print_plate. ' +
 			'The parts are single-colour; for a multi-filament print use prepare_color_print.',
 		inputSchema: {
 			type: 'object',
@@ -344,7 +446,14 @@ export function createPrintJobTool({
 					items: { type: 'number', minimum: BED_MM[0], maximum: BED_MM[1] },
 					description: 'Build volume as [width, depth, height] in millimetres, for a printer that is not listed.',
 				},
-				orient: { type: 'boolean', description: 'Turn the model to need less support (default true). False keeps it upright.' },
+				orient: { type: 'boolean', description: 'Turn the model to need less support. Default true, or false with a stand, a loop or turn_deg. False keeps it upright.' },
+				turn_deg: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number', minimum: -360, maximum: 360 }, description: 'Turn the upright model yourself: degrees around [x, y, z], z up, y away from you. [90, 0, 0] lays it on its face.' },
+				mirror: { type: 'boolean', description: 'Swap left and right (default false).' },
+				stand: { type: 'string', enum: STANDS, description: 'Put the model on a 3 mm stand that prints in one piece with it.' },
+				stand_text: { type: 'string', maxLength: STAND_TEXT_MAX, description: 'A name or a line in raised letters on the front of a square stand. Latin, Greek and Cyrillic.' },
+				loop: { type: 'boolean', description: 'Add a ring on top, for a keychain or an ornament (default false).' },
+				hollow_wall_mm: { type: 'number', minimum: WALL_MM[0], maximum: WALL_MM[1], description: 'Hollow the model, leaving walls this thick and two drain holes. For resin printers; filament printers do not need it.' },
+				magnet_mm: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' }, description: 'Make a pocket in the bottom for a magnet of [diameter, depth] millimetres.' },
 				flat_base_mm: {
 					type: 'number',
 					minimum: 0,
@@ -374,8 +483,9 @@ export function createPrintJobTool({
 					bed,
 					sizeMm: numberIn(args.size_mm, JOB_SIZE_MM, 'size_mm'),
 					flatBaseMm: numberIn(args.flat_base_mm, [0, MAX_BASE_MM], 'flat_base_mm') ?? 0,
-					orient: readFlag(args.orient, 'orient'),
+					orient: readFlag(args.orient, 'orient', null),
 					dowels: readFlag(args.dowels, 'dowels'),
+					design: readDesign(args),
 				};
 
 				const rl = await limiter(auth?.userId || auth?.rateKey || 'anon');
@@ -404,7 +514,7 @@ export function createPrintJobTool({
 				const longest = Math.max(...[0, 1, 2].map((a) => box.max[a] - box.min[a]));
 				const longestMm = options.sizeMm ?? resolvePrintSize(longest).longestMm;
 				const { decision } = screenDeterministic({
-					subject: gateSubject({ modelTitle: source.title }),
+					subject: gateSubject({ modelTitle: [source.title, options.design?.standText].filter(Boolean).join('\n') }),
 					analysis: { bbox_mm: { x: longestMm, y: 0, z: 0 } },
 				});
 				if (decision?.verdict === 'refuse') {
@@ -414,7 +524,8 @@ export function createPrintJobTool({
 				const job = await buildPrintJob(source.mesh, options);
 				const digest = createHash('sha256');
 				job.plates.forEach((p) => digest.update(p.stl));
-				const prefix = `print/job/${digest.digest('hex').slice(0, 32)}`;
+				const jobId = digest.digest('hex').slice(0, 32);
+				const prefix = `print/job/${jobId}`;
 				const save = source.isPrivate ? storePrivate : store;
 				const saveAll = (ext, field) => Promise.all(job.plates.map((p, i) => save(`${prefix}/plate-${i + 1}.${ext}`, p[field])));
 				const [stls, threeMfs] = await Promise.all([saveAll('stl', 'stl'), saveAll('3mf', 'threeMf')]);
@@ -429,8 +540,9 @@ export function createPrintJobTool({
 						bambu_studio: buildSlicerLink('bambu', threeMfs[i]),
 					},
 				}));
-				const structured = { printer: name, bed_mm: [...bed], plates, parts: job.parts, ...job.report };
-				return { content: [{ type: 'text', text: describe(name, { ...job, plates }) }], structuredContent: structured };
+				const preview = source.isPrivate ? null : previewUrl(origin(), { job: jobId, plates: plates.length, printer: args.bed_mm ? null : (args.printer ?? DEFAULT_PRINTER) });
+				const structured = { printer: name, bed_mm: [...bed], ...(preview ? { preview_url: preview } : {}), plates, parts: job.parts, ...job.report };
+				return { content: [{ type: 'text', text: describe(name, { ...job, plates, preview }) }], structuredContent: structured };
 			} catch (err) {
 				return failure(err);
 			}

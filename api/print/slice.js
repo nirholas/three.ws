@@ -12,24 +12,13 @@
 import { gzipSync } from 'node:zlib';
 import { cors, error, method, rateLimited, readJson, wrap } from '../_lib/http.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
-import { getObjectBuffer, keyFromPublicUrl } from '../_lib/r2.js';
+import { getObjectBuffer } from '../_lib/r2.js';
 import { getPrivate } from '../_lib/private-store.js';
-import { plateKey } from '../_lib/model-listings.js';
+import { plateSource } from '../_lib/print/plates.js';
 import { PRINTERS } from '../_lib/print/printers.js';
 import { SLICE_MATERIALS, SliceError, slicePlate, slicerConfigured } from '../_lib/print/slice-plate.js';
 
 const FIELDS = new Set(['plate_url', 'printer', 'material', 'supports']);
-const PUBLIC_PLATE = /^print\/job\/[0-9a-f]{32}\/plate-\d{1,3}\.stl$/;
-const PRIVATE_PLATE = /^\/api\/model-listings\/plates\/([\w-]+)\/(plate-\d{1,3}\.stl)$/;
-
-/** Where a plate link points, or null when it is not one of ours or has expired. */
-export function plateSource(url) {
-	const key = typeof url === 'string' ? keyFromPublicUrl(url) : null;
-	if (key && PUBLIC_PLATE.test(key)) return { key, isPrivate: false };
-	const path = URL.canParse(url) ? PRIVATE_PLATE.exec(new URL(url).pathname) : null;
-	const privateKey = path && plateKey(path[1], path[2]);
-	return privateKey ? { key: privateKey, isPrivate: true } : null;
-}
 
 export function createSliceHandler({ slice = slicePlate, configured = slicerConfigured, readPublic = getObjectBuffer, readPrivate = getPrivate, limiter = limits.printSliceIp } = {}) {
 	return async (req, res) => {

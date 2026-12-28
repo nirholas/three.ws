@@ -10,6 +10,7 @@ import { apiFetch } from './api.js';
 import { renderCraftcloudPrint } from './craftcloud-print.js';
 import { mountSendToPrinter } from './slicer-handoff.js';
 import { homePrint } from './home-print.js';
+import { createPrintStage } from './print-stage.js';
 import { extensionOf, MODEL_EXTENSIONS, modelToGlb } from './print-file.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,11 +18,13 @@ const MAX_BYTES = 100 * 1024 * 1024;
 const PAGE = 24;
 const PRINTER_KEY = 'threews_printer';
 const CUSTOM = 'custom';
+const CUSTOM_BED = [220, 220, 250];
 
 let chosen = null; // { title, glbUrl, creationId?, catalogId?, listingId? }
 let search = 0;
 let job = 0;
 let printers = [];
+const stage = createPrintStage($('pp-stage'));
 
 async function api(path, options = {}) {
 	const res = await fetch(path, { credentials: 'include', ...options });
@@ -200,7 +203,7 @@ function choose(model, { push = true } = {}) {
 	viewer.setAttribute('alt', model.title);
 	viewer.setAttribute('camera-controls', '');
 	viewer.setAttribute('shadow-intensity', '0.6');
-	$('pp-stage').replaceChildren(viewer);
+	stage.setModel(viewer);
 	// A library file is reached by a link that expires, too soon for an order
 	// that three.ws prints itself days later.
 	$('pp-materialize').closest('p').hidden = Boolean(model.listingId);
@@ -216,15 +219,42 @@ function showPicker() {
 	job += 1;
 	$('pp-model').hidden = true;
 	$('pp-pick').hidden = false;
-	$('pp-stage').replaceChildren();
+	stage.clear();
 	if (!listing.items.length) loadModels();
+}
+
+/**
+ * Finished plates, from a link prepare_print_job gave out: the bed, the layers
+ * and the ways to print. There is no model to change or ship here, only files.
+ */
+async function openPlates(jobId, count, printerId) {
+	await printersReady;
+	const printer = printers.find((p) => p.id === printerId);
+	const file = (n, ext) => `${location.origin}/cdn/print/job/${jobId}/plate-${n}.${ext}`;
+	const plates = Array.from({ length: count }, (_, i) => ({ plate: i + 1, stl_url: file(i + 1, 'stl'), threemf_url: file(i + 1, '3mf') }));
+	if (!(await fetch(plates[0].stl_url, { method: 'HEAD' })).ok) throw new Error('gone');
+	chosen = { title: 'Your print' };
+	job += 1;
+	$('pp-pick').hidden = true;
+	$('pp-model').hidden = false;
+	$('pp-model-h').textContent = printer ? `Your print for ${printer.name}` : 'Your print';
+	$('pp-home').hidden = $('pp-ship-card').hidden = true;
+	stage.clear();
+	const out = { printer: printer?.name || 'your printer', plates, parts: [], dowels: [], warnings: [], finished_mm: null };
+	$('pp-result').replaceChildren(...jobView(out, printerId));
+	stage.showPlate(plates[0], bedOf(out, printerId));
 }
 
 /** Open whatever the URL names, or the picker. */
 async function openFromUrl() {
 	const params = new URLSearchParams(location.search);
-	const [creation, item, listing, glb] = ['creation', 'item', 'listing', 'glb'].map((k) => params.get(k));
+	const [creation, item, listing, glb, plates] = ['creation', 'item', 'listing', 'glb', 'job'].map((k) => params.get(k));
+	$('pp-home').hidden = $('pp-ship-card').hidden = false;
 	try {
+		if (/^[0-9a-f]{32}$/.test(plates || '')) {
+			const count = Math.min(Math.max(Math.trunc(Number(params.get('plates'))) || 1, 1), 64);
+			return await openPlates(plates, count, params.get('printer'));
+		}
 		if (creation) {
 			const body = await api(`/api/forge-creation?id=${encodeURIComponent(creation)}`);
 			return choose(fromCreation(body.creation || body), { push: false });
@@ -274,6 +304,21 @@ async function loadPrinters() {
 	}
 }
 
+/** The changes chosen under "Change it first", as fields of /api/print/job. */
+function readChanges() {
+	const [text, stand, side, magnet, hollow] = ['pp-text', 'pp-stand', 'pp-side', 'pp-magnet', 'pp-hollow'].map((id) => $(id).value.trim());
+	const numbers = (list) => list.split(',').map(Number);
+	return {
+		...(stand ? { stand } : {}),
+		...(text ? { stand_text: text } : {}),
+		...($('pp-loop').checked ? { loop: true } : {}),
+		...($('pp-mirror').checked ? { mirror: true } : {}),
+		...(side === 'upright' ? { orient: false } : side ? { turn_deg: numbers(side) } : {}),
+		...(magnet ? { magnet_mm: numbers(magnet) } : {}),
+		...(hollow ? { hollow_wall_mm: Number(hollow) } : {}),
+	};
+}
+
 async function prepare(event) {
 	event.preventDefault();
 	const turn = ++job;
@@ -288,8 +333,9 @@ async function prepare(event) {
 	const size = $('pp-size').valueAsNumber;
 	const body = {
 		...(chosen.creationId ? { creation_id: chosen.creationId } : chosen.catalogId ? { catalog_id: chosen.catalogId } : chosen.listingId ? { listing_id: chosen.listingId } : { glb_url: chosen.glbUrl }),
-		...(printer === CUSTOM ? { bed_mm: [220, 220, 250] } : { printer }),
+		...(printer === CUSTOM ? { bed_mm: CUSTOM_BED } : { printer }),
 		...(Number.isFinite(size) ? { size_mm: size } : {}),
+		...readChanges(),
 	};
 	go.disabled = true;
 	go.textContent = 'Preparing...';
@@ -310,6 +356,7 @@ async function prepare(event) {
 			throw err;
 		}
 		result.replaceChildren(...jobView(out, printer));
+		stage.showPlate(out.plates[0], bedOf(out, printer));
 	} catch (err) {
 		if (turn !== job) return;
 		const box = node('p', { className: 'pp-error', role: 'alert' });
@@ -323,8 +370,10 @@ async function prepare(event) {
 	}
 }
 
+const bedOf = (out, printerId) => printers.find((p) => p.id === printerId) || { name: out.printer, bed_mm: CUSTOM_BED };
+
 /** The buttons for one plate, with room below for what the menu reports. */
-function plateActions(plate, printerId) {
+function plateActions(plate, printerId, out) {
 	const host = node('div');
 	const help = node('p', { className: 'sh-help', hidden: true });
 	help.setAttribute('role', 'status');
@@ -335,13 +384,23 @@ function plateActions(plate, printerId) {
 	});
 	const stl = node('a', { className: 'pp-btn', href: plate.stl_url, download: `plate-${plate.plate}.stl`, textContent: 'Download STL' });
 	const printer = printers.find((p) => p.id === printerId && p.slices);
-	return [node('div', { className: 'pp-row' }, host, stl), help, ...(printer ? [homePrint({ plate, printer, title: chosen.title })] : [])];
+	const see = node('button', { type: 'button', className: 'pp-btn', textContent: 'See it on the printer' });
+	const show = () => {
+		$('pp-stage').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		return stage.showPlate(plate, bedOf(out, printerId));
+	};
+	see.addEventListener('click', show);
+	const onFile = async (file) => {
+		if (out.plates.length > 1) await stage.showPlate(plate, bedOf(out, printerId));
+		await stage.showLayers(file);
+	};
+	return [node('div', { className: 'pp-row' }, host, stl, see), help, ...(printer ? [homePrint({ plate, printer, title: chosen.title, onFile, onShow: () => $('pp-stage').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) })] : [])];
 }
 
 function jobView(out, printerId) {
 	const parts = out.parts.filter((p) => p.name.startsWith('part-')).length;
 	const many = out.plates.length > 1;
-	const facts = [`Ready for ${out.printer}. Longest side ${out.longest_mm} mm.`];
+	const facts = [out.finished_mm ? `Ready for ${out.printer}. Finished size ${out.finished_mm.map((n) => Math.round(n)).join(' x ')} mm.` : 'Ready to print.'];
 	if (parts > 1) facts.push(`${parts} parts on ${out.plates.length} plate${many ? 's' : ''}.`);
 	if (out.dowels.length) facts.push(`${out.dowels.length} dowels included: glue them into the holes to join the parts.`);
 	return [
@@ -355,7 +414,7 @@ function jobView(out, printerId) {
 					'li',
 					{},
 					many ? `Plate ${p.plate} of ${out.plates.length}` : 'Open it in the app you print from, then press print',
-					...plateActions(p, printerId),
+					...plateActions(p, printerId, out),
 				),
 			),
 		),
@@ -387,10 +446,21 @@ drop.addEventListener('drop', (e) => {
 });
 $('pp-change').addEventListener('click', () => {
 	history.pushState(null, '', '/print');
+	$('pp-home').hidden = $('pp-ship-card').hidden = false;
 	showPicker();
 });
 $('pp-home').addEventListener('submit', prepare);
+$('pp-home').addEventListener('input', () => {
+	if ($('pp-result').childElementCount && !$('pp-go').disabled) $('pp-go').textContent = 'Update my print file';
+});
+// Only a square stand has room for text.
+$('pp-text').addEventListener('input', () => {
+	if ($('pp-text').value.trim()) $('pp-stand').value = 'square';
+});
+$('pp-stand').addEventListener('change', () => {
+	if ($('pp-stand').value !== 'square') $('pp-text').value = '';
+});
 window.addEventListener('popstate', openFromUrl);
 
-loadPrinters();
+const printersReady = loadPrinters();
 openFromUrl();

@@ -22,6 +22,8 @@ const INSTRUCTIONS = [
 	'image sequence on the server, or a Grok Imagine Video clip (engine=grok, signed in; poll its poll_url).',
 	'save_avatar(glb_url, name) persists a generated GLB as a',
 	'durable, named avatar you own (then render_avatar_image / get_avatar on the main server work on it).',
+	'To print a model: prepare_print_job(creation_id, printer), show its preview_url, then slice_print_plate(plate_url, printer) for',
+	'a file the printer takes as it is; prepare_color_print for several filaments.',
 	'Always display returned text/html resources as inline 3D artifacts.',
 ].join(' ');
 

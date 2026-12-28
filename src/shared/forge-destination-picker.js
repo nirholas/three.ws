@@ -24,6 +24,17 @@ export function storedForgeDestination() {
 	}
 }
 
+/** Remember what someone is making models for. An unknown answer changes nothing. */
+export function rememberForgeDestination(value) {
+	const id = validForgeDestination(value);
+	if (!id) return;
+	try {
+		localStorage.setItem(STORAGE_KEY, id);
+	} catch {
+		/* storage unavailable: the answer still lands on the model on screen */
+	}
+}
+
 /**
  * Wire a destination chip row.
  * @param {{
@@ -61,11 +72,7 @@ export function initForgeDestinationPicker({ picker, status = null, onChoose }) 
 		const btn = e.target.closest('.forge-cat-btn[data-dest]');
 		const id = validForgeDestination(btn?.dataset.dest);
 		if (!id) return;
-		try {
-			localStorage.setItem(STORAGE_KEY, id);
-		} catch {
-			/* storage unavailable: the answer still lands on this model below */
-		}
+		rememberForgeDestination(id);
 		paint(id);
 		onChoose(id);
 		flashSaved();

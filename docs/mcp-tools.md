@@ -27,7 +27,7 @@ page explains how the servers are grouped and how the paid ones charge.
 
 ## How the totals are calculated
 
-The totals are computed, never typed. At build time `npm run build:mcp-catalog` imports the exact catalog each hosted endpoint serves, and loads every stdio package in-process and asks it for `tools/list`, `resources/list` and `prompts/list` over an in-memory MCP transport. The result is [`/tools.json`](/tools.json) and [`/mcp-catalog.json`](/mcp-catalog.json), currently <!-- mcp-count:all.tools -->907<!-- /mcp-count --> tools (<!-- mcp-count:all.uniqueTools -->764<!-- /mcp-count --> unique names) on <!-- mcp-count:all.servers -->57<!-- /mcp-count --> servers. At request time [`/api/mcp-census`](/api/mcp-census) recounts the hosted endpoints from the running code and reports whether they still match the build.
+The totals are computed, never typed. At build time `npm run build:mcp-catalog` imports the exact catalog each hosted endpoint serves, and loads every stdio package in-process and asks it for `tools/list`, `resources/list` and `prompts/list` over an in-memory MCP transport. The result is [`/tools.json`](/tools.json) and [`/mcp-catalog.json`](/mcp-catalog.json), currently <!-- mcp-count:all.tools -->909<!-- /mcp-count --> tools (<!-- mcp-count:all.uniqueTools -->766<!-- /mcp-count --> unique names) on <!-- mcp-count:all.servers -->57<!-- /mcp-count --> servers. At request time [`/api/mcp-census`](/api/mcp-census) recounts the hosted endpoints from the running code and reports whether they still match the build.
 
 - **tools**: every tool a server can serve, including financial-tier tools the policy hides until a session enables them.
 - **resources, templates, prompts**: the matching `*/list` entries, prompts rendered against that server's own catalog.
@@ -35,7 +35,7 @@ The totals are computed, never typed. At build time `npm run build:mcp-catalog` 
 
 Every tool declares all four annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) and a description with a "Use this when..." line; `tests/mcp-tool-quality.test.js` fails otherwise, and `tests/mcp-prompt-references.test.js` fails when a prompt names a tool, resource or prompt that does not exist. Run both with `npm run test:mcp-surface`.
 
-**Quoting a count in a doc.** Wrap it in a marker: `<!-- mcp-count:mcp-3d.tools -->67<!-- /mcp-count -->`. The key is `<scope>.<field>`: scope is `all`, `hosted`, `stdio` or a server id from `/tools.json`; field is `servers`, `tools`, `uniqueTools`, `resources`, `templates`, `prompts`, `free` or `paid`. `npm run check:mcp-counts` (part of `npm run gate`) fails on a marker that disagrees with the census and on an unmarked "N tools" in a living doc that is about a server; `npm run check:mcp-counts -- --fix` rewrites marker values. Add `<!-- mcp-count-ignore -->` to a line whose number is not about a three.ws server.
+**Quoting a count in a doc.** Wrap it in a marker: `<!-- mcp-count:mcp-3d.tools -->69<!-- /mcp-count -->`. The key is `<scope>.<field>`: scope is `all`, `hosted`, `stdio` or a server id from `/tools.json`; field is `servers`, `tools`, `uniqueTools`, `resources`, `templates`, `prompts`, `free` or `paid`. `npm run check:mcp-counts` (part of `npm run gate`) fails on a marker that disagrees with the census and on an unmarked "N tools" in a living doc that is about a server; `npm run check:mcp-counts -- --fix` rewrites marker values. Add `<!-- mcp-count-ignore -->` to a line whose number is not about a three.ws server.
 
 ## Per-tool pages and releases
 
@@ -304,6 +304,8 @@ and direction tools are flat per call.
 | `stylize_model` | $0.02 | Voxel / brick / voronoi / lowpoly restyle. |
 | `remesh_model` | $0.02 | Repair, simplify, or convert mesh format. |
 | `prepare_color_print` | $0.01 | Split a colored model into 2-8 filaments (or your loaded spools) as a painted 3MF, with OrcaSlicer and Bambu Studio links and the slot palette (see [Multi-color prints](forge.md#multi-color-prints-ams-mmu-tool-changers)). |
+| `prepare_print_job` | free, signed in | Fit a model to a named printer: repair, turn, cut with dowels, arrange on plates. Can add a stand with raised text, a loop, a magnet hole, or hollow it. Returns STL and 3MF per plate, slicer links and `preview_url` (see [Print](print.md)). |
+| `slice_print_plate` | free, signed in | One plate to checked G-code for 25 printers in PLA or PETG, with time and filament weight. |
 | `segment_model` | $0.02 | Split a mesh into named parts. |
 | `remove_background` | $0.01 | Cut a subject from a reference photo. |
 | `pose_model` | $0.01 | Pose a rigged model from a text prompt. |

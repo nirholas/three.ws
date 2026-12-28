@@ -8,6 +8,8 @@ import { toolDefs as spatialDefs } from './tools/spatial.js';
 import { toolDefs as arDefs } from './tools/ar.js';
 import { toolDefs as cadDefs } from './tools/cad.js';
 import { toolDefs as printDefs } from './tools/print.js';
+import { toolDefs as printJobDefs } from './tools/print-job.js';
+import { toolDefs as printSliceDefs } from './tools/print-slice.js';
 import { toolDefs as sceneForgeDefs } from './tools/scene-forge.js';
 import { toolDefs as provenanceDefs } from './tools/provenance.js';
 import { toolDefs as simReadinessDefs } from './tools/sim-readiness.js';
@@ -34,7 +36,7 @@ const reusedModelDefs = modelDefs.filter(
 // The animation library (list_animations + apply_animation) completes the
 // pipeline: text_to_3d → auto_rig_model → apply_animation. Same retarget engine
 // the main server exposes — reused here, not duplicated.
-const baseDefs = [...studioDefs, ...cadDefs, ...printDefs, ...sceneForgeDefs, ...spatialDefs, ...arDefs, ...provenanceDefs, ...simReadinessDefs, ...openUsdDefs, ...materialGraphDefs, ...syntheticDefs, ...workspaceAssetDefs, ...productShotDefs, ...personaIdentityDefs, ...preflightDefs, ...reusedModelDefs, ...animationDefs, ...resourceDefs, ...workflowDefs];
+const baseDefs = [...studioDefs, ...cadDefs, ...printDefs, ...printJobDefs, ...printSliceDefs, ...sceneForgeDefs, ...spatialDefs, ...arDefs, ...provenanceDefs, ...simReadinessDefs, ...openUsdDefs, ...materialGraphDefs, ...syntheticDefs, ...workspaceAssetDefs, ...productShotDefs, ...personaIdentityDefs, ...preflightDefs, ...reusedModelDefs, ...animationDefs, ...resourceDefs, ...workflowDefs];
 
 // Free, public entry point — listed first so discovery clients see it up top.
 // Annotations: a static, local overview built at module load — read-only,

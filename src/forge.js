@@ -63,7 +63,7 @@ import { createTabTitle } from './forge-tab-title.js';
 import { announcePolite } from './forge-sr.js';
 import { createCompare } from './forge-compare.js';
 import { capturePosterFrame } from './forge-poster-frame.js';
-import { initForgeDestinationPicker, storedForgeDestination } from './shared/forge-destination-picker.js';
+import { initForgeDestinationPicker, rememberForgeDestination, storedForgeDestination } from './shared/forge-destination-picker.js';
 import { openedFromShare } from './shared/share-beacon.js';
 import { generateWithModly, modlyHasTiers, modlyTierParams } from './modly-local.js';
 import { createModlyPanel, hostedFallbackFor, promoteModlyGlb, saveModlyResultToLibrary } from './forge-modly.js';
@@ -226,6 +226,7 @@ const els = {
 	download: document.getElementById('download'),
 	quote: document.getElementById('forge-quote'),
 	materialize: document.getElementById('materialize-it'),
+	printIt: document.getElementById('print-it'),
 	again: document.getElementById('again'),
 	refine: document.getElementById('refine'),
 	refineLabel: document.getElementById('refine-label'),
@@ -2992,12 +2993,19 @@ function linkResultTools(glbUrl) {
 	// better handle (it carries the prompt and the creator through to the
 	// print), but a model that has not been persisted yet still materializes
 	// from its own URL, so the action is never dead.
+	const handle = currentCreationId
+		? `?creation=${encodeURIComponent(currentCreationId)}`
+		: glbUrl && !glbUrl.startsWith('blob:')
+			? `?glb=${encodeURIComponent(glbUrl)}`
+			: '';
+	if (els.printIt) {
+		els.printIt.href = `/print${handle}`;
+		// Someone who came to print gets that as the next step.
+		const wanted = storedForgeDestination() === 'print';
+		els.printIt.classList.toggle('btn--primary', wanted);
+		els.printIt.classList.toggle('btn--ghost', !wanted);
+	}
 	if (els.materialize) {
-		const handle = currentCreationId
-			? `?creation=${encodeURIComponent(currentCreationId)}`
-			: glbUrl && !glbUrl.startsWith('blob:')
-				? `?glb=${encodeURIComponent(glbUrl)}`
-				: '';
 		els.materialize.href = `/materialize${handle}`;
 		els.materialize.hidden = false;
 	}
@@ -5932,6 +5940,8 @@ if (els.forgeShareBtn) {
 	const params = new URLSearchParams(location.search);
 	const promptParam = params.get('prompt');
 	const shareParam = params.get('share');
+	// /print sends people here to make the thing they want to print.
+	if (params.get('for')) rememberForgeDestination(params.get('for'));
 	if (promptParam && els.prompt) {
 		setMode('text');
 		// Match the textarea's own maxlength (1000) — a remix link must not silently

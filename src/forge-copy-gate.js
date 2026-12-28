@@ -29,6 +29,7 @@ export const NEEDS_PUBLIC_COPY = [
 	'#materials-apply',
 	'#open-in-composer',
 	'#materialize-it',
+	'#print-it',
 	'.opt-run',
 	'.stylize-card',
 	'.export-item[data-needs-copy]',
