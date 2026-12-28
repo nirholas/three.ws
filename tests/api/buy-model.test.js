@@ -69,9 +69,18 @@ beforeEach(() => {
 	vi.stubEnv('MARKETPLACE_PLATFORM_FEE_WALLET', TREASURY);
 	vi.stubEnv('MARKETPLACE_PLATFORM_FEE_BPS', '');
 	vi.stubEnv('MODEL_SALES_FEE_BPS', '');
+	vi.stubEnv('MODEL_SALES_ENABLED', 'true');
 });
 
 describe('checkout', () => {
+	it('starts no purchase while selling is switched off', async () => {
+		forSale(FEE);
+		vi.stubEnv('MODEL_SALES_ENABLED', '');
+		const out = await post('/api/marketplace/buy-asset', { item_type: 'model', item_id: ITEM });
+		expect(out.status).toBe(404);
+		expect(h.calls.some((c) => /INSERT INTO asset_purchases/.test(c.text))).toBe(false);
+	});
+
 	it('splits the price: the seller gets 90%, three.ws 10%, the buyer pays the listed price', async () => {
 		forSale(FEE);
 		const { status, data } = await post('/api/marketplace/buy-asset', { item_type: 'model', item_id: ITEM });

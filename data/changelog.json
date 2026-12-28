@@ -3,8 +3,8 @@
 	"entries": [
 		{
 			"date": "2026-12-27",
-			"title": "Share and sell your 3D models",
-			"summary": "The new model library lets you give a model away, sell the file, or only show it. Visitors turn a lower-detail copy around in 3D; the real file stays private until someone pays, and then downloads or goes straight to the Print page. Sellers are paid in USDC, less a 10% fee.",
+			"title": "Share your 3D models",
+			"summary": "The new model library lets you give a model away or only show it. Visitors turn a lower-detail copy around in 3D, and a free model downloads or goes straight to the Print page. Selling comes later, once free sharing has been tested.",
 			"tags": ["feature"],
 			"link": "/models"
 		},

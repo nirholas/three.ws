@@ -52,6 +52,7 @@ async function load({ more = false } = {}) {
 		next = out.next_offset;
 		moreBtn.hidden = next === null;
 		chips(out.categories, f.category);
+		$('ml-access').hidden = !out.sales_open;
 		const empty = !$('ml-grid').children.length;
 		status.textContent = !empty ? '' : f.q || f.category || f.access ? 'Nothing matches. Try fewer filters or a simpler word.' : 'Nobody has listed a model yet. Yours can be the first.';
 	} catch (err) {

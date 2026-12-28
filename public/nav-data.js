@@ -390,7 +390,7 @@ export const NAV_GROUPS = [
 						title: '3D Models',
 						href: '/models',
 						badge: 'New',
-						desc: 'Free models and ones for sale, to download, print or have shipped',
+						desc: 'Free models to download, print or have shipped',
 					},
 					{
 						title: 'Creator Gallery',

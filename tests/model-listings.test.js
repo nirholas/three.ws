@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { createPgliteSql } from './_helpers/pglite-sql.js';
 
 const h = vi.hoisted(() => ({ db: null }));
+process.env.MODEL_SALES_ENABLED = 'true';
 process.env.JWT_SECRET ||= 'test-jwt-secret-0123456789abcdef0123456789';
 
 vi.mock('../api/_lib/db.js', async (original) => ({
@@ -182,6 +183,27 @@ describe('the private bucket', () => {
 		expect(link.href).toContain('secret');
 		expect(link.searchParams.get('response-content-disposition')).toBe('attachment; filename="My-vase-.glb"');
 		vi.unstubAllEnvs();
+	});
+});
+
+describe('while selling is switched off', () => {
+	it('takes free models, refuses a price, and offers nothing for sale', async () => {
+		const sold = await listed({ access: 'paid', price_usd: 3 });
+		const free = await listed();
+		vi.stubEnv('MODEL_SALES_ENABLED', '');
+		try {
+			as = SELLER;
+			expect((await call('POST', '', { ...DRAFT, access: 'paid', price_usd: 3 })).body.error).toBe('sales_closed');
+			expect((await call('PATCH', `/${free}`, { access: 'paid', price_usd: 3 })).body.error).toBe('sales_closed');
+			expect((await call('GET', '?mine=1')).body.sales_open).toBe(false);
+			expect((await call('POST', '', DRAFT)).status).toBe(201);
+			as = null;
+			expect((await call('GET')).body.sales_open).toBe(false);
+			expect((await call('GET', `/${sold}`)).body).toMatchObject({ for_sale: false, can_download: false });
+			expect((await call('POST', `/${free}/download`)).status).toBe(200);
+		} finally {
+			vi.unstubAllEnvs();
+		}
 	});
 });
 

@@ -51,7 +51,7 @@ import {
 	capExceededMessage,
 } from '../_lib/agent-purchase.js';
 import { guardAutonomousPurchase } from '../_lib/autonomous-purchase-guard.js';
-import { modelSalesFeeBps, resolveMarketplaceFee } from '../_lib/marketplace-platform-fee.js';
+import { modelSalesFeeBps, modelSalesOpen, resolveMarketplaceFee } from '../_lib/marketplace-platform-fee.js';
 import { recordPlatformFee } from '../_lib/platform-fee-events.js';
 import { verifySplitPayment } from '../_lib/purchase-confirm.js';
 
@@ -99,6 +99,7 @@ async function getSellerForItem(itemType, itemId) {
 		return row ? { userId: row.user_id, label: row.name || 'Plugin' } : null;
 	}
 	if (itemType === 'model') {
+		if (!modelSalesOpen()) return null;
 		const [row] = await sql`SELECT owner_id AS user_id, title FROM model_listings WHERE id = ${itemId} AND status = 'live' AND access = 'paid'`;
 		return row ? { userId: row.user_id, label: row.title } : null;
 	}

@@ -1,8 +1,10 @@
 # Model library
 
-[three.ws/models](https://three.ws/models) is where people share and sell 3D models. Open one, look at it in 3D, then download it, buy it or print it.
+[three.ws/models](https://three.ws/models) is where people share 3D models. Open one, look at it in 3D, then download it or print it.
 
-## Share or sell a model
+> **Selling is switched off** while free sharing is tested. What this page says about prices and buying applies once `MODEL_SALES_ENABLED=true` is set; until then the server refuses a price and a purchase.
+
+## Share a model
 
 Go to [My models](https://three.ws/models/mine), drop in a GLB, STL, 3MF, OBJ or PLY file, and choose who can have it:
 
@@ -49,7 +51,8 @@ If you take down a model that people bought, they can still download it.
 ```
 
 3. Apply the migration `20261227120000_model_listings.sql`.
-4. The fee is 1000 basis points. Change it with `MODEL_SALES_FEE_BPS` (0 to 1000). It is only taken when a treasury wallet is configured (`MARKETPLACE_PLATFORM_FEE_WALLET`).
+4. To open selling, set `MODEL_SALES_ENABLED=true`. Free sharing does not need it.
+5. The fee is 1000 basis points. Change it with `MODEL_SALES_FEE_BPS` (0 to 1000). It is only taken when a treasury wallet is configured (`MARKETPLACE_PLATFORM_FEE_WALLET`).
 
 An administrator takes a listing off the site with `POST /api/model-listings/:id/block`.
 

@@ -1789,7 +1789,7 @@
 				{
 					"path": "/models",
 					"title": "3D models",
-					"description": "Find a 3D model to print, free or from the person who made it. Look at it in 3D, then download it, print it, or have it shipped.",
+					"description": "Find a free 3D model to print, or share your own. Look at it in 3D, then download it, print it, or have it shipped.",
 					"priority": 0.9,
 					"changefreq": "daily",
 					"added": "2026-12-27"

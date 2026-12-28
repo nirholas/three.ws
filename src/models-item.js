@@ -76,7 +76,7 @@ function actions(page, error) {
 		];
 	}
 	if (m.access === 'view_only') return [node('p', { className: 'ml-note', textContent: 'The maker shares this one to look at only.' })];
-	if (!page.for_sale) return [node('p', { className: 'ml-note', textContent: 'Not for sale yet. The maker still has to add a wallet to be paid in.' })];
+	if (!page.for_sale) return [node('p', { className: 'ml-note', textContent: 'Not for sale right now.' })];
 	const fee = Math.floor(m.price_usd * page.fee_percent) / 100;
 	return [
 		node('div', { className: 'ml-actions' }, button(`Buy for ${money(m.price_usd)}`, () => buy(m), true)),

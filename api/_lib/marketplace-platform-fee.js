@@ -51,6 +51,16 @@ export function modelSalesFeeBps() {
 	return Number.isInteger(n) && n >= 0 ? Math.min(n, MAX_FEE_BPS) : 0;
 }
 
+/**
+ * Selling on /models is off until MODEL_SALES_ENABLED=true: free sharing is
+ * tested with people first. Off means nobody can price a model or start a
+ * purchase. Someone who already bought one keeps their file either way.
+ * @returns {boolean}
+ */
+export function modelSalesOpen() {
+	return String(process.env.MODEL_SALES_ENABLED ?? '').trim() === 'true';
+}
+
 let _recipientCache = null; // { at, pubkey }
 const RECIPIENT_TTL_MS = 60_000;
 

@@ -11,7 +11,7 @@ const ACCESS = {
 };
 const STATUS = { draft: 'Not published', processing: 'Being checked', live: 'Live', held: 'Waiting for a check', blocked: 'Refused' };
 
-let account = { can_be_paid: false, fee_percent: 0, max_bytes: 0 };
+let account = { sales_open: false, can_be_paid: false, fee_percent: 0, max_bytes: 0 };
 let forms = 0;
 
 const send = (path, method, body) =>
@@ -50,7 +50,8 @@ function fields(m = {}) {
 			...(account.can_be_paid ? [] : [wallet, node('a', { href: '/dashboard/monetize', textContent: 'Add a wallet' })]),
 		);
 	};
-	const choices = Object.entries(ACCESS).map(([value, [label, hint]]) =>
+	const offered = Object.entries(ACCESS).filter(([value]) => value !== 'paid' || account.sales_open);
+	const choices = offered.map(([value, [label, hint]]) =>
 		node(
 			'label',
 			{ className: 'ml-choice' },

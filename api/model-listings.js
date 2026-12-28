@@ -24,7 +24,7 @@ import { requireCsrf } from './_lib/csrf.js';
 import { resolveCreator, signInRequired } from './_lib/creator-account.js';
 import { isUuid } from './_lib/validate.js';
 import { sql } from './_lib/db.js';
-import { modelSalesFeeBps } from './_lib/marketplace-platform-fee.js';
+import { modelSalesFeeBps, modelSalesOpen } from './_lib/marketplace-platform-fee.js';
 import * as privateStore from './_lib/private-store.js';
 import {
 	createListing,
@@ -130,12 +130,12 @@ export function createModelListingsHandler({ who = resolveCreator, store = priva
 				limit: number('limit', 24, 60) || 24,
 				offset: number('offset', 0, 10_000),
 			});
-			return json(res, 200, found, { 'cache-control': 'public, max-age=30' });
+			return json(res, 200, { ...found, sales_open: modelSalesOpen() }, { 'cache-control': 'public, max-age=30' });
 		}
 		if (!id && !user) return signInRequired(res, { action: 'share or sell your models' });
 		if (!id && get) {
 			const [mine, canBePaid] = await Promise.all([listMine(user.id), sellerCanBePaid(user.id)]);
-			return json(res, 200, { ...mine, can_be_paid: canBePaid, fee_percent: modelSalesFeeBps() / 100, max_bytes: MAX_LISTING_BYTES }, NO_STORE);
+			return json(res, 200, { ...mine, sales_open: modelSalesOpen(), can_be_paid: canBePaid, fee_percent: modelSalesFeeBps() / 100, max_bytes: MAX_LISTING_BYTES }, NO_STORE);
 		}
 
 		// Everything below changes something, except reading one listing and
@@ -164,7 +164,7 @@ export function createModelListingsHandler({ who = resolveCreator, store = priva
 			const [canDownload, liked, forSale] = await Promise.all([
 				mayDownload(row, user?.id),
 				hasLiked(id, user?.id),
-				row.status === 'live' && row.access === 'paid' ? sellerCanBePaid(row.owner_id) : false,
+				modelSalesOpen() && row.status === 'live' && row.access === 'paid' ? sellerCanBePaid(row.owner_id) : false,
 			]);
 			return json(
 				res,

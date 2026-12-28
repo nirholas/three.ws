@@ -14,6 +14,7 @@ import { combineSignals, screenImageData, screenText } from './content-safety.js
 import { makePreview } from './model-preview.js';
 import { renderGlbToPng } from './render-glb.js';
 import { sendOpsAlert } from './alerts.js';
+import { modelSalesOpen } from './marketplace-platform-fee.js';
 import { SOLANA_USDC_MINT } from '../payments/_config.js';
 import * as privateStore from './private-store.js';
 
@@ -68,6 +69,7 @@ export function priceAtomics(usd) {
 export function readFields(body, current = null) {
 	const pick = (key, fallback) => (body[key] !== undefined ? body[key] : (current?.[key] ?? fallback));
 	const access = oneOf(pick('access', 'free'), LISTING_ACCESS, 'access');
+	if (access === 'paid' && !modelSalesOpen()) throw new ListingError(403, 'sales_closed', 'Selling is not open yet. You can share this model for free.');
 	const price = access === 'paid' ? priceAtomics(pick('price_usd')) : null;
 	return {
 		title: text(pick('title', ''), 'title', 100, { required: true }),
