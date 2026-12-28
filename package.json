@@ -831,7 +831,7 @@
 		"@dimforge/rapier3d-compat": "^0.21.0",
 		"@discord/embedded-app-sdk": "^2.5.0",
 		"@elevenlabs/elevenlabs-js": "^2.86.0",
-		"@ellipsis-labs/rise": "^0.16.0",
+		"@ellipsis-labs/rise": "^0.16.2",
 		"@ffmpeg/ffmpeg": "^0.13.0",
 		"@ffmpeg/util": "^0.13.0",
 		"@fluidframework/azure-client": "^1.2.0",
