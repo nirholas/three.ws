@@ -50,7 +50,8 @@ function fields(m = {}) {
 			...(account.can_be_paid ? [] : [wallet, node('a', { href: '/dashboard/monetize', textContent: 'Add a wallet' })]),
 		);
 	};
-	const offered = Object.entries(ACCESS).filter(([value]) => value !== 'paid' || account.sales_open);
+	// A model that already has a price keeps the choice, so its form still works.
+	const offered = Object.entries(ACCESS).filter(([value]) => value !== 'paid' || account.sales_open || m.access === 'paid');
 	const choices = offered.map(([value, [label, hint]]) =>
 		node(
 			'label',
