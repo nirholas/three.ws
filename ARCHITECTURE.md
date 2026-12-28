@@ -2547,7 +2547,7 @@ Root manifest `.claude-plugin/marketplace.json` (`name: "three-ws"`, owner `nirh
 | `three-ws-core` | `./.agents` | payments | Wallet + x402 skills: authenticate, fund, send, trade, search bazaar, pay-for-service, monetize, query onchain data |
 | `three-ws-developer` | `./marketplace/plugins/three-ws-developer` | developer-tools | Slash commands `scaffold-agent`, `setup-mcp`, `use-tools` + bundled `@three-ws/mcp-server` |
 | `three-ws-pump-fun` | `./pump-fun-skills` | trading | `create-coin`, `swap`, `coin-fees`, `reactive`, `tokenized-agents` (Apache-2.0) |
-| `three-ws-3d` | `./marketplace/plugins/three-ws-3d` | creative | 3D Forge skills (`forge-3d`, `mesh-forge`, `text-to-avatar`, `auto-rig`) wired to `@three-ws/mcp-server`, `scene-mcp`, `avatar-mcp` |
+| `three-ws-3d` | `./marketplace/plugins/three-ws-3d` | creative | 3D skills (`generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `find-3d-assets`, `anatomy`) on the hosted 3D suite server `https://three.ws/mcp/3d` |
 
 Each carries `.claude-plugin/plugin.json`; the 3D/developer plugins declare `mcpServers` blocks that auto-launch npm stdio MCP servers via `npx -y` with `MCP_SVM_PAYMENT_ADDRESS` wiring.
 

@@ -133,7 +133,7 @@
 				"render_model_video",
 				"product_shot"
 			],
-			"what": "Render frames the agent can see, an interactive preview, a turntable or camera-move video, and a product image composited around the untouched product."
+			"what": "Render a model from several angles as frames the agent can see, so it checks its own work for missing or fused parts before calling it done; an interactive preview, a turntable or camera-move video, and a product image composited around the untouched product."
 		},
 		{
 			"label": "Inspect and validate",
@@ -169,7 +169,7 @@
 				"inspect_openusd",
 				"grade_sim_readiness"
 			],
-			"what": "A one-tap AR link for iPhone, Android and desktop QR, simulation-ready OpenUSD, and a physics-readiness grade."
+			"what": "A device-aware AR viewer link (Quick Look on iPhone and iPad, Scene Viewer or WebXR on Android, a QR hand-off on desktop), simulation-ready OpenUSD, and a physics-readiness grade."
 		},
 		{
 			"label": "AR studio",
@@ -232,7 +232,7 @@
 				"anatomy_spec_guide",
 				"anatomy_publish"
 			],
-			"what": "Interactive cutaways of machines with moving parts: search, read, learn the spec, and publish your own."
+			"what": "Interactive 3D cutaways of machines with moving parts, shader effects, a section cut, an exploded view and a guided tour: search existing machines, read one, learn the spec, and publish your own at a public three.ws/anatomy link."
 		},
 		{
 			"label": "Personas and walking avatars",

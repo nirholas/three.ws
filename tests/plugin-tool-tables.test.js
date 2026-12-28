@@ -1,4 +1,4 @@
-// The Cursor and Grok Build plugins both connect https://three.ws/mcp/3d, whose
+// The Cursor, Grok Build and Claude Code plugins connect https://three.ws/mcp/3d, whose
 // tool list is picked by rule from the registry, so a 3D tool added later
 // reaches installed plugins without a release. Their READMEs promise a table of
 // every tool that server serves. scripts/build-plugin-tool-tables.mjs renders
@@ -10,11 +10,14 @@
 // production.
 
 import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { END, GROUPS_FILE, START, TARGETS, firstSentence, renderToolTable, servedTools, spliceTable } from '../scripts/build-plugin-tool-tables.mjs';
 import { readmeToolTable } from '../scripts/lib/plugin-mcp.mjs';
 
 const spec = JSON.parse(readFileSync(GROUPS_FILE, 'utf8'));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 describe('plugin tool table renderer', () => {
 	const groups = { groups: [{ label: 'Make', tools: ['make_a', 'make_b', 'retired_tool'], what: 'Makes things.' }] };
@@ -61,7 +64,7 @@ describe('shipped plugin READMEs', () => {
 	});
 
 	for (const file of TARGETS) {
-		it(`${file.split('/integrations/')[1]} carries the table the registry renders (npm run build:plugin-tools)`, async () => {
+		it(`${relative(ROOT, file)} carries the table the registry renders (npm run build:plugin-tools)`, async () => {
 			const tools = await servedTools();
 			const { table } = renderToolTable(spec, tools);
 			const readme = readFileSync(file, 'utf8');

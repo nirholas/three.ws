@@ -73,11 +73,13 @@ import {
 	priceUsdcForTier,
 	estimateEtaSeconds,
 	preferFreeReconstruct,
+	paidFirst,
 	buildCatalog,
 	backendIsConfigured,
 	selfhostQualityForTier,
 } from '../_lib/forge-tiers.js';
 import { laneHealthSnapshot, markLaneUnhealthy } from '../_lib/forge-lane-health.js';
+import { notePaidLaneFailure, paidLaneDown } from '../_lib/forge-capacity.js';
 import { laneAllowedInTerritory, requestTerritory } from '../_lib/forge-territory.js';
 import {
 	FORGE_SERVICE_NAME,
@@ -188,6 +190,16 @@ export function buildRequirements(resourceUrl, priceAtomics) {
 // allowed. Omitted or null means unknown, which fails closed (the pipeline
 // generate stage runs from a job record with no request, so it lands here).
 export async function submitGeneration({ prompt, imageUrls, isImageMode, aspect, tier, country = null }) {
+	// Paid-first mode (FORGE_PAID_FIRST): the prepaid Replicate account leads, and
+	// any failure moves on to the free lanes below. A credit refusal trips it.
+	if (paidFirst() && !(await paidLaneDown())) {
+		try {
+			return await submitViaReconstruct({ prompt, imageUrls, isImageMode, aspect, tier });
+		} catch (err) {
+			await notePaidLaneFailure(err);
+			console.warn(`[x402/forge] paid engine refused the job; trying the free lanes: ${err?.message || err}`);
+		}
+	}
 	// Text prompts → the free NVIDIA NIM TRELLIS lane first (zero vendor cost).
 	if (!isImageMode) {
 		const viaNvidia = await submitTextViaNvidia({ prompt, tier });

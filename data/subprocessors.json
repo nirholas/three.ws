@@ -213,6 +213,21 @@
 			"terms": "https://huggingface.co/privacy"
 		},
 		{
+			"name": "Replicate",
+			"group": "ai",
+			"purpose": "Text-to-3D and photo-to-3D generation (Microsoft TRELLIS), and image generation as a backup.",
+			"data": [
+				"Text-to-3D and image prompts",
+				"Photos and reference images sent to make a 3D model"
+			],
+			"region": "Provider-managed",
+			"evidence": [
+				"api/_providers/replicate.js",
+				"api/_lib/forge-tiers.js"
+			],
+			"terms": "https://replicate.com/privacy"
+		},
+		{
 			"name": "Kilo Code",
 			"group": "ai",
 			"purpose": "Keyless failover text inference and image understanding (Nemotron models on Kilo's free gateway). Reached only when the keyed providers above refuse or are rate limited.",

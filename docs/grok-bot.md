@@ -11,6 +11,17 @@ For the product overview (what Grok gets, example asks, the xAI Responses API
 and the skill file), read [three.ws for Grok](./grok.md). For the live page and
 an in-browser demo, open [three.ws/grok](/grok).
 
+**The whole 3D suite: `https://three.ws/mcp/3d`.** From the 2.0.0 listing on,
+the recommended Grok Bot connector is the 3D suite server that the three.ws
+Cursor, Grok Build and Claude Code plugins connect: every 3D tool three.ws runs
+(text and photo to 3D, avatars, rigging and motion, parametric CAD and print
+checks, interactive Anatomy cutaways, AR links and OpenUSD export, Three.js
+scenes, and renders Grok inspects), behind one OAuth sign-in and with no payment
+tool. It answers a connector with no token with the OAuth challenge, so the URL
+needs no suffix. The rest of this page documents `/api/mcp-grok`, which stays
+online unchanged: a connector already added with it keeps its tools, its sign-in
+and its install tokens. See [Which server to pick](#which-server-to-pick).
+
 | | |
 |---|---|
 | **Server URL** | `https://three.ws/api/mcp-grok` |
@@ -149,13 +160,16 @@ Every hosted server speaks Streamable HTTP and is listed with its auth model in
 
 | You want Grok Bot to | Connect | Auth |
 |---|---|---|
+| Use every 3D tool three.ws runs: generation, rigging and motion, CAD and print checks, Anatomy cutaways, AR, scenes and renders | `https://three.ws/mcp/3d` | OAuth 2.1 (no suffix needed) or connector key |
 | Make 3D models, avatars and personas, find ready-made assets | `https://three.ws/api/mcp-grok` | None (add an install token for scheduled tasks) |
 | Do that and also run your agents, memory, skills and avatars | `https://three.ws/api/mcp-grok` | Connector key, or OAuth 2.1 at `?auth=oauth` |
 | Use the full core server (validation, market data, a connected home) | `https://three.ws/api/mcp` | Connector key or OAuth 2.1 |
 | Use paid generation, retexture and optimization | `https://three.ws/api/mcp-3d` | Connector key or OAuth 2.1 |
 | Discover paid agent services | `https://three.ws/api/mcp-bazaar` | Connector key or OAuth 2.1 |
 
-`/api/mcp-grok` is the right default. It is the free studio with no ChatGPT
+`/mcp/3d` is the right default for 3D work from 2.0.0 on; pick `/api/mcp-grok`
+when Grok Bot should also run your agents, memory and skills, or should connect
+with no account at all. `/api/mcp-grok` is the free studio with no ChatGPT
 widget templates (nothing renders inline in Grok, so every result hands back
 plain links instead), it never lets a call hang, and it keys the free quota on
 the MCP session rather than on xAI's shared egress IPs. The agent wallet server
@@ -604,7 +618,10 @@ What is probed, the thresholds and the endpoint's fields:
 
 Testing instructions for a reviewer of the Grok Bot marketplace listing, or
 anyone trying the connector from a clean Grok Bot. Every time below was measured
-against production on 2026-11-20.
+against production on 2026-11-20 on `/api/mcp-grok`, whose studio tools
+(`search_catalog`, `forge_free`, `check_job`, `look_at_model`) `/mcp/3d` serves
+through the same handlers. The OAuth steps were rechecked on `/mcp/3d` on
+2026-12-27 (steps 1 to 6 of the script below, all PASS).
 
 **1. Add the connector.** In Grok Bot, open Connect apps, choose Add a custom
 connector, and fill in:
@@ -613,13 +630,16 @@ connector, and fill in:
 |---|---|
 | Name | `three-ws-grok` |
 | Type | Remote HTTPS |
-| Server URL | `https://three.ws/api/mcp-grok?auth=oauth` |
+| Server URL | `https://three.ws/mcp/3d` |
 | HTTP headers | none |
 | OAuth Client ID | leave empty (the connector registers itself) |
 
 Then choose Add plugin. Saying "Add a custom MCP server called three-ws-grok at
-https://three.ws/api/mcp-grok?auth=oauth with OAuth authentication" in chat does
-the same.
+https://three.ws/mcp/3d with OAuth authentication" in chat does the same.
+
+The listing submitted before 2.0.0 names `https://three.ws/api/mcp-grok?auth=oauth`.
+That URL still works, and the three asks below run on the same studio tools
+there, so a reviewer following either URL sees the same results.
 
 **2. Sign in with a free account.** Grok Bot opens the three.ws sign-in page.
 Pick **Create one**, choose any username and a password of at least 10
@@ -658,8 +678,10 @@ initialize, `tools/list` (nothing that spends), a catalog search and a real
 `forge_free` to a finished GLB, each step timed:
 
 ```bash
-node scripts/grok-connector-review-check.mjs
+node scripts/grok-connector-review-check.mjs --server /mcp/3d
 ```
+
+Without `--server` it checks the pre-2.0.0 URL, `/api/mcp-grok`.
 
 ```text
  9. PASS  search_catalog returns a catalog hit                                      584 ms  3 hits, first "Arm Chair 01"

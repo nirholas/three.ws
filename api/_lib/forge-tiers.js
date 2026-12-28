@@ -170,7 +170,7 @@ export const BACKENDS = Object.freeze({
 		polyControl: false,
 		baseEta: 60,
 		credits: null,
-		blurb: 'Image-intermediate reconstruction on Replicate. A paid platform lane — selectable explicitly, and the last-resort fallback only on deployments with no free engine configured. Free deployments never route here automatically.',
+		blurb: 'Image-intermediate reconstruction on Replicate. A paid platform engine: the first choice on deployments that run it first, and the last resort everywhere else.',
 	}),
 	meshy: Object.freeze({
 		id: 'meshy',
@@ -756,7 +756,8 @@ function houseDefaultForPath(p, tierId) {
 // Free-for-us policy: the first configured free lane in the candidate ordering,
 // then a configured house-key lane for this path/tier, and only the paid
 // standing default when neither is live on this deployment.
-function defaultBackendFor(p, tierId, userImages, subjectClass = null, country = null) {
+function defaultBackendFor(p, tierId, userImages, subjectClass = null, country = null, freeOnly = false) {
+	if (!freeOnly && paidFirstLane(p)) return paidFirstLane(p);
 	const candidates = freeLaneCandidates(p, tierId, userImages, subjectClass, country);
 	return candidates[0] || houseDefaultForPath(p, tierId) || DEFAULT_BACKEND_FOR_PATH[p];
 }
@@ -785,7 +786,8 @@ function usablePaidDefault(p, health) {
 //   3. Only when every free lane is confirmed down, the paid standing default.
 // With an empty/undefined health map this returns exactly what defaultBackendFor
 // would, so callers with no telemetry are unaffected.
-export function defaultBackendForHealthAware(p, tierId, userImages, health, subjectClass = null, country = null) {
+export function defaultBackendForHealthAware(p, tierId, userImages, health, subjectClass = null, country = null, freeOnly = false) {
+	if (!freeOnly && paidFirstLane(p, health)) return paidFirstLane(p, health);
 	const candidates = freeLaneCandidates(p, tierId, userImages, subjectClass, country);
 	if (!candidates.length) return houseDefaultForPath(p, tierId) || DEFAULT_BACKEND_FOR_PATH[p];
 	const statusOf = (id) => health?.[id];
@@ -810,13 +812,13 @@ export function defaultBackendForHealthAware(p, tierId, userImages, health, subj
 // the resolved default must be a backend that accepts them. An explicitly named
 // backend is always honored here — the forge handler rejects an unsupported
 // (backend, input) combination with a designed error at the boundary instead.
-export function resolveBackendId({ path, tier, backend, userImages = false, subjectClass = null, country = null }) {
+export function resolveBackendId({ path, tier, backend, userImages = false, subjectClass = null, country = null, freeOnly = false }) {
 	const p = PATHS.includes(path) ? path : DEFAULT_PATH;
 	if (backend && BACKENDS[backend] && BACKENDS[backend].paths.includes(p)) {
 		return backend;
 	}
 	const tierId = tier?.id || tier || DEFAULT_TIER;
-	return defaultBackendFor(p, tierId, userImages, subjectClass, country);
+	return defaultBackendFor(p, tierId, userImages, subjectClass, country, freeOnly);
 }
 
 // Health-aware twin of resolveBackendId: an explicitly named backend is always
@@ -826,13 +828,13 @@ export function resolveBackendId({ path, tier, backend, userImages = false, subj
 // laneId → status map (see defaultBackendForHealthAware). Pure — the caller
 // gathers the (cached) snapshot and passes it in, so this stays trivially
 // testable and adds no I/O of its own.
-export function resolveBackendIdWithHealth({ path, tier, backend, userImages = false, health, subjectClass = null, country = null }) {
+export function resolveBackendIdWithHealth({ path, tier, backend, userImages = false, health, subjectClass = null, country = null, freeOnly = false }) {
 	const p = PATHS.includes(path) ? path : DEFAULT_PATH;
 	if (backend && BACKENDS[backend] && BACKENDS[backend].paths.includes(p)) {
 		return backend;
 	}
 	const tierId = tier?.id || tier || DEFAULT_TIER;
-	return defaultBackendForHealthAware(p, tierId, userImages, health, subjectClass, country);
+	return defaultBackendForHealthAware(p, tierId, userImages, health, subjectClass, country, freeOnly);
 }
 
 // Where a request goes after the free HuggingFace Spaces lane failed to serve it.
@@ -873,9 +875,28 @@ function readEnv(name) {
 // set FORGE_PREFER_FREE=false to restore the fast paid-default ordering once the
 // paid account is funded. Defaults ON because the platform's stance is free-first.
 export function preferFreeReconstruct() {
+	if (paidFirst()) return false;
 	const v = readEnv('FORGE_PREFER_FREE');
 	if (v == null || v === '') return true;
 	return !/^(0|false|off|no)$/i.test(String(v).trim());
+}
+
+// Paid-first routing (owner decision, 2026-12-28): when ON, the platform's
+// prepaid Replicate account is the first choice on the image path at every tier,
+// and the free lanes take over by themselves the moment it cannot run a job: a
+// refusal for credit trips the paid lane (forge-capacity.js), and a top-up brings
+// it back on the next health probe. Off by default; unset FORGE_PAID_FIRST to
+// return to free-first.
+export function paidFirst() {
+	return /^(1|true|on|yes)$/i.test(String(readEnv('FORGE_PAID_FIRST') || '').trim());
+}
+
+// The lane paid-first routing leads with for a path, or null when the mode is
+// off, the account is not set up, or the health map has it tripped.
+function paidFirstLane(p, health = null) {
+	if (p !== 'image' || !paidFirst()) return null;
+	const id = DEFAULT_BACKEND_FOR_PATH.image;
+	return backendIsConfigured(id) && health?.[id] !== 'down' ? id : null;
 }
 
 // Self-host-primary routing. When ON, freeLaneCandidates hoists our own Cloud Run
@@ -1075,7 +1096,7 @@ export function estimateCredits({ backendId, path, tier }) {
 // Build the public catalog the /forge UI renders: every tier, and every backend
 // with its supported paths, BYOK requirement, live/configured flag, and the
 // time+cost estimate matrix. No secrets — safe to serve unauthenticated.
-export function buildCatalog() {
+export function buildCatalog({ freeOnly = false } = {}) {
 	return {
 		paths: PATHS,
 		default_path: DEFAULT_PATH,
@@ -1085,7 +1106,7 @@ export function buildCatalog() {
 		// user doesn't override it. Draft prefers the free lane where it's live.
 		default_backend_for_tier: TIER_IDS.reduce((acc, tierId) => {
 			acc[tierId] = PATHS.reduce((byPath, p) => {
-				byPath[p] = resolveBackendId({ path: p, tier: tierId });
+				byPath[p] = resolveBackendId({ path: p, tier: tierId, freeOnly });
 				return byPath;
 			}, {});
 			return acc;
