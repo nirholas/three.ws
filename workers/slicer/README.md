@@ -9,7 +9,7 @@ It runs an unmodified release of [OrcaSlicer](https://github.com/OrcaSlicer/Orca
 `POST /slice?printer=<id>&material=pla|petg&supports=1`, with a binary STL in millimetres as the body and `Authorization: Bearer <API_KEY>`.
 
 - `200`: the G-code. The `x-slice-report` header is JSON with `time_s`, `filament_g`, `layers`, `nozzle_c`, `bed_c` and `size_mm`.
-- Anything else: `{ "error": { "kind", "message" } }`. `kind` is `request`, `fit`, `timeout`, `slicer`, `unsafe` or `busy`. The site shows the message of a `422` to the person printing.
+- Anything else: `{ "error": { "kind", "message" } }`. `kind` is `request`, `fit`, `thin`, `timeout`, `slicer`, `unsafe` or `busy`. The site shows the message of a `422` to the person printing.
 
 `GET /health` lists the printers and materials.
 
