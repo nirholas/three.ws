@@ -56,9 +56,11 @@ def main(only):
     first = next(iter(only or printers()))
     grams = [slice_plate(PART, first, "pla", supports)[1]["filament_g"] for supports in (True, False)]
     print(f"{first}: {grams[0]} g with supports, {grams[1]} g without")
-    for bad, kind in ((stl(box(0, 0, 0, 900, 20, 10)), "fit"), (b"solid nope", "request")):
+    sheet = stl(box(0, 0, 0, 20, 20, 3) + box(5, 5, 2.9, 15, 5.1, 12.1) + box(0, 0, 12, 20, 20, 15))
+    for bad, kind in ((stl(box(0, 0, 0, 900, 20, 10)), "fit"), (b"solid nope", "request"), (sheet, "thin")):
         try:
-            slice_plate(bad, first)
+            # Without supports, or they fill the layers the sheet leaves empty.
+            slice_plate(bad, "ender-3" if kind == "thin" else first, supports=False)
             failed += 1
             print(f"FAIL a {kind} problem was accepted")
         except SliceError as exc:

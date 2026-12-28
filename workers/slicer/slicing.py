@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import resource
 import shutil
 import signal
@@ -20,7 +21,7 @@ MATERIALS = ("pla", "petg")
 
 
 class SliceError(Exception):
-    """kind: request | fit | timeout | slicer"""
+    """kind: request | fit | thin | timeout | slicer"""
 
     def __init__(self, kind, message, detail=""):
         super().__init__(message)
@@ -53,6 +54,16 @@ def _run(args, cwd, timeout):
             except ProcessLookupError:
                 pass
             proc.wait()
+
+
+def _too_thin(folder):
+    """Heights in mm where the model is thinner than a line of plastic, as the slicer reports them."""
+    try:
+        plates = json.loads((folder / "result.json").read_text(encoding="utf-8")).get("sliced_plates") or []
+    except (OSError, ValueError):
+        return []
+    text = " ".join(str(p.get("warning_message") or "") for p in plates)
+    return [float(low) for low, _ in re.findall(r"empty layers between ([\d.]+) and ([\d.]+)", text)]
 
 
 def _number(value):
@@ -106,6 +117,10 @@ def slice_plate(stl, printer, material="pla", supports=True):
                 log = (folder / "log.txt").read_text(encoding="utf-8", errors="replace")[-600:]
                 if "inside the print volume" in log or "exclusion area" in log:
                     raise SliceError("fit", "This plate does not fit the area the printer can reach.", log)
+                thin = _too_thin(folder)
+                if thin:
+                    at = " and ".join(f"{mm:.0f} mm" for mm in thin[:3])
+                    raise SliceError("thin", f"Parts of this model are too thin for this printer at this size, {at} above the bed. Make it bigger, or pick a thicker model.")
                 raise SliceError("slicer", "This plate could not be sliced. Open it in a slicer instead.", f"exit {code}: {log}")
             with open(out, encoding="utf-8", errors="replace") as lines:
                 report = check(lines, bed=bed, height=height, model=model, bed_c=bed_c)

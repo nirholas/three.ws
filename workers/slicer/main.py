@@ -4,7 +4,7 @@ Slicer worker: a print plate in, G-code for one named printer out.
   POST /slice?printer=<id>&material=pla|petg&supports=1   body: a binary STL, mm
     -> 200  the G-code, with the report as JSON in the x-slice-report header
     -> 4xx/5xx  { error: { kind, message } }
-         kind: request | fit | timeout | slicer | unsafe | busy
+         kind: request | fit | thin | timeout | slicer | unsafe | busy
   GET  /health -> { ok, printers, materials, max_concurrent }
 
 It runs an unmodified OrcaSlicer (AGPL-3.0, https://github.com/OrcaSlicer/OrcaSlicer)
@@ -33,7 +33,7 @@ log = logging.getLogger("slicer")
 API_KEY = os.environ.get("API_KEY", "")
 MAX_CONCURRENT = max(1, int(os.environ.get("MAX_CONCURRENT", "2")))
 MAX_STL_BYTES = 84 + 50 * 1_000_000
-STATUS = {"request": 400, "fit": 422, "timeout": 422, "slicer": 422, "unsafe": 422, "busy": 503}
+STATUS = {"request": 400, "fit": 422, "thin": 422, "timeout": 422, "slicer": 422, "unsafe": 422, "busy": 503}
 
 slots = threading.BoundedSemaphore(MAX_CONCURRENT)
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)

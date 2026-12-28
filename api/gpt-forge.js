@@ -1013,6 +1013,7 @@ async function runHfImageLane({
 		quality: true,
 		compress: wantCompress,
 		derivePbr: opts?.derivePbr !== false,
+		paint: opts?.photoPaint !== false,
 	});
 
 	// Quality stage (forge-quality-lanes.js): structural check, vision judge
@@ -1052,6 +1053,7 @@ async function runHfImageLane({
 				replicateJobId: rj, clientKey, userId: await sessionUserIdFromReq(req),
 				glbUrl: rf.resultGlbUrl, quality: true, compress: wantCompress,
 				derivePbr: opts?.derivePbr !== false,
+				paint: opts?.photoPaint !== false,
 				recordEvent: false,
 			});
 			return rd ? { durable: rd } : null;
@@ -1793,7 +1795,8 @@ async function startJobUnguarded(req, res, line) {
 							aspect: null,
 							tier,
 							path: 'image',
-							opts,
+							// A drawing's pencil lines are not the model's colours.
+							opts: { ...opts, photoPaint: false },
 							extra: { failover_from: 'triposg', failover_note: SKETCH_FALLBACK_NOTE },
 						});
 						if (served) return;
