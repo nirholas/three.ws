@@ -7,6 +7,7 @@
 // returns no solid and a sentence saying why, instead of a part that breaks.
 
 import { readFileSync } from 'node:fs';
+import { ShapeUtils } from 'three';
 import { Font } from 'three/addons/loaders/FontLoader.js';
 import { hollowSolid } from './repair.js';
 
@@ -47,15 +48,18 @@ const sizeOf = (solid) => {
 	return { min, max, x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] };
 };
 
+const facing = (ring, clockwise) => (ShapeUtils.isClockWise(ring) === clockwise ? ring : ring.toReversed()).map((p) => [p.x, p.y]);
+
 /** Raised lettering centred on the origin, standing on Z = 0. Capitals are `heightMm` tall. */
 function lettering(wasm, text, heightMm, maxWidthMm) {
 	const contours = letters()
 		.generateShapes(text, 10)
 		.flatMap((shape) => {
 			const { shape: outline, holes } = shape.extractPoints(6);
-			return [outline, ...holes].map((ring) => ring.map((p) => [p.x, p.y]));
+			// Manifold fills what runs counter-clockwise and cuts out what runs clockwise.
+			return [facing(outline, false), ...holes.map((ring) => facing(ring, true))];
 		});
-	const flat = new wasm.CrossSection(contours, 'EvenOdd');
+	const flat = new wasm.CrossSection(contours);
 	const box = flat.bounds();
 	const [w, h] = [box.max[0] - box.min[0], box.max[1] - box.min[1]];
 	const k = Math.min(heightMm / (10 * CAPITAL), maxWidthMm / w);

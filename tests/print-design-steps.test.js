@@ -39,6 +39,17 @@ describe('a stand', () => {
 		expect(Math.max(...all.map((b) => b.max[0]))).toBeLessThan(25);
 	});
 
+	it('keeps the holes in letters open', () => {
+		const area = (text) => {
+			const { solid } = addStand(M, box, { shape: 'square', text });
+			const inFront = solid.slice(3.8).decompose().filter((c) => c.bounds().max[1] < -15);
+			expect(inFront).toHaveLength(1);
+			return inFront[0].area() / inFront[0].hull().area();
+		};
+		expect(area('O')).toBeLessThan(0.75);
+		expect(area('-')).toBeGreaterThan(0.95);
+	});
+
 	it('widens for a long name, and keeps the letters big enough to print', () => {
 		const thin = M.Manifold.cube([8, 8, 40], true).translate([0, 0, 20]);
 		const { solid } = addStand(M, thin, { shape: 'square', text: 'Best Swimmer 2026' });
