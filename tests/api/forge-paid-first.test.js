@@ -228,6 +228,23 @@ describe('paid-first routing', () => {
 			expect(replicateSubmit).toHaveBeenCalledTimes(1);
 		});
 
+		it(`${name}: over the dollar budget one request goes free, and the paid engine stays open for others`, async () => {
+			// What replicate.js throws when spend-guard.js refuses the call (a 429).
+			replicateSubmit.mockImplementationOnce(async () => {
+				throw Object.assign(new Error('3D generation is briefly busy upstream'), {
+					code: 'rate_limited',
+					status: 429,
+					providerStatus: 429,
+					providerDetail: 'platform spending limit reached (person); use a free engine',
+				});
+			});
+			const refused = await post(h, photo());
+			expect(refused.statusCode).toBe(200);
+			expect(refused.body.backend).toBe('huggingface');
+			expect(await paidLaneDown()).toBe(false);
+			expect((await post(h, photo())).body.backend).toBe('trellis');
+		});
+
 		it(`${name}: over the platform cap the request moves to a free engine`, async () => {
 			globalCap.mockImplementation(async () => ({ success: false, reset: Date.now() + 1000 }));
 			const res = await post(h, photo());
