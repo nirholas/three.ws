@@ -88,12 +88,15 @@ export function nimCooldownFor(err) {
 // after about 32 s, and every one was cooled for 30 s, so the lane was asked
 // again about twice a minute all day and each text prompt routed to it paid the
 // timeout before reaching a lane that served. Consecutive health failures now
-// double the window (30 s, 60 s, 2 min, ... up to 30 min); the first success
+// double the window (30 s, 60 s, 2 min, ... up to 30 min); the first finished model
 // resets it, and the streak itself expires an hour after the last failure, so a
 // lane that recovered while nobody asked starts from the short window again.
 export const NIM_FORGE_MAX_STREAK_COOLDOWN_SECONDS = 1800;
 const NIM_STREAK_KEY = 'nvcf:forge-failure-streak';
 const NIM_STREAK_TTL_SECONDS = 3600;
+// What the last failed submit actually said, kept a day for the health report.
+const NIM_LAST_FAILURE_KEY = 'nvcf:forge-last-failure';
+const NIM_LAST_FAILURE_TTL_SECONDS = 24 * 3600;
 
 /** The window for the `streak`-th consecutive failure, from its base window. Pure. */
 export function nimStreakCooldownSeconds(baseSeconds, streak) {
@@ -113,6 +116,46 @@ async function bumpNimStreak() {
 	}
 }
 
+/** How many submits in a row the lane has failed; 0 when it last worked. Never throws. */
+export async function nimFailureStreak() {
+	try {
+		const hit = await cacheGet(NIM_STREAK_KEY);
+		return Number.isFinite(hit?.count) ? hit.count : 0;
+	} catch {
+		return 0;
+	}
+}
+
+async function rememberNimFailure(err, streak) {
+	const auth = isAuthFailure(err);
+	const failure = {
+		at: new Date().toISOString(),
+		code: typeof err.code === 'string' ? err.code : null,
+		http_status: Number.isFinite(err.providerStatus) ? err.providerStatus : null,
+		// The health report is public: an account fault is named by its code only,
+		// and links and tokens never leave with the provider's words.
+		detail: auth
+			? null
+			: String(err.message || '')
+					.replace(/https?:\/\/\S+/gi, '[link]')
+					.replace(/\b(?:nvapi-|Bearer\s+)\S+/gi, '[redacted]')
+					.replace(/\s+/g, ' ')
+					.trim()
+					.slice(0, 160) || null,
+		consecutive_failures: streak,
+	};
+	await cacheSet(NIM_LAST_FAILURE_KEY, failure, NIM_LAST_FAILURE_TTL_SECONDS).catch(() => {});
+}
+
+/** The last failure of the lane in the past day, for GET /api/forge?health=1; null when there is none. */
+export async function nimLastFailure() {
+	try {
+		return (await cacheGet(NIM_LAST_FAILURE_KEY)) || null;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Cool the lane for a submit or poll failure. A health failure (5xx, timeout,
  * throttle without a stated wait) grows the streak and the window with it; a
@@ -124,9 +167,12 @@ export async function noteNimLaneFailure(err) {
 	if (!cooldown) return false;
 	let seconds = cooldown.seconds;
 	const stated = Number(err?.retryAfter) > 0;
+	let streak = null;
 	if (cooldown.reason === 'health' && !stated) {
-		seconds = Math.max(seconds, nimStreakCooldownSeconds(seconds, await bumpNimStreak()));
+		streak = await bumpNimStreak();
+		seconds = Math.max(seconds, nimStreakCooldownSeconds(seconds, streak));
 	}
+	await rememberNimFailure(err, streak ?? Math.max(1, await nimFailureStreak()));
 	await markProviderCooldown(NIM_TRELLIS_COOLDOWN_KEY, seconds, cooldown.reason).catch(() => {});
 	return true;
 }
@@ -162,9 +208,14 @@ export async function pollBackoffRemaining(taskId) {
  * Record what a poll result says about the lane. A throttled poll
  * (`running` with `retryAfter`) backs this request off for the stated time and
  * cools the lane for new submits; a poll that reports a dead key or exhausted
- * credits cools the lane for the auth window. Best-effort; never throws.
+ * credits cools the lane for the auth window. A finished model ends a failure
+ * streak. Best-effort; never throws.
  */
 export async function noteNimPollOutcome(taskId, result) {
+	if (result?.status === 'done') {
+		await noteNimLaneSuccess();
+		return;
+	}
 	const wait = Number(result?.retryAfter);
 	if (result?.status === 'running' && Number.isFinite(wait) && wait > 0) {
 		const seconds = Math.min(Math.ceil(wait), NIM_FORGE_MAX_STATED_COOLDOWN_SECONDS);

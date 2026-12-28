@@ -14,10 +14,12 @@ import {
 	isSpendRefusal,
 	networkOf,
 	noteReplicateVersion,
+	spendLimitedError,
 	spendLimits,
 	spendReport,
 } from '../api/_lib/spend-guard.js';
 import { runWithRequestContext } from '../api/_lib/request-context.js';
+import { rpcCallerTag } from '../server/rpc-caller-tag.mjs';
 import { TERRITORY_RELAY_HEADER, signTerritoryRelay } from '../api/_lib/forge-territory.js';
 
 const TRELLIS = 'https://api.replicate.com/v1/models/firtoz/trellis/predictions';
@@ -68,6 +70,15 @@ describe('Replicate budget', () => {
 	it('never words a refusal like an empty account, which would park the engine for everyone', async () => {
 		const t = setup({ env: { SPEND_REPLICATE_DAILY_USD: '0' } });
 		expect(await (await t.model()).text()).not.toMatch(/credit|billing|purchase|payment/i);
+	});
+
+	it('says which limit refused and when it really resets', async () => {
+		const t = setup({ env: { SPEND_HOURLY_SHARE: '1' } });
+		for (let i = 0; i < 10; i++) await t.model();
+		const err = spendLimitedError(await t.model(), 'replicate', NOON);
+		expect(err).toMatchObject({ code: 'spend_limited', bucket: 'person', provider: 'replicate', status: 429, retryAfter: 12 * 3600 });
+		expect(err.resetAt).toBe('2026-12-29T00:00:00.000Z');
+		expect(err.message).not.toMatch(/replicate|dollar|credit|billing|payment|spend|\$/i);
 	});
 
 	it('gives a signed-out visitor three models a day', async () => {
@@ -354,6 +365,51 @@ describe('who is asking', () => {
 			for (const value of ['unsigned', 'v1.US.9999999999.nope', `${signed.slice(0, -2)}xx`, expired]) {
 				expect((await as('a', { headers: { [TERRITORY_RELAY_HEADER]: value } })).network).toBe(ADDRESS);
 			}
+		});
+	});
+
+	describe('people using an assistant on /mcp/3d', () => {
+		const ROUTE = rpcCallerTag('/srv/api', '/srv/api/mcp/3d.js', '/api/mcp/3d');
+		const ORIGIN = 'https://three.ws';
+		const SECRET = 'a-test-secret-of-some-length-32-chars';
+		beforeEach(() => {
+			vi.stubEnv('JWT_SECRET', SECRET);
+			vi.stubEnv('APP_ORIGIN', ORIGIN);
+			vi.stubEnv('CRON_SECRET', 'platform-secret');
+		});
+		afterEach(() => vi.unstubAllEnvs());
+		const ask = (headers, route = ROUTE) => {
+			const req = { headers: { 'x-forwarded-for': '203.0.113.50', ...headers }, socket: {} };
+			return runWithRequestContext({ req, rpcCaller: route }, () => identifyCaller());
+		};
+		const token = async (id, resource) => {
+			const { mintAccessToken } = await import('../api/_lib/auth.js');
+			return mintAccessToken({ userId: id, scope: 'avatars:write', resource });
+		};
+
+		it('the route tag of /mcp/3d reads as an assistant route', async () => {
+			expect(ROUTE).toBe('/api/mcp/3d');
+			expect((await ask({ 'x-forge-seed': 'platform-secret', 'x-forge-on-behalf-user': 'a' })).network).toBeUndefined();
+		});
+
+		it('text_to_3d and image_to_3d, which pay inside the MCP request, are charged to the person', async () => {
+			const resource = `${ORIGIN}/mcp/3d`;
+			for (const id of ['grok-user-1', 'grok-user-2']) {
+				const who = await ask({ authorization: `Bearer ${await token(id, resource)}` });
+				expect(who).toEqual({ kind: 'user', id: `user:${id}` });
+			}
+		});
+
+		it('a token for that server is not accepted anywhere else', async () => {
+			const resource = `${ORIGIN}/mcp/3d`;
+			expect((await ask({ authorization: `Bearer ${await token('x', resource)}` }, '/api/forge')).kind).toBe('guest');
+		});
+
+		it('forge_free reaches the generator as a self-call and is charged to the person too', async () => {
+			const { creatorForgeAuth } = await import('../api/_mcp/creator-gate.js');
+			const inner = creatorForgeAuth({ userId: 'grok-user-1' }, { url: '/api/mcp/3d', headers: {} });
+			expect(inner['x-forge-on-behalf-user']).toBe('grok-user-1');
+			expect(await ask(inner, '/api/gpt-forge')).toEqual({ kind: 'user', id: 'user:grok-user-1' });
 		});
 	});
 

@@ -161,6 +161,24 @@ describe('POST /api/forge records pre-job endings', () => {
 		expect(events[0]).toMatchObject({ outcome: 'failed', stage: 'submit', cause: res.json.error, http_status: 503 });
 	});
 
+	it('a refused submit logs who asked, where the rule placed them and why, and nothing personal', async () => {
+		const res = mockRes();
+		await forge(
+			postReq(
+				{ prompt: 'a red wooden chair', director: false, tier: 'standard' },
+				signedIn({ 'x-client-region': 'DE', 'x-forge-surface': '/api/mcp/3d', 'x-forwarded-for': '203.0.113.7' }),
+			),
+			res,
+		);
+		await vi.waitFor(() => expect(submitEvents()).toHaveLength(1));
+		const [line] = submitEvents();
+		expect(line).toMatchObject({ route: '/api/forge', surface: '/api/mcp/3d', caller: 'assistant_user', territory_source: 'load_balancer', territory: 'restricted' });
+		expect(Array.isArray(line.lanes)).toBe(true);
+		expect(line).toHaveProperty('refusal');
+		expect(line).toHaveProperty('bucket');
+		expect(JSON.stringify(line)).not.toMatch(/203\.0\.113|user_prejob_test|test-seed-secret|"DE"|chair/);
+	});
+
 	it('reference: the image ladder refused, before any job existed', async () => {
 		// Every upstream fails outright (a server error, no stated wait), so
 		// painting the reference image for the text prompt fails on the free HF

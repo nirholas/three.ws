@@ -164,6 +164,9 @@ export function writeScopeToolResult(req, { action = 'make a 3D model', resource
  */
 export function creatorForgeAuth(account, req) {
 	const platform = platformAuthHeaders({ userId: account?.userId ?? null });
-	if (platform['x-forge-on-behalf-user']) return { ...platform, ...territoryRelayHeaders(req) };
+	if (platform['x-forge-on-behalf-user']) {
+		// Which server the person used, so a refusal's log line can name it.
+		return { ...platform, 'x-forge-surface': pathOf(req), ...territoryRelayHeaders(req) };
+	}
 	return forwardCreatorAuth(req);
 }

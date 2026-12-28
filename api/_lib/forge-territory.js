@@ -230,6 +230,19 @@ export function requestTerritory(req) {
 }
 
 /**
+ * For the logs: which signal placed this requester ('relay', 'cloudflare',
+ * 'load_balancer' or 'none') and what the licence rule made of it ('allowed',
+ * 'restricted' or 'unknown'). Never the country itself.
+ */
+export function describeTerritory(req) {
+	const country = requestTerritory(req);
+	let source = 'none';
+	if (headerValue(req, TERRITORY_RELAY_HEADER) !== undefined) source = 'relay';
+	else if (country) source = behindCloudflareTunnel() ? 'cloudflare' : 'load_balancer';
+	return { source, class: !country ? 'unknown' : isRestrictedTerritory(country) ? 'restricted' : 'allowed' };
+}
+
+/**
  * The reason a refused Tencent lane gives the caller. With no resolved country
  * it does not name a region: the caller may be somewhere the licence allows and
  * the missing piece is our location signal, so the message says that instead.

@@ -111,6 +111,9 @@ export async function noteFrontEndRefusal(backendId, res) {
  * the picker stops offering it. Any other failure is a passing one: 90 seconds.
  */
 export async function coolLaneAfterSubmitFailure(backendId, err) {
+	// One caller's spending limit says nothing about the lane: pausing it would
+	// take the engine away from everyone who is still inside theirs.
+	if (err?.code === 'spend_limited') return;
 	if (err?.frontEndRefusal) return markLaneUnhealthy(backendId, UNREACHABLE_COOLDOWN_SECONDS, UNREACHABLE_REASON);
 	return markLaneUnhealthy(backendId);
 }

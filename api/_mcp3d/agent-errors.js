@@ -19,6 +19,7 @@
 // guards unknown internals and input-validation errors stay JSON-RPC errors.
 
 import { env } from '../_lib/env.js';
+import { spokenWait } from '../_lib/forge-capacity.js';
 
 // The wall-clock a submit may hold the call open. Matches the free studio
 // server's unstreamed call budget (STUDIO_UNSTREAMED_CALL_BUDGET_MS): clients
@@ -75,7 +76,7 @@ function seconds(value, fallback) {
 export function failureResult({ code, message, retryable = false, retryAfter = null, help = 'docs', extra = {} }) {
 	const wait = retryable ? seconds(retryAfter, null) : null;
 	const url = helpUrl(help);
-	const retryLine = retryable ? (wait ? `Retry in ${wait} s.` : 'Retry now.') : 'Retrying the same call will not help.';
+	const retryLine = retryable ? (wait ? (wait > 120 ? `Retry in about ${spokenWait(wait)}, not before.` : `Retry in ${wait} s.`) : 'Retry now.') : 'Retrying the same call will not help.';
 	return {
 		content: [{ type: 'text', text: `${message} ${retryLine} Help: ${url}` }],
 		structuredContent: {
@@ -120,6 +121,16 @@ export function classifyToolError(err) {
 				retryAfter: seconds(err.retryAfter, 15),
 				help: 'status',
 				extra,
+			};
+		// Our own limit, not a busy engine: it resets at a known time, so say when.
+		case 'spend_limited':
+			return {
+				code: CODES.RATE_LIMITED,
+				message: '3D generation is at capacity for now, so no job was started.',
+				retryable: true,
+				retryAfter: seconds(err.retryAfter, 60),
+				help: 'status',
+				extra: { ...extra, reason: 'spend_limited', ...(err.resetAt ? { reset_at: err.resetAt } : {}) },
 			};
 		case 'safety_blocked':
 			return {

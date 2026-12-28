@@ -472,11 +472,28 @@ function busyMessage(err) {
 			`Tell the user they have used today's generations and can make more after ${err.resetAt}; do not retry before then.`
 		);
 	}
+	if (err?.reason === 'spend_limited') return capacityMessage(err.serverMessage, wait, err.resetAt);
 	const what = err?.serverMessage || 'The 3D generator is busy right now and started nothing.';
 	if (hasWait && wait > LONG_WAIT_S) {
 		return `${what} Nothing was started or charged. Tell the user the reason and the wait (about ${spokenWait(wait)}), and do not call this tool again before then.`;
 	}
 	return `${what} Tell the user the generator is busy, then call this tool again ${again} with the same arguments.`;
+}
+
+// Generation is at capacity until a known time. The person needs that time, and
+// the assistant needs to know an earlier call meets the same answer.
+function capacityMessage(said, wait, resetAt) {
+	return `${said || AT_CAPACITY} ${capacityRemedy(wait, resetAt)}`;
+}
+
+const AT_CAPACITY = '3D generation is at capacity for now.';
+
+function capacityRemedy(wait, resetAt) {
+	const when = wait > 0 ? `in about ${spokenWait(wait)}` : 'later';
+	return (
+		`Nothing was started. Tell the user generation is at capacity and that they can try again ${when}` +
+		`${resetAt ? ` (after ${resetAt})` : ''}; do not call this tool again before then.`
+	);
 }
 
 // The machine-readable reason a submit was refused, beside the message: a
@@ -488,6 +505,7 @@ function failureFacts(err) {
 	const wait = Number(err.retryAfter);
 	return {
 		failure_code: String(err.code),
+		...(err.reason ? { reason: String(err.reason) } : {}),
 		...(Number.isFinite(wait) && wait > 0 ? { retry_after: Math.ceil(wait) } : {}),
 		...(err.limit ? { limit: String(err.limit) } : {}),
 		...(err.resetAt ? { reset_at: String(err.resetAt) } : {}),
@@ -1234,6 +1252,13 @@ export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job
 		// The generator's own reason when it gave one (a used-up allowance, engines
 		// restarting); the generic wording only when it did not.
 		const stated = typeof data.error === 'string' && data.error.trim() && !/too busy to start/i.test(data.error) ? data.error.trim() : null;
+		if (data.refusal === 'spend_limited') {
+			const resetAt = typeof data.reset_at === 'string' ? data.reset_at : null;
+			const said = stated || AT_CAPACITY;
+			const result = jobFailure({ jobId, message: said, remedy: capacityRemedy(wait, resetAt), reason: 'spend_limited', retryAfter: wait });
+			if (resetAt) result.structuredContent = { ...result.structuredContent, reset_at: resetAt };
+			return completeRun(result, { base, jobId, data, failure: said });
+		}
 		const message = stated || 'The 3D generator was too busy to start this generation, so nothing is waiting in line for it.';
 		const result = jobFailure({
 			jobId,

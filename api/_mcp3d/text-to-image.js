@@ -36,7 +36,7 @@ import {
 	statedRetryAfterSeconds,
 	MAX_STATED_WAIT_SECONDS,
 } from '../_lib/image-rung-breaker.js';
-import { isSpendRefusal } from '../_lib/spend-guard.js';
+import { SPEND_REFUSED_HEADER, isSpendRefusal } from '../_lib/spend-guard.js';
 import { paidLaneDown, notePaidLaneFailure } from '../_lib/forge-capacity.js';
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { vertexImageConfigured } from '../_lib/gcp-credentials.js';
@@ -1050,6 +1050,8 @@ async function walkLadder(prompt, { aspectRatio = '1:1', skipNim = false, seed, 
 		if (isSpendRefusal(res)) {
 			throw Object.assign(new Error('Image generation is briefly busy upstream, please retry in a few seconds.'), {
 				code: 'rate_limited',
+				provider: 'replicate',
+				bucket: res.headers.get(SPEND_REFUSED_HEADER),
 				providerDetail: detail,
 				retryAfter: SPEND_REFUSED_RETRY_S,
 			});

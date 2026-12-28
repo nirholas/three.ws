@@ -28,6 +28,7 @@ import { getRedisBurn } from './redis-usage.js';
 import { probeLlmHealth } from './llm-health.js';
 import { readGenerationMetrics, readSubmitOutcomes } from './forge-events.js';
 import { providersInCooldown, providerCooldownEntry } from './provider-health.js';
+import { nimLastFailure } from './nvcf-lane-health.js';
 import { handoverBudget, handoverCounts } from './forge-failover.js';
 import { hfLaneCooling, laneCooldownKey, laneBreakerKeys, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
 import { freeLaneOutage, notePaidLaneProbe, spokenWait } from './forge-capacity.js';
@@ -206,16 +207,20 @@ async function probeNvidia() {
 	// degraded invoke path shows up here too instead of only surfacing once a
 	// caller's own request has already timed out.
 	const cooling = await providersInCooldown([NVIDIA_LANE_COOLDOWN_KEY]).catch(() => new Map());
+	// What the generate endpoint last answered, so the report names the fault and
+	// not only that there was one.
+	const last = await nimLastFailure();
+	const failure = last ? { last_failure: last } : {};
 	if (cooling.has(NVIDIA_LANE_COOLDOWN_KEY)) {
 		return result(
 			id,
 			'degraded',
 			'NVIDIA NIM authenticated, but a recent real generation failed and the free lane is cooling down — requests may fail over to a paid lane.',
-			{ latency_ms: latency },
+			{ latency_ms: latency, ...failure },
 		);
 	}
 	// 404 (synthetic id not found) or any 2xx means the key authenticated.
-	return result(id, 'ok', 'NVIDIA NIM accepted authentication; the free lane is live.', { latency_ms: latency });
+	return result(id, 'ok', 'NVIDIA NIM accepted authentication; the free lane is live.', { latency_ms: latency, ...failure });
 }
 
 // Hugging Face Spaces (the free `huggingface` image→3D lane): a whoami-v2

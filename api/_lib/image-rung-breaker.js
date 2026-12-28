@@ -65,6 +65,10 @@ export const MAX_STATED_WAIT_SECONDS = 600;
 // that failed every probe is still tried four times an hour, so it comes back on
 // its own once the provider recovers.
 export const MAX_ESCALATED_COOLDOWN_SECONDS = 900;
+// An account that is out of credit stays out until someone tops it up. Asked
+// every five minutes, the two routed Hugging Face rungs collected the same 402
+// all day (2026-12-28), so each repeat doubles the pause, up to this.
+export const MAX_CREDIT_COOLDOWN_SECONDS = 6 * 3_600;
 // How long after a cooldown ends the breaker remembers it was tripped. Inside
 // this window the rung is half-open: one probe at a time. Past it, a rung that
 // nobody asked for is simply closed again.
@@ -206,7 +210,8 @@ export async function admitRung(key, entry, { leaseSeconds = SHORT_COOLDOWN_SECO
  * already tripped doubles the previous cooldown (60, 120, 240, 480 s, capped at
  * MAX_ESCALATED_COOLDOWN_SECONDS), so a rung that is dead rather than blipping
  * stops costing a real request every minute. A success closes the breaker and
- * resets it. Auth, credit and stated-wait cooldowns are never escalated.
+ * resets it. Repeated credit failures always double (5, 10, 20 min, ... capped at
+ * MAX_CREDIT_COOLDOWN_SECONDS). Auth and stated-wait cooldowns never escalate.
  * `refusedPrompt`: the prompt this call sent. A content filter's refusal is a
  * verdict on that prompt and parks nothing, until REFUSED_PROMPTS_LIMIT
  * different prompts were refused in a row: then the breaker opens as
@@ -231,6 +236,9 @@ export async function recordRungFailure(key, err, { paymentIsThrottle = false, s
 			const previous = await cacheGet(`${RECORD_PREFIX}${key}`).catch(() => null);
 			if (escalate && SHORT_CLASSES.has(failure.failureClass) && SHORT_CLASSES.has(previous?.failureClass) && previous.cooldownSeconds > 0) {
 				cooldownSeconds = Math.min(MAX_ESCALATED_COOLDOWN_SECONDS, Math.max(cooldownSeconds, previous.cooldownSeconds * 2));
+			}
+			if (failure.failureClass === 'credits' && previous?.failureClass === 'credits' && previous.cooldownSeconds > 0) {
+				cooldownSeconds = Math.min(MAX_CREDIT_COOLDOWN_SECONDS, Math.max(cooldownSeconds, previous.cooldownSeconds * 2));
 			}
 			await cacheSet(
 				`${RECORD_PREFIX}${key}`,

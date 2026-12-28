@@ -277,6 +277,7 @@ describe('replicate provider — create-prediction throttle', () => {
 				});
 			const assertion = expect(pending).rejects.toMatchObject({
 				code: 'rate_limited',
+				provider: 'replicate',
 				status: 429,
 				retryAfter: 3,
 				providerDetail: RAW_DETAIL, // retained for server logs
@@ -289,6 +290,18 @@ describe('replicate provider — create-prediction throttle', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+});
+
+describe('replicate provider: our own spending limit', () => {
+	it('is its own error with the limit and the real reset, asked once and never capped at 12 s', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		globalThis.fetch = vi.fn(async () => new Response('{"detail":"at capacity"}', { status: 429, headers: { 'x-spend-refused': 'hour', 'retry-after': '1740' } }));
+		const provider = await freshProvider();
+		const err = await provider.submit({ mode: 'reconstruct', params: { images: ['https://img/a.jpg'] }, sourceUrl: 'https://img/a.jpg' }).catch((e) => e);
+		expect(err).toMatchObject({ code: 'spend_limited', bucket: 'hour', provider: 'replicate', status: 429, providerStatus: 429, retryAfter: 1740 });
+		expect(Date.parse(err.resetAt) - Date.now()).toBeGreaterThan(1_700_000);
+		expect(globalThis.fetch).toHaveBeenCalledTimes(1);
 	});
 });
 

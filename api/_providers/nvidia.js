@@ -157,6 +157,13 @@ const INVOKE_RETRY_MAX_MS = 6_000;
 // budget; only a slow-failing gateway forfeits retries — which is exactly the
 // case where they aren't worth the client's patience anyway.
 const SUBMIT_PHASE_DEADLINE_MS = 30_000;
+
+// A lane whose last submits failed is asked with a short leash. A gateway that
+// works hands a slow job back as a pollable 202 once this window ends, so a
+// recovered lane still takes the job; a dead one costs the caller seconds, not
+// the 32 s it cost every probing request on 2026-12-27 and 2026-12-28.
+const PROBE_POLL_SECONDS = 5;
+const PROBE_TIMEOUT_MS = 10_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Backoff between invoke retries: exponential (base · 2^(n-1), capped) with full
@@ -434,7 +441,8 @@ export function createNvidiaProvider() {
 	// POST the invoke request. Returns either { done:true, glb } when the
 	// generation completed synchronously (200) or { done:false, reqId } when NVCF
 	// accepted it for async processing (202). Throws normalized provider errors.
-	async function postInvoke(body, extraHeaders) {
+	async function postInvoke(body, extraHeaders, { probe = false } = {}) {
+		const maxAttempts = probe ? 1 : MAX_INVOKE_ATTEMPTS;
 		let lastErr = null;
 		const phaseStart = Date.now();
 		// True once the overall submit-phase budget (SUBMIT_PHASE_DEADLINE_MS) is
@@ -443,14 +451,14 @@ export function createNvidiaProvider() {
 		// still bails with time left for forge.js's own lane fallback to run,
 		// instead of stacking MAX_INVOKE_ATTEMPTS full attempts unconditionally.
 		const deadlineExceeded = () => Date.now() - phaseStart >= SUBMIT_PHASE_DEADLINE_MS;
-		for (let attempt = 1; attempt <= MAX_INVOKE_ATTEMPTS; attempt++) {
+		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
 			let res;
 			try {
 				res = await fetch(TRELLIS_INVOKE_URL, {
 					method: 'POST',
-					headers: { ...invokeHeaders, ...extraHeaders },
+					headers: { ...invokeHeaders, ...(probe ? { 'nvcf-poll-seconds': String(PROBE_POLL_SECONDS) } : {}), ...extraHeaders },
 					body: JSON.stringify(body),
-					signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
+					signal: AbortSignal.timeout(probe ? PROBE_TIMEOUT_MS : SUBMIT_TIMEOUT_MS),
 				});
 			} catch (err) {
 				lastErr = Object.assign(new Error(`nvidia unreachable: ${err?.message}`), {
@@ -464,7 +472,7 @@ export function createNvidiaProvider() {
 				// next lane fast. A genuine socket/DNS blip (not a timeout) still gets one
 				// retry, so a single dropped connection doesn't fail the whole free lane.
 				const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-				if (!timedOut && attempt < MAX_INVOKE_ATTEMPTS && !deadlineExceeded()) {
+				if (!timedOut && attempt < maxAttempts && !deadlineExceeded()) {
 					await sleep(invokeRetryDelayMs(attempt));
 					continue;
 				}
@@ -506,7 +514,7 @@ export function createNvidiaProvider() {
 			// is momentarily unavailable. Drain the body so the socket frees, then
 			// retry once; everything else (auth, quota, 4xx, 429) is terminal here and
 			// surfaced as a normalized provider error the forge layer routes around.
-			if (GATEWAY_RETRY_STATUSES.has(res.status) && attempt < MAX_INVOKE_ATTEMPTS) {
+			if (GATEWAY_RETRY_STATUSES.has(res.status) && attempt < maxAttempts) {
 				await res.text().catch(() => {});
 				const retryAfter = res.headers.get('retry-after');
 				lastErr = providerError(res.status, undefined, retryAfter);
@@ -555,9 +563,10 @@ export function createNvidiaProvider() {
 
 	return {
 		// Native text→3D. Returns a poll handle, or a ready R2 GLB URL when NVCF
-		// completed the job within the submit request.
-		async textTo3d({ prompt, tier, seed } = {}) {
-			const parsed = await postInvoke(buildTextBody({ prompt, tier, seed }), {});
+		// completed the job within the submit request. `probe`: the lane has been
+		// failing, so ask once with a short time limit.
+		async textTo3d({ prompt, tier, seed, probe = false } = {}) {
+			const parsed = await postInvoke(buildTextBody({ prompt, tier, seed }), {}, { probe });
 			return finishSubmit('text-to-3d', parsed);
 		},
 

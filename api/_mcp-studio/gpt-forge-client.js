@@ -148,13 +148,16 @@ function submitHeaders(auth, withInternal) {
 // is a fact about this request: a place in the image waiting line (429
 // forge_queued, with its position and start time), a daily limit, or a 503
 // that states a wait. A plain rate_limited 429's copy ("queued behind a few
-// others") promised a place no queue held, so it is left out.
+// others") promised a place no queue held, so it is left out. A spending limit
+// (reason spend_limited) is a fact too: its message says when making resumes.
 function busyFailure(data) {
 	const queued = data?.error === 'forge_queued';
+	const atCapacity = data?.reason === 'spend_limited';
 	const message = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : '';
 	return failure('busy', message || 'the 3D generator is busy; try again shortly', {
 		retryAfter: data?.retry_after ?? data?.check_again_seconds,
-		...(message && data?.error !== 'rate_limited' ? { serverMessage: message } : {}),
+		...(message && (atCapacity || data?.error !== 'rate_limited') ? { serverMessage: message } : {}),
+		...(atCapacity ? { reason: 'spend_limited' } : {}),
 		...(data?.limit ? { limit: String(data.limit) } : {}),
 		...(data?.reset_at ? { resetAt: String(data.reset_at) } : {}),
 		...(queued

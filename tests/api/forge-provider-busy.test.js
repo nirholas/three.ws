@@ -62,9 +62,11 @@ vi.mock('../../api/_lib/rate-limit.js', async (importActual) => {
 	};
 });
 
+const { classifyThrottle } = await import('../../src/forge-throttle.js');
+const { startForge } = await import('../../api/_mcp-studio/gpt-forge-client.js');
 const { default: forgeHandler } = await import('../../api/forge.js');
 const { default: gptForgeHandler } = await import('../../api/gpt-forge.js');
-const { notePaidLaneFailure } = await import('../../api/_lib/forge-capacity.js');
+const { notePaidLaneFailure, noteFreeQuotaReset } = await import('../../api/_lib/forge-capacity.js');
 const { clearProviderCooldown } = await import('../../api/_lib/provider-health.js');
 const { laneCooldownKey, resetLaneHealthCache } = await import('../../api/_lib/forge-lane-health.js');
 
@@ -184,6 +186,75 @@ describe.each([
 		expect(res.body.error).toBe('provider_busy');
 		expect(res.body.retry_backends || []).not.toContain('trellis');
 		expect(replicateSubmit).not.toHaveBeenCalled();
+	});
+
+	describe('a spending limit refused the paid engine', () => {
+		const MONEY = /replicate|dollar|credit|billing|payment|spend|\$/i;
+		const limited = refuse({ message: 'Generation is at capacity for now.', code: 'spend_limited', status: 429, providerStatus: 429, provider: 'replicate', bucket: 'person', retryAfter: 7200, resetAt: new Date(Date.now() + 7_200_000).toISOString() });
+		const paidPick = { ...photoPick, backend: 'trellis' };
+		beforeEach(() => {
+			replicateSubmit.mockImplementation(limited);
+		});
+
+		it('with no other engine: 429, the real wait, when it resets, and no word of money', async () => {
+			delete process.env.HF_TOKEN;
+			const res = await post(handler, paidPick);
+			expect(res.statusCode).toBe(429);
+			expect(res.body).toMatchObject({ error: 'rate_limited', reason: 'spend_limited' });
+			expect(res.body.retry_after).toBeGreaterThan(7000);
+			expect(Number(res.headers['retry-after'])).toBe(res.body.retry_after);
+			expect(Date.parse(res.body.reset_at)).toBeGreaterThan(Date.now() + 7_000_000);
+			// The assistant's client reads `message`; the page must not call this the person's own limit.
+			expect(res.body.message).toBe(res.body.error_description);
+			const page = classifyThrottle({ status: 429, body: res.body, headers: res.headers });
+			expect(page).toMatchObject({ kind: 'provider_busy', autoRetry: false });
+			vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(res.body), { status: 429 })));
+			const relayed = await startForge('https://three.ws', { prompt: 'a mug' }).catch((e) => e);
+			vi.unstubAllGlobals();
+			expect(relayed).toMatchObject({ code: 'busy', reason: 'spend_limited', serverMessage: res.body.message, resetAt: res.body.reset_at });
+			const said = res.body.message;
+			expect(said).toMatch(/at capacity for now.*2 hours/);
+			expect(said).not.toMatch(MONEY);
+		});
+
+		it('a region the free engine may not serve gets the same honest answer', async () => {
+			const res = await post(handler, paidPick, { 'x-client-region': 'DE' });
+			expect(res.statusCode).toBe(429);
+			expect(res.body.reason).toBe('spend_limited');
+			expect(hfSubmit).not.toHaveBeenCalled();
+		});
+
+		it('still falls through to a free engine that can take it', async () => {
+			hfSubmit.mockImplementation(async () => ({ extJobId: 'hf-packed-job' }));
+			const res = await post(handler, paidPick);
+			expect(res.statusCode).toBe(200);
+			expect(res.body.backend).toBe('huggingface');
+		});
+
+		it('when the free engine is out for longer than the limit, the sooner time is stated', async () => {
+			// The real provider records this when its quota runs out.
+			await noteFreeQuotaReset(11_000);
+			const res = await post(handler, paidPick);
+			expect(res.statusCode).toBe(429);
+			expect(res.body.reason).toBe('spend_limited');
+			expect(res.body.retry_after).toBeLessThanOrEqual(7200);
+		});
+
+		it('the next person still gets the paid engine', async () => {
+			delete process.env.HF_TOKEN;
+			await post(handler, paidPick);
+			replicateSubmit.mockImplementation(async () => ({ extJobId: 'replicate-job-2' }));
+			const next = await post(handler, paidPick);
+			expect(next.statusCode).toBe(200);
+			expect(next.body.backend).toBe('trellis');
+		});
+
+		it('refused at the last rung, it does not pause the engine either', async () => {
+			process.env.HF_TOKEN = 'hf_test';
+			await post(handler, photoPick);
+			replicateSubmit.mockImplementation(async () => ({ extJobId: 'replicate-job-3' }));
+			expect((await post(handler, photoPick)).body.backend).toBe('trellis');
+		});
 	});
 
 	it('our own background jobs never reach the paid engine this way', async () => {
