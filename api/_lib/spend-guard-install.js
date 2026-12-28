@@ -4,3 +4,6 @@
 import { installSpendGuard } from './spend-guard.js';
 
 installSpendGuard();
+
+// The build rejects any file under api/ that exports nothing.
+export {};
