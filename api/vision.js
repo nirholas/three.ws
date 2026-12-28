@@ -161,7 +161,7 @@ export default wrap(async function handler(req, res) {
 			timeoutMs: Math.min(VISION_TIMEOUT_MS, chainBudgetMs),
 			deadlineMs: chainBudgetMs,
 			track: { userId, tool: 'api/vision' },
-			keyless: true,
+			keyless: 'ovh',
 		});
 		return json(
 			res,

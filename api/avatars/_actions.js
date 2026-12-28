@@ -812,13 +812,13 @@ Given a screenshot of a 3D avatar, respond with ONLY a JSON object:
 Respond with nothing else — no markdown, no explanation.`;
 
 // Classify an avatar thumbnail with the platform vision chain (api/_lib/vision.js:
-// free lanes first, the keyless ones included), then paid Anthropic as the
+// free lanes first), then paid Anthropic as the
 // last-resort backstop. It used to carry its own free lanes on Llama 3.2 11B
 // Vision, which OpenRouter dropped and NVIDIA retired (410), so with no
 // Anthropic credit every auto-tag failed.
 async function classifyAvatarImage({ thumbUrl, prompt, env }) {
 	const attempts = [
-		async () => (await describeImage({ prompt, imageUrl: thumbUrl, maxTokens: 256, timeoutMs: VISION_TIMEOUT_MS, deadlineMs: 2 * VISION_TIMEOUT_MS, keyless: true, track: { tool: 'avatar/auto-tag' } })).text,
+		async () => (await describeImage({ prompt, imageUrl: thumbUrl, maxTokens: 256, timeoutMs: VISION_TIMEOUT_MS, deadlineMs: 2 * VISION_TIMEOUT_MS, keyless: 'ovh', track: { tool: 'avatar/auto-tag' } })).text,
 	];
 	if (env.ANTHROPIC_API_KEY) {
 		attempts.push(async () => {

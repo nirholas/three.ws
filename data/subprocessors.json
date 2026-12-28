@@ -113,64 +113,72 @@
 		{
 			"name": "OpenRouter",
 			"group": "ai",
-			"purpose": "Chat inference failover lane, routed to free-tier models.",
+			"purpose": "Chat inference failover lane and image understanding, routed to free-tier models.",
 			"data": [
-				"Chat prompts and responses"
+				"Chat prompts and responses",
+				"Images sent for description, including avatar thumbnails"
 			],
 			"region": "Provider-managed; the downstream model host varies per request",
 			"evidence": [
 				"api/chat.js",
-				"api/_lib/chat-models.js"
+				"api/_lib/chat-models.js",
+				"api/_lib/vision.js"
 			],
 			"terms": "https://openrouter.ai/docs/features/privacy-and-logging"
 		},
 		{
 			"name": "NVIDIA",
 			"group": "ai",
-			"purpose": "Chat inference failover lane, speech recognition, Audio2Face lip-sync, and the hosted Microsoft TRELLIS text-to-3D lane (NVIDIA API catalog and NVCF).",
+			"purpose": "Chat inference failover lane, image understanding, speech recognition, Audio2Face lip-sync, and the hosted Microsoft TRELLIS text-to-3D lane (NVIDIA API catalog and NVCF).",
 			"data": [
 				"Chat prompts",
 				"Voice audio sent for transcription",
-				"Text-to-3D prompts"
+				"Text-to-3D prompts",
+				"Images sent for description, including avatar thumbnails"
 			],
 			"region": "Provider-managed",
 			"evidence": [
 				"api/chat.js",
 				"api/asr.js",
-				"api/_lib/forge-tiers.js"
+				"api/_lib/forge-tiers.js",
+				"api/_lib/vision.js"
 			],
 			"terms": "https://www.nvidia.com/en-us/about-nvidia/privacy-policy/"
 		},
 		{
 			"name": "OpenAI",
 			"group": "ai",
-			"purpose": "Paid chat backstop when every free lane is unavailable, and text embeddings for search and memory. Its free moderation endpoint is also a check in the safety screen that runs before a model is listed publicly: it receives the model's prompt and preview images.",
+			"purpose": "Paid chat and image-understanding backstop when every free lane is unavailable, and text embeddings for search and memory. Its free moderation endpoint is also a check in the safety screen that runs before a model is listed publicly: it receives the model's prompt and preview images.",
 			"data": [
 				"Chat prompts and responses",
 				"Text sent for embedding",
-				"Prompts and preview images of models submitted for public listing"
+				"Prompts and preview images of models submitted for public listing",
+				"Images sent for description, including avatar thumbnails"
 			],
 			"region": "Provider-managed",
 			"evidence": [
 				"api/_lib/llm.js",
 				"api/_lib/embeddings.js",
-				"api/_lib/content-safety.js"
+				"api/_lib/content-safety.js",
+				"api/_lib/vision.js"
 			],
 			"terms": "https://developers.openai.com/api/docs/guides/your-data"
 		},
 		{
 			"name": "Google Vertex AI",
 			"group": "ai",
-			"purpose": "Gemini chat anchor at the end of the failover order and Imagen image generation, billed to our own Google Cloud project.",
+			"purpose": "Gemini chat and image-understanding anchor at the end of the failover order and Imagen image generation, billed to our own Google Cloud project.",
 			"data": [
 				"Chat prompts and responses",
-				"Image prompts"
+				"Image prompts",
+				"Images sent for description, including avatar thumbnails"
 			],
 			"region": "us-central1 (Gemini chat); global endpoint (Imagen)",
 			"evidence": [
 				"api/chat.js",
 				"api/_lib/llm.js",
-				"api/_lib/ai-image-lanes.js"
+				"api/_lib/ai-image-lanes.js",
+				"api/_lib/vision.js"
 			],
 			"terms": "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/data-governance"
 		},
@@ -179,7 +187,7 @@
 			"group": "ai",
 			"purpose": "Image understanding and a text inference lane. Also the text and image checks of the safety screen that runs before a model is listed publicly.",
 			"data": [
-				"Images sent for description",
+				"Images sent for description, including avatar thumbnails",
 				"Prompts",
 				"Prompts and preview images of models submitted for public listing"
 			],
@@ -207,30 +215,37 @@
 		{
 			"name": "Kilo Code",
 			"group": "ai",
-			"purpose": "Keyless failover text inference (Nemotron models on Kilo's free gateway). Reached only when the keyed providers above refuse or are rate limited.",
+			"purpose": "Keyless failover text inference and image understanding (Nemotron models on Kilo's free gateway). Reached only when the keyed providers above refuse or are rate limited.",
 			"data": [
-				"Prompts and responses for agent replies, prompt enhancement and text features"
+				"Prompts and responses for agent replies, prompt enhancement and text features",
+				"Photos and sketches sent for CAD modelling, scene pictures, and rendered views of models being reviewed"
 			],
 			"region": "United States",
 			"evidence": [
 				"api/_lib/llm.js",
 				"api/_lib/agent-turn.js",
-				"api/_lib/feedback/triage.js"
+				"api/_lib/feedback/triage.js",
+				"api/_lib/vision.js",
+				"api/_lib/cad/photos.js"
 			],
 			"terms": "https://kilo.ai/terms"
 		},
 		{
 			"name": "OVHcloud AI Endpoints",
 			"group": "ai",
-			"purpose": "Keyless failover text inference (Llama 3.3 70B), anonymous tier. Reached only when earlier providers refuse.",
+			"purpose": "Keyless text inference, anonymous tier: some of the open models offered in chat, and a failover when earlier providers refuse. Image understanding when the other image providers are unavailable, if switched on.",
 			"data": [
-				"Prompts and responses for agent replies, prompt enhancement and text features"
+				"Prompts and responses for agent replies, prompt enhancement and text features",
+				"Images sent for description, including avatar thumbnails, once image understanding is switched on"
 			],
 			"region": "European Union",
 			"evidence": [
 				"api/_lib/llm.js",
 				"api/_lib/agent-turn.js",
-				"api/_lib/feedback/triage.js"
+				"api/_lib/feedback/triage.js",
+				"api/_lib/vision.js",
+				"api/vision.js",
+				"api/_lib/model-roster.js"
 			],
 			"terms": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/"
 		},
