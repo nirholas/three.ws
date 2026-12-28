@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-28",
+			"title": "A shorter homepage",
+			"summary": "The homepage no longer ends with the \"See it in action\" and \"Your AI deserves a body\" sections. It now closes on the live agents grid, and the page loads two fewer 3D scenes.",
+			"tags": ["improvement"],
+			"link": "/"
+		},
+		{
+			"date": "2026-12-28",
 			"title": "Print without a slicer",
 			"summary": "The Print page can now make the file your printer reads, with the print time and filament weight. Save it for a USB stick or SD card, or send it straight to a Klipper or OctoPrint printer on your network from Chrome or Edge.",
 			"tags": ["feature"],

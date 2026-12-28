@@ -3,7 +3,7 @@
 // Browsers cap simultaneous WebGL contexts (~16 in Chrome). The <agent-3d>
 // element (see element.js) caps how many live viewers it keeps so a grid of
 // avatars never exhausts that budget — but it only counts *its own* viewers.
-// Standalone renderers on the same page (the homepage avatar-drop, walk
+// Standalone renderers on the same page (the homepage walk
 // preview, footer bot, pricing avatar, …) are invisible to that accounting,
 // so a busy landing page can still cross the limit and trigger
 // "Too many active WebGL contexts. Oldest context will be lost."

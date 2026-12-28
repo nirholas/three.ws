@@ -1754,67 +1754,6 @@
 		.wyg-card:hover .wyg-card-link { gap: 10px; }
 		.wyg-card-link::after { content: "\2192"; }
 
-		/* ── V4-STYLE IMMERSIVE CLOSE ────────────────────────────────── */
-		.vclose {
-			position: relative; min-height: 100vh;
-			display: flex; align-items: center; justify-content: center;
-			overflow: hidden; border-top: 1px solid var(--hairline);
-		}
-		.vclose-agent {
-			position: absolute; inset: 0; width: 100%; height: 100%;
-			display: block; z-index: 1;
-			opacity: 0; transition: opacity var(--duration-slow) var(--ease-standard);
-		}
-		.vclose-agent.loaded { opacity: 1; }
-		.vclose-grid {
-			position: absolute; inset: 0; z-index: 0; pointer-events: none;
-			background-image:
-				linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-				linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-			background-size: 60px 60px;
-			mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
-		}
-		.vclose-vignette {
-			position: absolute; inset: 0; z-index: 2; pointer-events: none;
-			background: radial-gradient(ellipse 100% 100% at 50% 50%, transparent 30%, rgba(5,5,5,0.92) 100%);
-		}
-		.vclose-overlay {
-			position: relative; z-index: 3;
-			display: flex; flex-direction: column; align-items: center;
-			text-align: center; gap: 24px;
-			padding: 80px 32px;
-			max-width: 720px; margin: 0 auto;
-		}
-		.vclose-eyebrow {
-			font-family: var(--font-mono); font-size: 11px;
-			letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-3);
-			display: flex; align-items: center; gap: 8px;
-		}
-		.vclose-eyebrow::before {
-			content: ""; width: 5px; height: 5px; border-radius: 50%;
-			background: var(--text-3); box-shadow: 0 0 5px var(--text-3);
-			animation: pulse-green 2.4s ease-in-out infinite;
-		}
-		.vclose-title {
-			font-family: var(--font-display);
-			font-size: clamp(48px, 7vw, 96px);
-			line-height: 0.92; letter-spacing: -0.045em;
-			font-weight: 600; margin: 0; color: var(--text);
-		}
-		.vclose-title em { font-style: normal; color: var(--text-3); font-weight: 500; }
-		.vclose-sub {
-			font-size: 17px; color: var(--text-2); max-width: 460px; line-height: 1.55; margin: 0;
-		}
-		.vclose-chips {
-			display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
-			margin-top: 8px;
-		}
-		@media (prefers-reduced-motion: reduce) {
-			.vclose-eyebrow::before { animation: none !important; }
-			.vclose-agent { opacity: 1 !important; transition: none !important; }
-		}
-
-
 		/* ── PLAYGROUND ──────────────────────────────────────────── */
 		.pg {
 			border: 1px solid var(--hairline); border-radius: 14px;
@@ -2196,46 +2135,6 @@
 			position: absolute; inset: 0;
 			width: 100%; height: 100%; border: 0;
 			background: var(--surface-2);
-		}
-
-		/* ── AVATAR DROP ──────────────────────────────────────────────── */
-		.body-drop {
-			position: relative;
-			min-height: 70vh;
-			display: flex;
-			align-items: center;
-			overflow: visible;
-		}
-		.body-drop-content {
-			position: relative; z-index: 10;
-			max-width: 560px;
-			padding: 80px 0 140px;
-		}
-		.body-drop-title {
-			font-family: var(--font-display);
-			font-size: clamp(44px, 5.5vw, 80px);
-			line-height: 0.95; letter-spacing: -0.04em;
-			font-weight: 600; margin: 0 0 24px;
-		}
-		.body-drop-title em { font-style: normal; color: var(--text-3); font-weight: 500; }
-		#drop-sit-line {
-			text-shadow: var(--drop-shadow, none);
-			transition: text-shadow var(--duration-instant) var(--ease-standard);
-		}
-		.body-drop-sub {
-			font-size: 17px; color: var(--text-2);
-			max-width: 440px; line-height: 1.55; margin: 0 0 44px;
-		}
-		#drop-canvas {
-			position: absolute; inset: 0;
-			width: 100%; height: 100%;
-			pointer-events: none; z-index: 20;
-		}
-		.body-drop .cta-row { position: relative; z-index: 10; }
-		.body-drop .btn { transform-origin: bottom center; will-change: transform; }
-		@media (max-width: 720px) {
-			.body-drop { min-height: auto; }
-			.body-drop-content { padding: 48px 0 100px; }
 		}
 
 		/* ── MANIFESTO ──────────────────────────────────────────── */
@@ -2724,8 +2623,7 @@
 			/* Primary CTAs need a comfortable 44px touch target on phones. The
 			   shared .btn system runs ~37px tall by default — lift only the
 			   homepage's lead actions, leaving the desktop button height intact. */
-			.hero-photo, .hero-more-link, .cta-card .cta-row .btn,
-			.body-drop .cta-row .btn { min-height: 44px; }
+			.hero-photo, .hero-more-link, .cta-card .cta-row .btn { min-height: 44px; }
 		}
 
 		/* ── Oracle conviction mini-cards (home section) ─────────────── */
