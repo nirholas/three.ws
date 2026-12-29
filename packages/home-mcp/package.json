@@ -1,0 +1,59 @@
+{
+	"name": "@three-ws/home-mcp",
+	"version": "0.1.1",
+	"mcpName": "io.github.nirholas/home-mcp",
+	"description": "Give any MCP assistant safe control of a real Home Assistant house: floors, rooms and live state, the household's own scenes, and service calls behind a physical-action gate that refuses anything which opens the house.",
+	"type": "module",
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/home-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"home-assistant",
+		"smart-home",
+		"iot",
+		"agent",
+		"three.ws"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"home-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "vitest run tests",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"@three-ws/home-bridge": "^0.1.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.2"
+	}
+}
