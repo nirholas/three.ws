@@ -1,0 +1,31 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/client-side-web-part-manifest.schema.json",
+  "id": "48142dc8-f38f-4530-b043-74e53f57a6bd",
+  "alias": "ThreeWsAgentWebPart",
+  "componentType": "WebPart",
+  "version": "*",
+  "manifestVersion": 2,
+  "requiresCustomScript": false,
+  "supportedHosts": ["SharePointWebPart", "SharePointFullPage", "TeamsTab", "TeamsPersonalApp"],
+  "supportsThemeVariants": true,
+  "supportsFullBleed": true,
+  "preconfiguredEntries": [{
+    "groupId": "cf066440-0614-43d6-98ae-0b31cf14c7c3",
+    "group": { "default": "Media and content" },
+    "title": { "default": "three.ws Agent" },
+    "description": { "default": "A live, animated three.ws 3D agent that visitors can watch and talk to." },
+    "officeFabricIconFontName": "Robot",
+    "searchablePropertyNames": ["title", "agentName"],
+    "properties": {
+      "agentId": "",
+      "agentName": "",
+      "title": "",
+      "height": 520,
+      "background": "transparent",
+      "framing": "full",
+      "autoplay": true,
+      "chat": true,
+      "namePlate": false
+    }
+  }]
+}
