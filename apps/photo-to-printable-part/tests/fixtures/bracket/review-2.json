@@ -1,0 +1,20 @@
+{
+  "step": "review-2",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Test fixture, written by hand to walk every branch of the pipeline: a build error, a parameter-only revision, a model revision, and a clean stop.",
+  "response": {
+    "summary": "The upright is right now, but the rib between the plates is missing.",
+    "mismatches": [
+      {
+        "feature": "gusset",
+        "kind": "missing",
+        "severity": "high",
+        "description": "The photo shows a triangular rib between the base and the upright; the model has none.",
+        "parameter": "",
+        "suggested_value_mm": null
+      }
+    ]
+  },
+  "usage": {}
+}
