@@ -1,0 +1,11 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "notes": "Hexagonal prism with a plain through hole at the M8 nominal size; face chamfers left out.",
+    "code": "across_flats = 13.0  # measured: given\nnut_h = 6.8  # assumed: ISO 4032 M8 height\nthread_d = 8.0  # assumed: M8 nominal, modelled as a plain hole\n\n# A hexagon's corner radius is half the across-flats distance over cos(30).\ncorner_r = across_flats / 2 / math.cos(math.radians(30))\n\nwith BuildPart() as nut:\n    with BuildSketch():\n        RegularPolygon(corner_r, 6)\n    extrude(amount=nut_h)\n    # The thread is a plain hole at the nominal size: tap it, or use a self-tapping bolt.\n    Hole(thread_d / 2)\n\nresult = nut.part\n"
+  },
+  "usage": {}
+}
