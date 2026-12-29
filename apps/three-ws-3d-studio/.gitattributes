@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+# Binary assets
+*.mp4 binary
+*.png binary
+*.jpg binary
+
+# Language stats: count the scripts, not generated results or the demo build
+listings/** linguist-documentation
+demo/** linguist-documentation
