@@ -1,0 +1,4 @@
+# The tests.
+-r requirements.txt
+pytest==9.2.0
+trimesh==5.2.6
