@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new check, format, preset or tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The problem or use case, such as a blank-canvas cause the probe misses, a budget, an embed target or a file format.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: example
+    attributes:
+      label: Example model or page
+      description: A public, openly licensed model or a minimal page that shows the case, if you have one.
