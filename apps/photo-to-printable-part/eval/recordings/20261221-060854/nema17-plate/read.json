@@ -1,0 +1,193 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "NEMA 17 Mounting Plate",
+    "purpose": "Flat plate a NEMA 17 stepper motor bolts to: four M3 clearance holes on a 31 mm square and a center hole the motor's pilot boss registers in.",
+    "overall_mm": {
+      "x": 48.0,
+      "y": 48.0,
+      "z": 4.0
+    },
+    "features": [
+      {
+        "id": "plate",
+        "kind": "plate",
+        "description": "Square plate with rounded corners forming the body of the mount. Flat on both faces, no ribs, pockets or bosses.",
+        "dimensions": [
+          {
+            "name": "plate_w",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 201.0,
+              "y1": 560.0,
+              "x2": 799.0,
+              "y2": 432.0
+            },
+            "basis": "Across diagonal, left corner to right corner, 612 px against the mounting-hole diagonal 395 px = 43.84 mm (31 x sqrt(2)), both full scale along the same across direction in photo 1; side = 31 x 612/395 = 48 mm.",
+            "source": "derived",
+            "confidence": 0.42,
+            "value_mm": 48.0
+          },
+          {
+            "name": "plate_l",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 453.0,
+              "y1": 274.0,
+              "x2": 547.0,
+              "y2": 718.0
+            },
+            "basis": "Set equal to plate_w: the plate is square (4-fold symmetry). The depth diagonal, far corner to near corner, is 454 px = 612 px x sin(48 deg), the same 48 mm side foreshortened by sin(48 deg), photo 1.",
+            "source": "derived",
+            "confidence": 0.4,
+            "value_mm": 48.0
+          },
+          {
+            "name": "plate_t",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 600.0,
+              "y1": 642.0,
+              "x2": 614.0,
+              "y2": 662.0
+            },
+            "basis": "Near-edge side band 24 px, not the face. Upright height is shortened to cos(48 deg)=0.669; across scale 9.0 px/mm (395 px = 43.84 mm). t = 24/(9.0 x 0.669) = 4.0 mm. Elevation 48 deg from the center-hole ellipse, short/long = 147/198 = sin 48 deg.",
+            "source": "derived",
+            "confidence": 0.3,
+            "value_mm": 4.0
+          },
+          {
+            "name": "corner_r",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 760.0,
+              "y1": 455.0,
+              "x2": 799.0,
+              "y2": 432.0
+            },
+            "basis": "Corner arc radius about 45 px along the across direction against 395 px = 43.84 mm; r = 43.84 x 45/395 = 5 mm, photo 1.",
+            "source": "derived",
+            "confidence": 0.3,
+            "value_mm": 5.0
+          }
+        ],
+        "position": "Centered on X=0 and Y=0, bottom face resting on Z=0, top face at Z = plate_t.",
+        "fit": "none",
+        "mates_with": "NEMA 17 motor face, clamped flat against it"
+      },
+      {
+        "id": "center_hole",
+        "kind": "hole",
+        "description": "Large round through-hole in the middle that the motor pilot boss locates in and the shaft passes through.",
+        "dimensions": [
+          {
+            "name": "center_hole_d",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 403.0,
+              "y1": 517.0,
+              "x2": 597.0,
+              "y2": 475.0
+            },
+            "basis": "Center-hole major axis (across, full scale) 198 px against the mounting-hole diagonal 395 px = 43.84 mm, photo 1; d = 43.84 x 198/395 = 22.0 mm. Agrees with the NEMA 17 pilot boss, diameter 22 mm.",
+            "source": "derived",
+            "confidence": 0.5,
+            "value_mm": 22.0
+          }
+        ],
+        "position": "Center, X=0, Y=0, through the full thickness.",
+        "fit": "hole",
+        "mates_with": "NEMA 17 motor pilot boss (diameter 22 mm); the 5 mm shaft passes through"
+      },
+      {
+        "id": "mounting_hole",
+        "kind": "hole",
+        "description": "Four small through-holes, one near each corner, on a square pattern. Clearance holes for the motor screws, not threaded.",
+        "dimensions": [
+          {
+            "name": "mounting_hole_d",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 678.0,
+              "y1": 458.0,
+              "x2": 708.0,
+              "y2": 452.0
+            },
+            "basis": "Mounting-hole width across (full scale) about 31 px against 395 px = 43.84 mm; d = 43.84 x 31/395 = 3.4 mm. Matches an M3 normal clearance hole, ISO 273 (3.4 mm); NEMA 17 mounts with M3 screws.",
+            "source": "derived",
+            "confidence": 0.4,
+            "value_mm": 3.4
+          },
+          {
+            "name": "hole_spacing",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 470.0,
+              "y1": 353.0,
+              "x2": 693.0,
+              "y2": 455.0
+            },
+            "basis": "given: hole spacing = 31 mm",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 31.0
+          }
+        ],
+        "position": "Square pattern centered on the plate; hole centers at (+/-15.5, +/-15.5) mm, half the 31 mm spacing, through the full thickness.",
+        "fit": "hole",
+        "mates_with": "M3 screws that thread into the NEMA 17 motor face"
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0",
+      "mirror across Y=0",
+      "4-fold rotational symmetry about the Z axis"
+    ],
+    "load_axis": "z",
+    "load_note": "The motor bolts to the face and its screws clamp the plate through the thickness (z). The plate also reacts the motor torque and any belt tension, which bends and shears it in its own plane.",
+    "stress_axes": [
+      "x",
+      "y"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 200.0,
+          "top": 265.0,
+          "right": 800.0,
+          "bottom": 760.0
+        },
+        "azimuth_deg": 45.0,
+        "elevation_deg": 48.0
+      }
+    ],
+    "questions": [
+      "What is the plate width edge to edge? I derive about 48 mm, but the NEMA 17 face is 42.3 mm and many plates are 50 mm, so please measure it.",
+      "Is the center hole exactly 22 mm, a locating fit on the NEMA 17 pilot boss, or a clearance hole around 23 mm? I measure about 22 mm.",
+      "What is the corner mounting hole diameter? I measure about 3.4 mm, an M3 normal clearance; please confirm whether it is 3.2, 3.4 or 3.6 mm.",
+      "How thick is the plate? The edge is only a narrow foreshortened band, so my 4 mm estimate could be anywhere from 3 to 6 mm.",
+      "What is the corner radius? I estimate about 5 mm, and are all the holes plain through-holes with no counterbore or countersink on the back face?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3876,
+    "prompt_image_tokens": 1026,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1553,
+    "reasoning_tokens": 63313,
+    "cost_usd": 0.397272,
+    "cost_source": "api",
+    "seconds": 1082.3168599149976,
+    "note": ""
+  }
+}
