@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>three.ws 3D</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #222222;
+        --muted: #6e6e6e;
+        --border: #d5d5d5;
+        --field: #f5f5f5;
+        --accent: #5258e4;
+        --accent-fg: #ffffff;
+        --danger: #d7373f;
+      }
+      :root[data-theme="dark"] {
+        --bg: #1e1e1e;
+        --fg: #f0f0f0;
+        --muted: #a0a0a0;
+        --border: #444444;
+        --field: #2c2c2c;
+        --accent: #7a80ff;
+        --accent-fg: #111111;
+        --danger: #ff7b7b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 12px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.4 "Adobe Clean", system-ui, sans-serif;
+      }
+      h1 { font-size: 16px; margin: 0 0 4px; }
+      p { margin: 0 0 12px; color: var(--muted); }
+      section[hidden], [hidden] { display: none !important; }
+      .stack { display: flex; flex-direction: column; gap: 10px; }
+      .row { display: flex; gap: 8px; }
+      .row > * { flex: 1; }
+      label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 12px; }
+      input, textarea, select {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--field);
+        color: var(--fg);
+        font: inherit;
+      }
+      textarea { resize: vertical; min-height: 72px; }
+      input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      button {
+        padding: 9px 14px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: transparent;
+        color: var(--fg);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) { background: var(--field); }
+      button:active:not(:disabled) { transform: translateY(1px); }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+      button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
+      button.link { border: 0; padding: 4px 0; border-radius: 0; color: var(--accent); text-decoration: underline; font-weight: 400; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+      .tabs button { border: 0; border-radius: 0; border-bottom: 2px solid transparent; }
+      .tabs button[aria-selected="true"] { border-bottom-color: var(--accent); }
+      .alert { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--danger); color: var(--danger); }
+      .alert.ok { border-color: var(--accent); color: var(--fg); }
+      .bar { height: 6px; border-radius: 3px; background: var(--field); overflow: hidden; }
+      .bar > div { height: 100%; width: 0; background: var(--accent); transition: width 0.4s ease; }
+      .preview { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 8px; background: var(--field); }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .card { padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; text-align: left; display: flex; flex-direction: column; }
+      .card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: var(--field); }
+      .card span { padding: 6px 8px; font-size: 12px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .empty { text-align: center; padding: 24px 8px; }
+      .small { font-size: 12px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <section id="signin" class="stack" hidden>
+      <div>
+        <h1>Connect three.ws</h1>
+        <p>Paste an API key to generate 3D models and add them to your design. Keys are free to create.</p>
+      </div>
+      <label>
+        API key
+        <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
+      </label>
+      <div id="signin-error" class="alert" role="alert" hidden></div>
+      <button id="key-save" class="primary" type="button">Connect</button>
+      <button id="key-get" class="link" type="button">Create a key on three.ws</button>
+    </section>
+
+    <section id="main" hidden>
+      <div class="tabs" role="tablist">
+        <button id="tab-create" role="tab" aria-selected="true" type="button">Create</button>
+        <button id="tab-library" role="tab" aria-selected="false" type="button">My models</button>
+        <button id="disconnect" type="button" class="link" style="margin-left:auto">Disconnect</button>
+      </div>
+
+      <div id="view-create" class="stack">
+        <label>
+          Describe a 3D object
+          <textarea id="prompt" maxlength="500" placeholder="A weathered brass diving helmet"></textarea>
+        </label>
+        <label>
+          Quality
+          <select id="tier">
+            <option value="draft">Draft (fastest)</option>
+            <option value="standard" selected>Standard</option>
+            <option value="high">High (slowest)</option>
+          </select>
+        </label>
+        <button id="generate" class="primary" type="button">Generate model</button>
+        <button id="cancel" type="button" hidden>Cancel</button>
+        <div id="progress" class="stack" hidden aria-live="polite">
+          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="bar-fill"></div></div>
+          <div id="progress-text" class="small"></div>
+        </div>
+        <div id="create-error" class="alert" role="alert" hidden></div>
+      </div>
+
+      <div id="view-library" class="stack" hidden>
+        <div id="library-error" class="alert" role="alert" hidden></div>
+        <div id="library-empty" class="empty" hidden>
+          <h1>No models yet</h1>
+          <p>Generate your first model on the Create tab. It will show up here.</p>
+        </div>
+        <div id="library-grid" class="grid"></div>
+      </div>
+
+      <div id="view-model" class="stack" hidden>
+        <button id="back" class="link" type="button" style="align-self:flex-start">Back</button>
+        <h1 id="model-title"></h1>
+        <img id="model-preview" class="preview" alt="" />
+        <div class="row">
+          <label>
+            Angle
+            <select id="angle">
+              <option value="three-quarter">Three quarter</option>
+              <option value="front">Front</option>
+              <option value="side">Side</option>
+              <option value="back">Back</option>
+            </select>
+          </label>
+          <label>
+            Background
+            <select id="background">
+              <option value="transparent">Transparent</option>
+              <option value="white">White</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+        </div>
+        <button id="add-still" class="primary" type="button">Add image to design</button>
+        <button id="add-turntable" type="button">Add turntable GIF to design</button>
+        <div id="model-status" class="alert ok" role="status" hidden></div>
+        <div id="model-error" class="alert" role="alert" hidden></div>
+      </div>
+    </section>
+
+    <script type="module" src="index.js"></script>
+  </body>
+</html>
