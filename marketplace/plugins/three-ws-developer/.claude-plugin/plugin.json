@@ -1,0 +1,31 @@
+{
+  "name": "three-ws-developer",
+  "description": "Developer tools for three.ws: add an agent to a web project, configure the MCP server, and get code examples for its tools.",
+  "version": "1.0.0",
+  "author": {
+    "name": "nirholas"
+  },
+  "homepage": "https://three.ws",
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "3d-agent": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@three-ws/mcp-server"
+      ],
+      "env": {
+        "MCP_SVM_PAYMENT_ADDRESS": "${MCP_SVM_PAYMENT_ADDRESS:-}",
+        "THREE_WS_API_KEY": "${THREE_WS_API_KEY:-}"
+      }
+    }
+  },
+  "repository": "https://github.com/nirholas/three.ws",
+  "keywords": [
+    "developer",
+    "scaffold",
+    "mcp",
+    "tools",
+    "agent"
+  ]
+}
