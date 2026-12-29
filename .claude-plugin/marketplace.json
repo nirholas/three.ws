@@ -1,0 +1,110 @@
+{
+  "name": "three-ws",
+  "owner": {
+    "name": "nirholas"
+  },
+  "description": "Official plugin marketplace for three.ws: 3D model and avatar generation, building agents, and wallet and x402 payment skills.",
+  "version": "1.0.0",
+  "plugins": [
+    {
+      "name": "three-ws-core",
+      "source": "./.agents",
+      "displayName": "three.ws Core",
+      "description": "The three.ws skill pack: 3D model and avatar generation, building and monetizing agents on the platform, and the wallet/x402 agent economy.",
+      "version": "1.0.0",
+      "author": {
+        "name": "nirholas"
+      },
+      "homepage": "https://three.ws",
+      "repository": "https://github.com/threews/three.ws",
+      "license": "Apache-2.0",
+      "keywords": [
+        "3d",
+        "avatar",
+        "glb",
+        "mcp",
+        "rigging",
+        "agents",
+        "wallet",
+        "x402",
+        "usdc",
+        "payments"
+      ],
+      "category": "creative",
+      "tags": [
+        "3d",
+        "avatar",
+        "glb",
+        "mcp",
+        "rigging",
+        "agents",
+        "wallet",
+        "x402",
+        "usdc",
+        "payments"
+      ]
+    },
+    {
+      "name": "three-ws-3d",
+      "source": "./marketplace/plugins/three-ws-3d",
+      "displayName": "three.ws 3D",
+      "description": "The whole three.ws 3D suite through one hosted MCP server (https://three.ws/mcp/3d): text or photos to 3D models and rigged avatars, rigging and motion, CAD parts and 3D-print checks, interactive Anatomy cutaways, AR viewer links and OpenUSD export, Three.js scenes, and renders the agent inspects to check its own work. Free three.ws account with OAuth sign-in; no tool takes a payment.",
+      "version": "2.0.0",
+      "author": {
+        "name": "nirholas"
+      },
+      "homepage": "https://three.ws/docs/mcp#3d-suite",
+      "repository": "https://github.com/threews/three.ws",
+      "license": "Apache-2.0",
+      "keywords": [
+        "3d",
+        "text-to-3d",
+        "image-to-3d",
+        "glb",
+        "avatar",
+        "rigging",
+        "animation",
+        "cad",
+        "3d-printing",
+        "anatomy",
+        "ar",
+        "openusd",
+        "three.js",
+        "mcp"
+      ],
+      "category": "creative",
+      "tags": [
+        "3d",
+        "avatar",
+        "cad",
+        "mcp"
+      ]
+    },
+    {
+      "name": "three-ws-developer",
+      "source": "./marketplace/plugins/three-ws-developer",
+      "displayName": "three.ws Developer Tools",
+      "description": "Developer tools for three.ws: add an agent to a web project, configure the MCP server, and get code examples for its tools.",
+      "version": "1.0.0",
+      "author": {
+        "name": "nirholas"
+      },
+      "homepage": "https://three.ws",
+      "repository": "https://github.com/threews/three.ws",
+      "license": "Apache-2.0",
+      "keywords": [
+        "developer",
+        "scaffold",
+        "mcp",
+        "tools",
+        "agent"
+      ],
+      "category": "developer-tools",
+      "tags": [
+        "developer",
+        "mcp",
+        "scaffold"
+      ]
+    }
+  ]
+}
