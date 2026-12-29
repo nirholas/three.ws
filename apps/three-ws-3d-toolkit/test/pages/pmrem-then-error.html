@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>pmrem-then-error</title><style>html,body{margin:0;height:100%}canvas{display:block}</style><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head><body>
+
+<script type="module">
+// PMREMGenerator draws its own scene with its own cube camera into render targets.
+// The page then throws before its render loop starts, so nothing reaches the canvas.
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(640, 400);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(50, 640 / 400, 0.1, 100);
+camera.position.set(2, 1.5, 3);
+camera.lookAt(0, 0, 0);
+scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xff6633 })));
+undefinedFunctionCall();
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script></body></html>
