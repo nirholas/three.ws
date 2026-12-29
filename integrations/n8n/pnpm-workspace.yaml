@@ -1,0 +1,30 @@
+# This package is its own pnpm workspace inside the three.ws monorepo.
+#
+# n8n's strict-mode lint rejects an `overrides` field in a community node's
+# package.json, so the overrides that lift @n8n/node-cli's dev-only tree past
+# its advisories live here instead. This file never ships: the published
+# tarball holds only dist, the README, the license and package.json.
+packages:
+  - .
+overrides:
+  minimatch@>=7 <11.0.8: ^11.0.10
+  qs@<6.16.1: ^6.16.1
+  uuid@<11.1.1: ^11.1.1
+  stream-json@<3.6.0: ^3.6.0
+  glob@>=9 <14.0.6: ^14.0.7
+  css-what@<8.1.0: ^8.1.0
+  domutils@<4.1.0: ^4.1.2
+  axios@>=1 <1.22.0: ^1.23.0
+  semver@>=7 <7.8.6: ^7.8.6
+onlyBuiltDependencies: []
+# n8n-workflow, @n8n/api-types and @n8n/ai-utilities pin zod 3.25.76 exactly,
+# and no zod 3 release fixes GHSA-mrhx-c7xc-m3w5 (a capped array, set or map
+# parsed every element before its size check failed). Overriding to zod 4 breaks
+# n8n-workflow, so the patch backports the zod 4.6.6 fix to both the v3 API and
+# the v4 core that 3.25.76 ships.
+patchedDependencies:
+  zod@3.25.76: patches/zod@3.25.76.patch
+# pnpm audit matches on the version string alone and cannot see the patch.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-mrhx-c7xc-m3w5
