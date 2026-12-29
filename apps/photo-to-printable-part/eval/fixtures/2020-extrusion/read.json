@@ -1,0 +1,118 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "2020 extrusion offcut",
+    "purpose": "A 40 mm printed stand-in for a 2020 extrusion offcut, used as a spacer.",
+    "overall_mm": {
+      "x": 20.0,
+      "y": 20.0,
+      "z": 40.0
+    },
+    "features": [
+      {
+        "id": "profile",
+        "kind": "block",
+        "description": "20 x 20 square profile with a T-slot on each side, standing on its end.",
+        "dimensions": [
+          {
+            "name": "profile_w",
+            "value_mm": 20.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "length",
+            "value_mm": 40.0,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "2.0 x the profile width in photo 1"
+          }
+        ],
+        "position": "centred, from Z=0 up",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "slots",
+        "kind": "slot",
+        "description": "Four T-slots, one centred on each face.",
+        "dimensions": [
+          {
+            "name": "slot_w",
+            "value_mm": 6.0,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "about 0.3 x the profile width in photo 2; slot 6 series"
+          },
+          {
+            "name": "lip_t",
+            "value_mm": 1.8,
+            "source": "derived",
+            "confidence": 0.55,
+            "basis": "about 0.09 x the width in photo 2"
+          },
+          {
+            "name": "undercut_w",
+            "value_mm": 9.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.45 x the width in photo 2"
+          },
+          {
+            "name": "undercut_d",
+            "value_mm": 3.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.15 x the width in photo 2"
+          }
+        ],
+        "position": "each face, full length",
+        "fit": "slide",
+        "mates_with": "T-nuts"
+      },
+      {
+        "id": "centre_bore",
+        "kind": "hole",
+        "description": "Round bore through the core.",
+        "dimensions": [
+          {
+            "name": "center_bore_d",
+            "value_mm": 4.2,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "about 0.21 x the width in photo 2; 4.2 is the usual M5 tap size"
+          }
+        ],
+        "position": "centre, full length",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "4-fold rotational about Z"
+    ],
+    "load_axis": "z",
+    "load_note": "Compressed along its length as a spacer.",
+    "stress_axes": [],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 35,
+        "elevation_deg": 30
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 0,
+        "elevation_deg": 88
+      }
+    ],
+    "questions": [
+      "Do T-nuts need to slide in the printed slots, or are the slots only cosmetic?"
+    ]
+  },
+  "usage": {}
+}
