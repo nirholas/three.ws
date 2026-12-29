@@ -1,0 +1,70 @@
+{
+	"name": "@three-ws/mesh-refine",
+	"version": "0.1.0",
+	"description": "Clean, smooth, simplify and subdivide three.js meshes, and restyle the materials of a GLB without touching its geometry. Runs in the browser and in Node.",
+	"keywords": [
+		"three.js",
+		"mesh",
+		"glb",
+		"gltf",
+		"weld",
+		"smoothing",
+		"decimation",
+		"subdivision",
+		"materials",
+		"3d"
+	],
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/mesh-refine"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"private": true,
+	"type": "module",
+	"main": "./src/index.js",
+	"module": "./src/index.js",
+	"types": "./src/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./src/index.d.ts",
+			"default": "./src/index.js"
+		},
+		"./presets": {
+			"types": "./src/presets.d.ts",
+			"default": "./src/presets.js"
+		},
+		"./restyle": {
+			"types": "./src/restyle.d.ts",
+			"default": "./src/restyle.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"test": "node --test test/*.test.js"
+	},
+	"dependencies": {
+		"@three-ws/viewer-presets": "^0.4.1"
+	},
+	"peerDependencies": {
+		"three": ">=0.186.0"
+	},
+	"devDependencies": {
+		"gltf-validator": "2.0.0-dev.3.10",
+		"three": "^0.188.0"
+	}
+}
