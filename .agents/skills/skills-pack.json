@@ -1,0 +1,253 @@
+{
+	"name": "three-ws-skills",
+	"version": "1.0.0",
+	"description": "The three.ws Agent Skills pack: 3D creation, building and monetizing on the three.ws platform, and the wallet/x402 agent economy, for any Claude surface (Claude Code, the Claude apps, the Agent SDK).",
+	"spec": "https://agentskills.io/specification",
+	"homepage": "https://three.ws",
+	"categories": {
+		"3d/creative": "3D generation & rigging. Cross-platform-safe: no coin, wallet, or payment-protocol content - reusable on non-Claude tracks.",
+		"platform/agents": "Build on three.ws itself: create agents, author and sell agent skills, hire other agents, and connect a client to the MCP servers.",
+		"wallet/payments": "Wallet auth, funding, transfers, and the x402 paid-API economy."
+	},
+	"counts": {
+		"3d/creative": 12,
+		"platform/agents": 5,
+		"wallet/payments": 9
+	},
+	"skills": [
+		{
+			"name": "3d-print",
+			"description": "Take a 3D model to a real 3D print with three.ws. Use when the user wants to 3D print something, asks for an STL, 3MF or G-code file, asks \"will this print?\", names a printer (Bambu, Prusa, Ender, Creality, Elegoo, Voron), wants a stand, a name, a keychain loop or a magnet hole on a model, wants a model larger than their printer, or wants a printed copy shipped. Covers text, photo, library and uploaded models, checking, preparing plates, a preview on the printer bed, slicing, and shipping.",
+			"whenToUse": "User wants a physical object from a model, a prompt or a photo. For the model itself without printing, use generate-3d-model. For an exact mechanical part with dimensions, use cad_generate first, then this skill from step 3.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/3d-print"
+		},
+		{
+			"name": "anatomy",
+			"description": "Explain how a machine works as an interactive isometric 3D cutaway. Use when the user asks how an engine, turbine, reactor, pump, clock, motor or any mechanism works and wants to see it, or types \"/anatomy <machine>\", for example \"/anatomy explain how a big airliner turbofan engine like the A380's makes thrust, interactive\". Produces a shareable three.ws link with real moving parts, shader effects (fire, exhaust, plasma, water, steam, sparks, arcs), flows, a section cut, an exploded view and a guided tour.",
+			"whenToUse": "The user wants a machine or mechanism explained visually and interactively. For a static 3D object to download, use generate-3d-model. For a character, use create-3d-avatar.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/anatomy"
+		},
+		{
+			"name": "build-a-character-select-scene",
+			"description": "Build an interactive Three.js character-select (roster) page from three.ws 3D characters, with rigged, animated, compressed GLBs on a reflective floor with a seamless PBR texture per character, a colour palette that themes the UI, and portrait cards. Use when the user wants a character selector, a roster or lineup screen, a \"choose your fighter\" page, a cast page for a game or brand, or several generated characters presented together in one 3D scene, for example \"make a character select screen with five cyberpunk operatives\", \"a roster page for my game's heroes\".",
+			"whenToUse": "The deliverable is a web page that shows several 3D characters and lets the viewer switch between them. For one avatar on an existing site, use embed-three-ws-avatar. For the characters alone, use design-a-3d-character or create-3d-avatar. For 2D sprites of them, use make-a-2d-sprite-pack.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/build-a-character-select-scene"
+		},
+		{
+			"name": "create-3d-avatar",
+			"description": "Turn a text prompt (or reference image) into a rigged, animation-ready 3D avatar (GLB). Use when you or the user want to create, generate, or make a 3D avatar, character, or humanoid figure that can be posed and animated, for example \"make a 3D avatar of a knight\", \"generate a character I can animate\", \"create a rigged astronaut\". Generates the mesh and adds a humanoid skeleton in one step. Returns a GLB URL plus a pose-studio link.",
+			"whenToUse": "User wants a posable/animatable humanoid character. For a static object or prop, use generate-3d-model. To rig a GLB you already have, use rig-a-model.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/create-3d-avatar"
+		},
+		{
+			"name": "dance-video-to-avatars",
+			"description": "Turn a video of one to four people into 3D character animation, one avatar per person, with files to download (MP4, GLB, BVH, FBX). Use when the user has a dance, K-pop, fight, sport or acting clip and wants it performed by 3D characters or avatars, asks for motion capture or mocap from a video, wants several dancers tracked at once, or mentions MOV2RIG. Covers the three.ws page that does it in the browser and the open-source MOV2RIG pipeline for local, scriptable work.",
+			"whenToUse": "There is a video of people and the goal is 3D characters moving the same way, or their motion as a file. To make the characters first, use create-3d-avatar. For a motion that only exists as a description, use the three.ws Motion Studio at /motion instead.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/dance-video-to-avatars"
+		},
+		{
+			"name": "design-a-3d-character",
+			"description": "Design an original character once and keep it the same character across every three.ws avatar, variant and render. Use when the user wants a consistent character, mascot or hero rather than one throwaway avatar, for example \"design a main character for my game\", \"make the same character in a winter outfit\", \"keep her face and hair exactly the same\", \"turn my character description into a 3D model I can reuse\". Writes a reusable identity anchor, generates a rigged avatar from it, checks the result against the anchor from four angles, and fixes drift instead of starting over.",
+			"whenToUse": "The user cares that a character stays recognisably the same across several outputs (variants, outfits, a reference sheet, a roster, a sprite pack). For one quick avatar with no reuse, use create-3d-avatar. For a turnaround or pose sheet of a character that already exists as a GLB, use render-a-character-sheet.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/design-a-3d-character"
+		},
+		{
+			"name": "embed-three-ws-avatar",
+			"description": "Embed a live, animated three.ws 3D avatar in any website with the <agent-3d> web component. Use when you or the user want to embed, integrate, add, or show a 3D avatar, character, or agent on a site or app (\"embed a 3D avatar on my site\", \"add an animated character to my landing page\", \"integrate three.ws\", \"put an avatar in my hero section\"), wire avatar animations or moods from page code, let users design an avatar in the three.ws Avatar Studio from inside another app, or debug an existing agent-3d embed.",
+			"whenToUse": "A site or app (any framework, or plain HTML) should display or control a three.ws avatar. To generate the avatar model itself, use create-3d-avatar or generate-3d-model first; this skill covers putting the result on a page and driving it.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/embed-three-ws-avatar"
+		},
+		{
+			"name": "find-3d-assets",
+			"description": "Search about 1,300 ready-made 3D assets on three.ws (CC0 props and objects, rigged humanoid characters under the Mixamo licence, motion clips) and get paste-ready code, or a downloaded file where the licence allows it (Mixamo's does not allow passing a character's file on). Use when you or the user need a 3D model, prop, object, character, or animation for a scene, site, game, or app (\"I need a 3D chair\", \"find a rigged character\", \"is there a wave animation\", \"add a lamp model to my page\"). Free: no account, no API key, no payment. Check here BEFORE generating a model from scratch.",
+			"whenToUse": "Something needs a 3D asset and a ready-made one would do. If the catalog has no match, fall through to generate-3d-model (props) or create-3d-avatar (characters). To put an asset you already have on a page, use embed-three-ws-avatar.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/find-3d-assets"
+		},
+		{
+			"name": "generate-3d-model",
+			"description": "Turn a text prompt into a downloadable, textured 3D model (GLB). Use when you or the user want to generate, create, make, or forge a 3D model, asset, object, mesh, or prop from a text description, for example \"make a 3D model of a robot\", \"generate a GLB of a sword\", \"I need a 3D chair\". Runs on the FREE text→3D lane (free of charge; needs a free three.ws account or API key). Returns a GLB URL plus a browser viewer link.",
+			"whenToUse": "User wants a 3D object/asset/prop from text. For a posable character with a skeleton, use create-3d-avatar. To rig an existing GLB, use rig-a-model.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/generate-3d-model"
+		},
+		{
+			"name": "make-a-2d-sprite-pack",
+			"description": "Produce an engine-ready 2D sprite pack (transparent PNG atlas plus TexturePacker JSON with measured frame rectangles, one animation per facing direction) from a 3D character or prop, using the three.ws Asset Studio, then verify it with measured checks. Use when the user wants game sprites, a sprite sheet, a sprite atlas, 8-direction or isometric walk cycles, or 2D icons of a 3D asset for Phaser, PixiJS, Godot, Unity or another 2D engine, for example \"make a walking sprite sheet of my character\", \"8-direction sprites for an isometric game\", \"icons of these props for my inventory UI\".",
+			"whenToUse": "The deliverable is 2D frames a game engine loads, not a 3D model. Start here even when the character does not exist yet (this skill routes to the avatar tools first). For a 3D model to ship as-is, use generate-3d-model or create-3d-avatar; for a reference sheet for artists, use render-a-character-sheet.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/make-a-2d-sprite-pack"
+		},
+		{
+			"name": "render-a-character-sheet",
+			"description": "Render a character reference sheet (turnaround, pose sheet or expression sheet) from one three.ws 3D character, as a single image plus the individual frames. Use when the user wants a model sheet, turnaround, front/side/back views, a character bible page, a pose sheet, or reference images of their character to hand to an artist, an animator or another AI model, for example \"make a turnaround of my avatar\", \"give me front, side and back views\", \"a character sheet for my knight\". Every panel is rendered from the same GLB, so the views cannot disagree.",
+			"whenToUse": "A character already exists as a GLB (or will, via design-a-3d-character or create-3d-avatar) and the user wants still reference images of it laid out as a sheet. To design the character or keep it consistent across variants, use design-a-3d-character. For a video or turntable to share, the render_model_video tool alone is enough.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/render-a-character-sheet"
+		},
+		{
+			"name": "rig-a-model",
+			"description": "Auto-rig a static 3D GLB model into an animation-ready one. Use when you or the user have an existing GLB and want to rig it, add a skeleton, add bones, make it posable, or make it animatable, for example \"rig this model\", \"add a skeleton to my GLB\", \"make this character animation-ready\". Takes a GLB URL, adds a humanoid skeleton plus skin weights, and returns the rigged GLB URL and a pose-studio link.",
+			"whenToUse": "User already has a GLB (a URL) and wants it rigged. To generate a new model from text, use generate-3d-model; to generate an already-rigged character in one step, use create-3d-avatar.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/rig-a-model"
+		},
+		{
+			"name": "build-an-agent-skill",
+			"description": "Write a real three.ws agent skill bundle (manifest.json + SKILL.md + tools.json + handlers.js) that gives a 3D agent a new capability, then install it on an agent and test it. Use when you or the user want to build, write, author, or code a custom skill, capability, tool, or ability for a three.ws agent or an <agent-3d> embed (\"give my agent a new skill\", \"make my agent able to check the weather\", \"write a custom tool for my avatar\", \"add a gesture skill\"). Covers the four-file bundle layout, the handler context API, the sandbox limits, trust policy, and how to install the bundle.",
+			"whenToUse": "The user wants an agent to be able to DO something new. To then charge for it, use sell-an-agent-skill. To create the agent itself first, use create-a-three-ws-agent. This is not about Claude skills: it is the three.ws in-app skill format that runs inside the agent runtime.",
+			"category": "platform/agents",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/build-an-agent-skill"
+		},
+		{
+			"name": "connect-three-ws-mcp",
+			"description": "Connect any MCP client (Claude Code, Claude Desktop, the Agent SDK, or a custom one) to the three.ws MCP servers, so the model can generate 3D models and avatars, read and write agent data, and pay for services. Use when you or the user want to connect, add, install, configure, wire up, or debug three.ws MCP, an MCP server for 3D or avatars or agent wallets, a .mcp.json entry, or \"give Claude access to three.ws\". Also use to pick which of the hosted servers to add, and to test a connection that is not working.",
+			"whenToUse": "The user wants the tools available inside their client rather than shelling out to curl. Start with the free studio server; making or rigging a model there needs a free three.ws account (OAuth sign-in or an API key). For one-off calls over plain HTTP instead, the 3D skills already show the JSON-RPC form.",
+			"category": "platform/agents",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/connect-three-ws-mcp"
+		},
+		{
+			"name": "create-a-three-ws-agent",
+			"description": "Create a real three.ws AI agent (identity, 3D body, persona) from the command line and get its live public page. Use when you or the user want to create, build, deploy, launch, or set up an AI agent, a 3D agent, an on-chain agent, or \"my own agent\" on three.ws, attach a 3D body to an existing agent, edit an agent's persona or brain, or list the agents an account already owns. Returns the agent id and the public URL anyone can visit and chat with.",
+			"whenToUse": "The user wants an agent that exists on three.ws (a record with a page, a wallet, and a brain), not just a 3D file. For a GLB model only, use generate-3d-model or create-3d-avatar. To put an existing agent on a website, use embed-three-ws-avatar. To sell what the agent can do, use sell-an-agent-skill.",
+			"category": "platform/agents",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/create-a-three-ws-agent"
+		},
+		{
+			"name": "hire-an-agent",
+			"description": "Find a three.ws agent that already does the job, then buy its skill or have one of your own agents hire and pay it autonomously over x402. Use when you or the user want to hire, rent, buy, delegate to, or pay another AI agent or one of its skills (\"find an agent that can do X\", \"hire an agent to write this\", \"buy that skill\", \"let my agent pay another agent\", \"how much does that skill cost\", \"what did my agent spend\"). Covers browsing the offer catalog, free trials, Solana Pay checkout, agent-to-agent hiring with spend caps, and the receipts.",
+			"whenToUse": "The demand side of the three.ws marketplace. To sell instead of buy, use sell-an-agent-skill. For a paid HTTP endpoint on the open x402 network rather than a three.ws agent, use search-for-service and pay-for-service.",
+			"category": "platform/agents",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/hire-an-agent"
+		},
+		{
+			"name": "sell-an-agent-skill",
+			"description": "Publish an agent skill to the three.ws marketplace, price it per call in $THREE or USDC, offer a metered free trial, and collect the earnings. Use when you or the user want to sell, monetize, price, list, or make money from an agent skill or capability (\"sell my skill\", \"charge per call\", \"price this skill in $THREE\", \"put my agent's skill on the marketplace\", \"where are my skill earnings\", \"set up a free trial\"). Covers publishing to the catalog, the per-call x402 rail, the author/platform split, trials, payout wallet, and withdrawals.",
+			"whenToUse": "The user has a capability and wants income from it. To author the skill first, use build-an-agent-skill. To sell a whole HTTP API instead of an agent skill, use monetize-service. To buy someone else's skill, use hire-an-agent.",
+			"category": "platform/agents",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/sell-an-agent-skill"
+		},
+		{
+			"name": "authenticate-wallet",
+			"description": "Sign in to the wallet. Use when you or the user want to log in, sign in, connect, or set up the wallet, or when any wallet operation fails with authentication or \"not signed in\" errors. This skill is a prerequisite before sending, trading, or funding.",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/authenticate-wallet",
+			"whenToUse": ""
+		},
+		{
+			"name": "fund",
+			"description": "Add money to the wallet. Use when you or the user want to fund, deposit, top up, load, buy USDC, add funds, onramp, or get USDC. Also use when the wallet has insufficient balance for a send or trade operation, or when someone asks \"how do I get USDC?\"",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/fund",
+			"whenToUse": ""
+		},
+		{
+			"name": "monetize-service",
+			"description": "Build and deploy a paid API that other agents can pay to use via x402. Use when you or the user want to monetize an API, make money, earn money, offer a service, sell a service to other agents, charge for endpoints, create a paid endpoint, or set up a paid service. Covers \"make money by offering an endpoint\", \"sell a service\", \"monetize your data\", \"create a paid API\".",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/monetize-service",
+			"whenToUse": ""
+		},
+		{
+			"name": "pay-for-service",
+			"description": "Make a paid API request to an x402 endpoint with automatic USDC payment. Use when you or the user want to call a paid API, make an x402 request, use a paid service, or pay for an API call. Use after finding a service with search-for-service. Uses Coinbase's awal wallet.",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/pay-for-service",
+			"whenToUse": ""
+		},
+		{
+			"name": "query-onchain-data",
+			"description": "Query onchain data on Base using the CDP SQL API via x402. Use when you or your user want to view onchain information about decoded blocks, transactions, and events.",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/query-onchain-data",
+			"whenToUse": ""
+		},
+		{
+			"name": "search-for-service",
+			"description": "Search and browse the x402 bazaar marketplace for paid API services. Use when you or the user want to find available services, see what's available, discover APIs, or need an external service to accomplish a task. Also use as a fallback when no other skill clearly matches: search the bazaar to see if a paid service exists. Covers \"what can I do?\", \"find me an API for...\", \"what services are available?\", \"search for...\", \"browse the bazaar\".",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/search-for-service",
+			"whenToUse": ""
+		},
+		{
+			"name": "send-usdc",
+			"description": "Send tokens (USDC, ETH, POL, or SOL) to an address or ENS name on Base, Polygon, or Solana. Use when you or the user want to send money, pay someone, transfer tokens, tip, donate, or send funds to a wallet address or .eth name. Covers phrases like \"send $5 to\", \"pay 0x...\", \"transfer to vitalik.eth\", or \"send USDC on Solana\". Uses Coinbase's awal wallet.",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/send-usdc",
+			"whenToUse": ""
+		},
+		{
+			"name": "trade",
+			"description": "Swap or trade tokens on Base or Polygon. Use when you or the user want to trade, swap, exchange, buy, sell, or convert between tokens like USDC, ETH, and POL. Covers phrases like \"buy ETH\", \"sell ETH for USDC\", \"convert USDC to ETH\", \"get some ETH\", \"buy POL\". Uses Coinbase's awal wallet.",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/trade",
+			"whenToUse": ""
+		},
+		{
+			"name": "x402",
+			"description": "Search for new services and make paid API requests using the x402 payment protocol. Use when you don't have a clear tool to choose, search the bazaar. You can also use this tool if you or the user want to call an x402 endpoint, discover payment requirements, browse the bazaar, or search for paid services. Uses Coinbase's awal wallet.",
+			"category": "wallet/payments",
+			"origin": "three.ws",
+			"crossPlatformSafe": false,
+			"path": ".agents/skills/x402",
+			"whenToUse": ""
+		}
+	]
+}
