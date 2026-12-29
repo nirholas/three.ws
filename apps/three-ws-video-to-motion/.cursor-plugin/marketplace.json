@@ -1,0 +1,8 @@
+{
+  "name": "three-ws-video-to-motion",
+  "owner": { "name": "three.ws" },
+  "metadata": { "description": "three.ws Video to Motion plugin", "version": "0.1.0" },
+  "plugins": [
+    { "name": "three-ws-video-to-motion", "source": "./", "description": "Video of a person in; animated GLB, BVH and loops out." }
+  ]
+}
