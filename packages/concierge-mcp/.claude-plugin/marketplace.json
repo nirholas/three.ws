@@ -1,0 +1,21 @@
+{
+  "name": "concierge-mcp",
+  "owner": {
+    "name": "nirholas"
+  },
+  "description": "Grounded page Q&A and embed-code generation for the three.ws Concierge widget.",
+  "plugins": [
+    {
+      "name": "website-concierge",
+      "source": "./plugins/website-concierge",
+      "description": "Ask grounded questions about a page and generate the one-tag install for a Concierge chat widget with a 3D avatar.",
+      "category": "development",
+      "tags": [
+        "concierge",
+        "chat-widget",
+        "mcp",
+        "avatar"
+      ]
+    }
+  ]
+}
