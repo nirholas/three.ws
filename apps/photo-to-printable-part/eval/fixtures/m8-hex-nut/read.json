@@ -1,0 +1,90 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "M8 hex nut",
+    "purpose": "A replacement hex nut for an M8 bolt on a machine guard.",
+    "overall_mm": {
+      "x": 15.0,
+      "y": 13.0,
+      "z": 6.8
+    },
+    "features": [
+      {
+        "id": "hex_body",
+        "kind": "block",
+        "description": "Six-sided prism, flats facing front and back.",
+        "dimensions": [
+          {
+            "name": "across_flats",
+            "value_mm": 13.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "nut_h",
+            "value_mm": 6.8,
+            "source": "assumed",
+            "confidence": 0.8,
+            "basis": "ISO 4032 M8; photo 1 shows height about 0.52 x across flats"
+          }
+        ],
+        "position": "centred on Z axis, from Z=0 up",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "thread",
+        "kind": "thread",
+        "description": "M8 x 1.25 internal thread through the centre, modelled as a plain hole.",
+        "dimensions": [
+          {
+            "name": "thread_d",
+            "value_mm": 8.0,
+            "source": "assumed",
+            "confidence": 0.85,
+            "basis": "M8 nominal; hole is about 0.6 x across flats in photo 2"
+          }
+        ],
+        "position": "through, along Z",
+        "fit": "hole",
+        "mates_with": "M8 bolt"
+      },
+      {
+        "id": "face_chamfers",
+        "kind": "chamfer",
+        "description": "30 degree chamfer on the corners of both faces.",
+        "dimensions": [],
+        "position": "top and bottom faces",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "rotational, 6-fold, about Z",
+      "mirror across Z = 3.4"
+    ],
+    "load_axis": "z",
+    "load_note": "The bolt pulls the nut along its axis.",
+    "stress_axes": [],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 30,
+        "elevation_deg": 40
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 0,
+        "elevation_deg": 75
+      }
+    ],
+    "questions": [
+      "Should the hole be threaded in the print, or left plain for tapping or a self-tapping bolt?"
+    ]
+  },
+  "usage": {}
+}
