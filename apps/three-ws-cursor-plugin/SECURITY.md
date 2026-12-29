@@ -1,0 +1,15 @@
+# Security policy
+
+Do not open a public issue for a vulnerability. Report it privately, either way:
+
+- GitHub: **Security, Report a vulnerability** on this repository.
+- Email: [security@three.ws](mailto:security@three.ws). The disclosure policy is at
+  [three.ws/trust](https://three.ws/trust#disclosure).
+
+Include the `three-ws` version you have installed, the client and its version, and the steps to reproduce.
+
+## Scope
+
+This plugin has no local code: it is configuration and Markdown that point the client at the hosted three.ws MCP server (`https://three.ws/mcp/3d`). A report about it is most likely about that server.
+
+The MCP server, the three.ws sign-in and the files it generates are run by three.ws, and reports about them use the same channels. Only the latest version receives fixes.
