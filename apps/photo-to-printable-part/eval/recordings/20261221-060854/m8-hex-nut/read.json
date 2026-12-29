@@ -1,0 +1,181 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "M8 hex nut",
+    "purpose": "Replacement nut for an M8 bolt clamping a machine guard.",
+    "overall_mm": {
+      "x": 15.01,
+      "y": 13.0,
+      "z": 6.8
+    },
+    "features": [
+      {
+        "id": "hex_body",
+        "kind": "block",
+        "description": "Regular hexagonal prism body, oriented with a pair of flats facing front and back (-Y/+Y) and vertices to the left and right (\u00b1X). Sharp corners, no visible corner rounding.",
+        "dimensions": [
+          {
+            "name": "across_flats_w",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 270.0,
+              "y1": 548.0,
+              "x2": 755.0,
+              "y2": 542.0
+            },
+            "basis": "given: across flats = 13 mm",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 13.0
+          },
+          {
+            "name": "across_corners_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 253.0,
+              "y1": 506.0,
+              "x2": 772.0,
+              "y2": 491.0
+            },
+            "basis": "regular hexagon: across_corners = across_flats/cos(30\u00b0) = 13/0.866025 = 15.01 mm; this is the vertex-to-vertex width, square to the camera horizontally in photo 2 (519 px). Corners look sharp, so the full geometric value rather than the ISO 4032 minimum of 14.38 mm.",
+            "source": "derived",
+            "confidence": 0.9,
+            "value_mm": 15.01
+          },
+          {
+            "name": "body_h",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 506.0,
+              "y1": 598.0,
+              "x2": 509.0,
+              "y2": 780.0
+            },
+            "basis": "foreshortened in both photos; neither shows the side squarely. Photo 1 front vertical edge is about 182 px, and the across flats there is 485 px = 13 mm (37.3 px/mm). Undoing the elevation (about 35\u00b0, cos 35\u00b0 = 0.819) gives roughly 6 mm, but the elevation is only constrained to about 25-40\u00b0, which swings the result between roughly 5 and 7.5 mm. ISO 4032 M8 thickness 6.8 mm is inside that error and matches the given 13 mm across flats, so 6.8 is used.",
+            "source": "derived",
+            "confidence": 0.45,
+            "value_mm": 6.8
+          }
+        ],
+        "position": "Centered on X=0 and Y=0, bottom face on Z=0, top face at Z=6.8. A flat faces -Y (front), so the front and back flats are at Y=\u00b16.5 and the left and right vertices at X=\u00b17.505.",
+        "fit": "shaft",
+        "mates_with": "13 mm wrench"
+      },
+      {
+        "id": "m8_thread",
+        "kind": "thread",
+        "description": "M8 internal thread running through the centre for the bolt. Stated at nominal size; the CAD models it as a plain through hole of this diameter. The hole is rendered smooth, so the thread helix and pitch are not visible.",
+        "dimensions": [
+          {
+            "name": "thread_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 369.0,
+              "y1": 514.0,
+              "x2": 651.0,
+              "y2": 507.0
+            },
+            "basis": "photo 2: hole opening horizontal 282 px against 519 px for the 15.01 mm across corners, giving 8.2 mm. That is within the error of the M8 nominal major diameter 8.0 mm (stated M8 bolt, ISO 4032), so 8.0 is used.",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 8.0
+          },
+          {
+            "name": "thread_pitch_l",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "ISO 4032 M8 coarse pitch 1.25 mm; the helix is not visible in either photo (the hole is rendered smooth), so coarse pitch is assumed.",
+            "source": "assumed",
+            "confidence": 0.4,
+            "value_mm": 1.25
+          }
+        ],
+        "position": "On the central axis, X=0, Y=0, passing through the full height from Z=0 to Z=6.8.",
+        "fit": "hole",
+        "mates_with": "M8 bolt"
+      },
+      {
+        "id": "top_chamfer",
+        "kind": "chamfer",
+        "description": "Chamfer around the outer perimeter of the top face only, about 30 degrees, seen as the bright band between the top face and the side faces in photo 1. The bottom edge looks sharp, so no bottom chamfer is modelled.",
+        "dimensions": [
+          {
+            "name": "top_chamfer_l",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 498.0,
+              "y1": 604.0,
+              "x2": 507.0,
+              "y2": 631.0
+            },
+            "basis": "photo 1: the bright chamfer band on the top outer edge is roughly 15% of the side height, about 1 mm of vertical drop; the face appears to sit near 30\u00b0 to the top face, the usual hex-nut chamfer. Small and foreshortened, so only approximate.",
+            "source": "derived",
+            "confidence": 0.35,
+            "value_mm": 1.0
+          }
+        ],
+        "position": "Around the outer edge of the top face, at Z=6.8, running the full perimeter.",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "6-fold rotational symmetry about the Z axis",
+      "mirror symmetry across X=0",
+      "mirror symmetry across Y=0"
+    ],
+    "load_axis": "z",
+    "load_note": "Clamped along the bolt axis (Z) between the machine guard and the bolt: the nut body is compressed along Z and the M8 thread carries that axial load in shear, which is how the thread strips.",
+    "stress_axes": [
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 270.0,
+          "top": 300.0,
+          "right": 755.0,
+          "bottom": 782.0
+        },
+        "azimuth_deg": 30.0,
+        "elevation_deg": 35.0
+      },
+      {
+        "photo": 2,
+        "part_box": {
+          "left": 250.0,
+          "top": 292.0,
+          "right": 775.0,
+          "bottom": 818.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 70.0
+      }
+    ],
+    "questions": [
+      "What is the nut thickness (height)? Both photos show it only at a slant and there is no level side view, so I adopted 6.8 mm (ISO 4032 M8), but it could be anywhere from about 5.5 to 7.5 mm \u2014 please measure it.",
+      "Is the thread M8x1.25 coarse or M8x1.0 fine? The hole is rendered smooth, so the pitch is not visible and I assumed coarse.",
+      "Is the bottom face chamfered like the top, or left flat as a bearing face? Only the top chamfer is clearly visible.",
+      "How large is the top chamfer? I estimate about 1 mm at roughly 30 degrees, but it is small and foreshortened in the photos."
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3936,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1510,
+    "reasoning_tokens": 52006,
+    "cost_usd": 0.331344,
+    "cost_source": "api",
+    "seconds": 766.4332913839971,
+    "note": ""
+  }
+}
