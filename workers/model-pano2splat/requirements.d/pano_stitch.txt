@@ -1,0 +1,5 @@
+# Raw Insta360 files to equirect. PyTorch is optional here: with CUDA the warp runs on the GPU.
+# ffmpeg and ffprobe come from the system.
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+Pillow==13.0.0
