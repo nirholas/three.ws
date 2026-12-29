@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok after comparing the round-1 renders with the photos; see eval/README.md.",
+  "response": {
+    "summary": "The outside diameter and bore ratio match both face-on photos. The seal recess between the rings is not modelled. The width cannot be checked from these photos.",
+    "mismatches": [
+      {
+        "feature": "seal_recess",
+        "kind": "missing",
+        "severity": "low",
+        "description": "Both faces have the seal sunk about 1 mm between the rings; the model's faces are flat.",
+        "parameter": "",
+        "suggested_value_mm": null
+      }
+    ]
+  },
+  "usage": {}
+}
