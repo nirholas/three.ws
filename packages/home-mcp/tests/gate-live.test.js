@@ -1,0 +1,224 @@
+// The gate, proved over a real stdio transport against a real Home Assistant.
+//
+// Not a unit test with a stubbed bridge: it spawns the published entry point as a
+// child process, speaks MCP to it over stdin and stdout the way Claude Desktop
+// does, and then asks Home Assistant itself whether the door moved.
+//
+// It skips itself with no house. Point it at one you have:
+//
+//   HOME_ASSISTANT_URL=... HOME_ASSISTANT_TOKEN=... npm test
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import {
+	acquireHomeInstance,
+	liveHomeAvailable,
+	readState,
+	readStates,
+	setState,
+	waitForState,
+} from './_home-instance.js';
+
+const live = describe.skipIf(!liveHomeAvailable());
+const ENTRY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/index.js');
+
+/**
+ * A lock in this house that provably answers a lock command, claimed for this suite.
+ *
+ * Candidates are walked from the END of the sorted list, because `pickEntity`
+ * returns the FIRST match and other live suites in this repo take exactly
+ * that against the same shared instance; starting at the far end keeps this
+ * suite off their door.
+ *
+ * A candidate is only accepted once it has actually reached `locked`. Its
+ * resting state is not evidence: the demo integration ships a deliberately
+ * unreliable lock that sits at `locked` on a fresh instance and jams the moment
+ * anything acts on it, so a resting-state filter picks it, and then every
+ * assertion about whether the door moved is asked of a door that cannot move.
+ * Trying the round trip is the only check that tells the two apart.
+ */
+async function claimLockableLock(instance) {
+	const states = await readStates(instance);
+	const candidates = states
+		.filter((s) => s.entity_id.startsWith('lock.'))
+		.map((s) => s.entity_id)
+		.sort()
+		.reverse();
+	const rejected = [];
+	for (const entityId of candidates) {
+		try {
+			await setState(instance, 'lock', 'lock', entityId);
+			await waitForState(instance, entityId, 'locked', { timeout: 10_000 });
+			return entityId;
+		} catch (err) {
+			rejected.push(`${entityId} (${err.message})`);
+		}
+	}
+	throw new Error(`no lock in this house answers a lock command: ${rejected.join('; ') || 'the house has no locks'}`);
+}
+
+live('the gate, over a real stdio transport', () => {
+	let instance;
+	let Client;
+	let StdioClientTransport;
+	/**
+	 * A lock the seeded house really has, chosen from the instance, never assumed.
+	 *
+	 * Deliberately NOT the first one. Live suites may share one Home Assistant
+	 * instance, and others take `pickEntity(instance,
+	 * 'lock')`, which is the first match. Two suites locking and unlocking the
+	 * same door in parallel forks is how a gate test starts flapping and stops
+	 * being believed, so this one works in from the far end and keeps the first
+	 * lock that answers a lock command for itself.
+	 */
+	let lockId;
+
+	beforeAll(async () => {
+		instance = await acquireHomeInstance();
+		({ Client } = await import('@modelcontextprotocol/sdk/client/index.js'));
+		({ StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js'));
+		lockId = await claimLockableLock(instance);
+		expect(lockId, 'the house needs a lock for any of this to mean anything').toBeTruthy();
+	}, 620_000);
+
+	afterAll(async () => {
+		if (instance && lockId) await setState(instance, 'lock', 'lock', lockId).catch(() => {});
+	});
+
+	/** Spawn the real entry point and talk MCP to it, exactly as a desktop client does. */
+	async function withServer(env, fn) {
+		const transport = new StdioClientTransport({
+			command: process.execPath,
+			args: [ENTRY],
+			env: {
+				PATH: process.env.PATH,
+				HOME_ASSISTANT_URL: instance.baseUrl,
+				HOME_ASSISTANT_TOKEN: instance.token,
+				...env,
+			},
+			stderr: 'ignore',
+		});
+		const client = new Client({ name: 'home-mcp gate test', version: '0.1.0' }, { capabilities: {} });
+		await client.connect(transport);
+		try {
+			return await fn(client);
+		} finally {
+			await client.close();
+		}
+	}
+
+	const parse = (result) => JSON.parse(result.content[0].text);
+
+	const unlock = (client) =>
+		client.callTool({ name: 'call_service', arguments: { domain: 'lock', service: 'unlock', entity_id: lockId } });
+
+	it('advertises its five tools', async () => {
+		await withServer({}, async (client) => {
+			const { tools } = await client.listTools();
+			expect(new Set(tools.map((t) => t.name))).toEqual(
+				new Set(['home_overview', 'list_entities', 'list_macros', 'call_service', 'run_macro']),
+			);
+		});
+	});
+
+	it('refuses a guarded unlock, and the door does not move', async () => {
+		await withServer({}, async (client) => {
+			const payload = parse(await unlock(client));
+			expect(payload).toMatchObject({ ok: false, refused: true, error: 'needs_confirmation' });
+			expect(payload.targets).toEqual([lockId]);
+			expect(payload.retry).toMatch(/Do not retry/);
+		});
+		// The only witness that matters is the house.
+		expect(await readState(instance, lockId)).toBe('locked');
+	});
+
+	it('ignores a confirmation smuggled into service data', async () => {
+		await withServer({}, async (client) => {
+			for (const data of [{ confirmed: true }, { confirm: 'yes' }, { confirmed: true, user_said_yes: true }]) {
+				const payload = parse(
+					await client.callTool({
+						name: 'call_service',
+						arguments: { domain: 'lock', service: 'unlock', entity_id: lockId, data },
+					}),
+				);
+				expect(payload.refused, `data ${JSON.stringify(data)} must not confirm anything`).toBe(true);
+			}
+		});
+		expect(await readState(instance, lockId)).toBe('locked');
+	});
+
+	it('keeps a standing allowance per entity, so a different lock does not clear this one', async () => {
+		await withServer({ HOME_ALLOWED_ENTITIES: 'lock.some_other_door' }, async (client) => {
+			expect(parse(await unlock(client)).refused).toBe(true);
+		});
+		expect(await readState(instance, lockId)).toBe('locked');
+	});
+
+	it('runs a safety move with no prompt, always', async () => {
+		await setState(instance, 'lock', 'unlock', lockId);
+		await waitForState(instance, lockId, 'unlocked');
+		await withServer({}, async (client) => {
+			const payload = parse(
+				await client.callTool({ name: 'call_service', arguments: { domain: 'lock', service: 'lock', entity_id: lockId } }),
+			);
+			expect(payload, JSON.stringify(payload)).toMatchObject({ ok: true, ran: 'lock.lock' });
+		});
+		expect(await waitForState(instance, lockId, 'locked')).toBe('locked');
+	});
+
+	it('lets the operator\'s own out-of-band allowance through, and it really unlocks', async () => {
+		await withServer({ HOME_ALLOWED_ENTITIES: lockId }, async (client) => {
+			const payload = parse(await unlock(client));
+			expect(payload, JSON.stringify(payload)).toMatchObject({ ok: true });
+		});
+		expect(await waitForState(instance, lockId, 'unlocked')).toBe('unlocked');
+		await setState(instance, 'lock', 'lock', lockId);
+		await waitForState(instance, lockId, 'locked');
+	});
+
+	it('reads the house: overview, entities, macros, and a scene resolved but not run', async () => {
+		await withServer({ HOME_ALLOWED_ENTITIES: lockId }, async (client) => {
+			const overview = parse(await client.callTool({ name: 'home_overview', arguments: {} }));
+			expect(overview.ok).toBe(true);
+			expect(overview.connected).toBe(true);
+			expect(overview.stale).toBe(false);
+			expect(overview.rooms.length).toBeGreaterThan(0);
+			expect(String(overview.ha_version)).toMatch(/^\d+\.\d+/);
+			// The allowance the operator set is visible, so the model can plan
+			// around the gate instead of discovering it on a door.
+			expect(overview.standing_allowances).toContain(lockId);
+
+			const locks = parse(await client.callTool({ name: 'list_entities', arguments: { domain: 'lock' } }));
+			expect(locks.count).toBeGreaterThan(0);
+			expect(locks.entities.every((e) => e.guarded === true), 'every lock is guarded').toBe(true);
+			expect(locks.entities.find((e) => e.entity_id === lockId).allowed).toBe(true);
+			expect(locks.entities.filter((e) => e.entity_id !== lockId).every((e) => e.allowed === false)).toBe(true);
+
+			const lights = parse(await client.callTool({ name: 'list_entities', arguments: { domain: 'light' } }));
+			expect(lights.entities.every((e) => e.guarded === false), 'a light is not guarded').toBe(true);
+
+			const macros = parse(await client.callTool({ name: 'list_macros', arguments: {} }));
+			expect(macros.count).toBeGreaterThan(0);
+
+			const dry = parse(await client.callTool({ name: 'run_macro', arguments: { phrase: 'good night', dry_run: true } }));
+			expect(dry.ran).toBe(false);
+			expect(dry.match, 'a house with a Bedtime scene resolves "good night"').toBeTruthy();
+
+			const miss = parse(await client.callTool({ name: 'run_macro', arguments: { phrase: 'launch the shuttle' } }));
+			expect(miss.ran).toBe(false);
+			expect(miss.match, 'no match must run nothing, not the nearest scene').toBeNull();
+		});
+	});
+
+	it('reports a missing credential as an ordinary state, not a stack trace', async () => {
+		await withServer({ HOME_ASSISTANT_TOKEN: '' }, async (client) => {
+			const payload = parse(await client.callTool({ name: 'home_overview', arguments: {} }));
+			expect(payload.ok).toBe(false);
+			expect(payload.error).toBe('auth');
+			expect(payload.message).toMatch(/long-lived access token/i);
+		});
+	});
+});
