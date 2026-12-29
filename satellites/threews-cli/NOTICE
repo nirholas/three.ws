@@ -1,0 +1,24 @@
+three.ws CLI
+Copyright 2026 nirholas and the three.ws contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is derived from Convai CLI (https://github.com/Conv-AI/convai-cli),
+Copyright Convai Technologies Inc., licensed under the Apache License, Version 2.0.
+The files were modified for three.ws.
+
+Changes made by three.ws (2026-12-02):
+
+  - Retargeted the CLI from the Convai API to the three.ws API (https://three.ws). The operation
+    catalog is generated from a pinned copy of the three.ws OpenAPI document (api/openapi.json).
+  - Replaced Convai authentication (browser login, OAuth, personal access tokens, workspaces) with
+    three.ws API keys: the THREE_WS_API_KEY environment variable or a key stored per profile in the
+    operating-system credential store.
+  - Replaced the Convai command groups with three.ws groups (agents, messages, runs, automations,
+    skills, webhooks, me, intel, strategies, avatars) and added a generic `api` command over every
+    operation in the contract.
+  - Added a spend gate: operations that pay, send funds, sign, swap or mint need --yes and print
+    what they do first. The CLI never signs or pays an x402 request itself.
+  - Removed on-prem profiles, trust bundles, the generated typed client and Convai's names, logos,
+    endpoints and documentation. Rebranded the binary, configuration directory, documentation and
+    release configuration to three.ws.
