@@ -1,0 +1,33 @@
+{
+  "name": "checkout-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "3D agents that pay Coinbase Business checkouts, and do work for USDC payouts, on Base.",
+  "scripts": {
+    "build": "esbuild web/trophy.js --bundle --minify --format=esm --outfile=public/trophy.js",
+    "dev": "wrangler dev",
+    "test": "node --test test/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "viem": "^2.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "three": "0.180.0",
+    "wrangler": "^4.0.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/threews/three.ws.git",
+    "directory": "examples/checkout-agent"
+  },
+  "homepage": "https://three.ws",
+  "engines": {
+    "node": ">=22.18"
+  }
+}
