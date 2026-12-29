@@ -1,0 +1,54 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 0.01
+    upAxis = "Z"
+    doc = """A layered stage: # not a comment
+with two lines"""
+    subLayers = [
+        @./base.usda@,
+        @./overrides.usda@
+    ]
+)
+
+def Xform "World" (
+    kind = "assembly"
+)
+{
+    def Xform "Chair" (
+        prepend references = @./chair.usda@</Chair>
+        variants = {
+            string color = "red"
+        }
+        prepend variantSets = "color"
+    )
+    {
+        variantSet "color" = {
+            "red" {
+                over "Seat"
+                {
+                    color3f[] primvars:displayColor = [(1, 0, 0)]
+                }
+            }
+            "blue" {
+                over "Seat"
+                {
+                    color3f[] primvars:displayColor = [(0, 0, 1)]
+                }
+            }
+        }
+    }
+
+    def Xform "Heavy" (
+        prepend payload = @./heavy.usdc@
+    )
+    {
+    }
+
+    def Cube "Box" (
+        prepend inherits = </World/Chair>
+    )
+    {
+        double size = 2
+    }
+}
