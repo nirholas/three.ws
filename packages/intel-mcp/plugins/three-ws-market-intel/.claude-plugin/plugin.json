@@ -1,0 +1,18 @@
+{
+  "name": "three-ws-market-intel",
+  "version": "0.1.4",
+  "description": "Score coins and wallets, and read signal feeds and KOL trades with three.ws market intelligence.",
+  "author": {
+    "name": "nirholas"
+  },
+  "repository": "https://github.com/nirholas/intel-mcp",
+  "homepage": "https://nirholas.github.io/intel-mcp/",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "market-intelligence",
+    "smart-money",
+    "solana",
+    "three-ws"
+  ]
+}
