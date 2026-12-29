@@ -1,0 +1,20 @@
+{
+  "step": "fix-1-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Renamed the mistyped bore parameter bor_d to bore_d so the through-hole subtract and the wall comment use the same name. The 2020 spacer is a square bar with four open side slots and a plain center bore.",
+    "code": "profile_w = 20.0  # measured: given profile width = 20 mm (482 px reference in photo 2)\nprofile_y_w = 20.0  # derived: photo 2 top-face depth matches the width within error; square 2020 section\nbody_h = 40.0  # derived: photo 1 edge, azimuth ~35 deg and elevation ~25 deg corrected; stated 40 mm length\nweb_w = 12.0  # derived: photo 2, 288/482*20 mm = 11.95, rounded. Result of the slots, not a separate cut: web = profile_w - 2*slot_depth_l; edit slot_depth_l to change it\nslot_w = 6.0  # derived: photo 2, 144/482*20 mm = 5.98, rounded; standard ~6 mm slot opening\nslot_depth_l = 4.0  # derived: photo 2, 96 px corrected by sin(85 deg); (profile_w - web_w) / 2\nslot_l = 40.0  # derived: groove runs the full length, same photo 1 edge as body_h\nbore_d = 4.2  # derived: photo 2 ~4.23 mm; standard 2020 center bore, plain (no thread visible)\n\n# Cutters run past the solid so the grooves and the bore open cleanly.\ncutter_overshoot = 1.0\nslot_cut = slot_depth_l + cutter_overshoot\nslot_z = slot_l + 2.0 * cutter_overshoot\nslot_z_center = slot_l / 2.0  # groove runs from Z = 0 through slot_l\nx_center = profile_w / 2.0 - slot_depth_l / 2.0 + cutter_overshoot / 2.0\ny_center = profile_y_w / 2.0 - slot_depth_l / 2.0 + cutter_overshoot / 2.0\nbore_h = body_h + 2.0 * cutter_overshoot\nbore_z_center = body_h / 2.0\n\nwith BuildPart() as spacer:\n    # Constant-section bar, centered on X and Y, resting on the XY plane.\n    with Locations((0, 0, body_h / 2.0)):\n        Box(profile_w, profile_y_w, body_h)\n    # Four straight rectangular grooves, centered on the side faces.\n    # No T-undercut is visible, so the slot is not undercut. Each face keeps\n    # a (profile - slot_w) / 2 = 7 mm land; corner posts are that land square.\n    # Cutting slot_depth_l deep leaves the central web (web_w on this profile).\n    # Thinnest wall is the web around the bore, (web_w - bore_d) / 2 = 3.9 mm.\n    with Locations((x_center, 0, slot_z_center), (-x_center, 0, slot_z_center)):\n        Box(slot_cut, slot_w, slot_z, mode=Mode.SUBTRACT)\n    with Locations((0, y_center, slot_z_center), (0, -y_center, slot_z_center)):\n        Box(slot_w, slot_cut, slot_z, mode=Mode.SUBTRACT)\n    # Plain through hole on the extrusion axis at the measured diameter.\n    # No thread is visible, so it is not threaded. Fit is none: no clearance added.\n    with Locations((0, 0, bore_z_center)):\n        Cylinder(bore_d / 2.0, bore_h, mode=Mode.SUBTRACT)\n\nresult = spacer.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 2992,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 955,
+    "reasoning_tokens": 452,
+    "cost_usd": 0.012698000000000001,
+    "cost_source": "api",
+    "seconds": 12.556746889000351,
+    "note": ""
+  }
+}
