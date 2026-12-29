@@ -1,0 +1,18 @@
+{
+  "name": "activity-mcp",
+  "version": "0.1.4",
+  "description": "Read-only MCP server for three.ws trending agents and coins, and the activity ticker.",
+  "author": {
+    "name": "nirholas"
+  },
+  "repository": "https://github.com/nirholas/activity-mcp",
+  "homepage": "https://nirholas.github.io/activity-mcp/",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "three-ws",
+    "trending",
+    "activity-feed",
+    "solana"
+  ]
+}
