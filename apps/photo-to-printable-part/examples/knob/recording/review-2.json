@@ -1,0 +1,20 @@
+{
+  "step": "review-2",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is right-way up and not mirrored: skirt on Z=0, grip above, set screw on the front (-Y) beside the 0, numerals increasing toward +X, matching the photo. Overall 23\u00d723\u00d713 mm matches the spec and the photo proportions (grip about 0.6 of the skirt). Skirt, edge chamfer, grip, front set-screw hole, knurl, dial ticks and numerals, root fillet and shallow top dish are present and in the right places. The knurl is coarser than the photo (~32 ribs at 1.37 mm vs ~40 at ~1.1 mm) so each rib stays at least 0.8 mm in PLA; that pitch is not reduced. Numerals are 7-segment stand-ins, tops toward the centre, 0 at the front. Not changed, because the photos do not show them or they are only assumed: bore diameter and depth, engraving depth, top-dish depth, exact minor-tick count, and whether a 10 is on the scale (only 0, 1, 2, 3, 8 and 9 are clearly readable). Skirt and grip heights are derived and consistent with the elevated view.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 7448,
+    "prompt_image_tokens": 2267,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 266,
+    "reasoning_tokens": 37405,
+    "cost_usd": 0.243728,
+    "cost_source": "api",
+    "seconds": 813.5628481849999,
+    "note": ""
+  }
+}
