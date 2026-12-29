@@ -1,0 +1,93 @@
+# Verifiable 3D provenance — content credentials for AI-generated models
+
+Every model three.ws generates, and every GLB sold through the paid asset bazaar, carries a **signed content credential by default** (creator, prompt, model/provider, lineage, timestamp, and the GLB's content hash) with no action required and no spend. Anyone can verify a model's authenticity and detect tampering **for free**, no account and no crypto. A credential can also, separately, be **anchored on Solana** so its hash is independently checkable on-chain; that on-chain write stays the paid action, and is never required to get a `verified` result.
+
+- **Spec:** [`specs/PROVENANCE_3D.md`](https://github.com/threews/three.ws/blob/main/specs/PROVENANCE_3D.md) (CC0)
+- **Automatic free issuance:** wired into every forge generation lane and every first paid-asset download
+- **Free verify:** `GET /api/provenance?src=<glbUrl>` and the `verify_provenance` MCP tool
+- **Paid anchor:** the `anchor_provenance` MCP tool
+
+## Signed by default
+
+Generate a model through Forge (any lane) or buy one through the asset bazaar and the credential already exists by the time you have the file, nobody has to call a tool first. Signing is local (ed25519, plus an ML-DSA-87 post-quantum co-signature when the deployment holds a post-quantum key) and storage is a small JSON object in R2; there is no on-chain write on this path. A paid asset-download response includes the hash and a ready-to-share verify link directly:
+
+```jsonc
+{ "ok": true, "slug": "brass-vase", "downloadUrl": "…",
+  "glbSha256": "e3b0c4…", "verifyUrl": "https://three.ws/api/provenance?hash=e3b0c4…" }
+```
+
+There's no per-asset opt-out.
+
+> **v2 credentials also carry a signed physics grade.** Alongside authorship, a credential can assert what a rigid-body solver would make of the mesh: watertight or not, real meters or a generator's unit box, its exact volume and inertia tensor. An unsigned grade is a claim anyone can forge; this one is not. See [Simulation readiness](./sim-readiness.md). Credentials signed under v1, before the field existed, keep verifying byte for byte, permanently.
+
+## Verify a model (free, public)
+
+```bash
+curl "https://three.ws/api/provenance?src=https://three.ws/avatars/default.glb"
+```
+
+The endpoint always hashes the bytes it fetched, so it answers for any model, signed or not. The stock avatar has no credential on record, so it comes back `unknown` with a real hash:
+
+```jsonc
+{
+  "status": "unknown",
+  "reason": "no provenance credential is on record for this asset",
+  "badge": "Unverified",
+  "glbSha256": "1ec0913a5093301a69a6c1f29e8ff9bed10d9e39708126e2ca2c9a4d3d7df35c",
+  "credential": null,
+  "issuer": null,
+  "anchor": null
+}
+```
+
+Point it at a model that *has* a credential and it comes back, with its on-chain anchor when one was written (`anchor` is `null` otherwise):
+
+```jsonc
+{
+  "status": "verified",              // verified | tampered | unknown
+  "reason": "the model matches its signed credential",
+  "badge": "Verified · three.ws",
+  "glbSha256": "…",
+  "credential": { "creator": "…", "prompt": "…", "model": "TRELLIS", "createdAt": "…" },
+  "issuer": "<issuer pubkey>",
+  "postQuantum": { "ok": true, "present": true, "verified": true, "kid": "…" },
+  "anchor": { "tx": "…", "cluster": "devnet", "explorerUrl": "https://explorer.solana.com/tx/…", "confirmed": true }
+}
+```
+
+`postQuantum` is the verdict on the ML-DSA-87 co-signature (`null` when the record is unknown). A credential issued while the deployment held no post-quantum key carries none, which verifies as before unless the server requires one.
+
+Agents get the same verdict from the `verify_provenance` tool on the [3D Studio MCP server](https://three.ws/docs/mcp). Pass `glb_url` or a known `hash`.
+
+**Verdicts:**
+- `verified` — the signature checks out **and** the model bytes match the signed hash.
+- `tampered`: a credential exists but the bytes changed (even one byte), the credential was altered, or its post-quantum co-signature fails (or is missing while the server requires one).
+- `unknown` — no credential is on record for this model.
+
+The 3D viewer (`/viewer?src=…`) and every model page (`/m/:id`) show the result as a badge: **✓ Verified · three.ws** (links to the anchor), **⚠ Tampered**, or **Unverified**.
+
+## Anchor a credential (paid)
+
+The `anchor_provenance` tool signs a credential with the three.ws issuer key, writes its hash into a Solana Memo transaction, and stores the full credential for public verification:
+
+```jsonc
+// tools/call → anchor_provenance
+{ "glb_url": "https://three.ws/avatars/default.glb",
+  "creator": "alice", "prompt": "a friendly robot", "model": "TRELLIS", "provider": "nvidia",
+  "network": "devnet" }
+// → { status: "anchored", glbSha256, credentialHash, issuer, anchor: { tx, cluster, explorerUrl } }
+```
+
+Real hashing, real ed25519 signature (co-signed with ML-DSA-87 when a post-quantum key is configured), real on-chain write. The response adds `postQuantum: { alg, kid }` when co-signed, and a malformed post-quantum key makes the tool answer `pq_key_invalid` instead of signing classical-only. If the issuer wallet cannot write on the target cluster, it returns an error.
+
+## Why it's trustworthy
+
+- **Tamper-evident:** the credential is signed over a canonical (key-sorted) form, and it commits to the sha256 of the GLB bytes. One changed byte or one altered field flips the verdict to `tampered`.
+- **Post-quantum co-signed:** the same canonical bytes carry an ML-DSA-87 (FIPS 204) co-signature bound to the issuer, so a credential stays checkable if ed25519 is ever broken. `credentialHash` and the on-chain anchor are unchanged by it. Construction, published keys and rotation: [Post-quantum signatures](post-quantum.md).
+- **Independently checkable:** an anchored credential's hash is on Solana, and the explorer link is in its `anchor` field.
+- **Coin-free verify:** the free verify path and its response carry no payment, wallet, or token fields.
+
+## Related
+
+- [Spatial MCP](spatial-mcp.md) — the `lineage` field ties to conversational-refinement lineage
+- [AR exports](ar.md) — provenance travels with the model into AR
