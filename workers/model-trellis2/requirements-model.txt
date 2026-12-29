@@ -1,0 +1,15 @@
+# What TRELLIS.2 and BiRefNet import, next to the packages that the Dockerfile
+# installs or compiles itself (torch, xformers, CuMesh, FlexGEMM, O-Voxel).
+# transformers must be 4.56 or newer for DINOv3, and support torch 2.6.
+transformers==4.57.1
+safetensors==0.8.0
+trimesh==5.2.6
+opencv-python-headless==4.14.0.94
+easydict==1.15
+einops==0.8.2
+filelock==4.1.0
+kornia==0.8.2
+plyfile==1.1.5
+timm==1.0.32
+tqdm==4.70.2
+zstandard==0.25.0
