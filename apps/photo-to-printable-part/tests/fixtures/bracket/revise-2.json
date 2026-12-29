@@ -1,0 +1,13 @@
+{
+  "step": "revise-2",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Test fixture, written by hand to walk every branch of the pipeline: a build error, a parameter-only revision, a model revision, and a clean stop.",
+  "response": {
+    "changes": [
+      "added a 4 mm triangular gusset between the base and the upright"
+    ],
+    "code": "base_l = 40.0  # derived: 2 x the base depth\nbase_w = 20.0  # derived: 4 x the hole diameter\nplate_t = 4.0  # derived: 0.8 x the hole diameter\nupright_h = 30.0  # derived: 0.75 x the base length\nhole_d = 5.0  # measured: given\nhole_spacing = 24.0  # derived: 0.6 x the base length\ngusset_t = 4.0  # derived: same as the plates\n\nwith BuildPart() as bracket:\n    with Locations((0, 0, plate_t / 2)):\n        Box(base_l, base_w, plate_t)\n    with Locations((0, base_w / 2 - plate_t / 2, upright_h / 2)):\n        Box(base_l, plate_t, upright_h)\n    # Triangular rib in the YZ plane, centred on X = 0.\n    with BuildSketch(Plane.YZ):\n        with BuildLine():\n            Polyline(\n                (base_w / 2 - plate_t, plate_t),\n                (-base_w / 2 + 2, plate_t),\n                (base_w / 2 - plate_t, upright_h - 4),\n                close=True,\n            )\n        make_face()\n    extrude(amount=gusset_t / 2, both=True)\n    with Locations((0, -2, plate_t)):\n        with GridLocations(hole_spacing, 1, 2, 1):\n            Hole((hole_d + HOLE_CLEARANCE) / 2)\nresult = bracket.part\n"
+  },
+  "usage": {}
+}
