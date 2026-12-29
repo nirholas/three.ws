@@ -1,0 +1,56 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.nirholas/scene-mcp",
+	"title": "three.ws Scenes",
+	"description": "Compose a placed 3D diorama from one sentence, export a forged world, browse saved scenes.",
+	"websiteUrl": "https://three.ws",
+	"icons": [
+		{
+			"src": "https://three.ws/three-ws-mcp-icon.svg",
+			"mimeType": "image/svg+xml",
+			"sizes": [
+				"any"
+			]
+		}
+	],
+	"repository": {
+		"url": "https://github.com/threews/three.ws",
+		"source": "github",
+		"subfolder": "packages/scene-mcp"
+	},
+	"version": "0.3.0",
+	"packages": [
+		{
+			"registryType": "npm",
+			"identifier": "@three-ws/scene-mcp",
+			"version": "0.3.0",
+			"runtimeHint": "npx",
+			"transport": {
+				"type": "stdio"
+			},
+			"environmentVariables": [
+				{
+					"name": "THREE_WS_API_KEY",
+					"description": "three.ws account API key, sent as a bearer by compose_scene, build_world and export_scene, because making a world needs a free account. Create one at https://three.ws/dashboard/api-keys. get_scene and list_scenes work without it.",
+					"format": "string",
+					"isRequired": false,
+					"isSecret": true
+				},
+				{
+					"name": "THREE_WS_BASE",
+					"description": "Base URL of the three.ws API that serves /api/diorama. Override only when self-hosting or targeting a preview deployment.",
+					"format": "string",
+					"isRequired": false,
+					"default": "https://three.ws"
+				},
+				{
+					"name": "THREE_WS_TIMEOUT_MS",
+					"description": "Per-request timeout in milliseconds. compose_scene runs a server-side LLM chain, so the default is generous.",
+					"format": "number",
+					"isRequired": false,
+					"default": "45000"
+				}
+			]
+		}
+	]
+}
