@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Test fixture, written by hand to walk every branch of the pipeline: a build error, a parameter-only revision, a model revision, and a clean stop.",
+  "response": {
+    "summary": "The upright is too short.",
+    "mismatches": [
+      {
+        "feature": "upright",
+        "kind": "wrong_size",
+        "severity": "high",
+        "description": "The upright is about 0.75 x the base length in the photo, not half.",
+        "parameter": "upright_h",
+        "suggested_value_mm": 30.0
+      }
+    ]
+  },
+  "usage": {}
+}
