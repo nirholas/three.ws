@@ -1,0 +1,26 @@
+{
+	"name": "forge-extension",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Browser extension that makes 3D models from text or images with the three.ws Forge API.",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws/forge",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "apps/forge-extension"
+	},
+	"scripts": {
+		"build": "node build.mjs",
+		"test": "node --test test/*.test.js",
+		"test:browser": "npm run build && node --test test/browser/*.test.js"
+	},
+	"devDependencies": {
+		"esbuild": "^0.28.2",
+		"three": "^0.188.0"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	}
+}
