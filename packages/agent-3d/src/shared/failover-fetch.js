@@ -1,0 +1,141 @@
+// Shared multi-provider failover fetch. Isomorphic: works in the browser and
+// on a server.
+//
+// Runs a fetch (prices, token metadata, geocoding) against an ordered list of
+// providers, and moves on to the next one when a provider fails. IPFS gateways
+// (src/ipfs.js) and EVM RPC (evm-rpc-fallback.js) have their own versions.
+//
+// Semantics:
+// - Providers are tried in order with a short per-attempt timeout, so the
+//   worst case is bounded (~timeoutMs × providers) and the common case — the
+//   first healthy provider — costs nothing extra.
+// - A provider that errors (network failure, timeout, non-2xx) goes into a
+//   per-process cooldown and is skipped on subsequent calls until it expires,
+//   so one dead host doesn't tax every future request with its timeout.
+// - A provider whose `parse` returns null/undefined is a MISS, not a failure:
+//   "this source doesn't know this token" shouldn't cool the source down for
+//   callers asking about other tokens. The chain just moves on.
+// - If every provider is cooling down, they're all tried anyway (a full chain
+//   of dead providers must still probe for recovery rather than fail cold).
+
+const _cooldowns = new Map(); // provider name -> epoch ms until which it is skipped
+
+/**
+ * @typedef {object} Provider
+ * @property {string} name                       Stable id; keys the cooldown map.
+ * @property {string} url                        Request URL.
+ * @property {RequestInit} [init]                Extra fetch options (headers, method…).
+ * @property {(res: Response) => Promise<any>} [parse]
+ *   Extract the value from a 2xx response. Defaults to `res.json()`. Return
+ *   null/undefined to signal "no data here, try the next provider" without
+ *   penalising this provider. Throw to penalise it.
+ */
+
+/**
+ * Try each provider in order until one yields a value.
+ *
+ * @param {Provider[]} providers   Ordered preference list.
+ * @param {object} [opts]
+ * @param {number} [opts.timeoutMs=4000]    Per-provider attempt timeout.
+ * @param {number} [opts.cooldownMs=60000]  Skip window after a provider errors.
+ * @param {string} [opts.label]             Prefix for the aggregate error message.
+ * @returns {Promise<{value: any, source: string}>}
+ * @throws when every provider fails or misses.
+ */
+export async function fetchFirst(providers, { timeoutMs = 4000, cooldownMs = 60_000, label = 'fetchFirst' } = {}) {
+	const now = Date.now();
+	const hot = providers.filter((p) => (_cooldowns.get(p.name) || 0) <= now);
+	const order = hot.length ? hot : providers;
+
+	let lastErr;
+	for (const p of order) {
+		const ctrl = new AbortController();
+		const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+		// A caller-supplied signal (stale-search abort) composes with the
+		// per-attempt timeout rather than being replaced by it.
+		const signal = p.init?.signal ? AbortSignal.any([ctrl.signal, p.init.signal]) : ctrl.signal;
+		try {
+			const res = await fetch(p.url, {
+				headers: { accept: 'application/json' },
+				...p.init,
+				signal,
+			});
+			if (!res.ok) throw new Error(`http_${res.status}`);
+			const value = await (p.parse ? p.parse(res) : res.json());
+			if (value != null) return { value, source: p.name };
+			// Miss: provider is healthy but has no data for this query.
+			lastErr = new Error(`${p.name}: no_data`);
+		} catch (err) {
+			lastErr = err instanceof Error ? err : new Error(String(err));
+			// Caller abandoned the request (stale search) — stop the whole chain
+			// and don't penalise the provider for it.
+			if (p.init?.signal?.aborted) {
+				clearTimeout(timer);
+				break;
+			}
+			_cooldowns.set(p.name, Date.now() + cooldownMs);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+	throw new Error(`${label}: all ${order.length} providers failed (${lastErr?.message || 'unknown'})`);
+}
+
+/**
+ * Like fetchFirst but resolves to `fallback` (default null) instead of
+ * throwing — for best-effort call sites where missing data is a designed
+ * state (metadata enrichment, place labels) rather than an error.
+ *
+ * @param {Provider[]} providers
+ * @param {object} [opts]  Same options as fetchFirst, plus `fallback`.
+ * @returns {Promise<any>} The first provider's parsed value, or `fallback`.
+ */
+export async function fetchFirstOrNull(providers, opts = {}) {
+	const { fallback = null, ...rest } = opts;
+	try {
+		return (await fetchFirst(providers, rest)).value;
+	} catch {
+		return fallback;
+	}
+}
+
+const RETRYABLE_STATUSES = [408, 425, 429, 500, 502, 503, 504];
+
+/**
+ * fetch with a bounded retry for a single URL: network errors and retryable
+ * statuses (429, 5xx) are retried with exponential backoff; any other response
+ * is returned as-is on the first attempt. The last retryable response is
+ * returned (not thrown) once attempts are exhausted, so callers keep their
+ * normal `res.ok` handling. Use this for an idempotent GET against one host;
+ * a POST that must run exactly once (a swap build) stays single-shot.
+ *
+ * @param {string} url
+ * @param {RequestInit} [init]
+ * @param {object} [opts]
+ * @param {number} [opts.attempts=3]        Total attempts, including the first.
+ * @param {number} [opts.backoffMs=400]     Base delay; doubles per retry.
+ * @param {number} [opts.timeoutMs]         Per-attempt deadline (composes with init.signal).
+ * @param {number[]} [opts.retryOn]         Statuses that trigger a retry.
+ * @returns {Promise<Response>}
+ */
+export async function retryFetch(url, init = {}, { attempts = 3, backoffMs = 400, timeoutMs, retryOn = RETRYABLE_STATUSES } = {}) {
+	let lastErr;
+	for (let i = 0; i < attempts; i++) {
+		if (i > 0) await new Promise((r) => setTimeout(r, backoffMs * 2 ** (i - 1)));
+		const signals = [];
+		if (init.signal) signals.push(init.signal);
+		if (timeoutMs) signals.push(AbortSignal.timeout(timeoutMs));
+		const signal = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
+		try {
+			const res = await fetch(url, signal ? { ...init, signal } : init);
+			if (!retryOn.includes(res.status) || i === attempts - 1) return res;
+			lastErr = new Error(`http_${res.status}`);
+		} catch (err) {
+			// The caller gave up (stale request): stop, and never mask that as a retry.
+			if (init.signal?.aborted) throw err;
+			lastErr = err;
+			if (i === attempts - 1) throw err;
+		}
+	}
+	throw lastErr;
+}
