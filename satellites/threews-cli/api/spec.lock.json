@@ -1,0 +1,6 @@
+{
+  "source": "https://three.ws/openapi.json",
+  "generator": "api/openapi-json.js in threews/three.ws",
+  "pinned": "2026-12-02",
+  "sha256": "b5b083771ceda78ddff26c8838fc0bb27424d8a0eca43f10d58f6e58c9380598"
+}
