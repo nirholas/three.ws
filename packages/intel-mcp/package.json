@@ -1,0 +1,56 @@
+{
+	"name": "@three-ws/intel-mcp",
+	"version": "0.1.4",
+	"mcpName": "io.github.nirholas/intel-mcp",
+	"description": "three.ws market intelligence from any AI agent — smart-money scoring, wallet intel, signal feeds, and KOL leaderboards/trades. Read-only over the live public API. No key, no signer, no payment.",
+	"type": "module",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/intel-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"three.ws",
+		"solana",
+		"smart-money",
+		"signals",
+		"kol",
+		"copy-trading",
+		"intel"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"GUIDE.md",
+		"LICENSE"
+	],
+	"bin": {
+		"intel-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "node --test \"test/**/*.test.mjs\"",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"zod": "^4.6.7"
+	}
+}
