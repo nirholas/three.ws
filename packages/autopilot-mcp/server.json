@@ -1,0 +1,56 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.nirholas/autopilot-mcp",
+	"title": "three.ws Autopilot",
+	"description": "Set autopilot scopes and a daily SOL spend cap, then propose, execute, and undo agent actions.",
+	"websiteUrl": "https://three.ws",
+	"icons": [
+		{
+			"src": "https://three.ws/three-ws-mcp-icon.svg",
+			"mimeType": "image/svg+xml",
+			"sizes": [
+				"any"
+			]
+		}
+	],
+	"repository": {
+		"url": "https://github.com/threews/three.ws",
+		"source": "github",
+		"subfolder": "packages/autopilot-mcp"
+	},
+	"version": "0.3.0",
+	"packages": [
+		{
+			"registryType": "npm",
+			"identifier": "@three-ws/autopilot-mcp",
+			"version": "0.3.0",
+			"runtimeHint": "npx",
+			"transport": {
+				"type": "stdio"
+			},
+			"environmentVariables": [
+				{
+					"name": "THREE_WS_API_KEY",
+					"description": "REQUIRED. The agent owner's three.ws credential — a three.ws API key (sk_live_… / sk_test_…) or an OAuth access token. Sent as Authorization: Bearer on every request; every autopilot endpoint is owner-scoped and rejects unauthenticated calls. This credential can move real SOL via execute_proposal — treat it like a password. THREE_WS_TOKEN / THREE_WS_BEARER are accepted aliases.",
+					"format": "string",
+					"isRequired": true,
+					"isSecret": true
+				},
+				{
+					"name": "THREE_WS_BASE",
+					"description": "Base URL of the three.ws API that serves the autopilot endpoints. Override only when self-hosting or targeting a preview deployment.",
+					"format": "string",
+					"isRequired": false,
+					"default": "https://three.ws"
+				},
+				{
+					"name": "THREE_WS_TIMEOUT_MS",
+					"description": "Per-request timeout in milliseconds. Proposal generation runs a real server-side LLM pass, so the default is generous.",
+					"format": "number",
+					"isRequired": false,
+					"default": "60000"
+				}
+			]
+		}
+	]
+}
