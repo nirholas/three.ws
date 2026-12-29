@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Flat annular disc, 16 mm OD by 1.7 mm, resting on Z=0. The bore is a plain ISO 7089 8.4 mm clearance hole plus print clearance so an M8 bolt can pass; the 7.6 mm photo reading is too small, and edges are square.",
+    "code": "outer_d = 16.0  # measured: given, overall diameter; matches ISO 7089 M8 OD\nthickness_t = 1.7  # derived: edge band corrected for elevation 58 deg; ISO 7089 is 1.6\nhole_d = 8.4  # ISO 7089 M8 clearance; photo reading 7.6 cannot pass an 8 mm bolt\n\n# Plain clearance bore, not a thread. HOLE_CLEARANCE offsets print undersize.\nbore_d = hole_d + HOLE_CLEARANCE\n\n# Square inner and outer edges: no chamfer or radius is specified.\ndisc = Cylinder(radius=outer_d / 2, height=thickness_t)\nbore = Cylinder(radius=bore_d / 2, height=thickness_t + 2.0)\nresult = Pos(0, 0, thickness_t / 2) * (disc - bore)\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3106,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 289,
+    "reasoning_tokens": 5855,
+    "cost_usd": 0.041348,
+    "cost_source": "api",
+    "seconds": 86.55755876599869,
+    "note": ""
+  }
+}
