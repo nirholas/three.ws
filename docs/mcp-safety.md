@@ -1,0 +1,242 @@
+# MCP tool safety
+
+Every tool three.ws publishes over the [Model Context Protocol](https://three.ws/docs/mcp) carries an
+`annotations` block. Those hints are not decoration: an MCP client reads them to
+decide whether a tool can run **without stopping to ask the user**. A tool marked
+read-only gets executed silently; a tool marked destructive gets a confirmation
+prompt, or gets refused outright by a cautious client.
+
+three.ws publishes tools that mint on Solana, settle USDC payments, and write to a
+database. So we treat those hints as a security contract and verify them
+mechanically, on every build, against what each tool's code actually does.
+
+This page is the contract. If you are **integrating** three.ws tools, the first
+sections tell you what you can rely on. The last one tells you how the check works.
+
+- Browse every tool and its safety class: [MCP Tool Catalog](https://three.ws/mcp-tools)
+- Machine-readable, same data: [`/mcp-catalog.json`](https://three.ws/mcp-catalog.json)
+
+[![The MCP Tool Catalog filtered to the irreversible tools, each card showing its safety class, price, and host server](images/mcp-catalog-irreversible.png)](https://three.ws/mcp-tools?safety=irreversible)
+
+*The catalog filtered to the tools that cannot be undone. Every filter is in the
+URL, so [that view](https://three.ws/mcp-tools?safety=irreversible) is a link you can send someone.*
+
+---
+
+## What the hints mean here
+
+| Hint | Meaning on three.ws |
+| --- | --- |
+| `readOnlyHint: true` | The call changes nothing you can observe. Safe to run unattended. |
+| `readOnlyHint: false` | The call changes something: a stored avatar, an embed, an on-chain asset, a payment. |
+| `destructiveHint: true` | The change cannot be undone. A transfer, a tip, a delete. Confirm every call. |
+| `destructiveHint: false` | The change is additive, so a follow-up call can correct it. |
+| `idempotentHint: true` | Repeating the identical call produces the identical result. |
+| `openWorldHint: true` | The answer depends on a live external system (a chain, a market feed), so two identical calls can legitimately differ. |
+
+The catalog collapses the first two rows into one **safety class** per tool, which
+is what the catalog page filters on:
+
+| Class | Derived from |
+| --- | --- |
+| `read` | `readOnlyHint: true` |
+| `write` | `readOnlyHint: false`, `destructiveHint: false` |
+| `irreversible` | `readOnlyHint: false`, `destructiveHint: true` |
+
+For how many tools are in each class right now, read the catalog rather than a
+number typed into a doc:
+
+```bash
+curl -s https://three.ws/mcp-catalog.json | jq '.counts'
+```
+
+---
+
+## What you can rely on
+
+**A read-only tool never changes anything you asked about.** A few read tools warm
+an internal cache while they answer you (the Oracle conviction cache, the on-chain
+attestation cache). Those writes are the server's own bookkeeping, they are wrapped
+so a failure still returns your answer, and they never change your result. They are
+recorded as reviewed exceptions in the build check, each with a written reason.
+
+**Anything that spends is labelled as spending.** Tools that mint, tip, or settle a
+payment declare `readOnlyHint: false`, and the irreversible ones declare
+`destructiveHint: true`. Price is advertised separately: `tools/list` returns a
+`pricing` block per paid tool, and the catalog carries the same number.
+
+Four tools are not labelled irreversible but should be treated that way:
+`mint_3d_asset`, `register_agent` and `anchor_provenance` write to Solana, and
+`agent_hire` settles USDC.
+
+**An unannotated tool cannot ship.** The MCP spec says `destructiveHint` defaults to
+`true` when omitted, so a tool with no annotations tells every client that a
+harmless read might be dangerous. The build fails on that.
+
+Opening any tool shows the four hints it declares, its price, and a call
+snippet. For a paid tool the snippet names the payment step rather than handing
+you a command that answers `402`.
+
+### Reading it from a client
+
+```bash
+curl -s -X POST https://three.ws/api/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+  | jq '.result.tools[] | select(.annotations.readOnlyHint == true) | .name'
+```
+
+Or, without calling a server at all, straight from the catalog:
+
+```bash
+curl -s https://three.ws/mcp-catalog.json \
+  | jq -r '.tools[] | select(.safety == "irreversible") | "\(.name)\t\(.server.title)"'
+```
+
+A client that wants to auto-run only the safe surface can gate on one field:
+
+```js
+const res = await fetch('https://three.ws/mcp-catalog.json');
+const { tools } = await res.json();
+
+// Key on server and tool: some tool names are published by more than one server.
+const autoRunnable = new Set(
+  tools.filter((t) => t.safety === 'read' && t.price.free).map((t) => `${t.server.id}/${t.name}`),
+);
+
+// Later, before dispatching a tool call the model asked for:
+if (!autoRunnable.has(`${serverId}/${name}`)) await confirmWithUser(name);
+```
+
+---
+
+## Turn it into client configuration
+
+Verified labels are only worth having if a client can act on them. `GET /api/mcp-policy`
+turns the catalog into a ready-to-paste allowlist: you choose how much you want
+automated, and it names exactly the tools that qualify.
+
+Three profiles, each a different answer to "how much do I automate":
+
+| Profile | Runs unattended | Asks first | Refused outright |
+| --- | --- | --- | --- |
+| `strict` | verified reads that are also free | everything else | anything irreversible |
+| `balanced` (default) | every verified read | everything that changes state | nothing |
+| `open` | reads and reversible writes | irreversible actions only | nothing |
+
+The ladder only ever widens: a tool `strict` trusts is still trusted by
+`balanced` and `open`, so loosening never silently revokes something. **No profile
+auto-approves a tool labelled irreversible.** `open` trusts the label, so it runs the
+four tools above unattended: move `mint_3d_asset`, `register_agent`,
+`anchor_provenance` and `agent_hire` from `allow` to `ask` before you use it.
+
+### For Claude
+
+```bash
+curl -s 'https://three.ws/api/mcp-policy?profile=balanced&format=claude'
+```
+
+```json
+{
+  "permissions": {
+    "allow": ["mcp__mcp__get_avatar", "mcp__activity-mcp__get_trending_coins"],
+    "ask":   ["mcp__mcp__mint_3d_asset"],
+    "deny":  []
+  }
+}
+```
+
+Merge that into `.claude/settings.json` in your project (or your user settings).
+
+### For VS Code
+
+```bash
+curl -s 'https://three.ws/api/mcp-policy?profile=strict&format=vscode'
+```
+
+Returns a `chat.tools.autoApprove` map where a tool is `true` only if the policy
+would run it unattended. Paste into `settings.json`.
+
+### Portable
+
+`format=json` (the default) returns the full document: every tool with its
+bucket, its namespaced permission id, its safety class, and its price, plus the
+verification claim and a pointer back to the catalog it came from.
+
+```bash
+curl -s https://three.ws/api/mcp-policy | jq '.counts'
+```
+
+Refetch it rather than pinning a copy. Tools get added; a policy fetched at build
+time goes stale, and a stale allowlist is how a new mutating tool ends up trusted
+by an old config.
+
+> Many tool names are published by more than one server (`getting_started`,
+> `find_services`, `pay_and_call`, `list_animations`, `render_avatar`,
+> `create_agent_persona`, and the Oracle reads served by both the main and the
+> Oracle server, among others).
+> The namespaced `mcp__<server>__<tool>` id is the key, not
+> the bare name. The `<server>` segment is the name **you** gave that server in
+> your own client config; the policy uses the id three.ws publishes for it.
+>
+> That list grows as servers are added, so re-derive it rather than trusting the
+> names above:
+>
+> ```bash
+> curl -s https://three.ws/mcp-catalog.json \
+>   | jq -r '.tools | group_by(.name)[] | select(length > 1) | .[0].name'
+> ```
+
+---
+
+## How the check works
+
+A build check parses every tool-definition file with
+`acorn` and compares each tool's declared annotations against evidence gathered
+from its handler.
+
+**Evidence** is:
+
+- a `sql` tagged template whose text opens with `insert`, `update`, `delete`,
+  `truncate`, `drop`, or `alter`
+- a call to a known transaction-signing, transaction-sending, payment-settling,
+  fund-transferring, or minting helper
+
+It is collected over the handler's **call closure**: functions in the same module
+are followed to any depth, and a call into an imported function is followed one
+module hop.
+
+Following a *call* is evidence. Merely *importing* a module that could mutate is
+not. That distinction is load-bearing: a dozen genuinely read-only tools import the
+same Solana RPC helper, and treating the import as evidence flagged every one of
+them.
+
+### The three rules
+
+1. `readOnlyHint: true` on a handler with mutation evidence fails the build.
+2. Evidence of an irreversible action (a send, a sign, a settle, a transfer, a
+   mint) with `destructiveHint: false` fails the build. The check knows these
+   helpers by name, so an action sent through any other helper is not caught.
+3. A tool with no annotations at all fails the build.
+
+### Why not classify by name
+
+A rule that reads the tool's name gets it wrong in both directions:
+
+- `vanity_open` lists *open bounties*. It is read-only, but "open" sounds like an
+  action.
+- `link_agent` derives an id and reads chain state over HTTP POST. It is
+  read-only too.
+- `persona_tip` and `pump_collect_fees` both move money, and neither name says so.
+
+A name says what a tool is called. Only the code says what it does, so the check
+reads the code.
+
+---
+
+## Related
+
+- [MCP Tool Catalog](https://three.ws/mcp-tools): browse every tool by safety, price, and server
+- [MCP](https://three.ws/docs/mcp): connecting a client, auth, and the tool reference
+- [MCP Tools Catalog](https://three.ws/docs/mcp-tools): which server hosts what, and how paid tools charge
+- [x402](https://three.ws/docs/x402): the USDC rail behind the paid tools
