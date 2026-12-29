@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+test
+bench
+demo
+listings
+docs
+*.log
+.env
+.env.*
