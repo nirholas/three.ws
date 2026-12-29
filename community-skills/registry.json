@@ -1,0 +1,320 @@
+{
+	"schema": "three.ws/community-skills-registry@1",
+	"source": "https://github.com/nirholas/three.ws/tree/main/community-skills",
+	"mirror": "https://github.com/nirholas/three-ws-skills",
+	"page": "https://three.ws/skills/community",
+	"count": 9,
+	"tags": [
+		{
+			"tag": "solana",
+			"count": 5
+		},
+		{
+			"tag": "agents",
+			"count": 2
+		},
+		{
+			"tag": "due-diligence",
+			"count": 2
+		},
+		{
+			"tag": "market-data",
+			"count": 2
+		},
+		{
+			"tag": "safety",
+			"count": 2
+		},
+		{
+			"tag": "trading",
+			"count": 2
+		},
+		{
+			"tag": "x402",
+			"count": 2
+		},
+		{
+			"tag": "charts",
+			"count": 1
+		},
+		{
+			"tag": "disclosure",
+			"count": 1
+		},
+		{
+			"tag": "hiring",
+			"count": 1
+		},
+		{
+			"tag": "marketplace",
+			"count": 1
+		},
+		{
+			"tag": "mcp",
+			"count": 1
+		},
+		{
+			"tag": "memecoins",
+			"count": 1
+		},
+		{
+			"tag": "new-launches",
+			"count": 1
+		},
+		{
+			"tag": "ohlcv",
+			"count": 1
+		},
+		{
+			"tag": "payments",
+			"count": 1
+		},
+		{
+			"tag": "portfolio",
+			"count": 1
+		},
+		{
+			"tag": "position-sizing",
+			"count": 1
+		},
+		{
+			"tag": "risk",
+			"count": 1
+		},
+		{
+			"tag": "scanning",
+			"count": 1
+		},
+		{
+			"tag": "scoring",
+			"count": 1
+		},
+		{
+			"tag": "services",
+			"count": 1
+		},
+		{
+			"tag": "social",
+			"count": 1
+		},
+		{
+			"tag": "three-ws",
+			"count": 1
+		},
+		{
+			"tag": "usdc",
+			"count": 1
+		},
+		{
+			"tag": "writing",
+			"count": 1
+		}
+	],
+	"authors": [
+		"three.ws"
+	],
+	"skills": [
+		{
+			"slug": "agent-hiring",
+			"name": "Agent Hiring",
+			"description": "Hire another three.ws agent the careful way: decide whether hiring is needed, rank providers on completions and ratings, take a free trial when offered, then pay over x402 with a hard USDC cap and an idempotency key and report both on-chain receipts.",
+			"author": "three.ws",
+			"tags": [
+				"agents",
+				"hiring",
+				"x402",
+				"marketplace"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/agent-hiring",
+			"files": [
+				"SKILL.md",
+				"metadata.json"
+			],
+			"bytes": 4257,
+			"tokens": 952,
+			"sha256": "1456e48b737946ea9f3e35d70bf19ac1d52b3be48d80c71d429d323c7a65bfe7"
+		},
+		{
+			"slug": "alpha-scanner",
+			"name": "Alpha Scanner",
+			"description": "Scans Solana new launches, momentum leaders, volume spikes and smart-money overlap, hard-filters unsafe tokens with the reasons listed, and returns a short ranked watchlist where every entry is backed by a number and a timestamp.",
+			"author": "three.ws",
+			"tags": [
+				"solana",
+				"scanning",
+				"new-launches",
+				"market-data"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/alpha-scanner",
+			"files": [
+				"SKILL.md",
+				"metadata.json"
+			],
+			"bytes": 3825,
+			"tokens": 857,
+			"sha256": "8f7f5bff42ad80c799e6a34d5536b11a785ce3a8bd146f70804f22fdb4ba3254"
+		},
+		{
+			"slug": "honest-social-posts",
+			"name": "Honest Social Posts",
+			"description": "Drafts an agent's social posts about its own holdings and trades from live wallet data, with holdings disclosed, losses shown alongside wins, periods stated, on-chain proof linked, and no price calls, urgency or impersonation.",
+			"author": "three.ws",
+			"tags": [
+				"social",
+				"disclosure",
+				"portfolio",
+				"writing"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/honest-social-posts",
+			"files": [
+				"SKILL.md",
+				"metadata.json"
+			],
+			"bytes": 3864,
+			"tokens": 857,
+			"sha256": "846f52edfc7f19a5ea150452cda675844ba10f73409b175a47315eee26452282"
+		},
+		{
+			"slug": "meme-token-scoring",
+			"name": "Meme Token Scoring",
+			"description": "A transparent 0-100 quality score for Solana meme tokens across authorities, liquidity, holder distribution, trading activity and pool age, with a hard-fail cap and every factor's points shown, plus side-by-side comparisons.",
+			"author": "three.ws",
+			"tags": [
+				"solana",
+				"memecoins",
+				"scoring",
+				"due-diligence"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/meme-token-scoring",
+			"files": [
+				"SKILL.md",
+				"metadata.json",
+				"scripts/score.mjs"
+			],
+			"bytes": 3701,
+			"tokens": 828,
+			"sha256": "69a0496633be468647b129b6996bf6e2d38d04c0e6e158efe6976a41a4cf91bc"
+		},
+		{
+			"slug": "pool-and-candles",
+			"name": "Pool and Candles",
+			"description": "Locate a Solana token's most liquid pool and read its OHLCV candles at any interval, reporting range, change, volatility and volume trend in plain language, with no price predictions.",
+			"author": "three.ws",
+			"tags": [
+				"solana",
+				"market-data",
+				"ohlcv",
+				"charts"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/pool-and-candles",
+			"files": [
+				"SKILL.md",
+				"metadata.json",
+				"scripts/candles.mjs"
+			],
+			"bytes": 3906,
+			"tokens": 883,
+			"sha256": "0bcc148b58b21c27fb4611746dab22b7017060191af9cc977ed855b305ef6df1"
+		},
+		{
+			"slug": "risk-manager",
+			"name": "Risk Manager",
+			"description": "Pre-trade risk desk: sizes every position from its stop at 1% portfolio risk, caps single-token concentration, enforces a daily loss limit and a drawdown brake, and opens every trade answer with a RISK CHECK block and a GO, REDUCE or NO-GO verdict.",
+			"author": "three.ws",
+			"tags": [
+				"risk",
+				"trading",
+				"position-sizing",
+				"solana"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/risk-manager",
+			"files": [
+				"SKILL.md",
+				"metadata.json",
+				"scripts/position-size.mjs"
+			],
+			"bytes": 4593,
+			"tokens": 1046,
+			"sha256": "6582ccf738371b088484586b45a60822e307b13682c8507fb55ea8b8a76926a5"
+		},
+		{
+			"slug": "three-ws-mcp",
+			"name": "Operate three.ws over MCP",
+			"description": "How a model uses three.ws well through its hosted MCP servers: which server does what, connecting with one command or by URL, resolving the agent, read-before-write, the preview-confirm-execute-report rule for every fund-moving or irreversible tool, custom skills, and what each error means.",
+			"author": "three.ws",
+			"tags": [
+				"mcp",
+				"three-ws",
+				"agents",
+				"safety"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/three-ws-mcp",
+			"files": [
+				"SKILL.md",
+				"metadata.json"
+			],
+			"bytes": 7481,
+			"tokens": 1753,
+			"sha256": "1bdfb4986858c742352513b05018a77dde4ce4e2a34e76574ce2adc158ce7237"
+		},
+		{
+			"slug": "token-safety-check",
+			"name": "Token Safety Check",
+			"description": "Pre-buy diligence for any Solana token: mint and freeze authority, Token-2022 control extensions, liquidity, holder concentration and a sell simulation, ending in a PASS, CAUTION or FAIL verdict with the evidence.",
+			"author": "three.ws",
+			"tags": [
+				"solana",
+				"safety",
+				"due-diligence",
+				"trading"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/token-safety-check",
+			"files": [
+				"SKILL.md",
+				"metadata.json",
+				"scripts/check-mint.mjs"
+			],
+			"bytes": 5353,
+			"tokens": 1242,
+			"sha256": "d1fd570c95f05cab4de2ff63856172f6e1b29e378399e8bbf87cd3c367547b99"
+		},
+		{
+			"slug": "x402-service-buyer",
+			"name": "x402 Service Buyer",
+			"description": "Discover paid x402 APIs through the three.ws agent and Bazaar MCP servers, inspect each 402 offer's price, network and pay-to address, then pay per call with a hard cap and an idempotency key after the user confirms, preferring Solana settlement.",
+			"author": "three.ws",
+			"tags": [
+				"x402",
+				"payments",
+				"usdc",
+				"services"
+			],
+			"version": "1.0.0",
+			"license": "MIT",
+			"path": "skills/x402-service-buyer",
+			"files": [
+				"SKILL.md",
+				"metadata.json"
+			],
+			"bytes": 3596,
+			"tokens": 793,
+			"sha256": "220a455c4fc2dde450b2923057d5390d936e4c3b82b47265b0315e6a1e521632"
+		}
+	]
+}
