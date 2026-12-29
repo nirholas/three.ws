@@ -1,0 +1,11 @@
+@three-ws/navmesh
+Copyright 2026 nirholas
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This package installs, but does not contain, recast-navigation-js
+(https://github.com/isaac-mason/recast-navigation-js), MIT License,
+Copyright (c) 2025 Isaac Mason. Its WebAssembly file is a build of Recast
+Navigation (https://github.com/recastnavigation/recastnavigation), zlib
+License, Copyright (c) 2009 Mikko Mononen. If you ship them in a bundle, keep
+the MIT notice from its LICENSE file with it.
