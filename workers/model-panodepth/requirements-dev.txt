@@ -1,0 +1,3 @@
+# The tests. They also need requirements-moge.txt, but not torch.
+-r requirements.txt
+pytest==9.1.1
