@@ -1,0 +1,37 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "Orientation is correct and not mirrored: large head toward -Y, shank toward +Y, coaxial, lowest point (collar) at Z=0. The spec overall_mm (8.6 x 32.4 x 8.6) is inconsistent with the photo-derived features (collar 11.7 dia, length 43.1); the model follows the features, and the photo 2 side-view outline ratio agrees within 7%, so overall size is not a separate error. Photo 1's ~15% outline difference is the viewing angle plus the shank shape below, not an independent size. The head end fillet (end_fillet_r) is assumed and not measurable from these angles, so it is left unchanged. The head is a plain round cylinder as modelled. Two shank shape differences are visible.",
+    "mismatches": [
+      {
+        "feature": "shank flat",
+        "kind": "missing",
+        "severity": "medium",
+        "description": "The shank (the smaller section past the collar that enters the cabinet hole) is not a full round cylinder. In photo 1, from the same angle as the render, the real shank shows a flat longitudinal face along its upper/side surface bounded by a sharp edge, while the render shows a continuously curved cylinder. The photo 2 side silhouette still spans about the full 5 mm pin height and stays roughly centred, so the flat is on the side rather than a deep top cut and pin_d should stay 5 mm; the model omits the flat entirely.",
+        "parameter": "",
+        "suggested_value_mm": null
+      },
+      {
+        "feature": "shank end",
+        "kind": "missing",
+        "severity": "medium",
+        "description": "The free end of the shank is rounded (a radiused nose) in both photos, but the model ends it in a flat, sharp-edged face. In the photo 2 side view the real nose curves where the render shows a square vertical end, and in photo 1 the real shank tip is rounded where the render shows a flat circular end. The radius is not separately measurable at these angles, so no value is set; it needs geometry added, not a parameter change.",
+        "parameter": "",
+        "suggested_value_mm": null
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 5115,
+    "prompt_image_tokens": 4623,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 460,
+    "reasoning_tokens": 28054,
+    "cost_usd": 0.188832,
+    "cost_source": "api",
+    "seconds": 393.89494858200123,
+    "note": ""
+  }
+}
