@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>agent-3d example</title>
+		<style>
+			body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #f4f4f5; color: #18181b; }
+			main { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+			agent-3d { display: block; height: 480px; }
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>An avatar on a page</h1>
+			<agent-3d api-base="https://three.ws" body="https://three.ws/avatars/default.glb" alt="A standing 3D character"></agent-3d>
+		</main>
+		<script type="module" src="../dist/agent-3d.js"></script>
+	</body>
+</html>
