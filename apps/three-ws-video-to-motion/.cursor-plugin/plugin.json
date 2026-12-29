@@ -1,0 +1,14 @@
+{
+  "name": "three-ws-video-to-motion",
+  "displayName": "three.ws Video to Motion",
+  "version": "0.1.0",
+  "description": "Turn a video of a person into 3D animation for your game: an animated GLB character, an animation-only GLB, BVH and seamless loops, plus a skill for importing them into Unity, Unreal, Godot, three.js and Blender.",
+  "author": { "name": "three.ws" },
+  "homepage": "https://motion.three.ws/",
+  "repository": "https://github.com/nirholas/three-ws-video-to-motion",
+  "license": "Apache-2.0",
+  "keywords": ["three.ws", "motion capture", "animation", "bvh", "glb", "game development"],
+  "logo": "assets/logo.png",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}
