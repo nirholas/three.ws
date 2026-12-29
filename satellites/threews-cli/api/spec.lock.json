@@ -1,0 +1,6 @@
+{
+  "source": "https://three.ws/openapi.json",
+  "generator": "api/openapi-json.js in nirholas/three.ws",
+  "pinned": "2026-12-02",
+  "sha256": "11eeeef0c2f45b679e30ad8e36f5f1e3e3d55a251101f320864d8da80704d9b6"
+}
