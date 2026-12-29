@@ -1,0 +1,10 @@
+# Everything the tests need on a machine without a GPU. No PyTorch, no gsplat.
+-r requirements.txt
+-r requirements.d/pano_stitch.txt
+pytest==9.0.3
+pycolmap==4.2.1
+scipy>=1.11,<2
+# Optional. Without them the tests for SPZ files and for bucket links are skipped.
+# Building spz needs git, CMake and a C++ compiler.
+#   pip install "spz @ git+https://github.com/nianticlabs/spz.git@v3.0.0"
+#   pip install -r requirements-gcs.txt
