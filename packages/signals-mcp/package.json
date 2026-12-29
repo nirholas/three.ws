@@ -1,0 +1,56 @@
+{
+	"name": "@three-ws/signals-mcp",
+	"version": "0.1.4",
+	"mcpName": "io.github.nirholas/signals-mcp",
+	"description": "Discover, subscribe to, and track three.ws copy-trade signal feeds from any AI agent — a marketplace ranked by past realized results (past results do not predict future ones), a publisher leaderboard from real on-chain performance, and account-scoped subscribe + kill-switch controls over the live API.",
+	"type": "module",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/signals-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"three.ws",
+		"solana",
+		"signals",
+		"copy-trading",
+		"marketplace",
+		"leaderboard",
+		"x402"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"signals-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "node --test \"test/**/*.test.mjs\"",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"zod": "^4.6.7"
+	}
+}
