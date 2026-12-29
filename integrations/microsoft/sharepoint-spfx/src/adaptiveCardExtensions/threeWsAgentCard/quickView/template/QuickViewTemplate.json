@@ -1,0 +1,40 @@
+{
+  "schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "Image",
+      "url": "${posterUrl}",
+      "altText": "${posterAlt}",
+      "size": "Stretch"
+    },
+    {
+      "type": "TextBlock",
+      "text": "${name}",
+      "weight": "Bolder",
+      "size": "Large",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "${status}",
+      "isSubtle": true,
+      "spacing": "None",
+      "wrap": true
+    },
+    {
+      "type": "TextBlock",
+      "text": "${description}",
+      "wrap": true
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "id": "open-agent",
+      "title": "${openLabel}",
+      "url": "${pageUrl}"
+    }
+  ]
+}
