@@ -1,0 +1,22 @@
+# Local end-to-end testing only (never in production): adds a plain file server that plays "the internet",
+# allow-listed for the API's fetcher, and raises the free-tier limits so a load test is not rate limited.
+#
+#   V2M_TEST_FILES=/path/to/clips docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml up -d
+#   -> video_url http://files:8000/<clip>.webm
+services:
+  files:
+    image: three-ws-motion-api:local
+    container_name: motion-test-files
+    command: ["python", "-m", "http.server", "8000", "--directory", "/www", "--bind", "0.0.0.0"]
+    volumes: ["${V2M_TEST_FILES:?set V2M_TEST_FILES to a folder of test clips}:/www:ro"]
+    read_only: true
+    user: "10001"
+    healthcheck: { disable: true }
+
+  api:
+    environment:
+      V2M_FETCH_ALLOW_HOSTS: files:8000
+      V2M_FREE_JOBS_PER_HOUR: "100"
+      V2M_UPLOADS_PER_HOUR: "100"
+      V2M_MAX_OPEN_UPLOADS: "40"
+      V2M_MAX_ACTIVE_PER_IP: "100"
