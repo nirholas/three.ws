@@ -1,0 +1,5 @@
+newmtl CrateMat
+Kd 1.0 1.0 1.0
+Ns 50
+d 1.0
+map_Kd crate-checker.png
