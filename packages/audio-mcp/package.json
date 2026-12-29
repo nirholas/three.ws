@@ -1,0 +1,63 @@
+{
+	"name": "@three-ws/audio-mcp",
+	"version": "0.1.4",
+	"mcpName": "io.github.nirholas/audio-mcp",
+	"description": "Give 3D AI agents a voice and a face from any MCP client — text-to-speech, speech-to-text, audio-to-face lipsync (ARKit blendshapes), and the motion-capture clip library. Read-only over the live three.ws API; free NVIDIA lanes, no key required.",
+	"type": "module",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/audio-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"three.ws",
+		"tts",
+		"text-to-speech",
+		"speech-to-text",
+		"asr",
+		"lipsync",
+		"audio2face",
+		"blendshapes",
+		"motion-capture",
+		"avatar"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"audio-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "node --test \"test/**/*.test.mjs\"",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"zod": "^4.6.7"
+	},
+	"overrides": {
+		"hono": "^4.13.28",
+		"cross-spawn@^7": "^7.1.2"
+	}
+}
