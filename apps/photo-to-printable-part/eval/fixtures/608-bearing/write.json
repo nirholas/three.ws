@@ -1,0 +1,11 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "notes": "A ring with the 608's size; the bore gets the hole clearance and the outside the shaft clearance, with a shallow recess on each face where the shield is.",
+    "code": "outer_d = 22.0  # measured: given\nbore_d = 8.0  # assumed: 608 per ISO 15\nwidth = 7.0  # assumed: 608 per ISO 15\nrecess_d = 1.0  # derived: shadow at the shield edge in the photo\n\nring_wall = 2.0  # assumed: inner and outer ring width left proud of the shield\n\nwith BuildPart() as bushing:\n    Cylinder((outer_d - SHAFT_CLEARANCE) / 2, width, align=(Align.CENTER, Align.CENTER, Align.MIN))\n    Hole((bore_d + HOLE_CLEARANCE) / 2)\n    # A shallow annular recess on each face, between the inner and outer rings.\n    for z, direction in ((width, -1), (0.0, 1)):\n        with BuildSketch(Plane.XY.offset(z)):\n            Circle(outer_d / 2 - ring_wall)\n            Circle(bore_d / 2 + ring_wall, mode=Mode.SUBTRACT)\n        extrude(amount=recess_d * direction, mode=Mode.SUBTRACT)\n\nresult = bushing.part\n"
+  },
+  "usage": {}
+}
