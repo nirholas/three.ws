@@ -1,0 +1,489 @@
+/******************************************************************************
+ * three.ws: Canonical Design Tokens
+ * ════════════════════════════════════════════════════════════════════════════
+ * Every design primitive in one place: colour, surface, ink, stroke, spacing,
+ * type, radius, shadow, blur, motion. desk.css builds on it.
+ *
+ * Rule: reference tokens by name (var(--surface-1), var(--space-md), …). Do not
+ * hardcode a hex/rgba/px value that a token already expresses. A surface that
+ * needs its own accent remaps these tokens instead of adding a parallel set.
+ * Monochrome on near-black + golden-ratio (φ = 1.618) spacing & type.
+ ******************************************************************************/
+
+/* ── Universal [hidden] guard ─────────────────────────────────────────────────
+ * The `hidden` HTML attribute hides an element via the UA rule `[hidden]{display:none}`.
+ * That rule has specificity (0,1,0) and loses to ANY component rule that sets
+ * `display` on a class/id (e.g. `.modal{display:grid}`): at which point a `hidden`
+ * element renders anyway. A full-screen overlay authored that way then covers the
+ * page and swallows every click.
+ *
+ * The guard uses `!important` so it beats a component's `display` and makes
+ * `hidden` authoritative on every page that loads this file. To show a toggled
+ * element, remove the attribute or gate visibility on `:not([hidden])`. */
+[hidden] {
+	display: none !important;
+}
+
+/* ── Screen-reader-only utility ──────────────────────────────────────────────
+ * Visually removes an element while keeping it in the accessibility tree (the
+ * WCAG-standard clip technique): unlike `display:none`/`[hidden]`, which strip
+ * it from the tree entirely. Use for labels, skip-links at rest, and live-region
+ * status text that must be announced but not seen. `.screen-reader-only` is a
+ * synonym kept for existing markup. A focusable element with this class reveals
+ * itself on focus via the paired `:focus`/`:focus-visible` rule (skip links). */
+.sr-only,
+.screen-reader-only {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	padding: 0 !important;
+	margin: -1px !important;
+	overflow: hidden !important;
+	clip: rect(0, 0, 0, 0) !important;
+	clip-path: inset(50%) !important;
+	white-space: nowrap !important;
+	border: 0 !important;
+}
+.sr-only-focusable:focus,
+.sr-only-focusable:focus-visible {
+	position: fixed !important;
+	width: auto !important;
+	height: auto !important;
+	margin: 0 !important;
+	overflow: visible !important;
+	clip: auto !important;
+	clip-path: none !important;
+	white-space: normal !important;
+}
+
+:root {
+	/* Phi ratio */
+	--phi: 1.618;
+
+	/* Spacing scale (each step × φ) */
+	--space-3xs: 0.146rem; /* ~2.3px  */
+	--space-2xs: 0.236rem; /* ~3.8px  */
+	--space-xs: 0.382rem; /* ~6.1px  */
+	--space-sm: 0.618rem; /* ~9.9px  */
+	--space-md: 1rem; /* 16px    */
+	--space-lg: 1.618rem; /* ~25.9px */
+	--space-xl: 2.618rem; /* ~41.9px */
+	--space-2xl: 4.236rem; /* ~67.8px */
+
+	/* Typography scale
+	 * Two registers in one ladder:
+	 *  · dense UI band (2xs→ui): fixed px-honest rungs for chrome/labels/body,
+	 *    where the product actually lives (nav, dashboard, cards). These fill the
+	 *    gap the phi steps skip; they are the homes for 11/13/14px text.
+	 *  · display band (base→3xl): phi-spaced (×φ) for marketing headers. */
+	--text-2xs: 0.6875rem; /* 11px: micro: pills, badges, hints, timestamps */
+	--text-xs: 0.618rem; /* ~9.9px: smallest decorative label */
+	--text-sm: 0.764rem; /* ~12.2px: small UI labels, captions */
+	--text-md: 0.8125rem; /* 13px: dense UI body (the most common size) */
+	--text-ui: 0.875rem; /* 14px: nav links, controls, comfortable UI */
+	--text-base: 1rem; /* 16px: reading body baseline */
+	--text-lg: 1.236rem; /* ~19.8px: small headings (×φ) */
+	--text-xl: 1.618rem; /* ~25.9px: section headings (×φ) */
+	--text-2xl: 2.618rem; /* ~41.9px: hero / display (×φ) */
+	--text-3xl: 4.236rem; /* ~67.8px: oversized marketing display (×φ) */
+
+	/* Font weights: one ladder, referenced by the heading/body classes below */
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+	--weight-bold: 700;
+
+	/* Line heights: golden ratio */
+	--leading-tight: 1.382;
+	--leading-normal: 1.618;
+	--leading-loose: 2.058;
+
+	/* Radii: 4-token scale. Every rounded corner maps to one of these four.
+	     sm   small controls, inputs, chips, tags        (6px)
+	     md   buttons & interactive controls             (10px)
+	     lg   cards, panels, modals                      (14px)
+	     pill fully-rounded pills (circles use 50%)       (999px)
+	   --radius-card and --radius-control below are aliases of lg and md. */
+	--radius-sm: 6px;
+	--radius-md: 10px;
+	--radius-lg: 14px;
+	--radius-pill: 999px;
+
+	/* Header height */
+	--header-h: 3.5rem;
+
+	/* Font stacks: families are self-hosted in /fonts/fonts.css */
+	--font-display: 'Space Grotesk', 'Space Grotesk Fallback', 'Inter', system-ui, sans-serif;
+	--font-body: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', 'SF Mono', 'Fira Code', ui-monospace, monospace;
+
+	/* Accent */
+	--accent: #ffffff;
+	--accent-soft: rgba(255, 255, 255, 0.10);
+
+	/* Gold brand channel, stored as raw RGB so every translucent variant references
+	   one source: rgba(var(--gold-rgb), <alpha>). */
+	--gold-rgb: 255, 215, 0;
+
+	/* Surface system: monochrome glass on near-black, soft 14px cards, semantic
+	   green/red/amber. Reference these instead of writing rgba() values by hand. */
+	--surface-glass: linear-gradient(180deg, rgba(20, 21, 28, 0.7), rgba(14, 15, 22, 0.5));
+	--surface-1: rgba(255, 255, 255, 0.03);
+	--surface-2: rgba(255, 255, 255, 0.05);
+	--surface-3: rgba(255, 255, 255, 0.08);
+	--stroke: rgba(255, 255, 255, 0.08);
+	--stroke-strong: rgba(255, 255, 255, 0.14);
+	/* Hairline dividers: a touch softer than --stroke, for in-card row/cell
+	   separators (tables, stat strips). The light theme remaps them below. */
+	--hairline: rgba(255, 255, 255, 0.055);
+	--hairline-strong: rgba(255, 255, 255, 0.09);
+	--ink: #e8e8e8;
+	--ink-dim: #888888;
+	--radius-card:    var(--radius-lg); /* alias → lg */
+	--radius-control: var(--radius-md); /* alias → md */
+	--success: #4ade80;
+	--danger: #f87171;
+	--warn: #fbbf24;
+
+	/* Violet accent pair: marks identity, agent and on-chain surfaces. The
+	   --wallet-* names below are aliases of it. The light theme remaps the pair,
+	   because the pale values are unreadable on white.
+	     accent-violet         default violet ink / chip text
+	     accent-violet-strong  emphasized fill, vanity glyphs, chart series */
+	--accent-violet:        #c4b5fd;
+	--accent-violet-strong: #a78bfa;
+
+	/* Wallet identity accent: the violet family for wallet surfaces. Use these
+	   tokens instead of raw rgba(139,92,246,…) values.
+	     accent      default chip text / glow
+	     accent-soft chip fill (low alpha)
+	     stroke      chip border */
+	--wallet-accent:        var(--accent-violet);
+	--wallet-accent-strong: var(--accent-violet-strong);
+	--wallet-accent-soft:   rgba(139, 92, 246, 0.10);
+	--wallet-accent-fill:   rgba(139, 92, 246, 0.15);
+	--wallet-stroke:        rgba(139, 92, 246, 0.30);
+	--wallet-stroke-strong: rgba(139, 92, 246, 0.50);
+	--wallet-glow:          rgba(139, 92, 246, 0.45);
+	--wallet-focus:         rgba(139, 92, 246, 0.70); /* focus ring on wallet controls */
+
+	/* Solid near-black backgrounds: opaque counterparts to the translucent
+	   --surface-* overlays. Use these for solid page/panel fills instead of
+	   hand-typing var(--bg-0) / var(--bg-1) so the monochrome base stays consistent. */
+	--bg-0: #0a0a0a; /* deepest page background */
+	--bg-1: #1a1a1a; /* raised solid panel/control */
+
+	/* Ink tiers: the text-colour ramp for headings and muted captions.
+	     bright  pure-white headings & primary CTA labels
+	     ink     default body text (above)
+	     dim     secondary/muted text (above)
+	     faint   tertiary hints, disabled, watermark labels */
+	--ink-bright: #ffffff;
+	/* 0.55 measures 6.1:1 on the #0a0a0a ground; 0.45 is ~4.2:1, under the 4.5:1
+	   WCAG AA floor for hint text. Disabled controls are exempt from AA and can dim
+	   further via opacity at the component level. */
+	--ink-faint:  rgba(255, 255, 255, 0.55);
+
+	/* Scrim + on-scrim ink: must NOT flip with the theme. A scrim sits on top of
+	   MEDIA (a screenshot, a video frame, a 3D canvas, a modal backdrop), so it
+	   stays dark and its ink stays light in both themes.
+	     soft    gradient legibility wash under captions
+	     scrim   standard chip / label resting on media
+	     strong  hover or pressed state of the above, heavy caption bars
+	     modal   full-screen backdrop behind a dialog or lightbox
+	   Pair with --on-scrim* for text and hairlines; never with --ink*, which flips. */
+	--scrim-soft:   rgba(0, 0, 0, 0.35);
+	--scrim:        rgba(0, 0, 0, 0.55);
+	--scrim-strong: rgba(0, 0, 0, 0.78);
+	--scrim-modal:  rgba(0, 0, 0, 0.60);
+	--on-scrim-bright: #ffffff;
+	--on-scrim:        rgba(255, 255, 255, 0.82);
+	--on-scrim-dim:    rgba(255, 255, 255, 0.64);
+	--on-scrim-stroke: rgba(255, 255, 255, 0.16);
+
+	/* Elevation / shadow: three depth tiers.
+	     1 = resting panel · 2 = card · 3 = lifted / hover / modal */
+	--shadow-1: 0 1px 3px rgba(0, 0, 0, 0.30);
+	--shadow-2: 0 4px 24px rgba(0, 0, 0, 0.40), 0 1px 4px rgba(0, 0, 0, 0.20);
+	--shadow-3: 0 8px 32px rgba(0, 0, 0, 0.50), 0 1px 4px rgba(0, 0, 0, 0.20);
+
+	/* Blur: backdrop-filter glass tiers. Pair with a --surface-* fill.
+	     sm  subtle chrome (sticky bars, chips)
+	     md  standard glass panels / docks
+	     lg  heavy modal / overlay scrim glass */
+	--blur-sm: 8px;
+	--blur-md: 16px;
+	--blur-lg: 28px;
+
+	/* Skeleton: the loading-shimmer primitives. They flip with the theme and are
+	   monochrome on purpose so a skeleton reads on any surface tier. */
+	--skeleton-base:   rgba(255, 255, 255, 0.04);
+	--skeleton-sheen:  rgba(255, 255, 255, 0.08);
+	--skeleton-radius: var(--radius-md);
+
+	/* Stage: the backdrop a 3D viewport, avatar thumbnail or model modal renders
+	   against. Like the scrim family it is theme-INVARIANT: a rendered model reads
+	   against a dark ground in either theme, and white would blow out light-coloured
+	   models. Use it ONLY behind media; a normal panel is --bg-0 / --bg-1. */
+	--stage-black: #000000;
+	--stage-deep:  #050505;
+	--stage:       #0a0a0a;
+	--stage-lift:  #0d0d0d;
+	--stage-glow:  #242424;
+
+	/* Ink ON the accent fill: the opposite of var(--accent), so text on a primary
+	   CTA, chip, badge or pill stays readable. It flips with the theme. */
+	--on-accent: #0a0a0a;
+
+	/* Ink on a permanently BRIGHT fill, such as a white dock button or a vivid
+	   gradient CTA. Theme-invariant because the fill stays bright in both themes.
+	   Distinct from --on-accent, which sits on var(--accent) and DOES flip. */
+	--on-bright: #0a0a0a;
+
+	/* Motion: one duration ladder + named easings. Compose as
+	   `transition: <prop> var(--duration-fast) var(--ease-standard);`
+	   Respect prefers-reduced-motion at the component level. */
+	--duration-instant: 80ms;  /* state flips: hover tint, focus ring */
+	--duration-fast:    140ms; /* controls: buttons, toggles, tabs */
+	--duration-base:    220ms; /* panels, dropdowns, cards */
+	--duration-slow:    420ms; /* page/section reveals, large moves */
+	--ease-standard:   cubic-bezier(0.2, 0.8, 0.2, 1);  /* default UI motion */
+	--ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);  /* expressive enter/reveal */
+	--ease-out:        cubic-bezier(0, 0, 0.2, 1);       /* decelerate-only */
+
+	/* Interactive states: shared focus-ring + disabled vocabulary for
+	   :focus-visible outlines and disabled controls. */
+	--focus-ring-color:  var(--accent);
+	--focus-ring-width:  2px;
+	--focus-ring-offset: 2px;
+	--disabled-opacity:  0.4;
+	--disabled-cursor:   not-allowed;
+
+	/* Theme: the default (no [data-theme]) is the dark palette above. color-scheme
+	   tells the UA to paint native form controls, scrollbars and the canvas in the
+	   matching scheme. Set data-theme="light" on <html> to switch; see
+	   [data-theme='light'] below. */
+	color-scheme: dark;
+}
+/* ── Injected-nav height reservation ──────────────────────────────────────
+   For pages where a script renders a header into an empty
+   `<div id="nav-container">` after first paint: reserving the height here avoids a
+   layout shift. `:empty` stops matching as soon as the header is in.
+
+   --nav-h is the height of that injected header. It is not --header-h
+   (3.5rem / 56px), which sizes an in-page `<header>` element. */
+:root { --nav-h: 69px; }
+#nav-container:empty { min-height: var(--nav-h); }
+@media (max-width: 880px) {
+	:root { --nav-h: 65px; }
+}
+
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * INTERACTIVE-STATE FLOOR
+ * A default focus ring and disabled treatment for controls that define neither.
+ *
+ * Both rules are wrapped in `:where()`, which forces their specificity to (0,0,0),
+ * so any component rule, however weakly written, still overrides them.
+ *
+ * Scope note: `:focus-visible` fires on keyboard/assistive focus only, so this
+ * adds no ring to mouse clicks. A component that wants no ring should re-style
+ * it (a different colour, an inset shadow), not remove it.
+ * ════════════════════════════════════════════════════════════════════════════ */
+:where(
+	a[href],
+	area[href],
+	button,
+	input,
+	select,
+	textarea,
+	summary,
+	[tabindex]:not([tabindex='-1']),
+	[role='button'],
+	[role='link'],
+	[role='tab'],
+	[role='menuitem'],
+	[role='menuitemcheckbox'],
+	[role='menuitemradio'],
+	[role='option'],
+	[role='checkbox'],
+	[role='radio'],
+	[role='switch'],
+	[role='slider'],
+	[role='textbox']
+):focus-visible {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: var(--focus-ring-offset);
+}
+
+/* Disabled floor. Covers both the native attribute and the ARIA state, since
+   custom controls (div/span with role=button) can only express the latter. */
+:where(button, input, select, textarea, fieldset, optgroup, option)[disabled],
+:where([aria-disabled='true']) {
+	opacity: var(--disabled-opacity);
+	cursor: var(--disabled-cursor);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * SEMANTIC ALIAS LAYER
+ * Thin synonyms on top of the primitives above: every value resolves to a
+ * canonical token via var(), and nothing here introduces a new colour, surface or
+ * scale. Use them for an intention-named token (--color-accent, --color-danger).
+ *
+ * Because the colour aliases point at the remapped primitives (--bg-0, --ink,
+ * --accent …), they flip automatically under [data-theme='light'] with zero
+ * extra declarations: do NOT re-list them in the light block.
+ * ════════════════════════════════════════════════════════════════════════════ */
+:root {
+	/* Colour: semantic synonyms for the canonical primitives. */
+	--color-bg:         var(--bg-0);        /* deepest page background */
+	--color-surface:    var(--surface-1);   /* default raised glass fill */
+	--color-surface-2:  var(--surface-2);   /* hover / nested surface */
+	--color-text:       var(--ink);         /* default body ink */
+	--color-text-bright: var(--ink-bright); /* headings / primary labels */
+	--color-text-dim:   var(--ink-dim);     /* secondary / muted text */
+	--color-text-faint: var(--ink-faint);   /* tertiary hints / disabled */
+	--color-accent:     var(--accent);      /* brand accent (CTA fill / focus) */
+	--color-border:     var(--stroke);      /* default hairline / control border */
+	--color-border-strong: var(--stroke-strong);
+	--color-hairline:   var(--stroke);      /* divider rules */
+	--color-danger:     var(--danger);      /* destructive / error / sell */
+	--color-success:    var(--success);     /* positive / confirm / buy */
+	--color-warning:    var(--warn);        /* caution / pending */
+
+	/* Spacing: 4px UI grid. Complements the phi display scale above: phi
+	   (--space-sm/md/lg…) sizes marketing rhythm; this linear ramp gives dense
+	   layouts (nav, cards, forms) exact 4px-multiple rungs. */
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-7: 28px;
+	--space-8: 32px;
+
+	/* Radius: fully-rounded alias (pills/circles), completing the sm/md/lg set. */
+	--radius-full: var(--radius-pill);
+
+	/* Motion: short duration synonyms over the canonical ladder. --ease-out is
+	   already defined above; these just name the two most-reached durations. */
+	--dur-fast: var(--duration-fast); /* 140ms: controls */
+	--dur-med:  var(--duration-base); /* 220ms: panels / dropdowns */
+}
+
+/* Explicit dark: identical to :root, so toggling data-theme="dark" is a no-op
+   on the palette but still drives color-scheme + the [data-theme] attribute the
+   switcher reads back. Keep in lockstep with :root. */
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * LIGHT THEME
+ * The single alternate palette. It remaps the colour primitives above to a light
+ * surface system, so every token-driven surface flips automatically.
+ *
+ * Some values can't survive a straight flip and are remapped here too:
+ *   · --accent is pure white on dark (white-fill primary CTA), which is invisible
+ *     on light, so light uses a real accent blue + white CTA ink.
+ *   · Button and elevation tokens are re-pointed.
+ * ════════════════════════════════════════════════════════════════════════════ */
+:root[data-theme='light'] {
+	color-scheme: light;
+
+	/* Solid canvas + raised panel */
+	--bg-0: #ffffff;
+	--bg-1: #f3f4f6;
+
+	/* Glass + translucent surface ramp (dark ink tint on light, mirrors the
+	   dark palette's white tint on black) */
+	--surface-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(244, 245, 248, 0.72));
+	--surface-1: rgba(15, 18, 28, 0.035);
+	--surface-2: rgba(15, 18, 28, 0.06);
+	--surface-3: rgba(15, 18, 28, 0.09);
+	--stroke: rgba(15, 18, 28, 0.10);
+	--stroke-strong: rgba(15, 18, 28, 0.16);
+
+	/* Ink ramp: dark text on light */
+	--ink-bright: #0a0c12;
+	--ink: #1d212b;
+	--ink-dim: #5a616f;
+	/* 0.62 measures 5.5:1 on white; 0.45 is ~3.5:1, under the WCAG AA floor. */
+	--ink-faint: rgba(15, 18, 28, 0.62);
+
+	/* Accent: white is invisible on light, so light gets a real accent. */
+	--accent: #2563eb;
+	--accent-soft: rgba(37, 99, 235, 0.10);
+	--on-accent: #ffffff;
+
+	/* Elevation: softer, cooler shadows on a light canvas */
+	--shadow-1: 0 1px 3px rgba(15, 18, 28, 0.08);
+	--shadow-2: 0 4px 24px rgba(15, 18, 28, 0.10), 0 1px 4px rgba(15, 18, 28, 0.06);
+	--shadow-3: 0 8px 32px rgba(15, 18, 28, 0.14), 0 1px 4px rgba(15, 18, 28, 0.08);
+
+	/* Button tokens. Primary becomes accent-fill with white ink; the white-tint
+	   hovers on secondary/ghost become dark tints so they read on a light surface. */
+	--btn-primary-fg:          #ffffff;
+	--btn-primary-bg-hover:     #1d4ed8;
+	--btn-primary-bg-active:    #1e40af;
+	--btn-secondary-bg-hover:  rgba(15, 18, 28, 0.10);
+	--btn-secondary-bg-active: rgba(15, 18, 28, 0.14);
+
+	/* Header and text variables for stylesheets that use these shorter names. */
+	--bg: #ffffff;
+	--hairline: rgba(15, 18, 28, 0.10);
+	--hairline-strong: rgba(15, 18, 28, 0.16);
+	--text: #1d212b;
+	--text-2: #5a616f;
+	--text-3: #888f9c;
+	--text-4: #aab0bc;
+	--nv-bar-bg: rgba(255, 255, 255, 0.82);
+
+	/* Violet accent pair, and through the --wallet-* aliases every wallet surface
+	   with it. The violet-600/700 rungs measure 5.3:1 and 6.6:1 here; the dark
+	   palette's pale violets measure about 1.7:1 on a light card. The fills, strokes
+	   and glow are alpha-based and composite correctly on light, so they stay. */
+	--accent-violet:        #6d28d9;
+	--accent-violet-strong: #5b21b6;
+
+	/* Skeleton on light. A white-tint shimmer is invisible on a white canvas, so
+	   the ramp inverts to a dark tint at the same two alphas. */
+	--skeleton-base:   rgba(15, 18, 28, 0.06);
+	--skeleton-sheen:  rgba(15, 18, 28, 0.11);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--duration-instant: 0ms;
+		--duration-fast: 0ms;
+		--duration-base: 0ms;
+		--duration-slow: 0ms;
+	}
+
+	/* Reduced-motion floor. Zeroing the duration tokens above only reaches motion
+	   authored through them; this collapses the rest. `!important` is needed to beat
+	   literal durations elsewhere.
+
+	   Deliberate carve-outs, because "reduce" does not mean "remove status":
+	     1. data-motion="essential" (or the .motion-keep class) and its subtree
+	        opts out. Use it where the movement IS the information, not decoration.
+	     2. Busy/progress indicators keep animating. A spinner frozen mid-rotation
+	        reads as a hung page. The substring class match covers any class name
+	        containing "spin" or "loader". */
+	/* The exempt list is repeated per pseudo-element because a pseudo is selected
+	   through its originating element; there is no shorter correct spelling. */
+	*:not(.motion-keep, .motion-keep *, [data-motion='essential'], [data-motion='essential'] *, [aria-busy='true'], [aria-busy='true'] *, [role='progressbar'], [class*='spin'], [class*='loader']),
+	*:not(.motion-keep, .motion-keep *, [data-motion='essential'], [data-motion='essential'] *, [aria-busy='true'], [aria-busy='true'] *, [role='progressbar'], [class*='spin'], [class*='loader'])::before,
+	*:not(.motion-keep, .motion-keep *, [data-motion='essential'], [data-motion='essential'] *, [aria-busy='true'], [aria-busy='true'] *, [role='progressbar'], [class*='spin'], [class*='loader'])::after {
+		animation-duration: 1ms !important;
+		animation-delay: 0ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+		transition-delay: 0ms !important;
+	}
+
+	html {
+		scroll-behavior: auto !important;
+	}
+}
