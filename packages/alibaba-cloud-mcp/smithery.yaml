@@ -1,0 +1,39 @@
+# Smithery deployment config for @three-ws/alibaba-cloud-mcp
+# https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      dashscopeApiKey:
+        type: string
+        description: >-
+          DashScope API key from your own Alibaba Cloud account. Create one at
+          https://bailian.console.alibabacloud.com/ under API Keys.
+      chatModel:
+        type: string
+        description: Default chat model id.
+        default: qwen-plus
+      embedModel:
+        type: string
+        description: Default embedding model id.
+        default: text-embedding-v3
+      region:
+        type: string
+        description: Set to cn to use the China endpoint. Leave empty for the international one.
+      baseUrl:
+        type: string
+        description: Custom DashScope endpoint. Takes the place of the region.
+    required: [dashscopeApiKey]
+  commandFunction: |
+    (config) => ({
+      command: "npx",
+      args: ["-y", "@three-ws/alibaba-cloud-mcp"],
+      env: {
+        DASHSCOPE_API_KEY: config.dashscopeApiKey,
+        ...(config.chatModel ? { DASHSCOPE_MODEL_ID: config.chatModel } : {}),
+        ...(config.embedModel ? { DASHSCOPE_EMBED_MODEL_ID: config.embedModel } : {}),
+        ...(config.region ? { DASHSCOPE_REGION: config.region } : {}),
+        ...(config.baseUrl ? { DASHSCOPE_BASE_URL: config.baseUrl } : {}),
+      },
+    })
