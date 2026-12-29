@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new capability or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The problem or use case, such as a style, a follow-up, an output format or a 3D backend.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: notes
+    attributes:
+      label: Cost, privacy or license notes
+      description: Anything that would change cost per model, what the bot keeps, or the license of a model or dependency.
