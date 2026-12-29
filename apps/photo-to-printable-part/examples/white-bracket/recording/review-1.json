@@ -1,0 +1,37 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is oriented correctly (apex to +Y, arms to -Y, resting on Z=0) and not mirrored, and the 90-degree L, semicircular tips, inner fillet and six vertical holes are the right features. It does not match the photo: each arm has four holes, not three, and the arms are visibly wider than 15 mm. Hole diameter and countersink are assumed and not judged.",
+    "mismatches": [
+      {
+        "feature": "arm_screw_holes",
+        "kind": "missing",
+        "severity": "high",
+        "description": "Each arm has four countersunk holes on the centerline, not three. The model has only the tip, mid and near-corner holes; the fourth, between the tip hole and the mid hole, is absent on both arms.",
+        "parameter": "",
+        "suggested_value_mm": null
+      },
+      {
+        "feature": "bracket_plate",
+        "kind": "wrong_size",
+        "severity": "medium",
+        "description": "The arms are wider than the model. Against the 130 mm centerline and the tip holes, the real arm width is about 20 mm, not 15 mm; the tips are full semicircles of that larger radius.",
+        "parameter": "arm_w",
+        "suggested_value_mm": 20.0
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 5677,
+    "prompt_image_tokens": 2057,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 267,
+    "reasoning_tokens": 3062,
+    "cost_usd": 0.033714,
+    "cost_source": "api",
+    "seconds": 52.18115679699986,
+    "note": ""
+  }
+}
