@@ -1,0 +1,21 @@
+# Generates WatchAgent.xcodeproj: brew install xcodegen && xcodegen
+name: WatchAgent
+options:
+  bundleIdPrefix: ws.three.example
+packages:
+  WatchAgentCore:
+    path: .
+targets:
+  WatchAgent:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources: [App]
+    dependencies:
+      - package: WatchAgentCore
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      INFOPLIST_KEY_CFBundleDisplayName: Watch Agent
+      INFOPLIST_KEY_WKApplication: YES
+      INFOPLIST_KEY_WKWatchOnly: YES
+      SWIFT_VERSION: "5.9"
