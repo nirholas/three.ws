@@ -1,0 +1,126 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Test fixture, written by hand to walk every branch of the pipeline: a build error, a parameter-only revision, a model revision, and a clean stop.",
+  "response": {
+    "name": "Shelf bracket",
+    "purpose": "An L bracket that holds a shelf to a wall.",
+    "overall_mm": {
+      "x": 40.0,
+      "y": 20.0,
+      "z": 30.0
+    },
+    "features": [
+      {
+        "id": "base",
+        "kind": "plate",
+        "description": "Horizontal base plate with two screw holes.",
+        "dimensions": [
+          {
+            "name": "base_l",
+            "value_mm": 40.0,
+            "source": "derived",
+            "confidence": 0.8,
+            "basis": "2 x the base depth"
+          },
+          {
+            "name": "base_w",
+            "value_mm": 20.0,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "4 x the hole diameter"
+          },
+          {
+            "name": "plate_t",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "0.8 x the hole diameter"
+          }
+        ],
+        "position": "on the bed",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "screw_holes",
+        "kind": "hole",
+        "description": "Two holes for wood screws.",
+        "dimensions": [
+          {
+            "name": "hole_d",
+            "value_mm": 5.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "hole_spacing",
+            "value_mm": 24.0,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "0.6 x the base length"
+          }
+        ],
+        "position": "in the base, in front of the upright",
+        "fit": "hole",
+        "mates_with": "5 mm wood screws"
+      },
+      {
+        "id": "upright",
+        "kind": "plate",
+        "description": "Vertical plate along the back edge.",
+        "dimensions": [
+          {
+            "name": "upright_h",
+            "value_mm": 30.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "0.75 x the base length"
+          }
+        ],
+        "position": "back edge of the base",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "gusset",
+        "kind": "rib",
+        "description": "Triangular rib joining the base and the upright.",
+        "dimensions": [
+          {
+            "name": "gusset_t",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "same as the plates"
+          }
+        ],
+        "position": "centred between the holes",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "mirror across X = 0"
+    ],
+    "load_axis": "z",
+    "load_note": "The shelf pushes down on the base.",
+    "stress_axes": [
+      "y",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 35,
+        "elevation_deg": 30
+      }
+    ],
+    "questions": [
+      "Is the upright screwed to the wall, or the base?"
+    ]
+  },
+  "usage": {}
+}
