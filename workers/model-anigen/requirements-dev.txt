@@ -1,0 +1,8 @@
+# The tests.
+-r requirements.txt
+pytest==9.0.3
+numpy==1.26.4
+trimesh>=4.4,<5
+rtree==1.4.1
+# trimesh's closest_point needs it.
+scipy==1.15.3
