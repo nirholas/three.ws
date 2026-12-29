@@ -1,0 +1,8 @@
+{
+  "name": "checkout-agent-edge",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "demo.example.com", "custom_domain": true }],
+  "vars": { "DEMO_URL": "https://checkout-agent.YOUR_ACCOUNT.workers.dev" }
+}
