@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+# Binary assets
+*.mp4 binary
+*.png binary
+*.jpg binary
+
+# Language stats: count the app, not the generated lockfile
+examples/**/package-lock.json linguist-generated
+media/*.py linguist-documentation
+media/*.sh linguist-documentation
