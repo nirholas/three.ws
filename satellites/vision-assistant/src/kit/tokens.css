@@ -1,0 +1,191 @@
+/* Inter in one file per script: a page fetches only those whose letters it shows. */
+@import './fonts/inter.css';
+
+.threews-theme {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --threews-surface-ground: #0a0a0c;
+  --threews-surface-sheet: #17171a;
+  --threews-surface-sidebar: #121214;
+  --threews-surface-island: #050506;
+  --threews-edge-island: #26262b;
+  --threews-surface-material: rgba(28, 28, 30, 0.94);
+  --threews-surface-menu: rgba(44, 44, 46, 0.96);
+  --threews-surface-bubble: #26262a;
+  --threews-scrim: rgba(0, 0, 0, 0.55);
+  --threews-scrim-black: #000000;
+  --threews-shadow-soft: rgba(0, 0, 0, 0.5);
+  --threews-edge-onlight: rgba(0, 0, 0, 0.4);
+  /* Derived: fill.emphasis over the sheet, then OKLCH L +0.06 and -0.03. */
+  --threews-portrait-ground: #2a2a2c;
+  --threews-portrait-ground-light: #39393b;
+  --threews-portrait-ground-island: #232325;
+
+  --threews-fill: rgba(255, 255, 255, 0.06);
+  --threews-fill-emphasis: rgba(255, 255, 255, 0.08);
+  --threews-fill-hover: rgba(255, 255, 255, 0.05);
+  --threews-fill-selected: rgba(255, 255, 255, 0.14);
+  --threews-fill-pressed: rgba(255, 255, 255, 0.16);
+  /* Derived: as fill.emphasis. */
+  --threews-fill-highlight: rgba(255, 255, 255, 0.08);
+  --threews-edge: rgba(255, 255, 255, 0.08);
+  --threews-edge-strong: rgba(255, 255, 255, 0.12);
+  /* Derived: edge at twice its alpha; edge.strong at 24 %; edge.strong at 10 %. */
+  --threews-edge-button: rgba(255, 255, 255, 0.16);
+  --threews-edge-key: rgba(255, 255, 255, 0.24);
+  --threews-edge-disabled: rgba(255, 255, 255, 0.1);
+  /* Derived: text.primary at 60 %. */
+  --threews-focus-ring: rgba(246, 248, 250, 0.6);
+  /* Derived: white at 34 % (the least that keeps 3 : 1 on the sheet), and 16 points more. */
+  --threews-scroll-thumb: rgba(255, 255, 255, 0.34);
+  --threews-scroll-thumb-hover: rgba(255, 255, 255, 0.5);
+  --threews-switch-off: rgba(120, 120, 128, 0.36);
+  --threews-switch-on: #8b5cf6;
+  --threews-switch-knob: #ffffff;
+  /* The knob's edge: none on a dark theme. The Lens's dark ambient glow: on (a light theme turns it off). */
+  --threews-knob-edge: transparent;
+  --threews-lens-ambient: 1;
+
+  --threews-text-primary: #f6f8fa;
+  --threews-text-secondary: rgba(246, 248, 250, 0.62);
+  --threews-text-tertiary: rgba(246, 248, 250, 0.5);
+  /* Derived: the least alpha from 40 % that keeps 3 : 1 on the sheet. */
+  --threews-text-disabled: rgba(246, 248, 250, 0.4);
+
+  /* Accents: meaning, never decoration. */
+  --threews-accent-user: #f6f8fa;
+  --threews-accent-user-text: #0a0a0c;
+  --threews-accent-user-pressed: #dde1e5;
+  --threews-accent-share: #a78bfa;
+  --threews-lens-green: #8b5cf6;
+  --threews-lens-mint: #c4b5fd;
+  --threews-lens-mint-white: #f5f3ff;
+  --threews-lens-ink-muted: #bcc2c6;
+  --threews-lens-glass-inner: #3a3d44;
+  --threews-lens-glass-mid: #1b1c21;
+  --threews-lens-glass-outer: #0b0c0e;
+  --threews-lens-rim: #23252b;
+  --threews-ai-accent: #a78bfa;
+  --threews-ai-edge: rgba(167, 139, 250, 0.8);
+  --threews-ai-tint: rgba(167, 139, 250, 0.12);
+  --threews-ai-text: #ddd6fe;
+
+  /* Status */
+  --threews-warn: #e3a33b;
+  --threews-warn-text: #f0c47e;
+  --threews-warn-tint: rgba(227, 163, 59, 0.12);
+  --threews-danger-fill: #ff453a;
+  --threews-danger-fill-button: #d92d20;
+  /* Derived: danger.fill.button with OKLCH L -0.06, away from its light text. */
+  --threews-danger-fill-button-pressed: #c30802;
+  --threews-danger-fill-text: #ffffff;
+  --threews-danger-text: #ff6961;
+  --threews-danger-tint: rgba(255, 69, 58, 0.12);
+
+  /*
+   * State colors a part paints itself (derived). Hover on accent.user is the fill at 90 % over the
+   * sheet; quiet text and a key cap's ground on accent.user are accent.user.text at 66 % and 10 % over
+   * it; a disabled knob is the knob at 40 % over the sheet; a disabled fill is the fill at 40 %.
+   */
+  --threews-accent-user-hover: #e0e1e4;
+  --threews-accent-user-text-quiet: #5a5b5d;
+  --threews-accent-user-key: #dee0e2;
+  --threews-switch-knob-disabled: #747476;
+  --threews-fill-disabled: rgba(255, 255, 255, 0.024);
+  --threews-fill-emphasis-disabled: rgba(255, 255, 255, 0.032);
+  --threews-fill-selected-disabled: rgba(255, 255, 255, 0.056);
+  --threews-switch-off-disabled: rgba(120, 120, 128, 0.144);
+  --threews-switch-on-disabled: rgba(139, 92, 246, 0.4);
+
+  /* Shape. radius.capsule is half the height: any radius past half draws as half. */
+  --threews-radius-xs: 6px;
+  --threews-radius-s: 10px;
+  --threews-radius-m: 14px;
+  --threews-radius-l: 24px;
+  --threews-radius-capsule: 999px;
+  --threews-radius-segment: 7px;
+  --threews-radius-bubble: 16px;
+  --threews-radius-bubble-tail: 4px;
+  --threews-radius-badge: 3px;
+
+  /* Font */
+  --threews-font-ui: Inter, system-ui, sans-serif;
+
+  /* Motion */
+  --threews-motion-ease: cubic-bezier(0.075, 0.82, 0.165, 1);
+  --threews-motion-fast: 150ms;
+  --threews-motion-standard: 200ms;
+  --threews-motion-deliberate: 250ms;
+  --threews-motion-island: 420ms;
+  --threews-motion-island-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --threews-motion-lens: 240ms;
+  --threews-motion-shot: 600ms;
+  --threews-motion-crossfade: 120ms;
+}
+
+/* The character's color: every ai.* token changes as a set. Mint is the default above. */
+.threews-theme.threews-ai--cyan {
+  --threews-ai-accent: #5cc8f0;
+  --threews-ai-edge: rgba(92, 200, 240, 0.8);
+  --threews-ai-tint: rgba(92, 200, 240, 0.12);
+  --threews-ai-text: #aee4f8;
+}
+
+.threews-theme.threews-ai--yellow {
+  --threews-ai-accent: #f2d04b;
+  --threews-ai-edge: rgba(242, 208, 75, 0.8);
+  --threews-ai-tint: rgba(242, 208, 75, 0.12);
+  --threews-ai-text: #f9e8a5;
+}
+
+/*
+ * High contrast: an overlay that raises the translucent tokens; opaque colors and layout stay. Fills
+ * +4 points (selected and pressed +10), edges to 28 % and 50 %, text to 82 / 72 / 52 %, a solid focus
+ * ring, the Island's edge as the raised edge over the Island, and a pressed red that is its rest red
+ * (a 2 px edge marks the press instead).
+ */
+.threews-theme.threews-high-contrast {
+  --threews-edge-island: #4b4b4c;
+  --threews-fill: rgba(255, 255, 255, 0.1);
+  --threews-fill-emphasis: rgba(255, 255, 255, 0.12);
+  --threews-fill-hover: rgba(255, 255, 255, 0.09);
+  --threews-fill-selected: rgba(255, 255, 255, 0.24);
+  --threews-fill-pressed: rgba(255, 255, 255, 0.26);
+  --threews-fill-highlight: rgba(255, 255, 255, 0.12);
+  --threews-edge: rgba(255, 255, 255, 0.28);
+  --threews-edge-strong: rgba(255, 255, 255, 0.5);
+  --threews-edge-button: rgba(255, 255, 255, 0.5);
+  --threews-edge-key: rgba(255, 255, 255, 0.5);
+  --threews-edge-disabled: rgba(255, 255, 255, 0.28);
+  --threews-focus-ring: #f6f8fa;
+  --threews-scroll-thumb: rgba(255, 255, 255, 0.5);
+  --threews-scroll-thumb-hover: rgba(255, 255, 255, 0.66);
+  --threews-text-secondary: rgba(246, 248, 250, 0.82);
+  --threews-text-tertiary: rgba(246, 248, 250, 0.72);
+  --threews-text-disabled: rgba(246, 248, 250, 0.52);
+  --threews-danger-fill-button-pressed: #d92d20;
+  --threews-fill-disabled: rgba(255, 255, 255, 0.04);
+  --threews-fill-emphasis-disabled: rgba(255, 255, 255, 0.048);
+  --threews-fill-selected-disabled: rgba(255, 255, 255, 0.096);
+}
+
+/* Reduce motion: every motion becomes a 150 ms fade; shots and crossfades cut (as the kit builds it). */
+.threews-theme.threews-reduce-motion {
+  --threews-motion-standard: 150ms;
+  --threews-motion-deliberate: 150ms;
+  --threews-motion-island: 150ms;
+  --threews-motion-lens: 150ms;
+  --threews-motion-shot: 0ms;
+  --threews-motion-crossfade: 0ms;
+}
+
+/* Forced colors: the focus ring is the system's highlight. A control drawn as is (forced-color-adjust:
+   none, a chosen segment or an on tile) would otherwise ring itself in the theme's own gray, which
+   vanishes on a white contrast theme. Both theme selectors, so increased contrast does not win. */
+@media (forced-colors: active) {
+  .threews-theme,
+  .threews-theme.threews-high-contrast {
+    --threews-focus-ring: Highlight;
+  }
+}
