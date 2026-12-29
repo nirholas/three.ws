@@ -1,0 +1,20 @@
+{
+  "step": "review-3",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Test fixture, written by hand to walk every branch of the pipeline: a build error, a parameter-only revision, a model revision, and a clean stop.",
+  "response": {
+    "summary": "Matches the photo.",
+    "mismatches": [
+      {
+        "feature": "screw_holes",
+        "kind": "wrong_size",
+        "severity": "low",
+        "description": "The holes may be countersunk on the real part; the photo is not clear.",
+        "parameter": "",
+        "suggested_value_mm": null
+      }
+    ]
+  },
+  "usage": {}
+}
