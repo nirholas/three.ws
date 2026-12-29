@@ -1,0 +1,1 @@
+{ "mcpServers": { "video-to-motion": { "type": "http", "url": "https://motion.three.ws/mcp" } } }
