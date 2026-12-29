@@ -1,0 +1,4 @@
+# drop_test.py and hinge_test.py. Best installed in its own environment.
+# Pinned because both use Model.collide, which 1.9.0 does not have.
+newton[importers]==1.8.0
+usd-core==26.8
