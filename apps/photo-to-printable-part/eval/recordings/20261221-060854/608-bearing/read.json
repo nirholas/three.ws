@@ -1,0 +1,164 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "608 replacement bushing",
+    "purpose": "Printed sleeve bushing with the same envelope as this 608 bearing, so it fits the same housing and shaft.",
+    "overall_mm": {
+      "x": 22.0,
+      "y": 22.0,
+      "z": 7.0
+    },
+    "features": [
+      {
+        "id": "body",
+        "kind": "cylinder",
+        "description": "Solid cylindrical sleeve. Outer diameter is the 608 outer race; height is the bearing width. Modelled lying flat, bore axis vertical.",
+        "dimensions": [
+          {
+            "name": "od_d",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 193.0,
+              "y1": 785.0,
+              "x2": 1329.0,
+              "y2": 785.0
+            },
+            "basis": "given: outer diameter = 22 mm; 1136 px across the outer silhouette in photo 1",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 22.0
+          },
+          {
+            "name": "width_h",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "ISO 15 / JIS B 1512 bearing 608 width is 7 mm (open and shielded share it). The axial width is edge-on in this face-on photo, so its two faces are not both measurable.",
+            "source": "assumed",
+            "confidence": 0.45,
+            "value_mm": 7.0
+          }
+        ],
+        "position": "Centered on X=0 and Y=0, axis along Z, bottom face on Z=0, top face at Z=7.",
+        "fit": "shaft",
+        "mates_with": "housing bore sized for a 608 bearing"
+      },
+      {
+        "id": "bore",
+        "kind": "hole",
+        "description": "Central through-hole for the shaft, the same diameter as the 608 bore.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 548.0,
+              "y1": 785.0,
+              "x2": 974.0,
+              "y2": 785.0
+            },
+            "basis": "426 px against 1136 px for the 22 mm OD, photo 1, which scales to 8.2 mm. Within the error of locating the bore edge inside the entrance chamfer, so the ISO 15 608 bore of 8 mm is used.",
+            "source": "derived",
+            "confidence": 0.65,
+            "value_mm": 8.0
+          }
+        ],
+        "position": "Through-hole on the Z axis, X=0, Y=0, from Z=0 to Z=7.",
+        "fit": "hole",
+        "mates_with": "8 mm shaft"
+      },
+      {
+        "id": "bore_chamfer",
+        "kind": "chamfer",
+        "description": "45-degree lead-in on both ends of the bore. The near end is measured; the far end is taken as equal because a 608 is symmetric.",
+        "dimensions": [
+          {
+            "name": "bore_chamfer_l",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 528.0,
+              "y1": 785.0,
+              "x2": 548.0,
+              "y2": 785.0
+            },
+            "basis": "20 px radial against 1136 px for the 22 mm OD, photo 1 (0.39 mm), taken as 0.4 mm. ISO 15 minimum chamfer for a 608 is 0.3 mm.",
+            "source": "derived",
+            "confidence": 0.4,
+            "value_mm": 0.4
+          }
+        ],
+        "position": "All around the bore edges on the planes Z=0 and Z=7.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "od_chamfer",
+        "kind": "chamfer",
+        "description": "45-degree chamfer on both outer edges so the sleeve enters the housing. Near end measured; far end taken as equal by symmetry.",
+        "dimensions": [
+          {
+            "name": "od_chamfer_l",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 761.0,
+              "y1": 213.0,
+              "x2": 761.0,
+              "y2": 233.0
+            },
+            "basis": "20 px radial against 1136 px for the 22 mm OD, photo 1 (0.39 mm), taken as 0.4 mm. ISO 15 minimum chamfer for a 608 is 0.3 mm; the highlight on the rim makes the edge hard to separate from the round.",
+            "source": "derived",
+            "confidence": 0.4,
+            "value_mm": 0.4
+          }
+        ],
+        "position": "All around the outer edges on the planes Z=0 and Z=7.",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the Z axis",
+      "mirror symmetry across the midplane Z = 3.5"
+    ],
+    "load_axis": "none",
+    "load_note": "The shaft compresses the wall radially against the housing, in any direction in the XY plane. That is squeeze, not bending. An axial push along Z is secondary; with the bore printed upright that push crosses the layers, so keep axial load light.",
+    "stress_axes": [
+      "x",
+      "y"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 193.0,
+          "top": 213.0,
+          "right": 1329.0,
+          "bottom": 1356.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 85.0
+      }
+    ],
+    "questions": [
+      "The axial width is hidden in this face-on view. I used the standard 608 width of 7 mm. Can you measure the thickness?",
+      "The bore scales to about 8.2 mm and a 608 is 8 mm, so I used 8 mm. Please confirm, and say if the printed hole should stay 8 mm or be opened for a running fit in PETG.",
+      "Chamfers read about 0.4 mm on the bore and the outer edge. Do you want them on both ends, at that size, or sharp edges?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3879,
+    "prompt_image_tokens": 2306,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1207,
+    "reasoning_tokens": 27158,
+    "cost_usd": 0.180832,
+    "cost_source": "api",
+    "seconds": 614.3738048840005,
+    "note": ""
+  }
+}
