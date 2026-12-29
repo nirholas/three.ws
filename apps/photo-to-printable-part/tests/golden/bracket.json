@@ -1,0 +1,15 @@
+{
+  "volume_mm3": 7802.89,
+  "bbox_min": [
+    -20.0,
+    -10.0,
+    0.0
+  ],
+  "bbox_max": [
+    20.0,
+    10.0,
+    30.0
+  ],
+  "step_faces": 13,
+  "note": "From a replay of tests/fixtures/bracket. Analytic check: base 3200 + upright above the base 4160 + gusset 616 - two 5.25 mm holes 173.2 = 7802.8 mm3; the mesh gives 7802.9."
+}
