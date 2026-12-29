@@ -1,0 +1,113 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "Shelf support pin",
+    "purpose": "A shelf support pin for a cabinet with 5 mm holes.",
+    "overall_mm": {
+      "x": 7.0,
+      "y": 17.0,
+      "z": 7.0
+    },
+    "features": [
+      {
+        "id": "pin",
+        "kind": "cylinder",
+        "description": "Round pin that goes into the cabinet side.",
+        "dimensions": [
+          {
+            "name": "pin_d",
+            "value_mm": 5.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "pin_l",
+            "value_mm": 8.0,
+            "source": "derived",
+            "confidence": 0.65,
+            "basis": "1.6 x the pin diameter in photo 2"
+          }
+        ],
+        "position": "along -Y from the collar",
+        "fit": "shaft",
+        "mates_with": "5 mm hole in the cabinet side"
+      },
+      {
+        "id": "collar",
+        "kind": "boss",
+        "description": "Thin round collar that stops against the cabinet.",
+        "dimensions": [
+          {
+            "name": "collar_d",
+            "value_mm": 7.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "1.4 x the pin diameter in photo 2"
+          },
+          {
+            "name": "collar_t",
+            "value_mm": 1.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "0.2 x the pin diameter in photo 2"
+          }
+        ],
+        "position": "at Y = 0",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "rest",
+        "kind": "cylinder",
+        "description": "Round rest the shelf sits on, cut flat on top.",
+        "dimensions": [
+          {
+            "name": "rest_d",
+            "value_mm": 5.0,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "same as the pin in photo 2"
+          },
+          {
+            "name": "rest_l",
+            "value_mm": 8.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "1.6 x the pin diameter in photo 2"
+          }
+        ],
+        "position": "along +Y from the collar, flat facing up",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "mirror across X = 0"
+    ],
+    "load_axis": "z",
+    "load_note": "The shelf presses down on the rest; the pin works as a short cantilever.",
+    "stress_axes": [
+      "y"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 40,
+        "elevation_deg": 25
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 90,
+        "elevation_deg": 5
+      }
+    ],
+    "questions": [
+      "How heavy is the shelf? A printed 5 mm pin bends under heavy loads."
+    ]
+  },
+  "usage": {}
+}
