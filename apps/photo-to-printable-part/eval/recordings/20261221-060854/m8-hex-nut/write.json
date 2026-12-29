@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Regular hex prism with flats facing front and back, sized from the wrench width, with a plain M8 through-hole (no helix) and a top-only chamfer at 30 degrees to the top face, limited so the top land stays at least 0.8 mm.",
+    "code": "# M8 hex nut, one printed solid. The internal thread is a plain through hole\n# (no helix) at the nominal major diameter plus hole clearance.\n\nacross_flats_w = 13.0  # measured: given across flats = 13 mm, mates with a 13 mm wrench\nacross_corners_w = 15.01  # derived: regular hex across_flats/cos(30 deg) = 15.01 mm\nbody_h = 6.8  # derived: ISO 4032 M8 thickness; photos only bound it to about 5-7.5 mm\nthread_d = 8.0  # derived: M8 nominal major diameter; modelled as a plain hole\nthread_pitch_l = 1.25  # assumed: ISO coarse pitch; helix is not modelled\ntop_chamfer_l = 1.0  # derived: about 1 mm vertical drop of the top outer chamfer\n\ntop_chamfer_angle_deg = 30.0  # chamfer face about 30 degrees to the top face\nmin_wall = 0.8  # minimum wall and top-land thickness\n\n# Shaft fit: clearance comes off the across-flats width so a 13 mm wrench goes on.\nflats_w = across_flats_w - SHAFT_CLEARANCE\n# Bolt passes through. thread_pitch_l is not cut; the hole is smooth.\nhole_d = thread_d + HOLE_CLEARANCE\n\napothem = flats_w / 2.0\n# across_corners_w is the nominal vertex width. The solid is a regular hexagon\n# sized from the clearance-adjusted flats, so vertices lie on +/- X.\ncircum_r = apothem / math.cos(math.radians(30.0))\n\nchamfer_drop = top_chamfer_l\nchamfer_radial = chamfer_drop / math.tan(math.radians(top_chamfer_angle_deg))\n# Keep at least min_wall of top land at the flats, the narrowest section.\nmax_radial = apothem - hole_d / 2.0 - min_wall\nif chamfer_radial > max_radial > 0.0:\n    chamfer_radial = max_radial\n    chamfer_drop = chamfer_radial * math.tan(math.radians(top_chamfer_angle_deg))\n\nwith BuildPart() as nut:\n    with BuildSketch():\n        # rotation 0 puts a vertex on +X, so a flat faces the front (-Y).\n        RegularPolygon(radius=circum_r, side_count=6, major_radius=True, rotation=0)\n    extrude(amount=body_h)\n    top_face = nut.faces().sort_by(Axis.Z)[-1]\n    # length is the inset on the top face; length2 is the drop down the side.\n    # Bottom edge is left sharp.\n    chamfer(\n        top_face.edges(),\n        length=chamfer_radial,\n        length2=chamfer_drop,\n        reference=top_face,\n    )\n    with BuildSketch(Plane.XY.offset(-1.0)):\n        Circle(hole_d / 2.0)\n    extrude(amount=body_h + 2.0, mode=Mode.SUBTRACT)\n\nresult = nut.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 4114,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 856,
+    "reasoning_tokens": 53642,
+    "cost_usd": 0.333488,
+    "cost_source": "api",
+    "seconds": 603.1473521680018,
+    "note": ""
+  }
+}
