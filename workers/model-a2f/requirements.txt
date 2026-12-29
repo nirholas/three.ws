@@ -1,0 +1,8 @@
+# The image runs Ubuntu 22.04's Python 3.10. These are the newest releases that
+# still support it.
+fastapi==0.162.5
+starlette==1.7.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+numpy==2.2.6
+httpx==0.29.0
