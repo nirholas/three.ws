@@ -1,0 +1,12 @@
+# Only what the Dockerfile copies
+*
+!*.py
+!NOTICE
+!requirements*.txt
+!requirements.d
+!pano_stitch
+!pano_sfm
+!splat_train
+sample_video.py
+**/__pycache__
+**/*.pyc
