@@ -35,7 +35,6 @@ The shortest version:
 | [agent-stage](./agent-stage/) | A 3D agent on a shared screen that any AI assistant can control over MCP. |
 | [agent-native-3d](./agent-native-3d/) | A script that makes a model, rigs it, saves it as an agent and prints embed code. |
 | [google-adk](./google-adk/) | A Google Agent Development Kit agent with the three.ws tools. |
-| [metagpt-3d-studio](./metagpt-3d-studio/) | A three-role MetaGPT team that finds or makes a model and reviews it. |
 
 ## Grok
 

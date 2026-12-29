@@ -19,10 +19,13 @@ export class MissingCredentialError extends Error {
 	}
 }
 
-export async function apiRequest(path, { method = 'GET', query, body, auth = false } = {}) {
+// `path` is always a path on THREE_WS_BASE, never a full URL, so no caller can
+// point this server at another host.
+export async function apiRequest(path, { method = 'GET', query, body, auth = false, redirect = 'follow' } = {}) {
 	if (auth && !THREE_WS_API_KEY) throw new MissingCredentialError();
 
-	const url = path.startsWith('http') ? new URL(path) : new URL(`${THREE_WS_BASE}${path}`);
+	if (!path.startsWith('/')) throw new TypeError(`apiRequest needs a path that starts with "/", got ${path}`);
+	const url = new URL(`${THREE_WS_BASE}${path}`);
 	if (query) {
 		for (const [key, value] of Object.entries(query)) {
 			if (value === undefined || value === null || value === '') continue;
@@ -44,6 +47,7 @@ export async function apiRequest(path, { method = 'GET', query, body, auth = fal
 				...(body !== undefined ? { 'content-type': 'application/json' } : {}),
 			},
 			body: body !== undefined ? JSON.stringify(body) : undefined,
+			redirect,
 			signal: controller.signal,
 		});
 	} catch (err) {

@@ -1,12 +1,9 @@
-// Guards the pnpm patch in patches/zod@3.25.76.patch.
+// Guards against a zod with GHSA-mrhx-c7xc-m3w5 coming back through n8n.
 //
-// n8n-workflow, @n8n/api-types and @n8n/ai-utilities pin zod 3.25.76, and no
-// zod 3 release carries the fix for GHSA-mrhx-c7xc-m3w5: a capped array, set or
-// map still parsed every element (one issue object per bad element) before its
-// upper size check failed, so one oversized input could exhaust memory. zod 4.6.6
-// fixed it by failing the size check first; the patch backports that to the v3
-// API and to the v4 core 3.25.76 ships under zod/v4. If a reinstall drops the
-// patch, or an n8n upgrade moves to an unpatched zod, these tests fail.
+// Before zod 4.6.6 a capped array, set or map parsed every element (one issue
+// object per bad element) before its upper size check failed, so one oversized
+// input could exhaust memory. n8n-workflow used to pin such a zod. If an n8n
+// upgrade brings one back, these tests fail.
 //
 // Plain .mjs on purpose: it resolves zod from n8n-workflow's own location with
 // node:module, which the n8n Cloud lint rules (applied to every .ts file here)
@@ -18,19 +15,17 @@ import { describe, expect, test } from 'vitest';
 // n8n tooling loads rather than whichever zod happens to be hoisted.
 const fromWorkflow = createRequire(createRequire(import.meta.url).resolve('n8n-workflow'));
 const zodVersion = fromWorkflow('zod/package.json').version;
-const v3 = fromWorkflow('zod');
-const v4 = fromWorkflow('zod/v4');
+const v4 = fromWorkflow('zod');
 
 describe('zod copy under n8n-workflow', () => {
-	test('is the pinned 3.25.76 the patch targets', () => {
-		expect(zodVersion).toBe('3.25.76');
+	test('is 4.6.6 or newer, the first release with the fix', () => {
+		const [major, minor, patch] = zodVersion.split('.').map(Number);
+		expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(4_006_006);
 	});
 });
 
-describe.each([
-	['v3 API (zod)', v3],
-	['v4 core (zod/v4)', v4],
-])('%s: an upper size bound fails before any element is parsed', (_label, z) => {
+describe('an upper size bound fails before any element is parsed', () => {
+	const z = v4;
 	function counter() {
 		const seen = { count: 0 };
 		const el = z.string().refine(() => {
@@ -111,7 +106,7 @@ describe.each([
 	});
 });
 
-describe('v4 core specifics', () => {
+describe('size gate details', () => {
 	test('a refinement after the cap does not run on the raw oversized input', () => {
 		let refined = 0;
 		const result = v4

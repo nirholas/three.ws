@@ -66,7 +66,7 @@ THREE_WS_API_KEY=... DOCKER="sudo docker" pnpm run e2e          # run examples/t
 THREE_WS_API_KEY=... DOCKER="sudo docker" pnpm run e2e -- --ui  # same node and workflow, n8n UI on :5678
 ```
 
-The dev tree is installed with pnpm because n8n's strict-mode lint rejects an `overrides` field in `package.json`, and n8n's own CLI pins packages with published advisories. `pnpm-workspace.yaml` lifts them past the advisories without touching `package.json`, and `.pnpmfile.cjs` keeps `n8n-workflow` on the zod 3 it was built for. Neither file ships.
+The dev tree is installed with pnpm because n8n's strict-mode lint rejects an `overrides` field in `package.json`, and n8n's own CLI pins packages with published advisories. `pnpm-workspace.yaml` lifts them past the advisories without touching `package.json`. It does not ship.
 
 Drop `DOCKER="sudo docker"` when your user can reach the Docker socket. `pnpm run e2e` packs the node exactly as npm would publish it, installs it where n8n keeps community nodes (`n8nio/n8n:2.49.8` by default, override with `N8N_IMAGE`), imports a credential from `THREE_WS_API_KEY` and the tour workflow, and runs it: catalog search, inspection with two rendered views, embed code, a generation that returns its job, and Job > Get.
 

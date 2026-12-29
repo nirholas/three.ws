@@ -35,11 +35,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TRANSFORMERS_OFFLINE=1 \
     MALLOC_ARENA_MAX=2
 
+# Python 3.11, because Pillow 13, filelock 4.3 and transformers 5.25, which fix
+# known vulnerabilities, do not support 3.10.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        python3.10 python3.10-dev python3-pip git ca-certificates \
+        python3.11 python3.11-dev python3-pip git ca-certificates \
         build-essential ninja-build libgl1 libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --upgrade pip setuptools wheel
+    && ln -sf /usr/bin/python3.11 /usr/bin/python3 \
+    && ln -sf /usr/bin/python3.11 /usr/bin/python \
+    && python3 -m pip install --upgrade pip setuptools wheel
 
 # The versions TRELLIS.2's setup.sh installs. xformers replaces flash-attn, which
 # compiles for half an hour; TRELLIS.2 supports both.
@@ -58,9 +62,11 @@ RUN if [ "$WITH_GCS" = 1 ]; then pip install -r requirements-gcs.txt; fi
 # import the torch installed above. --no-deps: o-voxel would otherwise fetch
 # unpinned copies of CuMesh and FlexGEMM.
 ENV MAX_JOBS=8
+COPY patch_dinov3.py /app/
 RUN git clone https://github.com/microsoft/TRELLIS.2.git \
     && git -C TRELLIS.2 checkout 75fbf0183001ed9876c8dbb35de6b68552ee08bd \
-    && git -C TRELLIS.2 submodule update --init --recursive
+    && git -C TRELLIS.2 submodule update --init --recursive \
+    && python3 patch_dinov3.py TRELLIS.2/trellis2
 RUN git clone https://github.com/JeffreyXiang/CuMesh.git /tmp/CuMesh \
     && git -C /tmp/CuMesh checkout 12289e1062f0603f2f0d0771b02e1395d247f26f \
     && git -C /tmp/CuMesh submodule update --init --recursive \
