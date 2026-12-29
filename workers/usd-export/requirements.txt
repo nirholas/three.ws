@@ -1,0 +1,22 @@
+fastapi==0.168.1
+# Named so it is not downgraded: releases before 0.49.1 are slow to parse a
+# crafted Range header, which GET /files accepts from anyone.
+starlette==1.10.0
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+httpx==0.27.2
+numpy==1.26.4
+scipy==1.14.1
+networkx==3.4.2
+# Transcodes WebP textures to PNG, one of the formats USDZ allows. It decodes
+# untrusted images, so keep it current.
+Pillow==13.0.0
+# OpenUSD. The wheel ships the UsdValidation framework and its validators.
+usd-core==26.8
+# NVIDIA Asset Validator: every export is checked with its default rules.
+omniverse-asset-validator==1.18.0
+# Approximate convex decomposition for the collision hulls.
+coacd==1.0.14
+# Mass properties of closed meshes, and the convex hull fallback.
+trimesh==5.2.0
+rtree==1.4.1
