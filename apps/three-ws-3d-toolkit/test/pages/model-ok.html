@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>model-ok</title><style>html,body{margin:0;height:100%}canvas{display:block}</style><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head><body>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(640, 400);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+const camera = new THREE.PerspectiveCamera(50, 640 / 400, 0.1, 100);
+camera.position.set(2, 1.5, 3);
+camera.lookAt(0, 0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(3, 5, 2); scene.add(sun);
+new GLTFLoader().load('/fixtures/khronos/Fox.glb', (g) => { g.scene.scale.setScalar(0.02); scene.add(g.scene); });
+camera.lookAt(0, 0.8, 0);
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script></body></html>
