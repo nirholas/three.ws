@@ -1,0 +1,58 @@
+{
+	"name": "@three-ws/provenance-mcp",
+	"version": "0.1.4",
+	"mcpName": "io.github.nirholas/provenance-mcp",
+	"description": "The three.ws agent action-provenance log over MCP — append-only, ERC-191-signed, verifiable offline with ecrecover. Record what your agents did and audit the trails of agents you own. Cursor-paginated reads + a signed append to an immutable ledger.",
+	"type": "module",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/provenance-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"three.ws",
+		"provenance",
+		"agent",
+		"audit",
+		"erc-191",
+		"signature",
+		"append-only",
+		"trust"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"provenance-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "node --test \"test/**/*.test.mjs\"",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"ethers": "^6.18.0",
+		"zod": "^4.6.7"
+	}
+}
