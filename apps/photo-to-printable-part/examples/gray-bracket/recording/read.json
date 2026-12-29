@@ -1,0 +1,317 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Shelf bracket",
+    "purpose": "Screws to a wall by one arm and supports a shelf on the other, stiffened by a diagonal brace.",
+    "overall_mm": {
+      "x": 4.0,
+      "y": 250.0,
+      "z": 150.0
+    },
+    "features": [
+      {
+        "id": "shelf_arm",
+        "kind": "plate",
+        "description": "Horizontal arm the shelf rests on. Same 20 mm steel strip as the rest of the bracket, running from the rounded front tip back to the wall arm, forming the top of the L. One piece with the wall arm.",
+        "dimensions": [
+          {
+            "name": "shelf_arm_l",
+            "value_mm": 250.0,
+            "source": "derived",
+            "confidence": 0.42,
+            "basis": "\u224812.5 \u00d7 the 20 mm strip width; arm length against strip width in photo 2"
+          },
+          {
+            "name": "shelf_arm_w",
+            "value_mm": 20.0,
+            "source": "measured",
+            "confidence": 0.99,
+            "basis": "given strip width; vertical extent of the arm"
+          },
+          {
+            "name": "shelf_arm_t",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "\u22480.2 \u00d7 the 20 mm strip width from the edge seen in photo 1; oblique and foreshortened"
+          }
+        ],
+        "position": "Top of the bracket: Y from -125 (front tip) to +125 (back face), Z from 130 to 150, X centered (\u00b12). Top edge at Z=150.",
+        "fit": "none",
+        "mates_with": "shelf rests on the top edge"
+      },
+      {
+        "id": "wall_arm",
+        "kind": "plate",
+        "description": "Vertical arm that screws flat to the wall. Same 20 mm strip, from the rounded bottom tip up to the top of the shelf arm, forming the back of the L.",
+        "dimensions": [
+          {
+            "name": "wall_arm_l",
+            "value_mm": 150.0,
+            "source": "derived",
+            "confidence": 0.45,
+            "basis": "\u22487.5 \u00d7 the 20 mm strip width; arm length against strip width in photo 2"
+          },
+          {
+            "name": "wall_arm_w",
+            "value_mm": 20.0,
+            "source": "measured",
+            "confidence": 0.99,
+            "basis": "given strip width; depth of the arm in Y"
+          },
+          {
+            "name": "wall_arm_t",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "same strip thickness as the shelf arm, \u22480.2 \u00d7 the 20 mm width"
+          }
+        ],
+        "position": "Back of the bracket: Y from +105 to +125 (outer face at Y=+125 against the wall), Z from 0 (bottom tip) to 150, X centered (\u00b12).",
+        "fit": "none",
+        "mates_with": "wall, back face sits flat against it"
+      },
+      {
+        "id": "brace",
+        "kind": "rib",
+        "description": "Diagonal brace of the same strip, running inside the L from the underside of the shelf arm down to the inner face of the wall arm. Ends are mitered to meet the arms; print it integral with them.",
+        "dimensions": [
+          {
+            "name": "brace_w",
+            "value_mm": 20.0,
+            "source": "derived",
+            "confidence": 0.8,
+            "basis": "same steel strip as the arms, equal to the given 20 mm"
+          },
+          {
+            "name": "brace_t",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "same strip thickness as the arms"
+          },
+          {
+            "name": "brace_shelf_y",
+            "value_mm": -20.0,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "centerline meets the shelf underside \u2248105 mm from the front tip (0.42 \u00d7 the 250 mm arm), from photo 2"
+          },
+          {
+            "name": "brace_shelf_z",
+            "value_mm": 130.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "underside of the shelf arm, one strip width (20 mm) below the top"
+          },
+          {
+            "name": "brace_wall_y",
+            "value_mm": 105.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "inner face of the wall arm, one strip width (20 mm) forward of the back face"
+          },
+          {
+            "name": "brace_wall_z",
+            "value_mm": 50.0,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "centerline meets the wall arm \u224850 mm above the bottom tip (0.33 \u00d7 the 150 mm arm), from photo 2"
+          },
+          {
+            "name": "brace_l",
+            "value_mm": 148.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "centerline span between the arm inner faces, sqrt(125\u00b2+80\u00b2)"
+          }
+        ],
+        "position": "Inside the L; centerline from (Y=-20, Z=130) on the shelf arm to (Y=+105, Z=50) on the wall arm, about 33\u00b0 below horizontal.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "outer_corner",
+        "kind": "fillet",
+        "description": "Rounded outside of the bend where the shelf arm's top meets the wall arm's back face.",
+        "dimensions": [
+          {
+            "name": "outer_corner_r",
+            "value_mm": 12.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "\u22480.6 \u00d7 the 20 mm strip width, from the rounded outside corner in photo 2"
+          }
+        ],
+        "position": "Top-back outside corner, at Y=+125, Z=150.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "inner_corner",
+        "kind": "fillet",
+        "description": "Tighter radius on the inside of the bend, where the shelf arm's underside meets the wall arm's inner face.",
+        "dimensions": [
+          {
+            "name": "inner_corner_r",
+            "value_mm": 5.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "\u22480.25 \u00d7 the 20 mm strip width, from the tighter inside bend in photo 2"
+          }
+        ],
+        "position": "Inside corner near Y=+105, Z=130.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "arm_end_rounds",
+        "kind": "fillet",
+        "description": "Both free ends are rounded to a semicircle of half the strip width.",
+        "dimensions": [
+          {
+            "name": "arm_end_r",
+            "value_mm": 10.0,
+            "source": "derived",
+            "confidence": 0.8,
+            "basis": "0.5 \u00d7 the 20 mm strip width; both tips are semicircular"
+          }
+        ],
+        "position": "Shelf front tip at Y=-125 and wall bottom tip at Z=0.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "shelf_holes",
+        "kind": "hole",
+        "description": "Three plain clearance holes through the shelf arm, on its centerline, for screws up into the shelf. Not threaded.",
+        "dimensions": [
+          {
+            "name": "shelf_hole_d",
+            "value_mm": 5.5,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "\u22480.28 \u00d7 the 20 mm strip width; close to an M5 clearance hole (ISO 273)"
+          },
+          {
+            "name": "shelf_hole_z",
+            "value_mm": 140.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "center of the 20 mm strip, 10 mm below the top"
+          },
+          {
+            "name": "shelf_tip_hole_y",
+            "value_mm": -113.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "12 mm back from the front tip, centered in the round end"
+          },
+          {
+            "name": "shelf_mid_hole_y",
+            "value_mm": 15.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "\u2248140 mm from the front tip, just past the brace, from photo 2"
+          },
+          {
+            "name": "shelf_rear_hole_y",
+            "value_mm": 75.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "\u2248200 mm from the front tip (50 mm from the back face), from photo 2"
+          }
+        ],
+        "position": "Through the shelf arm (X direction) at Z=140, Y=-113, +15 and +75.",
+        "fit": "hole",
+        "mates_with": "screws into the shelf (\u2248M5)"
+      },
+      {
+        "id": "wall_holes",
+        "kind": "hole",
+        "description": "Three plain clearance holes through the wall arm, on its centerline, for screws into the wall. Not threaded.",
+        "dimensions": [
+          {
+            "name": "wall_hole_d",
+            "value_mm": 5.5,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "\u22480.28 \u00d7 the 20 mm strip width; close to an M5 clearance hole (ISO 273)"
+          },
+          {
+            "name": "wall_hole_y",
+            "value_mm": 115.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "center of the 20 mm strip, 10 mm forward of the back face"
+          },
+          {
+            "name": "wall_bottom_hole_z",
+            "value_mm": 14.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "centered in the semicircular bottom tip"
+          },
+          {
+            "name": "wall_mid_hole_z",
+            "value_mm": 85.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "\u22480.57 \u00d7 the wall-arm length, above the brace, from photo 2"
+          },
+          {
+            "name": "wall_top_hole_z",
+            "value_mm": 122.0,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "\u224828 mm below the top, just under the shelf arm, from photo 2"
+          }
+        ],
+        "position": "Through the wall arm (X direction) at Y=+115, Z=14, 85 and 122.",
+        "fit": "hole",
+        "mates_with": "screws into the wall (\u2248M5)"
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0"
+    ],
+    "load_axis": "z",
+    "load_note": "Shelf weight bears down (-Z) on the shelf arm, which bends as a cantilever; the brace is compressed along its diagonal; the wall arm is bent and pulled at the screws. Stress stays in the Y\u2013Z plane, so print PETG with layers not stacked across that plane.",
+    "stress_axes": [
+      "y",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 70.0,
+        "elevation_deg": 25.0
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 90.0,
+        "elevation_deg": 5.0
+      }
+    ],
+    "questions": [
+      "What are the real arm lengths? I estimate the shelf arm at 250 mm (front tip to wall face) and the wall arm at 150 mm (bottom tip to shelf top), scaled from the 20 mm strip in the side photo.",
+      "How thick is the strip edge (not the 20 mm face)? I estimate 4 mm, but the oblique photo makes this unreliable.",
+      "What screw are the holes for? I estimate 5.5 mm (M5 clearance); they may be M6.",
+      "I count 3 holes per arm \u2014 please confirm the positions, especially the middle holes, which I scaled roughly from the photos.",
+      "Is the shorter arm the wall arm and the longer one the shelf arm, as I assumed?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3109,
+    "prompt_image_tokens": 1384,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 2381,
+    "reasoning_tokens": 53781,
+    "cost_usd": 0.34423000000000004,
+    "cost_source": "api",
+    "seconds": 953.511805045011,
+    "note": ""
+  }
+}
