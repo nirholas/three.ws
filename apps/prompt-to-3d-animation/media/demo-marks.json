@@ -1,0 +1,18 @@
+{
+  "fixture": false,
+  "move": "a zombie walk",
+  "marks": {
+    "recording": 2.122,
+    "open": 2.558,
+    "start": 7.011,
+    "planned": 44.391,
+    "filmed": 99.158,
+    "capturing": 111.343,
+    "captured": 246.593,
+    "checked": 299.023,
+    "saved": 299.101,
+    "play": 300.605,
+    "scrubbed": 314.241,
+    "end": 325.24
+  }
+}
