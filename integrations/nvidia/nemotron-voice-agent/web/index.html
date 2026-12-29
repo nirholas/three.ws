@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Nemotron Voice Agent with a three.ws face</title>
+		<meta
+			name="description"
+			content="Talk to NVIDIA's Nemotron Voice Agent blueprint through a live three.ws 3D avatar whose mouth follows the agent's own audio."
+		/>
+		<link
+			rel="icon"
+			href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2376b900'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%230b0d10'/%3E%3Crect x='8' y='21' width='16' height='6' rx='3' fill='%230b0d10'/%3E%3C/svg%3E"
+		/>
+		<link rel="stylesheet" href="./face.css" />
+		<!-- The 1.5 channel follows patch releases; lipSyncFrom() landed after the immutable 1.5.2 build. -->
+		<script type="module" src="https://three.ws/agent-3d/1.5/agent-3d.js" crossorigin="anonymous"></script>
+		<script type="module" src="./face.js"></script>
+	</head>
+	<body>
+		<header class="bar">
+			<div class="brand">
+				<span class="brand-mark" aria-hidden="true"></span>
+				<div>
+					<h1>Nemotron Voice Agent</h1>
+					<p class="sub">with a three.ws face</p>
+				</div>
+			</div>
+			<div class="status" id="status" data-state="idle" role="status" aria-live="polite">
+				<span class="dot" aria-hidden="true"></span><span id="status-text">Not connected</span>
+			</div>
+		</header>
+
+		<main class="layout">
+			<section class="stage" aria-label="Avatar">
+				<div class="stage-skeleton" id="stage-skeleton" aria-hidden="true">
+					<div class="sk-head"></div>
+					<div class="sk-body"></div>
+					<p id="stage-progress">Loading avatar</p>
+				</div>
+				<agent-3d
+					id="avatar"
+					body="https://three.ws/avatars/default.glb"
+					mode="section"
+					kiosk
+					eager
+					framing="portrait"
+					background="transparent"
+					name-plate="off"
+				></agent-3d>
+				<div class="hud">
+					<span class="chip" id="fps" title="Frames per second of the avatar render">-- fps</span>
+					<span class="chip" id="latency" title="Voice-to-voice latency of the last turn, reported by the blueprint" hidden></span>
+				</div>
+				<div class="captions" id="captions" aria-live="polite">
+					<p class="caption caption-user" id="caption-user" hidden></p>
+					<p class="caption caption-bot" id="caption-bot" hidden></p>
+				</div>
+				<div class="stage-error" id="stage-error" role="alert" hidden>
+					<h2 id="stage-error-title">The avatar did not load</h2>
+					<p id="stage-error-text"></p>
+					<button type="button" class="btn" id="stage-error-reset">Use the default avatar</button>
+				</div>
+			</section>
+
+			<aside class="panel">
+				<section class="card">
+					<h2>Conversation</h2>
+					<label class="field">
+						<span>Blueprint server</span>
+						<input id="server" type="url" spellcheck="false" autocomplete="off" />
+					</label>
+					<div class="row">
+						<button type="button" class="btn btn-primary" id="connect">
+							<span class="spinner" aria-hidden="true"></span><span class="label">Connect and talk</span>
+						</button>
+						<button type="button" class="btn" id="mute" disabled aria-pressed="false">Mute mic</button>
+					</div>
+					<div class="notice notice-error" id="conn-error" role="alert" hidden>
+						<strong id="conn-error-title"></strong>
+						<p id="conn-error-text"></p>
+					</div>
+				</section>
+
+				<section class="card">
+					<h2>Avatar</h2>
+					<form class="field" id="avatar-form">
+						<span>GLB URL or three.ws agent id</span>
+						<div class="row">
+							<input id="avatar-input" type="text" spellcheck="false" autocomplete="off" placeholder="https://.../avatar.glb" />
+							<button type="submit" class="btn">Use</button>
+						</div>
+					</form>
+					<div class="row">
+						<label class="btn btn-file">
+							<input id="avatar-file" type="file" accept=".glb,model/gltf-binary" />
+							Open a GLB from this computer
+						</label>
+					</div>
+					<p class="hint">Any humanoid rig works: three.ws maps Mixamo, VRM, Avaturn and other skeletons onto its own clips.</p>
+				</section>
+
+				<section class="card card-log">
+					<div class="card-head">
+						<h2>Transcript</h2>
+						<button type="button" class="btn btn-small" id="record" disabled>Record clip</button>
+					</div>
+					<ol class="log" id="log"></ol>
+					<div class="empty" id="log-empty">
+						<p><strong>Nothing said yet.</strong></p>
+						<p>Press <em>Connect and talk</em>, allow the microphone, and say hello. The agent greets you first, and the avatar waves.</p>
+					</div>
+					<a class="btn btn-small" id="download" hidden>Download the clip</a>
+				</section>
+			</aside>
+		</main>
+		<audio id="bot-sink" muted playsinline></audio>
+	</body>
+</html>
