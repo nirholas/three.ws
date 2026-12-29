@@ -1,0 +1,148 @@
+{
+  "recordedAt": "2026-12-10T07:08:45.815Z",
+  "source": "Recorded from production three.ws on 2026-12-10 (trimmed from integrations/zapier/test/fixtures/live-run.json)",
+  "me": {
+    "data": {
+      "userId": "00000000-0000-4000-8000-000000000001",
+      "auth": {
+        "source": "apikey",
+        "scopes": [
+          "read",
+          "avatars:read",
+          "memory:read",
+          "agents:read",
+          "wallet:read",
+          "generate",
+          "avatars:write",
+          "agents:write",
+          "memory:write"
+        ],
+        "apiKeyId": null,
+        "clientId": null
+      },
+      "freeTier": {
+        "limit": 100,
+        "used": 2,
+        "remaining": 98,
+        "period": "utc_day",
+        "resetsAt": "2026-12-11T00:00:00.000Z",
+        "models": [
+          "llama-3.3-70b",
+          "deepseek-v4-flash",
+          "mistral-small",
+          "qwen3.8-27b"
+        ]
+      }
+    },
+    "meta": {
+      "requestId": "b0000000-0000-4000-8000-000000000009",
+      "timestamp": "2026-12-10T07:07:32.030Z"
+    }
+  },
+  "submit": {
+    "job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMM2R2Y210bGNpNWxlR0Z0Y0d4bExtTnZiU0lzSW5KbGMzVnNkRXRsZVNJNkluSmxjM1ZzZEY5blkzTmZkWEpzSW4wIiwieCI6MTc5NzQ5MTI3Nn0.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+    "creation_id": "b0000000-0000-4000-8000-000000000002",
+    "status": "queued",
+    "mode": "text_to_3d",
+    "path": "image",
+    "tier": "draft",
+    "backend": "trellis_selfhost",
+    "prompt": "a small marble chair with red accents",
+    "directed_prompt": null,
+    "direction": {
+      "status": "skipped",
+      "reason": "chain_failed",
+      "ms": 8003
+    },
+    "preview_image_url": "https://three.ws/cdn/forge/refs/b0000000-0000-4000-8000-000000000004.jpg",
+    "reference_image_urls": [
+      "https://three.ws/cdn/forge/refs/b0000000-0000-4000-8000-000000000004.jpg"
+    ],
+    "views_requested": 1,
+    "views_used": 1,
+    "multiview": false,
+    "text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+    "cold_start": false,
+    "eta_seconds": 36,
+    "estimated_credits": null
+  },
+  "submitBody": {
+    "prompt": "a small marble chair with red accents",
+    "tier": "draft",
+    "path": "image",
+    "aspect_ratio": "1:1"
+  },
+  "running": {
+    "job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMM2R2Y210bGNpNWxlR0Z0Y0d4bExtTnZiU0lzSW5KbGMzVnNkRXRsZVNJNkluSmxjM1ZzZEY5blkzTmZkWEpzSW4wIiwieCI6MTc5NzQ5MTI3Nn0.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+    "status": "running",
+    "views_requested": 1,
+    "views_used": 1,
+    "multiview": false,
+    "backend": "trellis_selfhost",
+    "tier": "draft",
+    "path": "image",
+    "engine_version": null,
+    "preview_image_url": "https://three.ws/cdn/forge/refs/b0000000-0000-4000-8000-000000000004.jpg",
+    "elapsed_seconds": 3,
+    "eta_seconds": 36,
+    "eta_remaining_seconds": 33
+  },
+  "done": {
+    "job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMM2R2Y210bGNpNWxlR0Z0Y0d4bExtTnZiU0lzSW5KbGMzVnNkRXRsZVNJNkluSmxjM1ZzZEY5blkzTmZkWEpzSW4wIiwieCI6MTc5NzQ5MTI3Nn0.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+    "creation_id": "b0000000-0000-4000-8000-000000000002",
+    "status": "done",
+    "glb_url": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000002.glb",
+    "durable": true,
+    "preview_image_url": "https://three.ws/cdn/forge/refs/b0000000-0000-4000-8000-000000000004.jpg"
+  },
+  "mine": {
+    "models": [
+      {
+        "id": "b0000000-0000-4000-8000-000000000002",
+        "title": "A small marble chair with red accents",
+        "renamed": false,
+        "prompt": "a small marble chair with red accents",
+        "previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000002.jpg",
+        "glbUrl": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000002.glb",
+        "webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000002.web.glb",
+        "category": "item",
+        "visibility": "unlisted",
+        "exportable": true,
+        "modelUrl": "https://three.ws/m/b0000000-0000-4000-8000-000000000002",
+        "createdAt": "2026-12-10T07:07:56.200Z"
+      },
+      {
+        "id": "b0000000-0000-4000-8000-000000000008",
+        "title": "A small wooden chair",
+        "renamed": false,
+        "prompt": "a small wooden chair",
+        "previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000008.jpg",
+        "glbUrl": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000008.glb",
+        "webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/b0000000-0000-4000-8000-000000000008.web.glb",
+        "category": "item",
+        "visibility": "unlisted",
+        "exportable": true,
+        "modelUrl": "https://three.ws/m/b0000000-0000-4000-8000-000000000008",
+        "createdAt": "2026-12-10T06:59:45.874Z"
+      },
+      {
+        "id": "b0000000-0000-4000-8000-000000000022",
+        "title": "Low-poly game asset: blocky treasure chest with curved lid, front lock, and...",
+        "renamed": false,
+        "prompt": "Low-poly game asset: blocky treasure chest with curved lid, front lock, and straps. Distinct geometric parts joined by sharp facets. Flat-shaded materials: matte brown wood, stylized gold trim, dark iron hardware. Coherent stylized voxel art style. Simple blocky design, low polygon count, crisp edges. Isolated on plain neutral background, centered, one camera angle, even studio lighting, no text, no watermark.",
+        "previewImageUrl": "https://three.ws/cdn/forge/anon/b0000000-0000-4000-8000-000000000022.jpg",
+        "glbUrl": "https://three.ws/cdn/forge/anon/b0000000-0000-4000-8000-000000000022.glb",
+        "webGlbUrl": "https://three.ws/cdn/forge/anon/b0000000-0000-4000-8000-000000000022.web.glb",
+        "category": "scene",
+        "visibility": "unlisted",
+        "exportable": true,
+        "modelUrl": "https://three.ws/m/b0000000-0000-4000-8000-000000000022",
+        "createdAt": "2026-12-08T07:42:37.322Z"
+      }
+    ]
+  },
+  "invalidJob": {
+    "error": "invalid_job",
+    "message": "Malformed job id."
+  }
+}
