@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A 608 stand-in sleeve, revolved about Z and resting on Z=0: OD is a shaft fit in the housing (SHAFT_CLEARANCE), the bore is a plain unthreaded hole opened by HOLE_CLEARANCE for an 8 mm shaft, and both ends carry 0.4 mm 45-degree chamfers.",
+    "code": "od_d = 22.0  # measured: given outer diameter = 22 mm; 1136 px across the outer silhouette in photo 1\nwidth_h = 7.0  # assumed: ISO 15 / JIS B 1512 608 width is 7 mm; axial width is hidden face-on\nbore_d = 8.0  # derived: 426 px vs 1136 px for 22 mm scales to 8.2 mm; ISO 15 608 bore of 8 mm used\nbore_chamfer_l = 0.4  # derived: 20 px radial vs 1136 px for 22 mm OD in photo 1 (0.39 mm), taken as 0.4 mm\nod_chamfer_l = 0.4  # derived: 20 px radial vs 1136 px for 22 mm OD in photo 1 (0.39 mm), taken as 0.4 mm\n\n# OD is a shaft fit in a housing bored for a 608. Bore is a plain unthreaded hole for an 8 mm shaft.\nouter_d = od_d - SHAFT_CLEARANCE\ninner_d = bore_d + HOLE_CLEARANCE\nouter_r = outer_d / 2.0\ninner_r = inner_d / 2.0\n\n# Half-section in the XZ plane, revolved about Z. Equal radial and axial offsets are 45-degree chamfers.\n# Point order: bottom face, outer chamfer, outer wall, top outer chamfer, top face, top bore chamfer, bore.\nwith BuildPart() as bushing:\n    with BuildSketch(Plane.XZ):\n        with BuildLine():\n            Polyline(\n                (inner_r + bore_chamfer_l, 0.0),\n                (outer_r - od_chamfer_l, 0.0),\n                (outer_r, od_chamfer_l),\n                (outer_r, width_h - od_chamfer_l),\n                (outer_r - od_chamfer_l, width_h),\n                (inner_r + bore_chamfer_l, width_h),\n                (inner_r, width_h - bore_chamfer_l),\n                (inner_r, bore_chamfer_l),\n                close=True,\n            )\n        make_face()\n    revolve(axis=Axis.Z)\n\nresult = bushing.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3707,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 650,
+    "reasoning_tokens": 15611,
+    "cost_usd": 0.10325200000000001,
+    "cost_source": "api",
+    "seconds": 256.3028332140002,
+    "note": ""
+  }
+}
