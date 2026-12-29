@@ -1,0 +1,1265 @@
+# `<agent-3d>` Web Component API Reference
+
+`<agent-3d>` is a custom HTML element that ships the entire three.ws stack in a single script tag. Drop the loader, use the element — no build step, no framework required.
+
+```html
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+        integrity="sha384-…" crossorigin="anonymous"></script>
+
+<agent-3d src="agent://base/42" style="width:400px;height:500px"></agent-3d>
+```
+
+All four layout modes, voice I/O, the LLM brain, persistent memory, and an extensible skill system are built in. Every feature is opt-in: a bare `<agent-3d body="https://three.ws/avatars/default.glb">` renders a silent 3D viewer with no API key. It loads only the GLB and, for a rigged avatar, the shared animation clips from three.ws.
+
+Some features are newer than the pinned 1.5.3 release: `tts-voice`, `voice-provider="grok"`, `voice:lane`, `allowance`, `pay`, `performClip()`, `setLighting()`, the prop methods (`addProp()` and the rest), and the walking methods (`enterWalk()`, `walkTo()` and the rest). Until the next release they are only in the moving channel, `https://three.ws/agent-3d/1.5/agent-3d.js`.
+
+---
+
+## Boot lifecycle
+
+The element is designed to be zero-overhead until it is needed.
+
+1. **Element added to DOM** — `connectedCallback` fires. Shadow DOM shell (canvas container, chat chrome, poster, loading indicator) is rendered immediately.
+2. **IntersectionObserver** starts watching the element. Nothing else happens until the element is within 300 px of the viewport. Add the `eager` attribute to skip this and boot immediately on connection.
+3. **Manifest resolved**: the element reads its source attributes (`src`, `agent-id`, `manifest`, or `body`) in priority order and fetches or constructs an agent manifest. See [Source attributes](#source-attributes-pick-one) for the priority chain.
+4. **Embed policy checked** — if the manifest maps to a backend agent ID, the element fetches the agent's embed policy and refuses to continue if the current origin is not permitted.
+5. **Viewer constructed** — a three.js renderer is created inside the shadow DOM canvas. The GLB referenced by `manifest.body.uri` is loaded.
+6. **Memory, skills, and runtime initialized** — the memory store is opened, skills listed in the manifest are installed, and the LLM runtime is wired up (or a null provider is used if the manifest's `brain.provider` is `none`, as it is for a bare `body` without the `brain` attribute).
+7. **`agent:ready` fires** on the element with `{ agent, manifest }`. The loading indicator is hidden and the poster fades out.
+
+If any step throws, `agent:error` fires. With the chat UI on, an error overlay is shown in place of the canvas; without it, the element shows its `poster` or stays transparent.
+
+---
+
+## HTML attributes
+
+### Source attributes (pick one)
+
+These tell the element what to load. When multiple are set, priority is `src` > `agent-id` > `manifest` > `body`, except that `manifest` wins over a UUID `agent-id`.
+
+| Attribute | Form | Example |
+|-----------|------|---------|
+| `src` | On-chain URI | `src="agent://base/42"` |
+| `agent-id` | Numeric id (pair with `chain-id`) | `agent-id="42" chain-id="8453"` |
+| `agent-id` | CAIP-10 + token | `agent-id="eip155:8453:0xReg…:42"` |
+| `agent-id` | Shorthand onchain: | `agent-id="onchain:8453:42"` |
+| `agent-id` | three.ws agent UUID | `agent-id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"` |
+| `manifest` | IPFS or HTTPS manifest URL | `manifest="ipfs://bafy…/manifest.json"` |
+| `body` | Bare GLB URL (ad-hoc agent) | `body="https://three.ws/avatars/default.glb"` |
+
+Using `body` with no manifest creates an ad-hoc agent. Its name, instructions, and brain model can be provided as additional attributes. To talk, it also needs `chat` and a `key-proxy` (or `api-key`):
+
+```html
+<agent-3d
+  body="https://three.ws/avatars/default.glb"
+  name="Guide"
+  instructions="You are a friendly 3D guide."
+  brain="claude-opus-4-7"
+  key-proxy="/api/llm"
+  chat
+></agent-3d>
+```
+
+### Scene and rendering
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `background` | `transparent` \| `dark` \| `light` | `transparent` | Canvas clear color. `transparent` lets the page background show through. |
+| `poster` | URL | — | Image shown while the model loads. Fades out on completion. |
+| `framing` | `full` \| `portrait` | `full` | Camera framing. `portrait` frames the head and shoulders. |
+| `clip` | clip name | — | Animation clip to play on load. |
+| `environment` | preset id \| https URL | - | The avatar's world. A preset id (for example `venice-sunset`) selects a built-in environment. A public `https://` link to a 360 photo (equirectangular 2:1 JPEG, PNG, WebP, AVIF, EXR or HDR) lights the avatar and shows as the backdrop. The host must send CORS headers; otherwise the viewer shows "That image's host doesn't allow other sites to use it. Download it and drop the file here instead." Non-https values are rejected. See [Your 360 photo](viewer.md#your-360-photo-as-the-environment). |
+| `realism` | `off` \| comma list (`sss`, `skin-detail`, `eyes`, `hair`) | all on | Render-realism features. `off` renders the classic look; a list turns on only those features. Skin subsurface scattering (`sss`) is skipped on low-power devices unless named. Changing the attribute re-applies to the model on stage. See [realism/README.md](realism/README.md). |
+
+Camera orbit and the lighting rig are managed by the built-in viewer; they are not attribute-configurable. For AR placement, see [AR](#ar) below.
+
+### Brain (LLM runtime)
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `brain` | model ID | from manifest | LLM model to use, e.g. `claude-opus-4-7`. Applies to a bare `body` or GLB `src`; omit it or set `none` there to disable the brain entirely. An agent loaded by `agent-id` or a manifest ignores it. |
+| `instructions` | inline text | from manifest | System prompt, as an inline string. Applies to a bare `body` or GLB `src`; an agent loaded by `agent-id` or a manifest ignores it. |
+| `api-key` | string | — | API key injected directly, readable by anyone who opens the page. **Development use only.** Prefer `key-proxy` for any page that will be public. |
+| `key-proxy` | URL | — | URL of your backend that injects API keys into outbound LLM requests. |
+| `pay` | `reply` | unset | Visitors pay each reply from their own Solana wallet in USDC, when the agent's owner has turned on pay per reply. The element shows the price above the composer, opens one deposit on the first reply, signs later replies off-chain, and offers resume and refund. Agents that do not sell replies ignore it. See [Pay per reply](https://three.ws/docs/x402-batch-settlement#pay-per-reply-embedded-agents). |
+
+### Voice
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `voice` | string | unset (only replies to microphone input are spoken) | Voice mode. Set to `livekit` for the LiveKit realtime voice pipeline; TTS/STT providers otherwise come from the manifest. |
+| `speak-languages` | string | unset | Draws a language switcher on the avatar that repeats its last line in another language, in a voice of that language, with the face following the new audio. `all` lists every language the live probe confirmed; a list such as `es, fr, ja` narrows it; `off` removes it. Nothing loads without the attribute. See [`speakIn()`](#speakinlanguage-text-opts) and [Multilingual talking avatar](multilingual-avatar.md). |
+| `voice-provider` | string | unset | Set to `grok-realtime` and the mic button opens a Grok Voice speech-to-speech session instead of the STT, brain and TTS chain: one socket carries the visitor's speech up and the agent's spoken reply down, with barge-in. The visitor must be signed in to three.ws; the browser only ever holds a short-lived client secret. If the server has no Grok voice configured, the click falls through to the standard voice chain. Set to `grok` and the agent's spoken replies come from Grok text to speech with per-character timings, so the mouth follows the exact moment each character is spoken; without a Grok voice on the server the agent speaks with the browser voice instead and fires `voice:lane`. Any other value leaves the agent's own voice unchanged. See [Grok Voice realtime](voice-grok.md). |
+| `tts-voice` | string | `eve` | With `voice-provider="grok"`, the Grok voice that speaks the replies (case-insensitive). Read when the agent mounts. |
+
+### Sign language (ASL)
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `sign-language` | boolean | off | The avatar signs every assistant reply in American Sign Language: words in the lexicon are signed, the rest are fingerspelled, in one continuous motion. Any value except `off` or `false` enables it, at boot or toggled at runtime. Requires a rig with finger bones; one without is refused with an explanation rather than signing wrong. |
+
+```html
+<agent-3d agent-id="your-agent" chat sign-language></agent-3d>
+```
+
+```js
+// Toggle it from your own UI at any time.
+const el = document.querySelector('agent-3d');
+el.setAttribute('sign-language', '');   // on
+el.removeAttribute('sign-language');    // off
+```
+
+Signing rides the same `SPEAK` event as spoken replies, so it works identically
+in the hosted app and in an embed. The engine and its
+vocabulary are documented in [Sign language](./sign-language.md), and the
+alphabet is browsable at [/asl-alphabet](https://three.ws/asl-alphabet).
+
+### Hand control, no camera
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `sonar` | boolean | off | Permits acoustic hand control on this element. The speakers emit a tone above hearing and the microphone reads how a hand bends it on the way back, so a viewer can drive the agent by waving at their laptop with the camera shut. Any value except `off` or `false` permits it; removing the attribute stops a session already running. |
+
+The attribute only **permits** the capability. Nothing starts until the page calls
+`startSonar()`, and that call needs a real user gesture behind it, because it
+prompts for the microphone and puts a tone into the viewer's room. An embed that
+never calls it ships none of the sensing code: the modules load on first use.
+
+```html
+<agent-3d agent-id="your-agent" sonar></agent-3d>
+```
+
+```js
+const el = document.querySelector('agent-3d');
+document.querySelector('#wave-at-me').addEventListener('click', async () => {
+	try {
+		await el.startSonar({ mode: 'swipe' });
+	} catch (err) {
+		// A denied or unavailable microphone. err.message is written to be shown.
+		show(err.message);
+	}
+});
+```
+
+Out of the box a sweep steps the agent through its gesture vocabulary, a push
+moves the camera in and a pull eases it back out, and a held lift turns the
+camera around the agent. To map the gestures to your own behaviour instead,
+cancel the event:
+
+```js
+el.addEventListener('sonar-gesture', (e) => {
+	e.preventDefault(); // suppress the built-in response
+	if (e.detail.gesture === 'swipe') e.detail.direction > 0 ? nextSlide() : prevSlide();
+});
+```
+
+Say plainly wherever you ship this that the carrier sits near 20 kHz, which cats
+and dogs can hear. The technique, its three gestures, what it needs from the
+room, and why running more than one gesture at a time needs a mode are all in
+[Sonar](./sonar.md).
+
+### Skills and memory
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `skills` | comma-separated URIs | — | Skill URIs to install. Applies to a bare `body` only; an agent loaded by `src`, `agent-id`, or a manifest ignores it. |
+| `skill-trust` | `any` \| `whitelist` \| `owned-only` | `owned-only` | Controls which skill URIs are allowed to install. `owned-only` allows only skills whose author matches the agent's `ownerAddress`. `whitelist` allows only skills whose author or serving origin is listed in the two attributes below (empty lists allow nothing). Any other value logs a warning and falls back to `owned-only`. |
+| `skill-trusted-authors` | comma-separated addresses | - | Authors a `whitelist` policy admits, matched against `manifest.author` case-insensitively. Merged with `skillTrust.authors`. |
+| `skill-trusted-origins` | comma-separated URLs | - | Origins a `whitelist` policy admits; only the origin of each URL is kept (`https://skills.example.com/a/b` becomes `https://skills.example.com`). A value that is not an absolute http(s) URL is ignored with a console warning. Merged with `skillTrust.origins`. |
+| `memory` | `local` \| `ipfs` \| `encrypted-ipfs` \| `none` | from manifest | Memory storage mode. `encrypted-ipfs` falls back to `local` in an embed. |
+| `memory-key` | string | agent ID or name | Namespace under which memory is persisted. Useful when embedding the same agent in multiple contexts. Ignored when the agent has an ID. |
+
+### Layout
+
+| Attribute | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `mode` | `inline` \| `floating` \| `section` \| `fullscreen` | `inline` | Layout mode. See [Display modes](#display-modes). |
+| `position` | `bottom-right` \| `bottom-left` \| `top-right` \| `top-left` \| `bottom-center` | `bottom-right` | Corner anchor for `floating` mode. |
+| `offset` | CSS length pair | `24px 24px` | Distance from the edge in floating mode (vertical horizontal). |
+| `width` | CSS length | `100%` inline, `320px` floating | Element width. |
+| `height` | CSS length | `480px` inline, `420px` floating | Element height. |
+| `responsive` | boolean | on | Applies `clamp()`-based shrinking on small viewports. Disable with `responsive="false"`. |
+
+### On-chain identity
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `chain-id` | number | Numeric chain ID, e.g. `8453`. Required when `agent-id` is a bare number. |
+| `registry` | `0x` address | Override the deployed registry contract (for CAIP-10 precision). |
+| `allowance` | number (USD) | Adds a "Fund monthly" button at the top right. It opens a QR code that lets a visitor give the agent a monthly USDC allowance from their Base account, approved once in the Base app and cancellable any time in their wallet. The value is the starting amount (`allowance="10"`). The button appears only for an agent with a Base wallet. It uses Base Sepolia test USDC for now. See [Fund an agent monthly](agent-allowance.md). |
+
+### Developer and display options
+
+| Attribute | Description |
+|-----------|-------------|
+| `eager` | Boot immediately on DOM connection, bypassing the IntersectionObserver lazy-load. |
+| `kiosk` | Hides all UI chrome: chat input, mic button, validator panel, editor links. Use for display contexts where end users should not interact. |
+| `name-plate` | Controls the name overlay. Set to `"off"` to hide it. |
+
+---
+
+## JavaScript properties
+
+Access these after the element is connected. Properties that depend on the runtime return `null` before `agent:ready` fires.
+
+```js
+const el = document.querySelector('agent-3d');
+
+el.manifest   // The loaded agent manifest object
+el.runtime    // The Runtime instance (LLM brain + tool loop)
+el.memory     // The Memory instance
+el.skills     // Array of installed Skill objects
+el.skillTrust // Skill allowlist: { authors, origins }
+```
+
+**`el.manifest`** — The resolved manifest object as loaded from `manifest.json`, the on-chain registry, or constructed from `body`/`instructions` attributes. Available after `agent:ready`.
+
+**`el.runtime`** — The `Runtime` instance that drives the LLM tool loop. Emits its own events (`brain:thinking`, `brain:message`, `voice:*`) which are re-dispatched on the element.
+
+**`el.memory`** — The `Memory` instance. Supports `read(key)`, `write(key, value)`, and `export()` for portability.
+
+**`el.skills`** — Array of all currently installed `Skill` objects. Updated live as skills are installed or uninstalled.
+
+**`el.skillTrust`** - Settable allowlist for `skill-trust="whitelist"`: `{ authors?: string[], origins?: string[] }`. Merged with the `skill-trusted-authors` and `skill-trusted-origins` attributes. Can be assigned before or after the element is defined; it applies to skills installed from then on, and skills already installed stay installed.
+
+```js
+el.skillTrust = { authors: ['0xYourAuthorAddress'], origins: ['https://skills.example.com'] };
+el.setAttribute('skill-trust', 'whitelist');
+```
+
+**`el.lastLine`** - Read-only string or `null`: the line [`speakIn()`](#speakinlanguage-text-opts) and the language switcher repeat (the avatar's latest reply, or the last text passed to `speakIn()`).
+
+**`el.speakingLanguage`** - Read-only language code (`'es'`, `'ja'`, ...) of the line playing through `speakIn()`, or `null`.
+
+**`el.sonarRunning`** - Read-only boolean, true while the microphone is open and hand gestures are being read. See [`startSonar()`](#startsonaropts).
+
+---
+
+## Methods
+
+Before `agent:ready`, `say()` and `ask()` wait for the runtime, animation methods such as `wave()`, `lookAt()`, and `play()` do nothing, and `installSkill()` throws.
+
+---
+
+### `say(text, opts?)`
+
+Send a text turn to the agent's LLM brain. The agent processes the message, runs any tools, and may speak a reply.
+
+```js
+await el.say('Hello, what animations do you have?');
+// With voice output enabled:
+await el.say('Tell me about this product.', { voice: true });
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `text` | string | The user message to send. |
+| `opts.voice` | boolean | Force voice output for this turn, overriding the `voice` attribute. |
+| `opts.priority` | `'user'` \| `'broadcast'` \| `'ambient'` | Inside an `<agent-stage>`, the speaking-queue priority for the spoken reply. Defaults to `'user'`. Ignored outside a stage. |
+
+Returns `Promise<{ text: string } | null>`: the reply once the turn completes. A call made while a turn is running waits for it; if a newer call arrives before it starts, the older waiting call resolves `null`. A turn that fails (rate limit, network) also resolves `null` and shows the error in the chat pane.
+
+Inside an `<agent-stage>`, the spoken reply waits its turn in the stage's speaking queue, so two agents never talk over each other. See [Multi-agent scenes](multi-agent.md#one-voice-at-a-time-the-speaking-queue).
+
+---
+
+### `ask(text, opts?)`
+
+Convenience wrapper around `say()` that resolves to the agent's reply text as a string.
+
+```js
+const reply = await el.ask('What can you help me with?');
+console.log(reply); // "I can walk you through the product..."
+```
+
+Returns `Promise<string>`.
+
+---
+
+### `wave(opts?)`
+
+Plays the avatar's wave animation.
+
+```js
+await el.wave({ style: 'enthusiastic' });
+```
+
+---
+
+### `lookAt(target)`
+
+Points the avatar's gaze at a target.
+
+```js
+await el.lookAt('user');    // face the viewer
+await el.lookAt('camera');  // face the camera directly
+await el.lookAt('center');  // look at the center of the scene
+```
+
+---
+
+### `play(name, opts?)`
+
+Plays a named animation clip from the loaded GLB.
+
+```js
+await el.play('idle_wave');
+await el.play('dance', { loop: true });
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `name` | string | Clip name as it appears in the GLB's animation list. |
+| `opts.loop` | boolean | Whether to loop the clip. |
+| `opts.fade_ms` | number | Cross-fade into the clip, in milliseconds. |
+
+---
+
+### `playClip(name, opts?)`
+
+Plays a clip from the platform's shared animation library, retargeted onto whatever skeleton the loaded GLB carries. Unlike `play()`, which needs a clip that already exists inside the GLB, this resolves names from the public clip manifest at [`/animations/manifest.json`](https://three.ws/animations/manifest.json), so the same call works on a Mixamo rig, a VRM, a body scan, or a mesh you generated a minute ago.
+
+```js
+const clips = await (await fetch('https://three.ws/animations/manifest.json')).json();
+el.playClip(clips[0].name, { userInitiated: true });
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `name` | string | Clip name from the manifest, e.g. `idle`, `facepalm`, `av-idle-breath`. |
+| `opts.fade_ms` | number | Cross-fade into the clip, in milliseconds. Defaults to `400`. |
+| `opts.userInitiated` | boolean | Play even when the visitor has `prefers-reduced-motion` set. Pass `true` only when a real user gesture asked for the motion; ambient autoplay stays suppressed. |
+
+The method honors each clip's own `loop` flag: looping clips loop, one-shot clips play once and settle back into idle without a snap at the boundary.
+
+---
+
+### `performClip(name, opts?)`
+
+Plays one clip from the shared animation library and always comes back to idle: a one-shot plays once and settles, a looping clip (a dance) plays for `opts.seconds` and then crossfades back. Resolves `true` when the clip started and `false` when this rig cannot take it, so a caller (a voice agent, say) can tell the visitor. This is what the Grok world builder's `perform` tool calls.
+
+```js
+if (!(await el.performClip('av-back-flip'))) console.log('this body cannot backflip');
+await el.performClip('dance', { seconds: 8 });
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `name` | string | Clip name from [`/animations/manifest.json`](https://three.ws/animations/manifest.json). |
+| `opts.seconds` | number | How long a looping clip plays before returning to idle. Default `6`, at most `30`. Ignored for one-shots. |
+| `opts.userInitiated` | boolean | Play even when the visitor has `prefers-reduced-motion` set; without it the method resolves `false` for those visitors. Pass `true` only when a real user gesture asked for the motion. |
+
+---
+
+## Props around the avatar
+
+Extra GLB models placed in the avatar's own scene: sized against the avatar, sat on its floor, laid out beside and in front of it, and framed so everything stays in view. The [Grok Voice world builder](https://three.ws/docs/voice-grok-world) is built on these methods; any page can use them.
+
+```js
+const el = document.querySelector('agent-3d');
+const table = await el.addProp('https://example.com/table.glb', { title: 'Table', slot: 'right' });
+const lamp = await el.addProp('https://example.com/lamp.glb', { title: 'Lamp', onTopOf: table });
+el.moveProp(table, 'left'); // the lamp moves with it
+await el.setLighting('night');
+el.removeProp(lamp);
+el.clearProps();
+```
+
+| Method | Returns | What it does |
+|--------|---------|--------------|
+| `addProp(url, opts?)` | `Promise<string>` prop id | Loads the GLB (cross-origin, with the Draco, KTX2 and Meshopt decoders), waits until it is fully loaded and its shaders compiled, then places it and scales it in over about 300 ms, so nothing half-loaded pops in. The avatar glances at it. Rejects with an `Error` whose `code` is `limit`, `not_ready`, `load_failed`, `bad_url`, `bad_target` or `empty_model`, and whose message says what to do; a host that blocks cross-origin loading is named in the message. |
+| `moveProp(id, where)` | prop record | `where` is a slot name, `"center"`, `{ slot }` or `{ onTopOf: <prop id> }`. Whatever rests on the prop moves with it. |
+| `removeProp(id)` | `string[]` ids removed | Removes the prop and everything resting on it, and frees their geometry, materials and textures. |
+| `clearProps()` | `number` | Removes every prop. |
+| `getProps()` | `object[]` | `{ id, title, url, slot, ring, onTopOf, license, source, meta }` for each prop, oldest first. |
+| `setLighting(mood)` | `Promise<void>` | `day`, `sunset`, `night` or `studio`: a built-in environment preset plus exposure and light levels, eased over about 0.7 s. Throws on any other value, so a URL can never reach the viewer this way. |
+| `stageCanvas` (property) | `HTMLCanvasElement \| null` | The WebGL canvas, for `captureStream()` recording. |
+
+`addProp` options:
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `title` | string | Name used by `getProps()` and to find a prop by name. |
+| `slot` | string | `left`, `right`, `front`, `behind`, `front_left`, `front_right`, `behind_left` or `behind_right`. Omit for the next free spot. A taken slot sends the prop one ring further out in the same direction. |
+| `onTopOf` | string | A prop id to stack on: centred on its top, shrunk to fit. |
+| `size` | string | `small`, `medium` or `large` relative to the avatar. Omit to keep a model's real size when it is plausibly in metres (catalog models are), or medium when it is not (generated models). |
+| `license`, `source`, `meta` | any | Carried on the record for credits and your own bookkeeping. |
+| `signal` | AbortSignal | Abort the load. |
+
+At most 12 props, counting those still loading. Props are freed when the element is removed or its body reloads; to keep a scene across a body change, read `getProps()` first and add them again.
+
+### Walking among the props
+
+The avatar can walk through its props ([src/world/stage-walker.js](../packages/agent-3d/src/world/stage-walker.js)): driven by the visitor in third person, or sent to a prop on its own. It walks around every prop (each is its footprint box; a prop flatter than about 10 cm, a rug, is walked over), stays on a round stage around where it started that grows to hold every prop, and plays the shared library's walk, jog and idle clips on any rig. Props added after it walks away are still laid out around where it started, so a slot means the same place wherever the avatar stands.
+
+```js
+await el.enterWalk(); // follow camera; drag the stage to look, wheel or pinch to zoom
+el.walkInput(0, -1); // walk away from the camera; walkInput(0, 0) stops
+el.walkInput(1, 0, { run: true }); // jog to the right
+const r = await el.walkTo('lamp'); // { status: 'arrived', distance_m, ms }
+el.exitWalk(); // the camera eases back to the orbit view
+```
+
+| Method | Returns | What it does |
+|--------|---------|--------------|
+| `enterWalk()` | `Promise<boolean>` | Walk mode: a follow camera behind the avatar takes over from the orbit controls, a faint ring shows the stage's edge, and `walkInput()` moves the avatar. |
+| `exitWalk()` | `void` | Eases the camera back to the orbit view it had, then refits the scene. The avatar stays where it walked to. |
+| `walkMode` (property) | `boolean` | True in walk mode. |
+| `walkInput(x, z, opts?)` | `void` | Movement relative to the follow camera: `x` right (+) or left (-), `z` towards the camera (+) or away from it (-), each in [-1, 1]; `{ run: true }` jogs. Any input takes over from a `walkTo()` under way. |
+| `walkTo(target)` | `Promise<object>` | Walks to a prop (id or name; one resting on another walks up to what holds it) or back to where it started (`'start'`), around whatever is in the way, then turns to face it. Works in walk mode and in the orbit view (the camera stays put). Resolves `{ status }`: `arrived` (with `distance_m` and `ms`), `blocked` (something stopped it), `no_path`, `cancelled` (`reason`: `took_over`, `replaced`, `stopped`) or `not_found`. |
+| `stopWalk()` | `boolean` | Stops a `walkTo()` where the avatar stands. |
+| `walkState()` | `object \| null` | Where the avatar is and what it walks around, in world units: `{ mode, position, home, offset_m, heading, radius, stageRadius, cameraYaw, obstacles, routing, animation }`. |
+
+---
+
+### `sign(text)`
+
+Performs `text` in American Sign Language on the avatar without sending it to a brain. Words in the lexicon are signed, everything else fingerspells, in one continuous motion. Turns the engine on if the `sign-language` attribute has not already.
+
+```js
+const result = await el.sign('happy to meet you');
+if (result) {
+	console.log(result.signed); // words that came from the lexicon
+	console.log(result.spelled); // words that fingerspelled
+}
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `text` | string | The utterance to perform. |
+
+Resolves once the motion finishes, with `{ signed, spelled }`, or with `null` when the loaded rig has no finger bones to sign with. Use it for captions, accessibility overlays, and any surface that has its own text; the `sign-language` attribute covers the conversational case, where every assistant reply is signed automatically.
+
+---
+
+### `startSonar(opts?)`
+
+Starts reading hand gestures from the microphone. Requires the `sonar` attribute and a real user gesture behind the call.
+
+```js
+const started = await el.startSonar({ mode: 'push' });
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `opts.mode` | `'swipe'` \| `'push'` \| `'lift'` \| `'all'` | Which gesture is live. Default `'swipe'`. |
+| `opts.amplitude` | number | Speaker level for the carrier, 0 to 1. Default `0.08`. |
+| `opts.tone` | number | Carrier in Hz. Omit it: the sensor measures the candidates against the machine's own hardware and keeps the best. |
+
+Only one gesture is live at a time because they are not separable at the hardware level: the microphone senses distance, so a sweep passing it is an approach followed by a retreat, which is exactly what a push and a pull look like. `'all'` runs every detector and misreads more often.
+
+Resolves `true` once sensing has begun, or `false` when the `sonar` attribute is absent, a session is already running, or the browser has no Web Audio microphone input. Rejects with a user-showable message when the microphone is denied or unavailable.
+
+---
+
+### `stopSonar()`
+
+Silences the tone and releases the microphone, which is what turns the browser's recording indicator off. Safe to call when nothing is running. Removing the `sonar` attribute does this for you, and so does removing the element from the page.
+
+---
+
+### `speakAudio(audio, opts?)`
+
+Plays audio you supply and drives the avatar's mouth from it. The built-in voice pipeline already lip-syncs its own TTS; this is the way in for audio synthesized somewhere else, a recorded clip, or a line you cached. The audio is routed through the same analyser the internal path uses, so the visemes follow the real waveform rather than approximating it from the text.
+
+```js
+const res = await fetch('https://three.ws/api/v1/ai/tts', {
+	method: 'POST',
+	headers: { 'content-type': 'application/json' },
+	body: JSON.stringify({ text: 'Give your AI a body.', voice: 'nova' }),
+});
+const { data } = await res.json();
+await el.speakAudio(`data:${data.content_type};base64,${data.audio}`);
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `audio` | string \| HTMLAudioElement | Audio URL in any format the browser plays, or an audio element you already control. |
+| `opts.volume` | number | Playback volume, `0` to `1`. Defaults to `1`. |
+
+Resolves when playback finishes. The mouth returns to neutral on end, on error, and when a second call supersedes the first. A cross-origin URL has to be CORS-readable or the browser refuses to analyse it, in which case the clip still plays and only the visemes are lost; a `data:` URL (what the text-to-speech API returns) is always readable.
+
+---
+
+### `lipSyncFrom(analyser)`
+
+Drives the avatar's visemes from a Web Audio `AnalyserNode` you already own, for audio that never passes through an `<audio>` element: a realtime speech-to-speech session, a WebRTC track, your own streaming player. Feed it a node that reads what the listener actually hears; delaying the tap by the context's output latency keeps the mouth on the sound rather than ahead of it. [Grok Voice](voice-grok.md) does exactly this.
+
+```js
+// src/voice/grok-realtime.js in the three.ws repository
+import { GrokRealtime } from './voice/grok-realtime.js';
+
+const voice = new GrokRealtime({ agentId });
+await voice.connect();
+const release = el.lipSyncFrom(voice.analyser);
+voice.addEventListener('state', (e) => {
+	if (e.detail.state === 'closed') release();
+});
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `analyser` | AnalyserNode | The node to read. Passing `null` just releases the mouth. |
+
+Returns a function that releases the mouth back to neutral. A later `lipSyncFrom()` or `speakAudio()` call takes the mouth over, which turns an older release function into a no-op. Called while the avatar is still loading, it attaches as soon as the avatar is ready.
+
+---
+
+### `speakIn(language, text?, opts?)`
+
+Says a line in another language, in an NVIDIA Magpie voice of that language. The server translates the line, checks it by translating it back with a second model, and refuses it rather than speak a wrong sentence. The mouth follows the new audio: amplitude lipsync from the first sample, then the language's own Audio2Face-3D track when the face lane answers one. Without `text` it repeats the avatar's last line; with `text`, that text becomes the last line.
+
+```js
+await el.speakIn('es', 'Welcome to my shop.');
+await el.speakIn('ja'); // the same line in Japanese
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `language` | string | A code or locale: `es`, `es-MX`, `zh-CN`. Only probe-confirmed languages are accepted: en, es, fr, de, it, zh (Simplified), ja, hi, vi. |
+| `text` | string | Optional. The line, in the `from` language. Up to 500 characters. |
+| `opts.from` | string | Language the line is written in. Default `en`. |
+| `opts.voice` | string | A Magpie persona (`Isabela`, `Louise`, ...). Used only when the target language lists it. |
+| `opts.keep` | string[] | Words that must come through untranslated, such as a brand name. |
+
+Resolves with the server's answer: `{ target: { code, native, text }, voice, check: { score, threshold, backTranslation }, cached, timings }`. Rejects with an error whose `code` is one of `unsupported_language` (with `supported`), `translation_check_failed` (with `check`), `speech_unavailable` (with `translated`), `rate_limited`, `network` or `no_line`. An unsupported language is refused before any request is sent. The same failures arrive as `speak-language-error` events. Endpoint: [`/api/tts/speak-in-language`](api-reference.md#speak-a-line-in-another-language).
+
+---
+
+### `speak(text, opts?)`
+
+Triggers a speak animation on the avatar (lip-sync / talking gesture) without sending the text to the LLM. Use this to drive the avatar from your own logic.
+
+```js
+el.speak('Welcome to my portfolio!');
+```
+
+The method selects the best available talking animation (`talk` → `yes` → `wave` fallback) and plays it for a duration proportional to the word count of `text`.
+
+---
+
+### `clearConversation()`
+
+Resets the LLM conversation history. Subsequent `say()` calls start a fresh context.
+
+```js
+el.clearConversation();
+```
+
+---
+
+### `installSkill(uri)`
+
+Dynamically installs a skill at runtime.
+
+```js
+await el.installSkill('ipfs://bafy…/dance/');
+```
+
+Returns a Promise that resolves to the installed `Skill` instance. Throws if the skill's author does not pass the current `skill-trust` policy.
+
+---
+
+### `uninstallSkill(name)`
+
+Removes an installed skill by name.
+
+```js
+el.uninstallSkill('dance');
+```
+
+---
+
+### `expressEmotion(trigger, weight?)`
+
+Fires an emotion stimulus on the avatar's Empathy Layer. The emotion blends into the avatar's continuous facial state and decays naturally over time.
+
+```js
+el.expressEmotion('celebration', 0.9);
+el.expressEmotion('concern');           // weight defaults to 0.7
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `trigger` | string | Emotion name: `celebration`, `concern`, `curiosity`, `empathy`, `patience`. |
+| `weight` | number | Intensity from 0 to 1. Defaults to `0.7`. Clamped to `[0, 1]`. |
+
+Returns `true` when a `trigger` is given, `false` without one.
+
+---
+
+### `setMode(mode)`
+
+Changes the layout mode at runtime. Equivalent to setting the `mode` attribute.
+
+```js
+el.setMode('floating');
+el.setMode('fullscreen');
+```
+
+---
+
+### `setPosition(position, offset?)`
+
+Updates the floating anchor position.
+
+```js
+el.setPosition('bottom-left', '16px 16px');
+```
+
+---
+
+### `setSize(width, height)`
+
+Updates the element's width and height.
+
+```js
+el.setSize('400px', '520px');
+```
+
+---
+
+### `renderPhotoreal(opts?)`
+
+Path-traces the current view into a PNG: real global illumination, soft shadows, colour bleeding and multi-bounce reflections, from the same pose, camera and lighting environment the live view shows. Built on [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer), which loads on first use, so pages that never call this pay nothing for it. The live view pauses (animation frozen, orbit locked) while the image converges on the canvas, then resumes exactly as it was.
+
+```js
+const blob = await el.renderPhotoreal({
+  samples: 256,
+  onProgress: ({ samples, total }) => (bar.value = samples / total),
+});
+img.src = URL.createObjectURL(blob);
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `opts.samples` | number | Samples per pixel, 1 to 4096. Default 128. More samples, less noise. |
+| `opts.bounces` | number | Light bounces, 1 to 16. Default 5. |
+| `opts.onProgress` | function | Called after each sample with `{ samples, total }`. |
+| `opts.signal` | AbortSignal | Cancels the render; the promise rejects with an `AbortError` and the live view resumes. |
+
+Returns `Promise<Blob>` (`image/png`). Rejects if a render is already running on the element or the graphics context was lost. On a desktop GPU, 128 samples of an avatar takes seconds; integrated and mobile GPUs take longer, so pass `onProgress` and show it.
+
+---
+
+### `pause()`
+
+Suspends the runtime (LLM stream, mic, voice).
+
+```js
+el.pause();
+```
+
+---
+
+### `destroy()`
+
+Tears down the element completely: disposes the WebGL renderer, disconnects all observers, destroys the runtime. Use when removing the element from the DOM programmatically.
+
+```js
+el.destroy();
+```
+
+---
+
+## Events
+
+Most events bubble and are `composed: true`, meaning they cross shadow DOM boundaries and are catchable on any ancestor element. Listen for `agent:load-progress`, `skill:loaded`, `skill:error`, `voice:lane`, `voice:latency`, and `voice:error` on the element itself, and with `voice-provider="grok-realtime"` also `voice:listen-start` and `voice:transcript`.
+
+### Lifecycle events
+
+| Event | Detail | When |
+|-------|--------|------|
+| `agent:ready` | `{ agent, manifest }` | Fully booted: manifest loaded, skills installed, brain connected. The body is already on screen holding its first clip (idle, or the `clip` attribute): the element keeps its canvas hidden until that pose has rendered, so a bind-pose T-pose is never shown. This is the event to swap out your own placeholder image on. |
+| `agent:load-progress` | `{ phase, pct }` | Incremental boot progress. `phase` is one of `"manifest"`, `"body"`, `"memory"`, `"skills"`, `"brain"`. `pct` is 0–1. |
+| `agent:error` | `{ phase, error }` | A fatal error occurred during boot or at runtime. |
+| `agent:prop-added` | `{ id, title, url, slot, onTopOf }` | A prop finished loading and is in the scene ([props](#props-around-the-avatar)). |
+| `agent:prop-removed` | `{ id, title }` | A prop left the scene (once per prop, including those resting on a removed one). |
+| `agent:lighting` | `{ mood, sky }` | `setLighting()` finished. `sky` is a CSS background a page can paint behind a transparent canvas. |
+| `agent:walk-mode` | `{ active }` | Walk mode turned on or off ([walking](#walking-among-the-props)). |
+| `agent:walk` | `{ status, reason, target }` | A `walkTo()` started (`walking`) or ended (`arrived`, `blocked`, `cancelled`). |
+
+### Brain events
+
+| Event | Detail | When |
+|-------|--------|------|
+| `brain:message` | `{ role, content }` | Each completed turn: `role` is `"user"` or `"assistant"`. |
+| `brain:thinking` | `{ thinking, content? }` | `thinking` is `true` when a turn starts and `false` when it ends. `content` carries the thinking text when extended thinking is enabled. |
+
+### Voice events
+
+| Event | Detail | When |
+|-------|--------|------|
+| `voice:speech-start` | `{ text }` | TTS playback begins. |
+| `voice:speech-end` | `{}` | TTS playback ends. |
+| `voice:listen-start` | `{}` | Microphone opens. |
+| `voice:transcript` | `{ text, final }` | STT chunk received. `final: true` means the utterance is complete. |
+| `voice:latency` | `{ kind, ms, av_offset_ms?, output_latency_ms? }` | `voice-provider="grok-realtime"` only. `kind: 'response'` is end of the visitor's speech to the first reply audio frame; `kind: 'mouth'` is first audio frame to the first viseme, with the residual mouth-to-sound offset. |
+| `voice:error` | `{ code, message, fatal }` | `voice-provider="grok-realtime"` only. A session or server error; `fatal: true` means the session ended. |
+| `voice:lane` | `{ lane, exact, reason }` | `voice-provider="grok"` only. The speaking lane changed: `lane: 'browser'` with the reason when Grok is unavailable or a line failed, `lane: 'grok'` when it speaks again. `exact` is `false` when a Grok clip came back without timings. The host also carries `data-voice-lane`. |
+
+### Speak-in-language events
+
+Fired by [`speakIn()`](#speakinlanguage-text-opts) and the `speak-languages` switcher. All bubble and cross the shadow boundary.
+
+| Event | Detail | When |
+|-------|--------|------|
+| `speak-language-start` | `{ language, text }` | A line was asked for. |
+| `speak-language-audio` | `{ language, ms, cached, text, voice, timings }` | The first sample is heard. `ms` is from the request; `text` is the translated line. |
+| `speak-language-face` | `{ language, ms, source }` | The first face frame for that audio. `source` is `'lipsync'` (amplitude, from the first sample) or `'a2f'` (the language's own Audio2Face-3D track). Fires again with `source: 'a2f', handover: true` when a track takes over mid-line. |
+| `speak-language-end` | `{ language }` | The line finished or was cut off. |
+| `speak-language-error` | `{ language, code, message, status, translated?, supported?, check? }` | The line could not be spoken. See `speakIn()` for the codes. |
+
+### Hand control events
+
+| Event | Detail | When |
+|-------|--------|------|
+| `sonar-gesture` | `{ gesture, ... }` | A hand gesture was recognised. Cancelable: `preventDefault()` suppresses the built-in response and leaves the gesture entirely to your handler. Bubbles and crosses the shadow boundary. |
+
+`detail.gesture` is `"swipe"`, `"push"` or `"lift"`, each carrying what its own response needs:
+
+| Gesture | Detail fields |
+|---------|---------------|
+| `swipe` | `direction` (`1` next, `-1` previous) and `slot`, the gesture slot the agent is about to play. |
+| `push` | `action` (`3` on the push, `-1` per step of the paced return, `0` as it lands back at rest) and `factor`, the camera dolly it maps to. |
+| `lift` | `radians` turned this frame and the current `velocity`. Fires per animation frame while a hand is held up, so treat it as a stream, not an event. |
+
+### Skill events
+
+| Event | Detail | When |
+|-------|--------|------|
+| `skill:loaded` | `{ name, uri }` | A skill was successfully installed during boot. |
+| `skill:error` | `{ uri, error }` | A skill from the manifest could not be installed during boot: refused by the `skill-trust` policy, or its bundle failed to load. Boot continues without it. |
+| `skill:tool-called` | `{ tool, args, result }` | The LLM invoked a tool. `result` has shape `{ ok, ... }`. |
+
+### Memory events
+
+The element sends no event when a memory entry is written. Read `el.memory` to see what is stored.
+
+### AR
+
+Add the `ar` attribute and a **View in AR** button appears on devices that support it. It selects the right method per device automatically: WebXR, Android Scene Viewer, or iOS Quick Look (with in-browser GLB→USDZ conversion when no USDZ is given).
+
+```html
+<agent-3d body="https://three.ws/avatars/michelle.glb" ar style="width:400px;height:500px"></agent-3d>
+```
+
+| Attribute | Default | Description |
+|-----------|---------|-------------|
+| `ar` | off | Turns AR on. |
+| `ar-modes` | `webxr scene-viewer quick-look` | Which methods to try, in order. |
+| `ar-placement` | `floor` | `floor` or `wall`. |
+| `ios-src` | — | URL of your own USDZ file for Quick Look. Without it the element makes one on the device. |
+
+| Member or event | Description |
+|-----------------|-------------|
+| `el.canActivateAR` | `true` when this device can open AR for the loaded model. |
+| `el.activateAR()` | Opens AR. Call it from a click or tap. |
+| `agent:ar-ready` | `{ canActivateAR }`, once AR is set up. |
+| `agent:ar-status` | `{ message }`, progress while the USDZ is made. |
+
+Every avatar also has a full-screen AR page at `/avatars/:id/ar`, which shows a QR code on desktop. For methods, platform compatibility, and troubleshooting, see the [AR & WebXR guide](ar.md).
+
+### Listening example
+
+```js
+const el = document.querySelector('agent-3d');
+
+el.addEventListener('agent:ready', () => {
+  console.log('Agent is live');
+});
+
+el.addEventListener('brain:message', (e) => {
+  if (e.detail.role === 'assistant') {
+    console.log('Agent said:', e.detail.content);
+  }
+});
+
+el.addEventListener('skill:tool-called', (e) => {
+  console.log(`Tool ${e.detail.tool} called with`, e.detail.args);
+});
+
+el.addEventListener('agent:error', (e) => {
+  console.error('Boot failed at phase', e.detail.phase, e.detail.error);
+});
+```
+
+---
+
+## postMessage bridge (iframe embeds)
+
+When `<agent-3d>` is hosted inside an `<iframe>`, the host page communicates with the embed using a structured postMessage protocol. All messages share a versioned envelope:
+
+```json
+{ "v": 1, "source": "agent-host", "id": "req-1", "kind": "request", "op": "speak", "payload": {} }
+```
+
+- `v` is the protocol version integer (currently `1`).
+- `source` is `agent-host` on messages from the host and `agent-3d` on messages from the embed.
+- `kind` is `request`, `response` or `event`. A response carries `inReplyTo`, the `id` of the request it answers.
+- Messages with another `v` or `source` are silently ignored.
+
+### Handshake
+
+The embed sends a `ready` event as soon as it boots. If your listener starts later and misses it, send `ping`: the embed answers with `pong`.
+
+```js
+const iframe = document.querySelector('iframe');
+const EMBED_ORIGIN = 'https://three.ws'; // the origin that serves the iframe
+
+function send(op, payload = {}) {
+  iframe.contentWindow.postMessage(
+    { v: 1, source: 'agent-host', id: crypto.randomUUID(), kind: 'request', op, payload },
+    EMBED_ORIGIN,
+  );
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== iframe.contentWindow || e.origin !== EMBED_ORIGIN) return;
+  const msg = e.data;
+  if (msg?.v !== 1 || msg.source !== 'agent-3d') return;
+
+  if (msg.kind === 'event' && msg.op === 'ready') {
+    console.log('Agent ready:', msg.payload.agentId, msg.payload.capabilities);
+    send('subscribe'); // start receiving action events
+    send('gesture', { name: 'wave' });
+    send('speak', { text: 'Welcome back!' });
+  }
+  if (msg.kind === 'event' && msg.op === 'action') {
+    console.log('Agent action:', msg.payload.type, msg.payload.payload);
+  }
+});
+```
+
+### Host → embed requests
+
+| `op` | Payload | Description |
+|------|---------|-------------|
+| `ping` | none | Answered with `op: "pong"` and `{ capabilities }`. |
+| `subscribe` | none | Starts the `action` and `clips` events below, including any queued since boot. |
+| `listClips` | none | Answered with `{ clips }`. |
+| `speak` | `{ text }` | The agent says the text. |
+| `gesture` | `{ name, duration?, loop? }` | Plays a gesture such as `wave` or `nod`. `duration` is in milliseconds (default 1500). |
+| `emote` | `{ trigger, weight? }` | Triggers an emotion: `celebration`, `concern`, `curiosity`, `empathy` or `patience`. |
+| `look` | `{ target }` | Turns the gaze, for example to `"model"` or `"user"`. |
+
+The answer to an action is `{ ok: true }`. A failed request is answered with `{ error: "<code>: <message>" }` in the payload.
+
+### Embed → host events
+
+| `op` | Payload | Description |
+|------|---------|-------------|
+| `ready` | `{ agentId, capabilities }` | Agent fully booted. Sent without `subscribe`. |
+| `action` | `{ type, payload, agentId }` | Everything the agent does, such as `speak`, `gesture` or `emote`. Only after `subscribe`. |
+| `clips` | `{ clips }` | The clip list changed. Only after `subscribe`. |
+
+### Security
+
+- The embed validates `e.source === window.parent` before processing any message, and stays locked to the origin of the first valid one.
+- The embed never posts to `'*'`. It finds your origin from the referrer until your first message arrives, so a page with `Referrer-Policy: no-referrer` does not get `ready` and has to send `ping`.
+- The host should validate that `e.source` is the expected iframe's `contentWindow` and that `e.origin` is the embed's origin.
+- Neither side should `eval()` or `new Function()` message content.
+
+---
+
+## Display modes
+
+All four modes run the same agent runtime — only the layout differs. Switch at any time with `el.setMode()` or by changing the `mode` attribute.
+
+### `inline` (default)
+
+Fills its container. Set dimensions via CSS on the element or via the `width`/`height` attributes.
+
+```html
+<agent-3d src="agent://base/42" style="width:100%;height:480px"></agent-3d>
+```
+
+When only `width` is set and `responsive` is on, the element automatically maintains a 3:4 portrait aspect ratio via CSS `aspect-ratio`.
+
+### `floating`
+
+Fixed-position bubble. Does not affect document flow. Defaults to the bottom-right corner.
+
+```html
+<agent-3d
+  src="agent://base/42"
+  mode="floating"
+  position="bottom-right"
+  offset="24px 24px"
+  width="320px"
+  height="420px"
+></agent-3d>
+```
+
+On viewports narrower than 480 px (when `responsive` is on), the floating bubble automatically collapses to a 56 px pill. Tapping the pill expands it into a bottom-sheet. Swiping down or tapping outside collapses it again.
+
+### `section`
+
+Fills the width of its parent container, 480px tall by default. Suited for hero sections and feature rows.
+
+```html
+<section class="hero">
+  <agent-3d src="agent://base/42" mode="section"></agent-3d>
+</section>
+```
+
+### `fullscreen`
+
+Takes over the full viewport (`position: fixed; inset: 0`).
+
+```html
+<agent-3d src="agent://base/42" mode="fullscreen"></agent-3d>
+```
+
+---
+
+## Kiosk mode
+
+The `kiosk` attribute strips all interactive chrome: the chat input, mic button, validator overlays, and editor entry points are all hidden. The 3D canvas fills the element. Use this for signage, product displays, and presentation contexts where end-user interaction is not desired.
+
+```html
+<agent-3d
+  src="agent://base/42"
+  kiosk
+  style="width:100%;height:600px"
+></agent-3d>
+```
+
+Kiosk mode is applied at element construction time. Toggling the `kiosk` attribute after boot has no effect on the existing shadow DOM — destroy and recreate the element if a runtime toggle is needed.
+
+---
+
+## CSS custom properties
+
+Themeable properties are exposed on the `:host`. They apply to the chat surface, input row, and mic button.
+
+```css
+agent-3d {
+  --agent-bubble-radius: 16px;     /* corner radius (floating mode) */
+  --agent-accent: #3b82f6;         /* button + focus color */
+  --agent-surface: rgba(17, 24, 39, 0.92);  /* chat/input background */
+  --agent-on-surface: #f9fafb;     /* chat text color */
+  --agent-chat-font: system-ui, -apple-system, sans-serif;
+  --agent-mic-glow: #22c55e;       /* mic button active glow */
+  --agent-shadow: 0 20px 60px rgba(0,0,0,0.3);  /* floating mode shadow */
+}
+```
+
+The host page's stylesheet cannot leak into the shadow DOM beyond these properties.
+
+---
+
+## Shadow DOM slots
+
+Content placed inside `<agent-3d>` is rendered as a fallback when JavaScript is disabled or the script fails to load.
+
+```html
+<agent-3d src="agent://base/42">
+  <!-- Shown if JS is blocked or unavailable -->
+  <img src="./leo-poster.webp" alt="Coach Leo (requires JavaScript)" />
+</agent-3d>
+```
+
+The element also accepts one named slot:
+
+| Slot | Purpose |
+|------|---------|
+| `hotspot` | A label or button pinned to a point on the model with `data-position="x y z"`. With `data-camera-orbit` (and optionally `data-camera-target`), a click flies the camera there. |
+
+For a loading image use the `poster` attribute, for your own chat surface set `chat="off"` and call `say()`, and style the AR button with `agent-3d::part(ar-button)`.
+
+---
+
+## CSP and sandboxing
+
+`<agent-3d>` is compatible with strict Content Security Policies:
+
+- No inline `<script>` tags are injected into the host page.
+- No `eval()` or `new Function()`.
+- External resources (GLB, HDRI, manifests) are loaded from URLs you provide in attributes; the shared animation clips and decoders come from three.ws.
+- WASM decoders (DRACO, KTX2) are fetched from the origin that serves the script, with `unpkg.com` as the fallback.
+- LLM API calls route through `key-proxy` when set — no API keys in client-side markup.
+
+When embedding in a sandboxed `<iframe>`, include at minimum:
+
+```html
+<iframe
+  src="https://three.ws/a/8453/42/embed"
+  sandbox="allow-scripts allow-same-origin"
+></iframe>
+```
+
+`allow-scripts` is required for the element to run at all. `allow-same-origin` lets the embed keep its own origin, which its storage and API calls need.
+
+---
+
+## Framework integration
+
+`<agent-3d>` is a standard custom element and works in any framework that renders HTML.
+
+### React
+
+TypeScript users need to declare the element type to suppress JSX warnings.
+
+```tsx
+// Declare once, e.g. in global.d.ts
+import type * as React from 'react';
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'agent-3d': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+        src?: string;
+        'body'?: string;
+        'agent-id'?: string;
+        'chain-id'?: string;
+        mode?: string;
+        brain?: string;
+        kiosk?: boolean;
+        eager?: boolean;
+      };
+    }
+  }
+}
+
+// Usage
+// Load the element once in your page's HTML:
+// <script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
+
+function AgentCard() {
+  return (
+    <agent-3d
+      src="agent://base/42"
+      style={{ width: '400px', height: '500px' }}
+    />
+  );
+}
+```
+
+Attach event listeners via `useEffect` and a `ref`:
+
+```tsx
+import { useEffect, useRef } from 'react';
+
+function AgentCard() {
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handler = (e: Event) => {
+      const ce = e as CustomEvent;
+      console.log('Agent said:', ce.detail.content);
+    };
+    el.addEventListener('brain:message', handler);
+    return () => el.removeEventListener('brain:message', handler);
+  }, []);
+
+  return <agent-3d ref={ref} src="agent://base/42" style={{ width: '400px', height: '500px' }} />;
+}
+```
+
+### Vue 3
+
+Tell the Vue compiler that `agent-3d` is a custom element so it does not try to resolve it as a Vue component.
+
+```js
+// vite.config.js
+import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
+
+export default defineConfig({
+  plugins: [
+    vue({
+      template: {
+        compilerOptions: {
+          isCustomElement: (tag) => tag === 'agent-3d'
+        }
+      }
+    })
+  ]
+});
+```
+
+```vue
+<template>
+  <agent-3d
+    src="agent://base/42"
+    style="width: 400px; height: 500px"
+    @agent:ready="onReady"
+  />
+</template>
+
+<script setup>
+// Load the element once in your page's HTML (see Vanilla JS below).
+
+function onReady(e) {
+  console.log('ready', e.detail.manifest.name);
+}
+</script>
+```
+
+### Svelte
+
+Svelte handles custom elements natively. No configuration needed.
+
+```svelte
+<script>
+  // Load the element once in your page's HTML (see Vanilla JS below).
+  let el;
+
+  function onReady(e) {
+    console.log('ready', e.detail.manifest.name);
+  }
+</script>
+
+<agent-3d
+  bind:this={el}
+  src="agent://base/42"
+  style="width:400px;height:500px"
+  on:agent:ready={onReady}
+/>
+```
+
+### Vanilla JS (ESM)
+
+```js
+import 'https://three.ws/agent-3d/1.5.3/agent-3d.js';
+
+const el = document.querySelector('agent-3d');
+el.addEventListener('agent:ready', async () => {
+  const reply = await el.ask('Hello!');
+  console.log(reply);
+});
+```
+
+### UMD (no ES modules)
+
+```html
+<script src="https://three.ws/agent-3d/1.5.3/agent-3d.umd.cjs"></script>
+```
+
+---
+
+## Multi-agent scenes (`<agent-stage>`)
+
+To put multiple agents on one stage, wrap `<agent-3d>` elements in `<agent-stage>`. Each agent keeps its own brain, memory, and voice pipeline; the stage manages their layout and speaking order.
+
+```html
+<agent-stage formation="row" style="width:100%;height:540px">
+  <agent-3d
+    id="leo"
+    name="Coach Leo"
+    body="https://three.ws/avatars/xbot.glb"
+    instructions="You are Coach Leo."
+    eager
+  ></agent-3d>
+  <agent-3d
+    id="mira"
+    name="Mira"
+    body="https://three.ws/avatars/realistic-female.glb"
+    eager
+  ></agent-3d>
+</agent-stage>
+```
+
+```js
+const stage = document.querySelector('agent-stage');
+
+stage.addEventListener('stage:agent-joined', (e) => console.log('joined:', e.detail.agentId));
+stage.addEventListener('stage:message', (e) => console.log('msg:', e.detail));
+
+// Broadcast a protocol event to all agents in the stage
+stage.broadcast('narrator', { kind: 'cue', text: 'Action!' });
+```
+
+---
+
+## Resource usage
+
+- **Lazy mount** — the element does nothing until it intersects the viewport. Add `eager` to override.
+- **Pause off-screen** — the RAF render loop pauses when the element is fully off-screen and resumes on re-entry.
+- **Tab visibility** — the scene render loop pauses when the tab is hidden.
+- **Single WebGL context** — the framework enforces one renderer per element, inside `<agent-stage>` too.
+
+---
+
+## CDN versioning
+
+Three URL channels are available. Pick based on how strictly you need to control updates.
+
+| Path | Cache | Use when |
+|------|-------|----------|
+| `/agent-3d/<MAJOR>.<MINOR>.<PATCH>/agent-3d.js` | `immutable` | **Production.** Pin exact bytes. Combine with SRI. |
+| `/agent-3d/<MAJOR>.<MINOR>/agent-3d.js` | 5 min at the CDN, up to 1 h in a browser | Follow the newest code on this minor line. |
+| `/agent-3d/<MAJOR>/agent-3d.js` | 5 min at the CDN, up to 1 h in a browser | Follow the newest code on this major line. |
+| `/agent-3d/latest/agent-3d.js` | 5 min at the CDN, up to 1 h in a browser | Demos and prototypes only. Never in production. |
+
+The moving channels send `max-age=3600, s-maxage=300`: the CDN revalidates every five minutes, but a browser that already holds the file may keep it for an hour, so a fix on a moving channel can take up to an hour to reach a returning visitor.
+
+### What "immutable" guarantees
+
+A `MAJOR.MINOR.PATCH` URL serves the same bytes for as long as that release exists, so
+an `integrity` hash taken from it never goes stale. The moving channels (`<MAJOR>.<MINOR>`,
+`<MAJOR>`, `latest`) serve the build that is currently deployed, which can be newer than the
+newest release. `versions.json` marks them `"build": "current"` and lists that build's hashes
+under `currentBuild`; do not pin those hashes, because the next deploy replaces them.
+
+Current SRI hashes are at `/agent-3d/<version>/integrity.json`. The full release manifest is at `/agent-3d/versions.json`, or from the origin API at `/api/agent-3d/versions`, which serves the identical JSON with an `ETag`:
+
+```bash
+curl -s https://three.ws/api/agent-3d/versions
+# {"latest":"1.5.3","channels":{"1.5.3":{"integrity":{…},"immutable":true,…},…},"currentBuild":{…},"publishedAt":"…"}
+
+# Poll cheaply: an unchanged manifest answers 304 with no body.
+curl -s -o /dev/null -w '%{http_code}\n' \
+  -H 'If-None-Match: "9yN2NE81wIeacx634mP3ShqfkuR"' \
+  https://three.ws/api/agent-3d/versions
+```
+
+Both are CORS-open (`access-control-allow-origin: *`) and cached for 60 seconds.
+
+**Recommended production snippet:**
+
+```html
+<script
+  type="module"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+  integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"
+  crossorigin="anonymous"
+></script>
+```
+
+---
+
+## Custom tag name
+
+If you need to ship the element under your own brand name, register a subclass with a custom tag:
+
+```js
+import { Agent3DElement } from 'https://three.ws/agent-3d/1.5.3/agent-3d.js';
+
+customElements.define('my-agent', class extends Agent3DElement {});
+// <my-agent src="agent://base/42"></my-agent>
+```
+
+`Agent3DElement` itself is already registered as `agent-3d`, and a class can be registered only once, so the custom tag needs its own subclass.
+
+---
+
+## Browser compatibility
+
+- Chrome, Edge, Firefox, Safari — modern evergreen versions with WebGL 2 support.
+- No framework dependency — works in React, Vue, Svelte, Angular, plain HTML, WordPress, Webflow, Framer, Notion embeds, and Shopify.
+- iOS Safari — WebXR is not supported. AR falls back to Quick Look (USDZ).
+- Browsers without `IntersectionObserver` (very old) boot immediately rather than lazily.
+- Browsers without `SpeechRecognition` (`window.SpeechRecognition || window.webkitSpeechRecognition`) — mic/STT silently no-ops. Voice output (TTS) still works.
+
+---
+
+## Related
+
+- [SDK & Library](sdk.md): installing the bundle, building from source, programmatic imports
+- [JavaScript API](https://three.ws/docs/js-api): the viewer and validator classes under the hood
+- [Embedding guide](embedding.md): iframe patterns, CSP, and platform-specific embeds
+- [Widgets](widgets.md): the no-code alternative to hand-writing this element
