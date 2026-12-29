@@ -1,0 +1,66 @@
+.threews-lens {
+  --threews-lens-shadow: 0 calc(var(--threews-lens-size) * 0.12)
+    calc(var(--threews-lens-size) * 0.35) var(--threews-scrim);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--threews-lens-size);
+  height: var(--threews-lens-size);
+  border-radius: 50%;
+  line-height: 0;
+  box-shadow: var(--threews-lens-shadow);
+}
+
+.threews-lens__canvas {
+  position: absolute;
+  pointer-events: none;
+}
+
+.threews-lens--offline {
+  box-shadow:
+    0 0 0 1px var(--threews-text-tertiary),
+    var(--threews-lens-shadow);
+}
+
+.threews-lens--offline > .threews-lens__canvas {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.threews-lens__warning {
+  position: absolute;
+  top: calc(50% + var(--threews-lens-size) * 0.3536 - 5px);
+  left: calc(50% + var(--threews-lens-size) * 0.3536 - 5px);
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--threews-warn);
+  box-shadow: 0 0 0 2px var(--threews-surface-island);
+}
+
+/* High contrast: a 1 px edge.strong ring around the glass on every surface. It is a shadow, so the
+   focus ring of a control that holds the Lens keeps the outline. */
+.threews-high-contrast .threews-lens {
+  box-shadow:
+    0 0 0 1px var(--threews-edge-strong),
+    var(--threews-lens-shadow);
+}
+
+/* Forced colors: the Lens keeps its own light, and a ring in the text's color marks where it is;
+   offline, the ring is GrayText (the drawing fades to almost nothing on black). */
+@media (forced-colors: active) {
+  .threews-lens {
+    outline: 1px solid CanvasText;
+  }
+
+  .threews-lens--offline {
+    outline-color: GrayText;
+  }
+
+  .threews-lens__warning {
+    forced-color-adjust: none;
+    background: Mark;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+}
