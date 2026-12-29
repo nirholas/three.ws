@@ -1,0 +1,130 @@
+{
+  "asset": {
+    "generator": "three-ws-3d-toolkit fixtures",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 24,
+      "max": [
+        0.5,
+        1,
+        0.5
+      ],
+      "min": [
+        -0.5,
+        0,
+        -0.5
+      ],
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 24,
+      "bufferView": 0,
+      "byteOffset": 12
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 24,
+      "bufferView": 0,
+      "byteOffset": 24
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 36,
+      "bufferView": 1,
+      "byteOffset": 0
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 768,
+      "byteStride": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 768,
+      "byteLength": 72,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "name": "tex",
+      "mimeType": "image/png",
+      "uri": "textures/missing.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "data:application/octet-stream;base64,AAAAPwAAAAAAAAA/AACAPwAAAAAAAAAAAAAAAAAAgD8AAAA/AAAAAAAAAL8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAD8AAIA/AAAAvwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAPwAAgD8AAAA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAAC/AAAAAAAAAL8AAIC/AAAAAAAAAAAAAAAAAACAPwAAAL8AAAAAAAAAPwAAgL8AAAAAAAAAAAAAgD8AAIA/AAAAvwAAgD8AAAA/AACAvwAAAAAAAAAAAACAPwAAAAAAAAC/AACAPwAAAL8AAIC/AAAAAAAAAAAAAAAAAAAAAAAAAL8AAIA/AAAAPwAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAPwAAgD8AAAA/AAAAAAAAgD8AAAAAAACAPwAAgD8AAAA/AACAPwAAAL8AAAAAAACAPwAAAAAAAIA/AAAAAAAAAL8AAIA/AAAAvwAAAAAAAIA/AAAAAAAAAAAAAAAAAAAAvwAAAAAAAAC/AAAAAAAAgL8AAAAAAAAAAAAAgD8AAAA/AAAAAAAAAL8AAAAAAACAvwAAAAAAAIA/AACAPwAAAD8AAAAAAAAAPwAAAAAAAIC/AAAAAAAAgD8AAAAAAAAAvwAAAAAAAAA/AAAAAAAAgL8AAAAAAAAAAAAAAAAAAAC/AAAAAAAAAD8AAAAAAAAAAAAAgD8AAAAAAACAPwAAAD8AAAAAAAAAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAPwAAgD8AAAA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAC/AACAPwAAAD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAD8AAAAAAAAAvwAAAAAAAAAAAACAvwAAAAAAAIA/AAAAvwAAAAAAAAC/AAAAAAAAAAAAAIC/AACAPwAAgD8AAAC/AACAPwAAAL8AAAAAAAAAAAAAgL8AAIA/AAAAAAAAAD8AAIA/AAAAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA",
+      "byteLength": 840
+    }
+  ],
+  "materials": [
+    {
+      "name": "MissingTex_mat",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.7,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "MissingTex",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "MissingTex",
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0
+}
