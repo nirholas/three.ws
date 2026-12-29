@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Binary assets
+*.jpg binary
+*.png binary
+*.glb binary
+*.stl binary
+
+# Language stats: count the bot, not the vendored bundle, research notes or test and eval data
+forge_bot/web/model-viewer.min.js linguist-vendored
+docs/** linguist-documentation
+eval/subjects/** linguist-documentation
+eval/subjects.json linguist-documentation
+tests/intent/*.jsonl linguist-documentation
+tests/fixtures/** linguist-documentation
