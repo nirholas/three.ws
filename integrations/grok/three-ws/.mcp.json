@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "three-ws": {
+      "type": "http",
+      "url": "https://three.ws/mcp/3d",
+      "note": "The whole three.ws 3D suite over MCP, the same server the three.ws Cursor plugin connects: generate models, avatars, CAD parts, materials and scenes; retexture, remesh, segment, rig and animate them; render, inspect, print-check and export to AR or OpenUSD; and search a free asset catalog. Every tool needs a free three.ws account: Grok Build opens the three.ws sign-in in your browser on first connect. The tool list comes from the server, so tools three.ws adds reach you without a plugin update. No tool on this server moves money."
+    }
+  }
+}
