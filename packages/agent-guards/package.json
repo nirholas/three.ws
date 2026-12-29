@@ -1,0 +1,55 @@
+{
+  "name": "@three-ws/agent-guards",
+  "version": "0.1.3",
+  "description": "Safety rails for autonomous agents — per-agent spend policies and trade guards that cap what an agent can spend or trade before a transaction is signed. The three.ws agent custody SDK.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "GUIDE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "agent",
+    "autonomous",
+    "spend-policy",
+    "spend-limit",
+    "trade-guard",
+    "kill-switch",
+    "solana",
+    "custody",
+    "guardrails",
+    "three.ws"
+  ],
+  "author": "nirholas <support@three.ws>",
+  "license": "Apache-2.0",
+  "homepage": "https://three.ws",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/threews/three.ws.git",
+    "directory": "packages/agent-guards"
+  },
+  "bugs": {
+    "url": "https://github.com/threews/three.ws/issues"
+  },
+  "engines": {
+    "node": "^22.20.0 || >=24.5.0"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}
