@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A revolved wall section forms a plain 6304-sized sleeve: outside diameter reduced by SHAFT_CLEARANCE for the housing, bore opened by HOLE_CLEARANCE for the shaft, with equal-leg 45\u00b0 chamfers on both ends of the bore and the outside diameter.",
+    "code": "outer_d = 52.0  # measured: given, across the face in photo 2\nwidth_h = 15.0  # assumed: ISO 15 width B of 6304 (seal marked 6304 RSR); both photos are face-on\nbore_d = 20.0  # derived: 500/1300 of the 52 mm OD in photo 2, matching the ISO 15 6304 bore\nbore_chamfer_w = 1.1  # derived: radial band in photo 2 and ISO 15 chamfer r; 45 deg, both bore ends\nod_chamfer_w = 1.1  # derived: bright rim in photo 2, same 6304 chamfer; 45 deg, both outer ends\n\n# Sleeve is the pin in the housing; the bore is the hole the shaft runs through.\nouter_r = (outer_d - SHAFT_CLEARANCE) / 2.0\nbore_r = (bore_d + HOLE_CLEARANCE) / 2.0\n\n# Plain sleeve (no balls, cage or seals). Equal chamfer legs make 45 degrees.\n# Section in the XZ plane, revolved about Z, bottom face on Z = 0.\nwith BuildPart() as bushing:\n    with BuildSketch(Plane.XZ):\n        with BuildLine():\n            Polyline(\n                [\n                    (bore_r, bore_chamfer_w),\n                    (bore_r, width_h - bore_chamfer_w),\n                    (bore_r + bore_chamfer_w, width_h),\n                    (outer_r - od_chamfer_w, width_h),\n                    (outer_r, width_h - od_chamfer_w),\n                    (outer_r, od_chamfer_w),\n                    (outer_r - od_chamfer_w, 0.0),\n                    (bore_r + bore_chamfer_w, 0.0),\n                ],\n                close=True,\n            )\n        make_face()\n    revolve(axis=Axis.Z)\n\nresult = bushing.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3960,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 567,
+    "reasoning_tokens": 12048,
+    "cost_usd": 0.081882,
+    "cost_source": "api",
+    "seconds": 141.6790893699981,
+    "note": ""
+  }
+}
