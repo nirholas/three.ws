@@ -1,0 +1,188 @@
+# Rig Doctor
+
+**[Rig Doctor](https://three.ws/rig-doctor) tells you whether a `.glb` will actually animate on three.ws, before you upload it anywhere.**
+
+Drop a file and you get four things in about a second: a verdict, a limb-by-limb coverage score, a live preview of your own rig performing the real clip library, and (when the bone names need it) a repaired copy of the file to download.
+
+Everything runs in your browser. The file is read with `FileReader` and analysed on your machine; no bytes are posted to any server. You can disconnect your network and the diagnosis still works.
+
+**On this page:** [The problem](#the-problem-a-rig-that-loads-but-never-moves) · [Reading the verdict](#reading-the-verdict) · [Coverage](#coverage-which-limbs-will-move) · [The repair](#the-repair) · [Generated output](#generated-output) · [Conventions](#recognised-rig-conventions) · [The canonical skeleton](#the-canonical-skeleton)
+
+Related: [Avatar CLI](https://three.ws/docs/avatar-cli) turns the generated manifest into a validated, hash-anchored file. The [web component reference](./web-component.md) covers the `<agent-3d>` element the embed tab emits. [Asset pipeline](./3d-asset-pipeline.md) covers FBX and GLB conversion upstream of all of this.
+
+---
+
+## The problem: a rig that loads but never moves
+
+Every animation clip on three.ws is authored against one skeleton and stores its motion as tracks addressed **by bone name**: `Hips.quaternion`, `LeftForeArm.quaternion`, `RightUpLeg.quaternion`, and so on across 52 joints.
+
+When your rig names those same joints something else, the track addresses a bone that does not exist. Nothing errors. The GLB parses, the materials render, the animation mixer runs at 60fps, and the character stands in its authored bind pose forever.
+
+That failure is invisible from the outside, which is what makes it expensive. A creator exports from Unreal, uploads, sees a T-pose, and has no way to learn that the only problem was `upperarm_l` instead of `LeftArm`.
+
+Rig Doctor moves that answer to the front of the process and makes it local.
+
+---
+
+## Reading the verdict
+
+The banner at the top of the report is one of three levels. It mirrors the runtime gate exactly (`AnimationManager.supportsCanonicalClips()`), so what it says is what the platform will do.
+
+### Ready
+
+Every limb group resolved. Retargeted clips drive the whole character: torso, arms, hands, and legs.
+
+The notes below the headline still carry useful detail, most often about lip-sync. A rig can be fully drivable and still lack the blendshapes that let it speak.
+
+### Partial
+
+The rig animates, but at least one limb group did not map and will stay at its bind pose while everything else moves.
+
+This is the most common result, and the most common shape of it is **legs**. A halfbody avatar or a rig using a non-standard leg naming convention produces a character that glides across the floor with frozen knees during a walk cycle. The verdict names exactly which joints are missing.
+
+### Will not animate
+
+One of three things is true:
+
+- **No skinned mesh.** There is no skin binding a mesh to a skeleton, so no clip can deform anything. The model renders as a static prop and every animation affordance is hidden. Fix it by re-exporting with skinning enabled, or by running the mesh through the auto-rigger (`POST /api/forge?action=rig` with a `glb_url`).
+- **Under the joint floor.** Fewer than **8** joints mapped to the canonical set. Below that threshold a retargeted clip moves a limb or two on an otherwise frozen statue, which reads worse than not animating at all, so the platform substitutes the default rig instead.
+- **Under the clip coverage floor.** A library clip carries 53 tracks: a rotation for each of the 52 canonical bones plus the Hips root translation. Thirty of those are finger joints, so the retargeter also measures the 23 body tracks on their own. A clip binds when at least **50%** of either measure maps; fingers are optional. A complete body with no finger joints passes on its body tracks, and a half-body with fully fingered hands passes on the full count. A rig short on both (arms and legs without a spine, shoulders or feet, say) builds no clip action, and the headline names both counts, for example `Clips bind only 11 of 23 body tracks (11 of 53 with fingers)`.
+
+Rig Doctor, the live viewer (`AnimationManager.supportsCanonicalClips()`), the embodiment rig-mode, and `GET /api/avatar/capabilities` all ask the same function, `canonicalClipGate` in [`canonical-clip-gate.js`](https://github.com/threews/three.ws/blob/main/packages/agent-3d/src/canonical-clip-gate.js), so a rig cannot pass one surface and stand in its bind pose on another.
+
+### Non-humanoid rigs
+
+A quadruped, a creature, or a prop rigged by [`workers/rig-nonhuman`](https://github.com/threews/three.ws/tree/main/workers/rig-nonhuman) (UniRig + SkinTokens) or the [AniGen](https://three.ws/docs/forge) Forge lane has no Mixamo-shaped skeleton to score against, so it always lands in **Will not animate** here: zero canonical joints is the correct, expected result for a mesh the clip library was never going to retarget onto in the first place. Canonical coverage cannot tell you whether a rig like that is actually sound, so the **Skin weights** stat answers the real question instead: how many joints influence the single heaviest-weighted vertex (**max influences**), and how many of the mesh's skinned vertices came back with no joint influence at all (**unweighted vertices**). A model with zero unweighted vertices is fully deformable by its own predicted skeleton even though it will never drive a three.ws clip; a nonzero count means the skinning step missed geometry and that part of the mesh will not move under any skeleton, humanoid or not.
+
+---
+
+## Coverage: which limbs will move
+
+A single percentage is not actionable. "62% covered" does not tell a creator what to fix. Rig Doctor scores four groups independently, each with its own set of **key joints** whose absence is visible in motion:
+
+| Group | Key joints | What breaks without them |
+|---|---|---|
+| Torso | `Hips` | Root motion and sway. Everything else hangs off this anchor. |
+| Arms | `LeftArm`, `LeftForeArm`, `RightArm`, `RightForeArm` | Waves, claps, and gestures. The arms stay out at the bind pose. |
+| Hands | `LeftHandIndex1`, `RightHandIndex1` | Sign language and detailed emotes. Walk cycles survive without fingers. |
+| Legs | `LeftUpLeg`, `LeftLeg`, `RightUpLeg`, `RightLeg` | Walk and run cycles. The avatar slides instead of stepping. |
+
+A group is marked **Will animate** only when every key joint mapped. The bar shows total coverage for that group including the non-key joints, so a rig with `LeftArm` but no `LeftShoulder` reads as drivable with an incomplete bar, which is exactly right: it moves, slightly less expressively.
+
+Use the clip buttons under the live preview to see this directly. Each clip is labelled with the group it exercises, and a clip whose group is unmapped is tinted so you know before pressing it that the point is to watch something *not* move.
+
+---
+
+## The repair
+
+When your joint names are recognisable but non-canonical (a Mixamo rig, an Unreal mannequin, a VRoid export), Rig Doctor offers **Download the repaired GLB**.
+
+The repair runs [`canonicalizeGLBBones`](https://github.com/threews/three.ws/blob/main/packages/agent-3d/src/glb-canonicalize.js) in your browser, the same function the upload path uses server-side. It:
+
+- rewrites the names of nodes referenced from `skins[].joints[]` to their canonical form
+- folds a non-identity armature orientation when one is present, reverting the fold if it would have moved the mesh
+- copies the binary chunk through byte for byte
+
+It does **not** touch geometry, materials, textures, morph targets, or animations. The output is a valid glTF 2.0 binary with the same visual result and a skeleton the clip library can address.
+
+The button only appears when a repair would change something. A rig that is already canonical gets no button, because handing back a byte-identical file would be a lie about having helped.
+
+> The live preview shows the **original** file, not the repaired one. Retargeting canonicalizes names in memory anyway, so a Mixamo rig performs correctly in the preview without downloading anything. Downloading matters for tools that are not three.ws: Blender, Unity, your own three.js scene.
+
+---
+
+## Generated output
+
+The **Ship it** panel writes three artefacts from the file you dropped.
+
+**Manifest** is a [schema v1](https://github.com/threews/three.ws/blob/main/packages/avatar-schema/schema/avatar.v1.json) avatar manifest with everything the file could tell us already filled in: triangle count, joint counts, morph-target count, lip-sync capability, and the correct `skeleton` enum value for your detected convention. You supply `id`, `name`, `owner`, and the public `mesh.uri`, none of which a local file can know.
+
+**Embed** is the `<agent-3d>` loader and element, ready to paste into any page.
+
+**CLI** is the [`@three-ws/avatar-cli`](https://three.ws/docs/avatar-cli) invocation that produces the same manifest with a real `sha256` over the mesh bytes, plus the validate call. Run it when you are ready to anchor the manifest for real:
+
+```bash
+npx @three-ws/avatar-cli init \
+  --name "Michelle" \
+  --mesh ./michelle.glb \
+  --mesh-uri https://your-host.example/michelle.glb \
+  --owner YOUR_SOLANA_ADDRESS \
+  --out michelle.avatar.json
+
+npx @three-ws/avatar-cli validate michelle.avatar.json
+```
+
+---
+
+## Recognised rig conventions
+
+The convention detector reports which authoring tool your skeleton came from and what evidence it used. Detection is ordered most-specific first, so Ready Player Me is distinguished from plain Mixamo (they share bone names and differ only in their `Wolf3D_*` mesh nodes).
+
+| Convention | Detected by | Manifest `skeleton` |
+|---|---|---|
+| Ready Player Me | `Wolf3D_*` mesh nodes over a Mixamo skeleton | `rpm` |
+| Mixamo | `mixamorig:` joint prefix | `mixamo` |
+| VRM / VRoid | `J_Bip_*` humanoid joint names | `vrm-humanoid` |
+| MikuMikuDance (PMX/PMD) | Japanese PMX bone names (`センター`, `上半身`, `左腕`) | `custom` |
+| Apple / ARKit joint suffix | Four or more skeleton joints ending in `_joint` | `custom` |
+| Kinect / Azure Kinect | `SpineBase` / `SpineMid` plus full trailing-side limb names | `custom` |
+| MediaPipe Pose | `foot_index` and `heel` landmark joints | `custom` |
+| Reallusion Character Creator | `CC_Base_*` joint prefix | `custom` |
+| Unreal Engine mannequin | `pelvis`, `thigh_l`, `clavicle_l` | `custom` |
+| Source engine (ValveBiped) | `ValveBiped.Bip01_*` joint prefix | `custom` |
+| 3ds Max Biped | `Bip01` / `Bip001` prefix | `custom` |
+| Blender Rigify | `DEF-` / `ORG-` / `MCH-` bone layers | `custom` |
+| Autodesk HumanIK / MotionBuilder | character-namespaced joints (`Character1:Hips` or `Character1Hips`) | `custom` |
+| Daz Genesis | `lShldr`, `abdomen`, `lThigh` | `custom` |
+| MakeHuman / Blender side-suffix | `.L` / `.R` suffixes | `custom` |
+| Avaturn / three.ws canonical | joint names already match exactly | `avaturn` |
+
+An unrecognised rig is not automatically a failing rig. The canonicalizer strips vendor prefixes and normalises separators before it looks anything up, so a rig with no fingerprint can still map every joint. Detection tells you *where the file came from*; coverage tells you *whether it works*.
+
+### When your rig is not recognised
+
+The **Unrecognised joints** panel lists every joint name the canonicalizer could not resolve. If those names belong to a standard rig, they are precisely what belongs in [`glb-canonicalize.js`](https://github.com/threews/three.ws/blob/main/packages/agent-3d/src/glb-canonicalize.js). Open an issue with the list: once the names are added, that rig animates for everyone, not just for you.
+
+---
+
+## The canonical skeleton
+
+52 joints. Torso and head:
+
+```
+Hips  Spine  Spine1  Spine2  Neck  Head
+```
+
+Each arm (mirrored `Left` / `Right`):
+
+```
+LeftShoulder  LeftArm  LeftForeArm  LeftHand
+```
+
+Each hand, three joints per finger (mirrored):
+
+```
+LeftHandThumb1..3   LeftHandIndex1..3   LeftHandMiddle1..3
+LeftHandRing1..3    LeftHandPinky1..3
+```
+
+Each leg (mirrored):
+
+```
+LeftUpLeg  LeftLeg  LeftFoot  LeftToeBase
+```
+
+This is the Avaturn reference rig, the same skeleton every clip in `/public/animations/clips/` is authored against. Rename your joints to match and no retargeting is needed at all.
+
+---
+
+## Sharing a result
+
+Every sample rig is linkable, which is how the failure states in this document can be checked against a live page rather than taken on faith:
+
+- [A Mixamo rig that fully animates](https://three.ws/rig-doctor?sample=/avatars/michelle.glb)
+- [A halfbody avatar with frozen arms and legs](https://three.ws/rig-doctor?sample=/avatars/realistic-halfbody.glb)
+- [A skinned but non-humanoid rig](https://three.ws/rig-doctor?sample=/avatars/fox.glb)
+- [A static mesh with no skeleton](https://three.ws/rig-doctor?sample=/avatars/mannequin.glb)
+
+Your own file cannot be shared this way, because it never leaves your machine.
