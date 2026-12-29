@@ -1,0 +1,33 @@
+# Prompt to 3D Animation
+
+> Open-source TypeScript app that turns a text prompt ("a victory dance", "a zombie walk") into an animated, rigged 3D character exported as GLB (glTF 2.0) and BVH. Grok (grok-4.7) plans a capture-friendly shot as structured output, Grok Imagine (grok-imagine-video-1.5) films a person doing the move, MediaPipe Pose Landmarker finds the skeleton in every frame in the browser, the motion is cleaned up and retargeted onto any humanoid rig, and Grok vision judges the result. AI text-to-motion and markerless motion capture, with no mocap suit or camera. Apache-2.0.
+
+Key facts:
+- Language: TypeScript on Node.js 22.13+, with plain-JavaScript browser modules and no build step
+- Requires an xAI API key (XAI_API_KEY)
+- Cost: $0.76 to $1.20 a run on grok-imagine-video-1.5 and about $0.20 on grok-imagine-video-1.5-lite (19 live runs), almost all of it the 720p video
+- Outputs: <move>.glb, <move>.bvh, video.mp4, check.png and report.json in output/<move>/
+- Characters: the built-in mannequin, or any humanoid GLB or VRM (Mixamo, Unreal, Blender, VRoid and VRM bone names)
+- Run: `npm run web` (local web page on :3000) or `npm start -- "<move>"` (terminal, headless Chromium)
+- Limits: one person only (no animals, vehicles or groups); flips are captured but Grok's check can't score them reliably; very fast punches keep a little shake; no fingers
+
+## Docs
+
+- [README](README.md): overview, quick start, pipeline, cost, FAQ
+- [Recipe guide](examples/prompt-to-3d-animation/README.md): full walkthrough of every step, options, tests and measured results
+- [NOTICE](examples/prompt-to-3d-animation/NOTICE): third-party licenses
+
+## Source
+
+- [src/animation.ts](examples/prompt-to-3d-animation/typescript/src/animation.ts): the Grok steps planShot(), filmMove(), judgeMotion() and checkTake()
+- [src/schemas.ts](examples/prompt-to-3d-animation/typescript/src/schemas.ts): JSON schemas and validation for the plan and the verdict
+- [src/server.ts](examples/prompt-to-3d-animation/typescript/src/server.ts): local node:http server with server-sent events
+- [src/pipeline.ts](examples/prompt-to-3d-animation/typescript/src/pipeline.ts): the terminal pipeline
+- [public/capture/capture.js](examples/prompt-to-3d-animation/typescript/public/capture/capture.js): MediaPipe pose estimation in Web Workers
+- [public/motion/retarget.js](examples/prompt-to-3d-animation/typescript/public/motion/retarget.js): landmarks to bone rotations on any humanoid
+- [public/motion/cleanup.js](examples/prompt-to-3d-animation/typescript/public/motion/cleanup.js): foot locking, two-bone IK, loops and root motion
+- [public/motion/export.js](examples/prompt-to-3d-animation/typescript/public/motion/export.js): GLB and BVH export
+
+## Optional
+
+- [AGENTS.md](AGENTS.md): instructions for AI coding agents working in this repo
