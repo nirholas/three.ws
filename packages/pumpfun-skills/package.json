@@ -1,0 +1,55 @@
+{
+  "name": "@three-ws/pumpfun-skills",
+  "version": "0.1.4",
+  "description": "pump.fun launch + trade skills as composable agent tools. Create a coin, swap on the bonding curve or AMM, and read creator fees, with a runtime-supplied mint.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "GUIDE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "pumpfun",
+    "pump.fun",
+    "solana",
+    "agent-skills",
+    "bonding-curve",
+    "amm",
+    "swap",
+    "token-launch",
+    "creator-fees",
+    "three.ws"
+  ],
+  "author": "nirholas <support@three.ws>",
+  "license": "Apache-2.0",
+  "homepage": "https://three.ws",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/threews/three.ws.git",
+    "directory": "packages/pumpfun-skills"
+  },
+  "bugs": {
+    "url": "https://github.com/threews/three.ws/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}
