@@ -1,0 +1,8 @@
+__pycache__
+*.pyc
+.pytest_cache
+testdata
+test_*.py
+download_weights.py
+weights
+*.md
