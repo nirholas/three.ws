@@ -1,0 +1,183 @@
+# Skill bundles
+
+A **skill bundle** sells several of one agent's skills as a single purchase. One
+payment, one confirmation, and every skill in the bundle unlocks at once.
+
+The hard part of a bundle was never grouping the skills. It was the price. The
+usual answer is "take 20% off the sum of the parts", which is a guess dressed as
+advice. three.ws answers it from the seller's own ledger instead: some buyers have
+already bought two or more of these skills separately, and what they actually paid
+is real evidence of what the combination is worth.
+
+Build one at **[three.ws/bundles](https://three.ws/bundles)**. The page is
+owner-only: it lists the agents you own, the skills on each that carry an active
+price, and a price panel that backtests any price you type against those buyers.
+
+---
+
+## How the price is derived
+
+Two bases, and the API always says which one it used, so a default is never
+mistaken for a finding.
+
+| `history.basis` | When | What the suggested price is |
+|---|---|---|
+| `median_basket` | At least one buyer bought 2+ of the selected skills | The **median** of what those buyers really spent across them, capped at the sum of the parts |
+| `discount_off_list` | Nobody has bought 2+ of them yet | A flat **20% off** the sum of the parts, labelled as a starting point |
+
+Only confirmed, paid purchases count. Trials and access rows granted by an earlier
+bundle are excluded, so nothing inflates the evidence a seller is shown.
+
+Every amount in and out of these endpoints is an **atomic integer as a string**
+(the currency's smallest unit). A 9-decimal mint puts real balances past
+`Number.MAX_SAFE_INTEGER`, so the server carries every amount as a BigInt and the
+browser scales through `BigInt` too. `mint_decimals` in the pricing response is
+how a client turns an atomic amount into a human one.
+
+---
+
+## Endpoints
+
+All four live under the agent. `:id` is the agent's UUID.
+
+| Method | Path | Auth | Does |
+|---|---|---|---|
+| `GET` | `/api/agents/:id/bundles` | public | List the agent's active bundles |
+| `GET` | `/api/agents/:id/bundles?include_inactive=1` | owner | The same list with paused bundles included |
+| `GET` | `/api/agents/:id/bundles?action=pricing&skills=a,b` | public | Price a candidate bundle against real sales |
+| `POST` | `/api/agents/:id/bundles` | owner | Publish a bundle |
+| `PATCH` | `/api/agents/:id/bundles/:bundleId` | owner | Rename, reprice, or change its skills |
+| `DELETE` | `/api/agents/:id/bundles/:bundleId` | owner | Deactivate it (nothing is deleted) |
+
+Owner calls need a signed-in session cookie plus the `x-csrf-token` header, minted
+from `GET /api/csrf-token` with the same cookie. Bearer tokens
+and API keys are not accepted on these owner calls: without a session they answer
+`401 unauthorized`, and a session that does not own the agent gets
+`403 forbidden`. The two `GET`s are public on purpose: they read only aggregate counts and
+the agent's own list prices, both of which the marketplace already publishes per
+skill. No buyer identity and no row-level history ever leaves the handler.
+
+### Price a candidate bundle
+
+```bash
+curl -s "https://three.ws/api/agents/$AGENT_ID/bundles?action=pricing&skills=research,summarize"
+```
+
+```json
+{
+  "data": {
+    "agent_id": "00000000-0000-4000-8000-00000000a9e7",
+    "currency_mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+    "chain": "solana",
+    "mint_decimals": 6,
+    "skills": [
+      { "skill": "research",   "list_amount": "2000000", "units_sold": 0, "gross_atomic": "0", "buyers": 0 },
+      { "skill": "summarize",  "list_amount": "1000000", "units_sold": 0, "gross_atomic": "0", "buyers": 0 }
+    ],
+    "unpriced_skills": [],
+    "sum_of_parts_atomic": "3000000",
+    "history": {
+      "multi_skill_buyers": 0,
+      "revenue_atomic": "0",
+      "median_basket_atomic": null,
+      "basis": "discount_off_list"
+    },
+    "suggested": {
+      "price": "2400000",
+      "discount_atomic": "600000",
+      "discount_percent": 20,
+      "backtest_revenue_atomic": "0",
+      "revenue_delta_atomic": "0",
+      "buyers_better_off": 0
+    },
+    "asked": null
+  }
+}
+```
+
+Add `&price=<atomic>` to backtest a specific price. The response's `asked` block
+then carries the same shape as `suggested` for that price: what the bundle would
+have collected from the same buyers (`backtest_revenue_atomic`), how that compares
+to what they really paid (`revenue_delta_atomic`, negative means the price left
+money on the table), and how many of them would have come out ahead
+(`buyers_better_off`). The builder page calls exactly this as you drag the price.
+
+A skill you named that has no active price is not silently dropped: it comes back
+in `unpriced_skills` and is left out of the sum. Skills priced in **different
+mints** are refused with `409 mixed_currency`, because adding two currencies
+produces a number that means nothing.
+
+### Publish
+
+```bash
+curl -s -X POST "https://three.ws/api/agents/$AGENT_ID/bundles" --cookie "$JAR" \
+  -H "x-csrf-token: $CSRF" \
+  -H "content-type: application/json" \
+  -d '{
+    "name": "Research starter pack",
+    "description": "Research plus summarize, one payment.",
+    "price_amount": "2400000",
+    "currency_mint": "FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump",
+    "chain": "solana",
+    "skills": ["research", "summarize"]
+  }'
+```
+
+`price_amount` takes an atomic integer as a string or a number; a string is the
+safe form on a 9-decimal mint. `skills` needs at least two names and takes at most
+fifty. The response is `201` with the created bundle and its skills.
+
+`DELETE` sets `is_active = false`. Buyers who already paid keep their access,
+because access lives on their purchases, not on the bundle.
+
+Pausing is reversible. `PATCH` with `{"is_active": true}` puts the bundle back on
+sale, and `include_inactive=1` is how you find it again: the plain `GET` is the
+buyer-facing list and stays active-only, so a paused bundle is returned only to a
+session that owns the agent. Anyone else passing the flag gets the public list
+unchanged. The builder page uses exactly this, which is why a paused bundle stays
+on screen, dimmed, with a **Reactivate** button.
+
+---
+
+## Checkout
+
+A bundle is bought through the marketplace, not through the bundle endpoints:
+
+```
+POST /api/marketplace/purchase-bundle              { "bundle_id": "..." }
+POST /api/marketplace/purchase-bundle/:id/confirm  { }        # Solana
+POST /api/marketplace/purchase-bundle/:id/confirm  { "tx_signature": "0x..." }   # EVM
+```
+
+`create` opens a pending purchase and returns Solana Pay
+parameters: recipient (the creator's approved default payout wallet), `price_amount`,
+`currency_mint`, `chain`, a freshly minted `reference`, and the platform fee split.
+`confirm` proves the payment on-chain **before** anything unlocks: Solana is
+located by the reference the server minted (no client-supplied signature is
+trusted), EVM by the submitted tx hash. On a confirmed verdict every skill in the
+bundle unlocks. The buyer pays the creator's payout wallet directly, so the sale is
+income the creator already holds. The platform fee recorded is what the fee wallet
+actually received, not the quoted split.
+
+**Buying in the browser:** An agent's
+marketplace page (Capabilities tab) lists its active bundles from the public
+`GET /api/agents/:id/bundles`, each card showing the included skills, the price,
+and the saving against the sum of the skills' list prices (shown only when every
+skill is priced in the bundle's mint, so a saving is never invented). **Buy
+bundle** opens the same payment modal as a single skill, in bundle mode: a wallet
+transfer or a Solana Pay QR with the reference, then `confirm` is polled until the
+payment is proven on-chain and the included skills flip to **Owned**. A bundle
+whose priced skills are all owned shows a disabled **Owned** button, and `create`
+answers `200 { already_owned: true }` instead of opening a second purchase.
+
+`create` also returns `creator_amount` and a `fee` object (`recipient`, `amount`,
+`bps`, or `null`) so the buyer's single transaction pays the seller and the
+platform fee exactly as `confirm` will verify.
+
+---
+
+## Related
+
+- [Marketplace](https://three.ws/docs/marketplace): how skills and assets are listed, bought, and settled
+- [Agent skills](agent-skills.md): what a skill is in the first place
+- [Agent wallets](https://three.ws/docs/agent-wallets): where a bundle's payment lands
