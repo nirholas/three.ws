@@ -1,0 +1,2 @@
+# Only needed when GCS_BUCKET is set.
+google-cloud-storage==3.4.0
