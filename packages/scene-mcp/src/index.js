@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+// @three-ws/scene-mcp: MCP server entry point.
+//
+// Gives any AI assistant the three.ws diorama pipeline over stdio:
+//   • compose_scene: one sentence → a placed 3D diorama plan (LLM-composed)
+//   • get_scene:     fetch a saved world by id
+//   • list_scenes:   browse the recent / featured gallery
+//   • export_scene:  merge an already-forged diorama into one GLB scene
+//   • build_world:   one sentence → a fully forged, exported world (no browser)
+//
+// A thin wrapper over the three.ws API (/api/diorama). Making a world needs a
+// free account (THREE_WS_API_KEY); reads need nothing. No signer, no payment.
+//
+// Run standalone:
+//   node packages/scene-mcp/src/index.js
+//
+// Or wire into Claude Code / Cursor (see README.md).
+
+import { realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+
+import { TOOLS } from './tools/index.js';
+import { runTool } from './lib/run-tool.js';
+
+// Single source of truth for the advertised server version: package.json.
+const require = createRequire(import.meta.url);
+const { version: PKG_VERSION } = require('../package.json');
+
+export { TOOLS, runTool };
+export { withHostedTransport } from './lib/api.js';
+
+/**
+ * Construct a fully-registered McpServer without connecting a transport.
+ * Registration is env-free, so this is safe to import from tests.
+ * @returns {McpServer}
+ */
+export function buildServer() {
+	const server = new McpServer(
+		{ name: 'scene-mcp', title: 'three.ws Scenes', version: PKG_VERSION },
+		{
+			capabilities: { tools: {} },
+			instructions:
+				'three.ws Scene MCP: speak 3D worlds into being. compose_scene turns one short sentence ' +
+				'into a diorama PLAN (title, mood, palette, ground, and 2-8 placed single-object forge prompts) ' +
+				'using the platform free-first LLM chain; nothing is saved and no meshes are forged yet. ' +
+				'get_scene fetches a previously saved world by id (with GLB URLs and an orbitable viewer link). ' +
+				'list_scenes browses the recent or featured gallery. export_scene merges an already-forged ' +
+				'diorama into ONE glTF 2.0 binary (every object a named, selectable node, plus a real ground ' +
+				'disc and mood-tuned lighting), ready to open in Scene Studio. build_world runs the whole ' +
+				'pipeline (compose → forge every object → export) server-side from one sentence, for callers ' +
+				'with no browser to drive the progressive flow; it can take a couple of minutes. All data comes ' +
+				'live from the three.ws /api/diorama endpoint. compose_scene, build_world and export_scene need a ' +
+				'free three.ws account (THREE_WS_API_KEY); get_scene and list_scenes need no key. No signer or payment.',
+		},
+	);
+
+	for (const tool of TOOLS) {
+		server.registerTool(
+			tool.name,
+			{
+				title: tool.title,
+				description: tool.description,
+				inputSchema: tool.inputSchema,
+				annotations: tool.annotations,
+			},
+			(args, extra) => runTool(tool, args, extra),
+		);
+	}
+
+	return server;
+}
+
+async function main() {
+	const server = buildServer();
+	const transport = new StdioServerTransport();
+	await server.connect(transport);
+	console.error(`[scene-mcp@${PKG_VERSION}] connected over stdio with ${TOOLS.length} tools`);
+}
+
+// Connect stdio ONLY when this file is the process entry point. Importing the
+// module (tests, embedding) must not grab the transport. realpath both sides:
+// npm bin shims are symlinks, so argv[1] may differ from import.meta.url.
+function isProcessEntryPoint() {
+	if (!process.argv[1]) return false;
+	try {
+		return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+	} catch {
+		return false;
+	}
+}
+
+if (isProcessEntryPoint()) {
+	main().catch((err) => {
+		console.error('[scene-mcp] fatal:', err);
+		process.exit(1);
+	});
+}
