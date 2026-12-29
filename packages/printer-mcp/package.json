@@ -1,0 +1,60 @@
+{
+	"name": "@three-ws/printer-mcp",
+	"version": "0.1.0",
+	"mcpName": "io.github.nirholas/printer-mcp",
+	"description": "Let an AI app look at your 3D printer at home, send it a checked print file and, if you allow it, start the print.",
+	"type": "module",
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/printer-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"3d-printing",
+		"3d-printer",
+		"klipper",
+		"moonraker",
+		"octoprint",
+		"prusalink",
+		"three.ws"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"printer-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "vitest run tests",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.2"
+	}
+}
