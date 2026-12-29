@@ -1,0 +1,55 @@
+{
+  "name": "@three-ws/guardian",
+  "version": "0.1.4",
+  "description": "Content safety + governance for AI agents in one import. IBM Granite Guardian risk classification and content moderation, autonomous-send caps, and a tamper-evident audit ledger — over the three.ws Trust Layer.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "ai-safety",
+    "content-moderation",
+    "guardrails",
+    "granite-guardian",
+    "jailbreak-detection",
+    "prompt-injection",
+    "agent-governance",
+    "watsonx",
+    "trust-layer",
+    "three.ws"
+  ],
+  "author": "nirholas <support@three.ws>",
+  "license": "Apache-2.0",
+  "homepage": "https://three.ws",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/threews/three.ws.git",
+    "directory": "packages/guardian"
+  },
+  "bugs": {
+    "url": "https://github.com/threews/three.ws/issues"
+  },
+  "engines": {
+    "node": "^22.20.0 || >=24.5.0"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}
