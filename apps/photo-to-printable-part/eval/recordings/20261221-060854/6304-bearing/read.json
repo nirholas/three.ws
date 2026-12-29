@@ -1,0 +1,179 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Bearing replacement bushing",
+    "purpose": "Plain PETG sleeve the same size as this 6304-RSR ball bearing, so it fits the same shaft and the same housing.",
+    "overall_mm": {
+      "x": 52.0,
+      "y": 52.0,
+      "z": 15.0
+    },
+    "features": [
+      {
+        "id": "bushing_body",
+        "kind": "cylinder",
+        "description": "Solid cylindrical sleeve. The wall fills the space the rings and balls occupied. Axis vertical, resting on one face. Both ends square, with the chamfers below.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 118.0,
+              "y1": 755.0,
+              "x2": 1418.0,
+              "y2": 755.0
+            },
+            "basis": "given",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 52.0
+          },
+          {
+            "name": "width_h",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "ISO 15 boundary dimension for bearing 6304 (seal marked 6304 RSR in photo 2): B = 15 mm. Both photos are face-on, so the two faces that define the width are not both visible.",
+            "source": "assumed",
+            "confidence": 0.5,
+            "value_mm": 15.0
+          }
+        ],
+        "position": "Centred at X=0, Y=0, axis along Z, from Z=0 to Z=15",
+        "fit": "shaft",
+        "mates_with": "housing bore"
+      },
+      {
+        "id": "shaft_bore",
+        "kind": "hole",
+        "description": "Straight through-hole for the shaft. Nominal bearing bore; a printed hole will need clearance the nominal size does not include.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 518.0,
+              "y1": 755.0,
+              "x2": 1018.0,
+              "y2": 755.0
+            },
+            "basis": "500 px against 1300 px for the 52 mm outer diameter, photo 2 (ratio 0.385). Photo 1 shows the same ratio. That equals the ISO 15 6304 bore of 20 mm, which is inside the measurement error, so 20.0 is used.",
+            "source": "derived",
+            "confidence": 0.8,
+            "value_mm": 20.0
+          }
+        ],
+        "position": "Through-hole on the Z axis, X=0, Y=0, from Z=0 to Z=15",
+        "fit": "hole",
+        "mates_with": "shaft (running fit)"
+      },
+      {
+        "id": "bore_chamfer",
+        "kind": "chamfer",
+        "description": "45 degree lead-in on both ends of the bore, so the shaft enters. Seen as the narrow bevelled ring inside the inner face; the blue band in both photos is that surface reflecting the sky.",
+        "dimensions": [
+          {
+            "name": "bore_chamfer_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 1018.0,
+              "y1": 755.0,
+              "x2": 1046.0,
+              "y2": 755.0
+            },
+            "basis": "28 px radial band against 1300 px for the 52 mm outer diameter, photo 2, gives 1.1 mm. Within error of the 6304 chamfer r = 1.1 mm (ISO 15), so 1.1 is used. Small feature; the reflection makes the edges soft.",
+            "source": "derived",
+            "confidence": 0.5,
+            "value_mm": 1.1
+          }
+        ],
+        "position": "Both ends of the bore, at Z=0 and at Z=15",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "od_chamfer",
+        "kind": "chamfer",
+        "description": "45 degree lead-in on both ends of the outside diameter, so the sleeve enters the housing. Only a thin bright rim at the silhouette; not cleanly separated from the edge highlight.",
+        "dimensions": [
+          {
+            "name": "od_chamfer_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 768.0,
+              "y1": 105.0,
+              "x2": 768.0,
+              "y2": 133.0
+            },
+            "basis": "28 px bright rim band against 1300 px for the 52 mm outer diameter, photo 2, gives 1.1 mm. Same 6304 chamfer as the bore (ISO 15, r = 1.1 mm). Hard to separate from the edge highlight, so confidence is low.",
+            "source": "derived",
+            "confidence": 0.4,
+            "value_mm": 1.1
+          }
+        ],
+        "position": "Both ends of the outer edge, at Z=0 and at Z=15",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the Z axis",
+      "mirror across X=0",
+      "mirror across Y=0",
+      "mirror across the midplane Z=7.5"
+    ],
+    "load_axis": "x",
+    "load_note": "Replaces a radial ball bearing. The shaft squeezes the wall in compression perpendicular to the bore axis Z; X is that radial direction, and the part is axisymmetric so the load can lie anywhere in the XY plane. It is not bent. Print with the bore axis vertical so the layers lie in the XY plane and the compressive load stays in-plane, where PETG is strongest.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 120.0,
+          "top": 90.0,
+          "right": 1416.0,
+          "bottom": 1386.0
+        },
+        "azimuth_deg": 180.0,
+        "elevation_deg": -90.0
+      },
+      {
+        "photo": 2,
+        "part_box": {
+          "left": 118.0,
+          "top": 105.0,
+          "right": 1418.0,
+          "bottom": 1405.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 90.0
+      }
+    ],
+    "questions": [
+      "The axial width is hidden in both face-on photos. The seal is marked 6304 RSR, whose standard width is 15 mm. Can you measure the width with a caliper?",
+      "The bore scales to 20 mm, matching 6304. Can you confirm the bore with a caliper?",
+      "Do you want the 20 mm bore and 52 mm outside diameter at these exact nominal sizes, or with clearance so a PETG print will fit the shaft and the housing?",
+      "I cannot see the outer cylindrical surface. Is it plain, or is there a snap-ring groove or anything else?",
+      "The bore lead-in looks like a 1.1 mm chamfer and I used the same on the outside diameter, both ends, at 45 degrees. Do you want these larger for printing and assembly?",
+      "This is a plain sleeve, with no seal groove, ball track, grease groove or oil hole. Do you want any of those?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3935,
+    "prompt_image_tokens": 4612,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1406,
+    "reasoning_tokens": 37669,
+    "cost_usd": 0.249816,
+    "cost_source": "api",
+    "seconds": 843.2837601730007,
+    "note": ""
+  }
+}
