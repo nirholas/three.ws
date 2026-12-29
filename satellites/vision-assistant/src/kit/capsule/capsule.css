@@ -1,0 +1,181 @@
+.threews-capsule {
+  --threews-capsule-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--threews-space-12);
+  box-sizing: border-box;
+  width: 420px;
+  max-width: 100%;
+  height: calc(var(--threews-capsule-height) * var(--threews-text-scale));
+
+  padding: 0 10px;
+  border: 1px solid var(--threews-edge-island);
+  border-radius: var(--threews-radius-capsule);
+  background: var(--threews-surface-island);
+  box-shadow: 0 12px 32px var(--threews-shadow-soft);
+}
+
+.threews-capsule--compact {
+  --threews-capsule-height: 56px;
+  width: 360px;
+}
+
+.threews-capsule--compact .threews-capsule__key .threews-key-cap {
+  height: calc(22px * var(--threews-text-scale));
+  min-width: calc(22px * var(--threews-text-scale));
+  box-shadow: inset 0 0 0 1px var(--threews-edge-key);
+}
+
+.threews-capsule--floating {
+  width: 360px;
+  padding: 0 var(--threews-space-8) 0 10px;
+}
+
+.threews-capsule--floating .threews-capsule__lens {
+  padding: 2px;
+}
+
+.threews-capsule--floating .threews-capsule__words {
+  gap: var(--threews-space-4);
+}
+
+.threews-capsule--floating .threews-capsule__label {
+  font-size: var(--threews-size-row);
+}
+
+.threews-capsule__source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--threews-text-secondary);
+  font-size: var(--threews-size-meta);
+}
+
+.threews-capsule__source-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.threews-capsule__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+
+.threews-capsule__dot[data-mark='live'] {
+  background: var(--threews-accent-share);
+}
+
+.threews-capsule__dot[data-mark='paused'] {
+  box-shadow: inset 0 0 0 1.5px var(--threews-text-secondary);
+}
+
+.threews-capsule__dot[data-mark='failed'] {
+  background: var(--threews-danger-fill);
+}
+
+.threews-capsule--over-picture {
+  box-shadow: none;
+}
+
+.threews-capsule__lens {
+  position: relative;
+  display: flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.threews-capsule__lens[aria-disabled='true'] {
+  cursor: default;
+}
+
+.threews-capsule__lens:not([aria-disabled='true']):hover:not(:focus-visible)::after {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid var(--threews-text-tertiary);
+  border-radius: 50%;
+  content: '';
+}
+
+.threews-capsule__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.threews-capsule__label,
+.threews-capsule__hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.threews-capsule__label {
+  color: var(--threews-text-primary);
+  font-size: var(--threews-size-control);
+  font-weight: 600;
+}
+
+.threews-capsule__hint {
+  color: var(--threews-text-secondary);
+  font-size: var(--threews-size-meta);
+}
+
+.threews-capsule__hint .threews-key-cap {
+  height: calc(18px * var(--threews-text-scale));
+  min-width: calc(18px * var(--threews-text-scale));
+  padding: 0 5px;
+  border-radius: 5px;
+  box-shadow: inset 0 -1px 0 var(--threews-edge-key);
+  vertical-align: middle;
+}
+
+.threews-capsule__hint .threews-key-cap--single {
+  padding: 0;
+}
+
+.threews-capsule__hint > span {
+  white-space: pre;
+}
+
+.threews-capsule__tools {
+  display: flex;
+  flex: none;
+  gap: var(--threews-space-4);
+}
+
+/* The tools stand 4 apart: each takes presses 44 high but only 2 past its sides, so neighbours meet
+   halfway instead of overlapping. */
+.threews-capsule__tools .threews-button::before {
+  inset: -6px -2px;
+}
+
+.threews-capsule__action {
+  display: flex;
+  flex: none;
+}
+
+.threews-capsule__words-anchor {
+  flex: 1;
+  min-width: 0;
+}
+
+/* An account with no characters: the Lens is a flat glyph at text.disabled's strength. */
+.threews-capsule[data-state='no-character'] .threews-capsule__lens {
+  opacity: 0.32;
+}
+
+.threews-capsule__key {
+  display: flex;
+  flex: none;
+}
