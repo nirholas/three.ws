@@ -1,0 +1,29 @@
+{
+  "name": "three-ws-zapier",
+  "private": true,
+  "version": "1.0.0",
+  "description": "three.ws for Zapier: generate 3D models from text, manage your 3D model library, and create and talk to AI agents.",
+  "homepage": "https://three.ws/docs/zapier",
+  "license": "Apache-2.0",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "validate": "DISABLE_ZAPIER_ANALYTICS=1 zapier-platform validate --without-style",
+    "live": "ZAPIER_LIVE=1 node --test test/*.test.js"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.4.0"
+  },
+  "devDependencies": {
+    "zapier-platform-cli": "19.4.0"
+  },
+  "overrides": {
+    "tmp": "^0.2.7",
+    "glob": "^14.0.9",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.12",
+    "semver@^7": "^7.8.6"
+  }
+}
