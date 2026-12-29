@@ -1,0 +1,187 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "2020 extrusion spacer",
+    "purpose": "Printed stand-in for a 2020 extrusion offcut, used as a spacer between two faces.",
+    "overall_mm": {
+      "x": 20.0,
+      "y": 20.0,
+      "z": 32.0
+    },
+    "features": [
+      {
+        "id": "body",
+        "kind": "block",
+        "description": "Square 20 x 20 mm extrusion body, the printed 2020 profile. Sharp edges, no fillets or chamfers visible. Rests on the four corner rails because the face slots are open at both ends.",
+        "dimensions": [
+          {
+            "name": "profile_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 234.0,
+              "y1": 512.0,
+              "x2": 790.0,
+              "y2": 512.0
+            },
+            "basis": "given: profile width = 20 mm",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 20.0
+          },
+          {
+            "name": "profile_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 512.0,
+              "y1": 228.0,
+              "x2": 512.0,
+              "y2": 796.0
+            },
+            "basis": "568 px against 556 px for the 20 mm width, photo 2; a 2020 profile is square, and the 2% difference is measurement noise",
+            "source": "derived",
+            "confidence": 0.75,
+            "value_mm": 20.0
+          },
+          {
+            "name": "length_h",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 312.0,
+              "y1": 340.0,
+              "x2": 328.0,
+              "y2": 808.0
+            },
+            "basis": "468 px vertical edge against 428 px for the projected 28.3 mm profile diagonal, photo 1, at azimuth 43 deg (15.1 px/mm); elevation 15 deg from top-face depth/width 110/428, so height is divided by cos(15 deg)=0.97; 468/15.1/0.97 = 32 mm. The description says 40 mm, which this view does not support.",
+            "source": "derived",
+            "confidence": 0.35,
+            "value_mm": 32.0
+          }
+        ],
+        "position": "Centered on X=0 and Y=0, X from -10 to 10, Y from -10 to 10, Z from 0 to length_h",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "face_slot",
+        "kind": "slot",
+        "description": "Four identical grooves, one centered on each side face, open at both ends and running the full length. Opening is about 6 mm, so the land each side is (20-6)/2 = 7 mm. They read as simple rectangular slots; a T-undercut is not clearly visible.",
+        "dimensions": [
+          {
+            "name": "slot_w",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 428.0,
+              "y1": 230.0,
+              "x2": 595.0,
+              "y2": 230.0
+            },
+            "basis": "167 px against 556 px for the 20 mm width, photo 2 (= 6.0 mm); standard 2020 slot opening is 6 mm, within the error of this measurement",
+            "source": "derived",
+            "confidence": 0.5,
+            "value_mm": 6.0
+          },
+          {
+            "name": "slot_depth",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 512.0,
+              "y1": 228.0,
+              "x2": 512.0,
+              "y2": 395.0
+            },
+            "basis": "about 167 px from the outer face to the central-core edge, against 556 px for the 20 mm width, photo 2 (= 6 mm); leaves an 8 mm core. A 2020 T-slot is typically 6.3 to 6.5 mm deep, within this error.",
+            "source": "derived",
+            "confidence": 0.35,
+            "value_mm": 6.0
+          }
+        ],
+        "position": "One centered on each side face, opening outward: front at Y=-10, back at Y=10, right at X=10, left at X=-10; each runs Z=0 to length_h",
+        "fit": "slide",
+        "mates_with": "2020 T-slot nut or bracket, if the undercut is present"
+      },
+      {
+        "id": "center_hole",
+        "kind": "hole",
+        "description": "Straight bore on the center axis, matching the 2020 center bore. No countersink. Walls down to the slot bottoms are only about 2 mm. Treated as through; the bottom exit is not clearly shown.",
+        "dimensions": [
+          {
+            "name": "center_hole_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 454.0,
+              "y1": 512.0,
+              "x2": 571.0,
+              "y2": 512.0
+            },
+            "basis": "117 px against 556 px for the 20 mm width, photo 2 (= 4.2 mm); within error of the usual 2020 center bore \u00d84.2 (M5 tap drill), so the standard value is used",
+            "source": "derived",
+            "confidence": 0.4,
+            "value_mm": 4.2
+          }
+        ],
+        "position": "Axis at X=0, Y=0, through Z=0 to length_h",
+        "fit": "hole",
+        "mates_with": "M5 fastener through the 2020 center bore"
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0",
+      "mirror across Y=0",
+      "4-fold rotation about the Z axis"
+    ],
+    "load_axis": "z",
+    "load_note": "Squeezed along its length as a spacer between two faces. Compression only, no bending or tension, so print layer direction is not critical; the ~2 mm walls between the bore and the slots are the weak section in PLA.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 290.0,
+          "top": 258.0,
+          "right": 718.0,
+          "bottom": 822.0
+        },
+        "azimuth_deg": 43.0,
+        "elevation_deg": 15.0
+      },
+      {
+        "photo": 2,
+        "part_box": {
+          "left": 234.0,
+          "top": 228.0,
+          "right": 790.0,
+          "bottom": 796.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 85.0
+      }
+    ],
+    "questions": [
+      "The description calls this a 40 mm stand-in, but scaling photo 1 from the 20 mm profile gives a length of about 32 mm. What is the measured length?",
+      "Is the center hole exactly \u00d84.2 mm, and does it go all the way through?",
+      "Are the face grooves simple rectangular slots about 6 mm wide and 6 mm deep, or full 2020 T-slots with an undercut for T-nuts?",
+      "I see sharp edges and no fillets or chamfers. Is that correct?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3944,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1394,
+    "reasoning_tokens": 61282,
+    "cost_usd": 0.38632,
+    "cost_source": "api",
+    "seconds": 1270.5410791580016,
+    "note": ""
+  }
+}
