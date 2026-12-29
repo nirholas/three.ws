@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/prompt-to-3d-animation/typescript
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.13"
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: npm run typecheck
+      # The pose model (30 MB) downloads on first use and is checked against its SHA-256.
+      - run: node --experimental-strip-types --no-warnings -e 'await (await import("./src/model.ts")).ensurePoseModel(console.log)'
+      - run: npm test
+      - run: npm audit --audit-level=high
