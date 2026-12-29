@@ -1,0 +1,518 @@
+# AR & WebXR
+
+Place any three.ws avatar or Forge model into the real world through the camera on your phone — no app, no download. The feature is called **View in AR** and it works on both iOS and Android directly in the browser.
+
+---
+
+## How it looks
+
+Every avatar page has an **AR** tab. Every Forge model has a **View in AR** button in its result toolbar. On mobile, tapping **Place in your space** triggers native AR. On desktop, the same screen shows a **QR code** — scan it with your phone and the AR session opens in one tap.
+
+The fastest way to try the whole loop is **[AR Forge](https://three.ws/ar)** (`/ar`): type a prompt, a real GLB is generated on the free lane, and the result opens straight into AR on a phone (or shows the QR handoff on desktop). It also accepts a deep link, `/ar?src=<glb-url>&title=<name>`, to reopen any shared model. Under the hood it uses the same `POST /api/forge` lane, and its AR button follows the device: Android Chrome and WebXR headsets start AR in place from the tap, every iPhone, iPad and in-app browser opens the `/ar/view` launch page described below (it bakes the floor-grounded USDZ Quick Look needs and tells an in-app browser which real browser to open), and a desktop shows a QR code plus a copyable `/ar/view` link that still works when the QR cannot load.
+
+---
+
+## AR methods — which one fires
+
+three.ws selects the right AR method automatically based on the device and browser:
+
+| Method | Platform | Trigger | Needs app? |
+|--------|----------|---------|-----------|
+| **iOS Quick Look** | iPhone / iPad (Safari) | Native `<a rel="ar">` click | No |
+| **Android Scene Viewer** | Android Chrome | ARCore intent URL | ARCore (auto-prompts) |
+| **WebXR immersive-ar** | Chrome on Android, WebXR headsets | `navigator.xr` session | No |
+
+**Selection order:** the AR surfaces configure model-viewer with `ar-modes="webxr scene-viewer quick-look"`, so the first mode the device actually supports wins: WebXR where available (Android Chrome with ARCore), then Scene Viewer, then Quick Look. iPhones and iPads have no WebXR AR, so Quick Look is what fires there. WebXR is the only method that keeps the agent live in-page. The `/api/ar` launcher sends every device, Android included, to the `/ar/view` launch page: Chrome refuses to open an `intent://` URL that was reached by a redirect or without a tap, which is exactly how a scanned QR code arrives, so Android launches Scene Viewer from the page's button.
+
+---
+
+## What each method can do
+
+| | Quick Look | Scene Viewer | WebXR |
+|---|---|---|---|
+| Platform | iOS Safari | Android Chrome | Any WebXR browser |
+| Animations | One baked clip: the idle loop, or the GLB's own clip on `/ar/view` and Video to Motion (static pose only if the bake fails) | Yes | Yes |
+| Agent conversation | No | No | Yes — mic + chat live |
+| `lookAt('user')` | No | No | Yes — tracks XR camera |
+| Agent skills / tools | No | No | Yes — full runtime |
+| HTTPS required | Yes (model URL) | Yes (model URL) | Yes (page origin) |
+| Draco-compressed GLBs | May fail | May fail | Yes |
+| Max practical size | ~15 MB | 15 MB | No hard limit |
+
+WebXR is the only method where the agent stays fully alive. Quick Look now ships with a baked idle loop, but if you need conversation, skills, or live animation switching, WebXR is required.
+
+---
+
+## Enabling AR for your model or agent
+
+You do not add an attribute to enable AR; you link to (or embed) one of the AR surfaces, all of which detect the device and pick the right AR method automatically:
+
+| Surface | URL | Best for |
+|---|---|---|
+| One-tap AR launcher | `/api/ar?src=<glbUrl>&title=<name>` | Any public GLB; see [the full section below](#one-tap-ar-for-any-glb--get-apiar--export_ar) |
+| Avatar AR page | `/avatars/<id>/ar` | Any saved three.ws avatar |
+| AR Forge | `/ar` | Generate a model from a prompt and place it immediately |
+| Living-agent AR | `/irl?avatar=<glbUrl>` | A rigged avatar that walks and talks in your room (WebXR) |
+
+The avatar AR page (`/avatars/<id>/ar`, `/agents/<id>/ar`) renders the model in the `<agent-3d ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor">` element, which owns AR end to end and loads no third-party viewer CDN. `/ar/view` (the page `/api/ar` redirects to) renders it in Google's `<model-viewer>` element with the same `ar ar-modes` attributes. Either way one page covers Quick Look, Scene Viewer, and WebXR. The **Place in your space** button appears only when the device exposes a usable AR mode (model-viewer's `canActivateAR`); on desktop the page shows a QR code handoff instead. `/api/ar` itself renders no 3D: it serves every device a tiny Open-Graph interstitial that hands off to `/ar/view` (see [the launcher section](#one-tap-ar-for-any-glb--get-apiar--export_ar)).
+
+### Allow XR in iframes
+
+If your agent is inside an `<iframe>`, add the `xr-spatial-tracking` permission:
+
+```html
+<iframe
+  src="https://three.ws/embed/avatar/YOUR_ID"
+  allow="microphone; camera; xr-spatial-tracking; fullscreen"
+></iframe>
+```
+
+Without `xr-spatial-tracking`, the browser blocks `navigator.xr` inside the frame and the AR button won't appear.
+
+---
+
+## Programmatic API
+
+On pages that render the model with `<model-viewer>` (the `/ar/view` launch page, Forge results), AR is driven through model-viewer's API:
+
+```js
+const viewer = document.querySelector('model-viewer');
+
+// canActivateAR is true only when the device exposes a usable AR mode
+// (Quick Look, Scene Viewer, or WebXR) and the model is loaded.
+if (viewer.canActivateAR) {
+  viewer.activateAR(); // picks the best available method automatically
+}
+
+// Listen for AR session events
+viewer.addEventListener('ar-status', (e) => {
+  // e.detail.status: 'session-started' | 'object-placed' | 'failed' | 'not-presenting'
+  console.log('AR status:', e.detail.status);
+});
+```
+
+`<agent-3d>` matches that contract, which is what the avatar AR page relies on: the `ar`, `ar-modes`, `ar-placement` (`floor` or `wall`) and `ios-src` attributes, the `canActivateAR` getter and `activateAR()` method, and the `agent:ar-status` (`e.detail.message` progress text) and `agent:ar-ready` events. When no `ios-src` is given and `quick-look` is an allowed mode, the element bakes the USDZ on the device itself. The attribute list is in [specs/EMBED_SPEC.md](../specs/EMBED_SPEC.md).
+
+For a custom viewer without model-viewer, use the three.ws launcher modules directly; see [Using AR without model-viewer](#using-ar-without-model-viewer) below.
+
+---
+
+## iOS Quick Look — deep dive
+
+Safari intercepts clicks on `<a rel="ar">` and opens the native AR viewer. The three.ws implementation in [quick-look.js](../packages/agent-3d/src/ar/quick-look.js) (simplified; the real module also keeps the anchor in the DOM to receive Quick Look banner-tap events):
+
+```js
+export function openQuickLook(usdzURI, { onBannerTap } = {}) {
+  const a = document.createElement('a');
+  a.rel = 'ar';
+  a.href = usdzURI;
+  a.appendChild(document.createElement('img')); // required for programmatic click
+  a.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;';
+  document.body.appendChild(a); // stays in the DOM while the viewer is open
+  a.click();
+}
+```
+
+A `blob:` address also needs a file name on the link, such as `download="model.usdz"`: without one, Safari opens the model as a plain 3D preview with AR unavailable.
+
+The child `<img>` element is required: without it, Safari won't intercept a programmatic `.click()` as a Quick Look trigger. This is a documented WebKit quirk. The anchor must remain in the DOM while the viewer is open: Safari delivers the banner-tap `message` event on the anchor that launched the session.
+
+**USDZ on iOS:** Quick Look wants USDZ, so three.ws always hands it one. If a `usdz_url` exists on the avatar record (a pre-generated companion), it's used as `ios-src`; otherwise the GLB-to-USDZ conversion runs in-browser (three.js `USDZExporter`, or the animated bake described below) before Quick Look opens.
+
+**Requirements:**
+- iOS 13+ with Safari (in-app browsers such as Instagram's do not open Quick Look)
+- Model URL must be HTTPS with CORS headers set (`Access-Control-Allow-Origin: *`)
+- No DRM-protected assets
+
+**Limitations:**
+- Only the one baked clip plays (the idle loop): Quick Look can't switch
+  animations or react, and if the bake fails the model falls back to a static
+  pose (see the USDZ pipeline below)
+- No conversation (native OS viewer, outside the browser context)
+- Cannot customize the Quick Look UI beyond the model itself
+
+---
+
+## Android Scene Viewer — deep dive
+
+Scene Viewer is launched via an Android intent URL. [scene-viewer.js](../packages/agent-3d/src/ar/scene-viewer.js) builds the URL (pass `placement: 'wall'` to add `enable_vertical_placement=true` for models meant to hang on a wall; the default is floor):
+
+```js
+function openSceneViewer(glbURL, { title = '', link = '' } = {}) {
+  const params = new URLSearchParams({
+    file: glbURL,
+    mode: 'ar_preferred', // tries AR first, falls back to 3D viewer
+  });
+  if (title) params.set('title', title);
+  if (link) params.set('link', link); // "View in browser" button target
+
+  const fallback = encodeURIComponent(location.href);
+  const intentURL =
+    `intent://arvr.google.com/scene-viewer/1.2?${params}` +
+    `#Intent;scheme=https;package=com.google.ar.core;` +
+    `action=android.intent.action.VIEW;` +
+    `S.browser_fallback_url=${fallback};end;`;
+
+  location.href = intentURL;
+}
+```
+
+`S.browser_fallback_url` is critical: if ARCore is not installed, Chrome redirects back to your page rather than showing an error screen.
+
+**Parameters:**
+- `file` — absolute HTTPS GLB URL
+- `title` — shown in Scene Viewer's title bar
+- `link` — the "View in browser" CTA button target
+- `mode=ar_preferred` — AR if supported, 3D viewer otherwise
+
+**Requirements:**
+- Android 7.0+ with Google Play Services
+- Chrome 67+ (or any Chromium-based browser on Android)
+- GLB served over HTTPS with `Access-Control-Allow-Origin: *`
+
+---
+
+## WebXR — deep dive
+
+WebXR is the only AR method that keeps the agent alive in the browser. The [webxr.js](../packages/agent-3d/src/ar/webxr.js) module manages an `immersive-ar` session via Three.js's built-in XR support.
+
+**Session lifecycle:**
+
+```
+navigator.xr.isSessionSupported('immersive-ar')
+  → requestSession('immersive-ar', { requiredFeatures: ['hit-test'] })
+  → renderer.xr.setSession(session)
+  → requestReferenceSpace('local') + requestHitTestSource({ space: viewer })
+  → render loop handed to XR system (renderer.setAnimationLoop)
+  → user taps → agent anchored at hit-test position
+  → session.end event → restore background, controls, and RAF loop
+```
+
+**What happens at session start:**
+1. Scene background is set to `null` so the camera passthrough shows through
+2. Hit-test source tracks real surfaces (floor, table, etc.) in real time
+3. A reticle follows the detected surface until the user taps
+4. First tap anchors the agent — `session.requestAnimationFrame` drives rendering from here
+
+**What happens at session end:**
+- Scene background restored
+- Agent position/rotation reset to pre-AR values
+- Standard `requestAnimationFrame` loop resumes
+- All conversation state is preserved — the agent remembers what happened before AR
+
+**Requirements:**
+- Chrome on Android 8.0+ with ARCore installed
+- Not available on iPhone or iPad, which use Quick Look instead
+- HTTPS mandatory — `navigator.xr` is `undefined` on insecure origins
+
+---
+
+## USDZ pipeline (iOS Quick Look)
+
+For avatars on three.ws, the USDZ is handled automatically:
+
+1. **Pre-generated USDZ:** If the avatar record has a `usdz_url`, it's set as `ios-src` immediately — no conversion needed.
+2. **In-browser animated bake:** If not, the page (via `<agent-3d>`, through `buildBestEffortArUsdz` in [packages/agent-3d/src/usdz-animated.js](../packages/agent-3d/src/usdz-animated.js)) downloads the GLB and bakes an *animated* USDZ (`glbBlobToAnimatedUsdzBlob`): the avatar is driven through its idle clip, the skinned vertices are sampled at keyframes, and the samples are written into the USDA as time-sampled points that Quick Look loops natively. So a rigged avatar breathes and idles in your room instead of standing in a frozen pose. This runs inline (a dynamic import, not a Web Worker) and typically takes a few seconds depending on model complexity.
+3. **Static fallback:** Any bake failure (no rig, no usable clip) falls back to the plain `USDZExporter` path in [packages/agent-3d/src/usdz-pipeline.js](../packages/agent-3d/src/usdz-pipeline.js), which produces a static frame-0 pose. AR never regresses below static.
+4. **Persistent storage (opt-in):** The AR page's in-browser conversion lives only for that visit (an object URL). A durable USDZ companion is uploaded via `POST /api/avatars/presign-usdz` and saved as `usdz_url` on the avatar record, so later AR visits skip the conversion. Companion generation is opt-in per save because the bake costs several seconds of client CPU.
+
+The same animated bake serves the `/irl` Place-in-AR button and the `/avatars/:id/ar` page, where `<agent-3d>` runs it and the page only reflects its `agent:ar-status` progress.
+
+**USDZ limitations to know:**
+- Quick Look plays exactly one baked clip; the full animation library and live retargeting need WebXR
+- A captured move (a GLB carrying its own clip, from `/video-to-motion` or any rigged GLB on `/ar/view`) is baked with `MOTION_AR_OPTIONS` from [packages/agent-3d/src/usdz-animated.js](../packages/agent-3d/src/usdz-animated.js): 15 fps sampling under an 18 MB budget for the baked points, never fewer than the idle's 24 frames. On the default avatar (8k vertices) a 7.8 s dance bakes to 71 frames and an 18 MB file in about 4 s
+- Every animated geometry layer repeats the root layer's `timeCodesPerSecond`. Without it USD reads the layer at its default 24 and rescales the samples, so the clip plays fast and then freezes on its last frame
+- Draco-compressed geometry must be decompressed first (the exporter handles this)
+- USDZ files over ~30 MB may fail to open in Quick Look on older devices
+
+---
+
+## Model optimization for AR
+
+Poor AR performance almost always traces to model size or geometry complexity. A model that orbits smoothly in the 3D viewer can still stall or crash in Quick Look.
+
+**Recommended limits:**
+
+| Target | Size | Polygons | Textures |
+|--------|------|----------|---------|
+| Quick Look (iOS) | < 15 MB | < 100k tris | 1024 × 1024 max |
+| Scene Viewer (Android) | < 10 MB recommended, 15 MB hard limit | < 200k tris | 2048 × 2048 max |
+| WebXR | < 50 MB | < 500k tris | 2048 × 2048 max |
+
+**Optimization tools:**
+
+```bash
+# Draco compress and optimize with gltf-transform (WebXR only; may break Quick Look/Scene Viewer)
+npx @gltf-transform/cli optimize model.glb optimized.glb --compress draco
+
+# Geometry left uncompressed and unsimplified (safe for all three AR methods)
+npx @gltf-transform/cli optimize model.glb optimized.glb --compress false --simplify false
+
+# Resize textures
+npx @gltf-transform/cli resize model.glb small.glb --width 1024 --height 1024
+```
+
+> **`optimize` compresses by default.** With no `--compress` flag it writes
+> `EXT_meshopt_compression` + `KHR_mesh_quantization`, and `--simplify` is on by
+> default too, so a bare `optimize` is neither lossless nor loadable by Quick
+> Look and Scene Viewer. Pass `--compress false --simplify false` for the
+> all-methods-safe output above.
+
+> **Draco and Quick Look / Scene Viewer:** Draco-compressed GLBs require the Three.js Draco decoder. Quick Look and Scene Viewer don't include one, so they may refuse to load Draco GLBs. If you want AR across all three methods, compress with basis/KTX2 textures only, and leave geometry uncompressed.
+
+---
+
+## Testing AR locally
+
+All three AR methods require HTTPS. `navigator.xr` is `undefined` on `http://` origins. There are two options:
+
+### Option 1 — ngrok tunnel (recommended)
+
+```bash
+# Start your dev server
+npm run dev
+# This example assumes it listens on port 3000
+
+# In a second terminal, open an ngrok tunnel
+ngrok http 3000
+
+# Open the ngrok HTTPS URL on your phone
+# (e.g. https://abc123.ngrok.io)
+```
+
+### Option 2 — Deploy to an HTTPS host
+
+Deploy the page to any host that terminates TLS (Cloud Run, Netlify, a static host — anything with a valid HTTPS URL) and open that URL on your phone.
+
+### Debugging Quick Look
+
+Quick Look gives almost no error feedback. If it opens and immediately closes:
+- Model URL is not HTTPS → use ngrok or a deployed URL
+- Model URL returns CORS errors → add `Access-Control-Allow-Origin: *` to the response headers
+- File is too large → compress or resize
+- USDZ conversion failed silently → check the browser console before Quick Look opens
+
+### Debugging WebXR
+
+```js
+// Check support before calling activateAR
+const supported = await navigator.xr?.isSessionSupported('immersive-ar');
+console.log('WebXR AR supported:', supported);
+
+// Chrome DevTools → More tools → WebXR → Session override
+// lets you simulate an immersive-ar session on desktop
+```
+
+Chrome on desktop (127+) has a WebXR device simulator under DevTools → More Tools → WebXR. It won't show camera passthrough, but it lets you test the session lifecycle and placement logic without a physical device.
+
+---
+
+## Troubleshooting
+
+### AR button doesn't appear on mobile
+
+**Check 1: browser supports AR**
+- iOS: Use Safari, not an in-app browser
+- Android: Must be Chrome (or Chromium) with ARCore installed
+
+**Check 2: model is loaded**
+The **Place in your space** button is disabled until the model finishes loading. On a model-viewer page, watch for the `load` event:
+```js
+document.querySelector('model-viewer')
+  .addEventListener('load', () => console.log('model loaded, AR should be available'));
+```
+
+**Check 3: inside an iframe**
+Add `allow="xr-spatial-tracking"` to the `<iframe>` tag.
+
+---
+
+### AR button appears but nothing happens when tapped
+
+- **iOS Quick Look:** The model URL is HTTP. Quick Look silently refuses non-HTTPS URIs.
+- **Scene Viewer:** ARCore isn't installed. Chrome will show a prompt to install it; if dismissed, nothing happens.
+- **WebXR:** HTTPS is required for `navigator.xr`. Check the page origin.
+
+---
+
+### Quick Look opens but immediately dismisses
+
+- Model file is too large (> 15 MB is risky on older devices)
+- USDZ conversion produced an invalid file — check the browser console for errors before Quick Look opens
+- CORS missing on the GLB URL — Quick Look fetches it separately and will fail silently
+
+---
+
+### WebXR AR session starts but the agent is invisible
+
+- Check that the scene background is set to `null` — if it's opaque, it covers the camera feed
+- Confirm you tapped a detected surface to place the agent after the session started; until then it may be outside the view
+
+---
+
+### Draco GLB fails in Quick Look or Scene Viewer
+
+Decompress the file first. `--compress false` drops `KHR_draco_mesh_compression`
+on the way out, and `--simplify false` keeps the mesh you already have:
+
+```bash
+npx @gltf-transform/cli optimize model.glb uncompressed.glb --compress false --simplify false
+```
+
+Or generate an uncompressed variant and use it as `ios-src` / for Scene Viewer while keeping the Draco-compressed one for the WebXR viewer.
+
+---
+
+## Platform compatibility matrix
+
+| Device | Browser | Quick Look | Scene Viewer | WebXR AR |
+|--------|---------|-----------|-------------|---------|
+| iPhone (iOS 13+) | Safari | ✅ | ✗ | ✗ |
+| iPhone (iOS 13+) | In-app browser | ✗ | ✗ | ✗ |
+| Android (ARCore device) | Chrome | ✗ | ✅ | ✅ |
+| Android (no ARCore) | Chrome | ✗ | ✗ (prompts install) | ✗ |
+| Desktop (any OS) | Any | ✗ | ✗ | ✗ (no camera passthrough) |
+
+ARCore-compatible Android devices: [full list from Google](https://developers.google.com/ar/devices).
+
+---
+
+## Using AR without model-viewer
+
+If you're building a custom viewer and just need the AR launchers, import the modules directly from a checkout of this repository (paths are from its root; use a bundler, because they import npm packages):
+
+```js
+import { canUseQuickLook, openQuickLook } from './packages/ar-studio/src/studio/native-ar.js';
+import { canUseSceneViewer, openSceneViewer } from './packages/agent-3d/src/ar/scene-viewer.js';
+import { WebXRSession } from './packages/agent-3d/src/ar/webxr.js';
+
+// All three open only from a tap, so start them in a click handler
+const button = document.querySelector('#view-in-ar');
+
+// iOS: Quick Look takes a USDZ, not a GLB (bake one with
+// glbBlobToAnimatedUsdzBlob / glbBlobToUsdzBlob, see the USDZ pipeline above).
+// Bake it before the tap: Safari ignores a tap that has to wait for the conversion
+if (canUseQuickLook()) {
+  const glbBlob = await fetch('https://three.ws/avatars/cesium-man.glb').then((r) => r.blob());
+  const { glbBlobToUsdzBlob } = await import('./packages/agent-3d/src/usdz-pipeline.js');
+  const usdzBlob = await glbBlobToUsdzBlob(glbBlob);
+  const usdzUrl = URL.createObjectURL(usdzBlob);
+  // `name` becomes the .usdz file name Safari needs on a blob: address
+  button.addEventListener('click', () => openQuickLook(usdzUrl, { name: 'My Agent' }));
+}
+
+// Android: Scene Viewer takes the GLB URL
+else if (canUseSceneViewer()) {
+  button.addEventListener('click', () => {
+    openSceneViewer('https://three.ws/avatars/cesium-man.glb', {
+      title: 'My Agent',
+      link: 'https://three.ws',
+    });
+  });
+}
+
+// WebXR: keeps the agent alive in-page. The constructor takes a viewer
+// shim ({ renderer, scene, content, controls, activeCamera, ... }); see
+// packages/agent-3d/src/ar/webxr.js for the fields it reads, plus lifecycle callbacks
+// (onEnd, onAnchored, onHit, onTracking, onScale, domOverlayRoot).
+else if (await navigator.xr?.isSessionSupported('immersive-ar')) {
+  button.addEventListener('click', async () => {
+    const session = new WebXRSession(viewer, { onEnd: () => console.log('AR ended') });
+    await session.start();
+  });
+}
+```
+
+---
+
+## One-tap AR for any GLB — `GET /api/ar` + `export_ar`
+
+Any generated model (or any public https `.glb`/`.gltf`) gets a device-aware "View in your space" link with no setup:
+
+```
+https://three.ws/api/ar?src=<glbUrl>&title=<name>
+https://three.ws/api/ar?src=<glbUrl>&title=<name>&kind=avatar   // living agent
+```
+
+The endpoint branches on the request's **User-Agent**, server-side:
+
+| Device | What happens |
+|---|---|
+| **iOS** (iPhone/iPad) | An Open-Graph interstitial that hands off to the `/ar/view` launch page → Apple **Quick Look**. That page converts the GLB to a real USDZ on the device with three.js `USDZExporter` and sets it as model-viewer's `ios-src`. |
+| **Android** | The same interstitial into `/ar/view`, where a tap opens WebXR or Google **Scene Viewer** (through the Google app, which falls back to a 3D view on phones without ARCore). Never a redirect into the intent: Chrome blocks an `intent://` reached that way. A Forge `.web.glb` display copy is swapped for its full `.glb`, because Scene Viewer cannot decode meshopt. |
+| **Desktop** | The same interstitial into the `/ar/view` launch page, which shows the interactive 3D view with a **QR code** of the page and a copy-link button, so a phone opens it ready to place (a desktop has no AR hardware). |
+
+**What `/ar/view` does with the model.** It shows real download progress, then reads the model's size and states how big it will appear ("Appears about 0.72 × 1.0 × 0.59 m, standing on the floor"). A model saved in the wrong units (longest side over 5 m or under 5 cm) is scaled so its longest side is 1 m. On iPhone the USDZ it bakes is grounded: the lowest point sits at y = 0 and the model is centered on x and z, so Quick Look stands it on the floor instead of sinking it halfway in. The main button is "Place in your space" where AR can start, otherwise a link copy aimed at the right place ("open in Safari" inside Instagram, TikTok or Facebook on iPhone, "open in Chrome" in an Android in-app browser, "open on your phone" on desktop). A notice explains each case AR cannot cover: in-app browsers, iPhones older than iOS 12, phones without AR support, files over Scene Viewer's 15 MB limit, and an AR session that failed to start. On desktop the notice carries a QR code of the page, so a phone camera opens it ready to place.
+
+**`kind=avatar`: the living-agent lane.** AR on three.ws is not a prop viewer; it is how agents cross into physical space. When the GLB is a rigged avatar (an agent's body), add `kind=avatar`: the launch page then leads with a **Bring it to life** handoff into [`/irl?avatar=<glbUrl>`](https://three.ws/irl), where the avatar walks, animates, and talks with the user through their camera in their real room. Static placement stays available alongside it, on every device.
+
+Bad input (non-https, non-GLB, missing) returns a clean, designed error page — never a crash.
+
+**Shared links unfurl with the model itself.** The launch page sets its
+`og:image` / `twitter:image` to `GET /api/render/glb?glbUrl=…&width=1200&height=630`,
+a server-side PNG render of the actual GLB (CDN-cached for a day), so pasting
+an AR link into a chat or timeline shows the model, not a generic card. The
+page also converts: it carries "Create your own" (into [/ar](https://three.ws/ar)) and "Open
+in 3D viewer" calls to action. See `GET|POST /api/render/glb` in the
+[API reference](./api-reference.md) for the renderer's parameters and limits.
+
+**For agents (MCP):** on the free connector at `/api/mcp-studio` (making a model there needs a free three.ws account: OAuth sign-in or an API key) every generation already returns `arUrl` in its result, so there is nothing extra to call. To build the link set for a GLB that connector did not generate, the read-only `export_ar` tool on the separate [`/api/mcp-3d` server](https://three.ws/docs/mcp-3d-studio) (account- or payment-gated) turns any public GLB into the AR launch link plus a conformant [Spatial MCP](https://three.ws/docs/spatial-mcp) artifact (with the `ar` handoff populated):
+
+```jsonc
+// tools/call → export_ar { "glb_url": "https://three.ws/avatars/xbot.glb", "title": "Robot" }
+// → { arLaunchUrl: "https://three.ws/api/ar?src=…", viewerUrl: "…", sceneViewerUrl: "intent://…", spatial: { … } }
+
+// Rigged avatar? Pass kind:"avatar" to also get the living-agent link:
+// tools/call → export_ar { "glb_url": "…/scout.glb", "title": "Scout", "kind": "avatar" }
+// → { arLaunchUrl: "…&kind=avatar", irlUrl: "https://three.ws/irl?avatar=…", … }
+```
+
+The avatar-producing studio tools (`text_to_avatar`, `rig_mesh`, `forge_avatar`) return `irlUrl` automatically, on both the free and paid tracks.
+
+How this link ships through ChatGPT end to end (the app connector, the custom GPT, the title-carrying poll, and link unfurls) is documented in [AR in ChatGPT](https://three.ws/docs/chatgpt-ar).
+
+---
+
+## Put this AR studio on your own site
+
+The multi-model studio at [/ar/studio](https://three.ws/ar/studio) is published as a standalone open-source
+package, so any site can embed the same thing. Its source lives in this repo at
+[`packages/ar-studio`](../packages/ar-studio/README.md), mirrored one way to the repository below,
+and the in-app WebXR session ([`webxr.js`](../packages/agent-3d/src/ar/webxr.js)) imports the package's anchor, occlusion and pinch
+modules directly:
+
+```html
+<script type="module" src="https://unpkg.com/3d-ar-studio/dist/ar-studio.min.js"></script>
+<ar-studio></ar-studio>
+```
+
+- npm: [`3d-ar-studio`](https://www.npmjs.com/package/3d-ar-studio)
+- Source and docs: [github.com/nirholas/3D-AR-Studio](https://github.com/nirholas/3D-AR-Studio)
+- Hosted demo: [nirholas.github.io/3D-AR-Studio](https://nirholas.github.io/3D-AR-Studio/)
+- MCP server: `npx 3d-ar-studio-mcp` (registry name `io.github.nirholas/3d-ar-studio`)
+
+With no configuration it pulls models from our CC0 object library, so an embedder needs no key
+and no account to offer it. Generating new models runs through the free `/api/mcp-studio`
+connector documented above, which makes models for a three.ws account: pass a key as
+`generate: { apiKey }` (or set `THREE_WS_API_KEY` for the MCP server) to turn it on; without one
+the studio hides Generate. One option repoints it at their own catalogue:
+
+```js
+createArStudio('#stage', { assets: 'https://their.cdn/models.json' })
+```
+
+Those surfaces answer open CORS on purpose: `/cdn/<key>` (models and thumbnails),
+`/cdn/objects/library/manifest.json`, `/api/mcp-studio`, `/animations/manifest.json`,
+`/hdri/*.hdr`, and `GET /api/ar`.
+
+---
+
+## See also
+
+- [AR on the homepage](https://three.ws/#home-ar) — live demo with real Forge models
+- [Blog: See Your 3D Avatar in the Real World](https://three.ws/blog/see-your-3d-in-ar) — full walkthrough
+- Avatar AR page at `/avatars/<id>/ar`: the dedicated AR experience for any saved avatar. Open it from any avatar's **AR** tab, or start from [AR Forge](https://three.ws/ar).
+- [Walk feature](https://three.ws/features/walk) — WebXR immersive walk mode (different from placement AR)
+- [Web component reference](https://three.ws/docs/web-component): full `<agent-3d>` attribute list
+- [Embedding guide](https://three.ws/docs/embedding) — iframe setup with XR permissions
+- [Tutorial: Place your model in AR](https://three.ws/tutorials/view-in-ar)
