@@ -1,0 +1,65 @@
+{
+	"name": "@three-ws/mcp-bridge",
+	"version": "1.1.0",
+	"mcpName": "io.github.nirholas/x402-bridge",
+	"description": "MCP stdio bridge that turns any x402-paid HTTP endpoint into a Claude-callable tool. Auto-pays via the @x402 client (EVM exact, SVM exact, EVM batch-settlement) and pre-loads tools from the Coinbase x402 Bazaar.",
+	"type": "module",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "mcp-bridge"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"x402",
+		"payments",
+		"usdc",
+		"solana",
+		"evm",
+		"base",
+		"bazaar",
+		"micropayments",
+		"ai-agent"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"x402-mcp-bridge": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "node --test \"tests/**/*.test.mjs\"",
+		"test:smoke": "node tests/smoke.mjs",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"dependencies": {
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"@solana/kit": "^8.6.0",
+		"@x402/axios": "^2.34.0",
+		"@x402/core": "^2.34.0",
+		"@x402/evm": "^2.35.0",
+		"@x402/svm": "^2.34.0",
+		"axios": "^1.18.1",
+		"bs58": "^6.0.0",
+		"viem": "^2.58.10",
+		"zod": "^4.6.7"
+	}
+}
