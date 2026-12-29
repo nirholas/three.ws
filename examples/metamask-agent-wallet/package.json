@@ -1,0 +1,16 @@
+{
+	"name": "@three-ws/example-metamask-agent-wallet",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"description": "Gives an agent a server-side wallet through the MetaMask Agentic CLI, on localhost.",
+	"scripts": {
+		"start": "node server.mjs"
+	},
+	"dependencies": {
+		"viem": "^2.58.14"
+	},
+	"engines": {
+		"node": ">=18"
+	}
+}
