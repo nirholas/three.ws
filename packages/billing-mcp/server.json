@@ -1,0 +1,56 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.nirholas/billing-mcp",
+	"title": "three.ws Billing",
+	"description": "An agent's account economics — plan quotas, metered usage, invoices, receipts, and earnings.",
+	"websiteUrl": "https://three.ws",
+	"icons": [
+		{
+			"src": "https://three.ws/three-ws-mcp-icon.svg",
+			"mimeType": "image/svg+xml",
+			"sizes": [
+				"any"
+			]
+		}
+	],
+	"repository": {
+		"url": "https://github.com/threews/three.ws",
+		"source": "github",
+		"subfolder": "packages/billing-mcp"
+	},
+	"version": "0.1.4",
+	"packages": [
+		{
+			"registryType": "npm",
+			"identifier": "@three-ws/billing-mcp",
+			"version": "0.1.4",
+			"runtimeHint": "npx",
+			"transport": {
+				"type": "stdio"
+			},
+			"environmentVariables": [
+				{
+					"name": "THREE_WS_BASE",
+					"description": "Base URL of the three.ws API that serves the billing endpoints. Override only when self-hosting or targeting a preview deployment.",
+					"format": "string",
+					"isRequired": false,
+					"default": "https://three.ws"
+				},
+				{
+					"name": "THREE_WS_TIMEOUT_MS",
+					"description": "Per-request timeout in milliseconds for the live three.ws API reads.",
+					"format": "number",
+					"isRequired": false,
+					"default": "20000"
+				},
+				{
+					"name": "THREE_WS_SESSION",
+					"description": "Your three.ws session token (the value of the `__Host-sid` cookie from a signed-in browser). REQUIRED: it exposes private billing data, so every account-scoped read (get_billing_summary, query_usage, export_billing_history, get_receipt) resolves the calling user from it and returns only your data. Only the public get_fee_info works without it. Treat like a password.",
+					"format": "string",
+					"isRequired": true,
+					"isSecret": true
+				}
+			]
+		}
+	]
+}
