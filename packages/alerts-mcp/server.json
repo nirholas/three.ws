@@ -1,0 +1,56 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.nirholas/alerts-mcp",
+	"title": "three.ws Alerts",
+	"description": "Create, update, and delete pump.fun alert rules and read fired-alert history across channels.",
+	"websiteUrl": "https://three.ws",
+	"icons": [
+		{
+			"src": "https://three.ws/three-ws-mcp-icon.svg",
+			"mimeType": "image/svg+xml",
+			"sizes": [
+				"any"
+			]
+		}
+	],
+	"repository": {
+		"url": "https://github.com/threews/three.ws",
+		"source": "github",
+		"subfolder": "packages/alerts-mcp"
+	},
+	"version": "0.1.4",
+	"packages": [
+		{
+			"registryType": "npm",
+			"identifier": "@three-ws/alerts-mcp",
+			"version": "0.1.4",
+			"runtimeHint": "npx",
+			"transport": {
+				"type": "stdio"
+			},
+			"environmentVariables": [
+				{
+					"name": "THREE_WS_BASE",
+					"description": "Base URL of the three.ws API that serves the alert-rules and notifications endpoints. Override only when self-hosting or targeting a preview deployment.",
+					"format": "string",
+					"isRequired": false,
+					"default": "https://three.ws"
+				},
+				{
+					"name": "THREE_WS_TIMEOUT_MS",
+					"description": "Per-request timeout in milliseconds for the live three.ws API reads and writes.",
+					"format": "number",
+					"isRequired": false,
+					"default": "20000"
+				},
+				{
+					"name": "THREE_WS_SESSION",
+					"description": "Your three.ws session token (the value of the `__Host-sid` cookie from a signed-in browser). Required by every tool — all rules and alerts are scoped to YOUR account. Writes also use it to fetch a one-time CSRF token. Treat like a password.",
+					"format": "string",
+					"isRequired": true,
+					"isSecret": true
+				}
+			]
+		}
+	]
+}
