@@ -1,0 +1,41 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.nirholas/threews-avatar",
+	"title": "three.ws Avatars",
+	"description": "three.ws 3D avatars in your agent: render a live, interactive 3D avatar inline, or get an embed.",
+	"websiteUrl": "https://three.ws",
+	"icons": [
+		{
+			"src": "https://three.ws/three-ws-mcp-icon.svg",
+			"mimeType": "image/svg+xml",
+			"sizes": [
+				"any"
+			]
+		}
+	],
+	"repository": {
+		"url": "https://github.com/threews/three.ws",
+		"source": "github",
+		"subfolder": "packages/threews-avatar-mcp"
+	},
+	"version": "0.3.3",
+	"packages": [
+		{
+			"registryType": "npm",
+			"identifier": "@three-ws/avatar-mcp",
+			"version": "0.3.3",
+			"runtimeHint": "npx",
+			"transport": {
+				"type": "stdio"
+			},
+			"environmentVariables": [
+				{
+					"name": "THREEWS_BASE_URL",
+					"description": "three.ws host to read avatars from. Defaults to https://three.ws.",
+					"isRequired": false,
+					"format": "string"
+				}
+			]
+		}
+	]
+}
