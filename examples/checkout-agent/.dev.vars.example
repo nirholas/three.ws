@@ -1,0 +1,4 @@
+# A new wallet with a small USDC balance on Base. Never use your main wallet.
+BUYER_PRIVATE_KEY=0x
+# Any long random string. Example: openssl rand -hex 16
+INVITE_CODE=
