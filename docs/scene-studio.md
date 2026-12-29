@@ -1,0 +1,121 @@
+# Scene Studio: the full three.js editor, in your browser
+
+Scene Studio is the complete [mrdoob/three.js](https://github.com/mrdoob/three.js) editor (release r184, MIT-licensed), vendored into three.ws and wrapped in the site chrome. It is the heavyweight scene tool: import GLBs and other assets, move and rotate and scale them with transform gizmos, edit materials and lights and cameras through a full property sidebar, script objects with live JavaScript, play the scene, and export it. Where [Scene Composer](./compose.md) is a focused avatar-plus-props arranger and [Animation Studio](./animation-studio.md) is a posing and keyframing tool, Scene Studio is the general-purpose 3D authoring surface underneath them.
+
+Page: [/scene](https://three.ws/scene)
+
+## Why it exists
+
+Most of the three.ws studios are purpose-built: one does avatars, one does poses, one does materials. That focus is a feature, but it leaves a gap for the times you want to just open a real 3D editor and build a scene with no rails. Rather than reinvent that, three.ws vendors the canonical three.js editor, the same tool the three.js project itself ships, and mounts it inside the platform so it inherits the nav, the theme, and the handoff plumbing. You get a mature editor with an object hierarchy, a scripting console, undo/redo, and glTF export, and it speaks the same GLB format every other three.ws surface produces and consumes.
+
+## How it works
+
+The editor is ported from the upstream `editor/index.html` with a small set of local changes: it mounts into a container under the site nav instead of taking over `document.body`, it drops the service worker, and it applies three.ws chrome overrides. It is dark-locked, because the vendored editor CSS only ships a dark theme. The core is the upstream `Editor` object driving the standard panels: `Viewport`, `Toolbar`, `Sidebar`, `Menubar`, `Player`, and the `Animation` timeline, all wired through the editor's signal bus.
+
+- **Import.** Drag assets into the viewport or use the menubar's import. GLB/glTF load through the shared loader, which decodes meshopt- and Draco-compressed buffers, so three.ws models load without extra steps. The editor also handles the other formats the upstream editor supports.
+- **Transform.** Select an object in the hierarchy or viewport and use the translate/rotate/scale gizmos. The sidebar exposes exact numeric transforms.
+- **Materials, lights, cameras.** The Object, Geometry, and Material tabs in the sidebar edit every property the three.js material and light models expose: color, metalness, roughness, maps, intensity, shadows, fog, background, and environment.
+- **Scripting.** The editor bundles CodeMirror (with JavaScript and GLSL modes) and a Tern.js autocomplete engine seeded with three.js type definitions, so you can attach live scripts to objects and write shaders with completion.
+- **Play and export.** The Player runs the scene (scripts included). The menubar exports the scene or selected objects to glTF/GLB, and the Draco encoder is bundled for compressed export.
+
+### The three.ws layer
+
+These additions sit on top of the vendored editor:
+
+- **A quick-action bar** (top right, clear of the sidebar): **Import from Forge** takes a GLB URL from a [Forge](https://three.ws/docs/forge) or Forge Max result and adds it through the same undo-able path as a drag-and-drop import; **Export** writes a Web GLB or an AR bundle (`.usdz` for iOS Quick Look) in one click; **Share** uploads the scene and opens the platform's "Embed this model" panel with an iframe, web-component, and `<agent-3d>` snippet.
+- **An empty state.** A brand-new scene holds nothing but the default camera, which renders as a bare grid. The overlay on that grid says what a starting point looks like (drag a `.glb` in, pick a primitive from **Add**, or import a model you already generated) and retires itself the moment the scene has content, including a scene restored from autosave.
+- **Designed failures.** A dead link, a private URL, a blocked cross-origin fetch, or a failed upload each surface in the platform's toast with the likely cause named and a fallback to try, rather than in a native `alert()` box.
+- **Accessible icon-only controls.** The vendored translate/rotate/scale gizmo buttons and the animation timeline's play/pause/stop transport are icon-only `<button>`s with no accessible name. The studio gives all six names read from the editor's own string table, so they stay translated, and mirrors the active gizmo mode into `aria-pressed` so it is both announced and reachable by keyboard.
+
+### Agent tab
+
+The **Agent** tab in the sidebar lets you drive the open scene by typing instead of clicking. It is a small chat panel next to the vendored Scene/Project/Settings tabs. Type a prompt ("add a red cube to the left of the chair", "make the sphere metallic"), and a free, keyless model reads the scene and calls real editing tools: add a primitive or a Forge-generated object, move/rotate/scale a named object, or recolor a material. Every tool call runs as a genuine `editor.execute(Command)`, the exact call the toolbar and menus make, so it shows up in the hierarchy, undoes with Edit > Undo, and persists through the same autosave as a manual edit.
+
+Every prompt that changes the scene pushes a numbered **version**: a snapshot of the scene plus a screenshot of the viewport at that moment, so you can see what changed without hunting through the hierarchy. Click an earlier version's thumbnail to restore it; that restore is itself one more undoable edit; a mis-restore is one Ctrl+Z away, same as any other mistake in the editor.
+
+### Nodes tab (TSL material graph)
+
+The **Nodes** tab is a node-based material editor for [TSL](https://github.com/mrdoob/three.js/wiki/Three.js-Shading-Language) (Three.js Shading Language), the node system behind three.js's `WebGPURenderer` and `MeshStandardNodeMaterial`. A graph of typed nodes (UV, time, world and local position, normals, constants, colours, textures, math, noise, fractal noise and triplanar noise) feeds five outputs: Base color, Emissive, Roughness, Metalness and Opacity. **Apply to selected object** compiles it into a real `MeshStandardNodeMaterial` and puts it on the object through the editor's `SetMaterialCommand`, so Edit > Undo puts the old material back, like any other material edit. Node materials draw only on three.js's `WebGPURenderer` (WebGPU, or its WebGL 2 backend where WebGPU is missing), so the first apply switches Project > Renderer to WebGPU and says so. A node material saves into the scene (autosave, scene files, co-editing) as a plain PBR material that carries its graph, and is compiled back into the live node material when the scene loads. Export and Share write that same plain material into the GLB (the graph's nearest colours, plus Roughness and Metalness when wired to a number), since glTF has no node graphs.
+
+- **Canvas.** Pan by dragging the background or scrolling, zoom with Ctrl+scroll, a pinch or the +/- buttons, and drag nodes by their header. Drag from an output dot to an input dot to wire them; the wire is type-checked while you drag, and a wire that cannot fit (a colour into Metalness, say) is refused with the reason. Shift-drag box-selects, Delete removes the selection, a node of a kind this build does not know (from a newer scene file, say) shows as a dashed Unknown card you can delete, **Tidy** lays the graph out left to right, **Fit** (or F) frames it and **Expand** gives the canvas the whole window until Esc. The zoom, fit and wire maths is shared with [Forge Workflows](./forge-workflows.md).
+- **List view.** The same graph as a column of cards whose inputs are dropdowns, filtered to the nodes whose type fits. It is the keyboard and screen reader path: every edit the canvas makes can be made here with Tab and the arrow keys.
+- **Empty state and presets.** A new graph offers three starting points that each compile and animate: brushed metal, glowing stripes and triplanar ground.
+- **Live preview.** A lit sphere wearing the material, redrawn as you edit; an invalid graph says what is wrong instead of drawing.
+- **Undo inside the graph.** Ctrl+Z and Ctrl+Shift+Z (or the arrow buttons) step through graph edits while the tab has focus; the editor's own undo is unaffected.
+- **Describe a material.** Type "rusty iron with orange flakes" and **Build graph** asks `POST /api/material-graph` for a graph, which lands on the canvas ready to tweak and apply. Tick **Edit the current graph** to change the graph you have instead of starting over. It works with Grok (see below) and needs a signed-in account.
+- **Library.** Signed in, **Save to library** keeps the graph with a name, tags and a thumbnail of the preview in your account. Search, load onto the canvas, apply straight to the selected object, rename, copy as JSON or delete (two-step) any saved material. **Paste JSON** loads a graph from the clipboard, which is how a graph from the MCP tool or a teammate gets in.
+- **Agent.** The Agent tab's `build_material` tool builds a graph from a description, applies it to the selected mesh as one undoable edit and opens the graph here.
+
+The graph document, its node kinds, port types and limits are the same in the browser, the API and the MCP tool. The validator reports unknown kinds, type mismatches, missing inputs, cycles, out-of-range parameters and size caps (48 nodes). Graphs saved by the earlier list-only editor (version 1) are upgraded so they keep loading.
+
+#### Materials by prompt (works with Grok)
+
+`POST /api/material-graph` with `{ "prompt": "...", "base_graph"?: {...} }` answers `{ graph, provider, model, repaired }`. `GET` describes the route. Signed-in accounts only, 30 builds an hour.
+
+1. When you have saved your own Grok key on the Account page (`PATCH /api/user/provider-keys`), the prompt goes to xAI on your key: it serves only you, it is your spend, and the status line says "on your own key" (or, if xAI refuses the key, that it did and a free model built the graph).
+2. Without a key, or when xAI fails (bad key, rate limit, outage, a cut-off answer), the same prompt goes to a free model and the answer reports `provider` as the one that served it.
+3. Either way the graph is validated. An invalid graph gets one repair round with the validator's errors; if it is still invalid the call fails with `422 invalid_graph` and the errors, never a preset in its place. No model reachable is `503 llm_unavailable`. A model may only use the procedural nodes: a Texture node in its answer is refused (`not_allowed_kind`), because it would name an image URL for the browser to fetch.
+4. One request has a 90 s budget. A slow Grok answer turns into a free-model graph rather than a dropped connection.
+5. A `base_graph` is checked before any model sees it: an invalid one is `400 invalid_base_graph`, and one with texture nodes is `400 unsupported_base_graph` (their images stay in your browser and are never pasted into a prompt).
+
+#### Material library API
+
+`/api/material-library` keeps graphs per signed-in user.
+
+- `GET` lists your materials, newest first, without their graphs (a graph with texture images can be megabytes): `{ materials: [{ id, name, tags, thumbnail, node_count, created_at, updated_at }] }`. `?q=` matches a name or tag.
+- `GET ?id=` returns one of yours with its graph: `{ material: { ..., graph } }`. The panel fetches it when you Load, Apply or Copy JSON, once per material.
+- `POST { name, tags?, graph, thumbnail? }` saves one (the graph must validate; the thumbnail is a PNG data URL up to 120 KB). An account holds up to 500 materials and 50 MB in all; past either, the answer is `409 library_full`.
+- `PATCH { id, name?, tags?, graph?, thumbnail? }` updates one of yours.
+- `DELETE ?id=` removes one of yours.
+
+Reads are limited to 600 an hour and changes to 120 an hour per account (`429` past either). Signed out is `401`.
+
+### Navigation tab and click-to-walk
+
+The **Navigation** tab bakes a navmesh from the open scene (agent radius, height, step, slope and cell size), draws it as an overlay, shows the bake stats, and sets how the selected object counts: automatic, walkable floor, obstacle, or left out. The bake is saved with the scene and undoes like any edit. In Play, clicking the floor walks the scene's avatar there around every obstacle, and the Agent tab can do the same with `bake_navmesh` and `walk_to`. See [Navmesh and walk_to](./navmesh.md).
+
+### Handoff from Animation Studio
+
+Scene Studio is the render target for animations built in [Animation Studio](./animation-studio.md). When you click "Open in Scene Studio" there, the studio bakes your keyframed animation into a GLB, stashes it in IndexedDB, and navigates to `/scene?handoff=1`. Scene Studio picks the model up on boot, drops it into the scene with its animation track ready, and you record it to video from the editor's render menu. The GLB is passed through browser storage, not the network, so nothing large is uploaded to move a model between the two tools.
+
+## Walkthrough
+
+1. Open [/scene](https://three.ws/scene). The empty editor loads with an object hierarchy on one side and the property sidebar on the other, and a card over the empty grid offering the three ways to start.
+2. Drag a `.glb` into the viewport (or use Menubar ▸ import, or **Import from Forge** in the quick-action bar). It appears in the hierarchy, and the empty-state card retires.
+3. Click it to select. Use the toolbar gizmos, or the keyboard, to move, rotate, and scale it. Fine-tune exact values in the sidebar.
+4. Open the Material tab to change its color, metalness, roughness, or maps. Add a light from the Add menu and set its intensity and shadows.
+5. Add more objects to compose the scene. Adjust the scene background, fog, and environment in the sidebar's Scene tab.
+6. Attach a script to an object if you want runtime behavior, and press Play to run it.
+7. Export the finished scene to GLB from the menubar.
+
+## Examples
+
+Scene Studio is an interactive editor, not an HTTP API, so the concrete examples are its entry points:
+
+- **Open it empty:** [https://three.ws/scene](https://three.ws/scene)
+- **Receive a handoff:** `https://three.ws/scene?handoff=1`: used by Animation Studio's "Open in Scene Studio" button; the model to load is read from IndexedDB, not the URL.
+
+A typical round trip from another studio:
+
+1. Build a walk cycle in [Animation Studio](./animation-studio.md) on a rigged avatar.
+2. Click "Open in Scene Studio". The baked animated GLB is stashed and `/scene?handoff=1` opens.
+3. In Scene Studio, add a ground plane, a key light, and a camera, position the avatar, and use Render ▸ Video to capture the loop.
+
+## States & limits
+
+- **Dark theme only.** The vendored editor chrome ships a single dark skin; the studio locks the page to dark so the panels render correctly, regardless of your site theme preference.
+- **Desktop-class tool.** This is the full three.js editor with dense panels and gizmo interactions. It expects a pointer and a reasonably sized viewport; it is not tuned for small touch screens the way the other studios are. It does stay usable down to 320px: below 600px the sidebar docks along the bottom instead of the right.
+- **Scenes live in this browser.** Autosave writes to IndexedDB on the machine you are using, so a scene does not follow you to another device or another browser. **Share** (which uploads a GLB) and **Export** are how a scene leaves the machine.
+- **Vendored, MIT-licensed.** The editor is a vendored copy of three.js r184 under MIT. Local changes include the container mount, theme lock, chrome overrides and the three.ws additions described above.
+- **Handoff is browser-local.** The Animation Studio handoff moves the GLB through IndexedDB in the same browser. Opening `/scene?handoff=1` directly, with nothing stashed, just gives you an empty editor.
+- **Export format.** Scenes export to glTF/GLB (Draco available). That is the same format Restyle Studio, Scene Composer, and the viewer all read, so a scene authored here flows back into the rest of the platform.
+
+## Related
+
+- [Navmesh and walk_to](./navmesh.md): the Navigation tab, click-to-walk in Play, and the Agent tab's walk tools.
+- [Scene Composer](./compose.md): the lighter avatar-plus-props arranger with Forge integration.
+- [Animation Studio](./animation-studio.md): builds the animated GLBs Scene Studio records to video.
+- [Restyle Studio](./restyle.md): re-skin the models before or after composing them.
+- [3D asset pipeline](./3d-asset-pipeline.md): how GLB, glTF, and clip formats relate across the platform.
+- [Forge Workflows](./forge-workflows.md): the other node canvas, sharing the same zoom and fit controls.
+- [MCP: `build_material_graph`](https://three.ws/docs/mcp-3d-studio): the same graph builder for agents.
