@@ -1,0 +1,4 @@
+# MoGe and its geometry helper, both MIT. Install with --no-deps: MoGe also asks
+# for a web viewer and other packages this service never imports.
+https://github.com/microsoft/MoGe/archive/74fbce054ebed49800de42d0ad0e83495065719a.tar.gz
+https://github.com/EasternJournalist/utils3d-moge/archive/62f09d58509485564e24d5d9f6aac9ee9ebc0c37.tar.gz
