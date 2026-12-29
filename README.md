@@ -4,7 +4,7 @@ Give your AI a body. three.ws turns a sentence or a photo into a 3D model, rigs 
 
 This repository holds the developer side of [three.ws](https://three.ws): SDKs, MCP servers, plugins, specs and examples. The website itself is not here.
 
-[Website](https://three.ws) · [Docs](https://three.ws/docs) · [Guides](./docs) · [Examples](./examples) · [Discussions](https://github.com/threews/three.ws/discussions) · [Telegram](https://t.me/three_ws_community)
+[Website](https://three.ws) · [Docs](https://three.ws/docs) · [Guides](./docs) · [Examples](./examples) · [Discussions](https://github.com/threews/three.ws/discussions) · [Telegram](https://t.me/three_ws)
 
 ## Start here
 
