@@ -1,0 +1,10 @@
+{
+	"shop": "Corner Coffee",
+	"currency": "USD",
+	"products": [
+		{ "sku": "flat-white", "name": "Flat white", "price": "4.50" },
+		{ "sku": "cold-brew", "name": "Cold brew", "price": "5.00" },
+		{ "sku": "croissant", "name": "Butter croissant", "price": "3.75" },
+		{ "sku": "beans", "name": "Bag of house beans", "price": "18.00" }
+	]
+}
