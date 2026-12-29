@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The plain sleeve matches the bearing's overall envelope and the face-on proportions the photos can show. The 15 mm width is hidden in both photos and stays assumed.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 5074,
+    "prompt_image_tokens": 7183,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 43,
+    "reasoning_tokens": 4321,
+    "cost_usd": 0.04897,
+    "cost_source": "api",
+    "seconds": 59.24364479599899,
+    "note": ""
+  }
+}
