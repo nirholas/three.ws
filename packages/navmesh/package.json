@@ -1,0 +1,64 @@
+{
+	"name": "@three-ws/navmesh",
+	"version": "0.1.0",
+	"description": "Bake a walkable navigation mesh from a three.js scene, find paths on it, and walk an avatar along them.",
+	"keywords": [
+		"three.js",
+		"navmesh",
+		"navigation",
+		"pathfinding",
+		"recast",
+		"detour",
+		"avatar",
+		"3d"
+	],
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/navmesh"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"type": "module",
+	"main": "./src/index.js",
+	"module": "./src/index.js",
+	"exports": {
+		".": {
+			"import": "./src/index.js",
+			"default": "./src/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE",
+		"NOTICE"
+	],
+	"sideEffects": [
+		"./src/bake.worker.js"
+	],
+	"scripts": {
+		"test": "node --test test/*.test.js"
+	},
+	"dependencies": {
+		"@recast-navigation/core": "^0.44.0",
+		"@recast-navigation/generators": "^0.44.0"
+	},
+	"peerDependencies": {
+		"three": ">=0.150.0"
+	},
+	"devDependencies": {
+		"three": "^0.188.0"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}
