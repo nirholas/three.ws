@@ -1,0 +1,5 @@
+**
+!*.py
+!entrypoint.sh
+!NOTICE
+!requirements*.txt
