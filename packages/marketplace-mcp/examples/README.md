@@ -1,0 +1,122 @@
+# Examples: @three-ws/marketplace-mcp
+
+Two runnable examples. Both spawn this package's own MCP server over stdio (the
+same `node src/index.js` entry point the README documents), speak real MCP
+JSON-RPC to it, and read the live public marketplace.
+
+| File | What it does | Run |
+|---|---|---|
+| [`list-tools.mjs`](list-tools.mjs) | Prints all <!-- mcp-count:marketplace-mcp.tools -->5<!-- /mcp-count --> tools with titles, annotation hints, and full input schemas. | `node examples/list-tools.mjs` |
+| [`browse-marketplace.mjs`](browse-marketplace.mjs) | Categories, then a page of popular agents, then one agent's full record, then the skills catalog. | `node examples/browse-marketplace.mjs` |
+
+Run them from the package directory:
+
+```bash
+cd packages/marketplace-mcp
+node examples/list-tools.mjs
+node examples/browse-marketplace.mjs
+```
+
+Nothing to install and nothing to configure: every tool on this server is
+read-only and keyless. The server prints a one-line banner to stderr on connect
+(`[marketplace-mcp@x.y.z] connected over stdio with <n> tools`), which is normal.
+
+## list-tools.mjs
+
+Runs the MCP `initialize` handshake, then `tools/list`, and formats every tool.
+Expected output (abridged):
+
+```
+server:       marketplace-mcp v0.1.2 (stdio)
+capabilities: tools
+tools:        5
+
+1. browse_agents
+   title: Browse the agent marketplace
+   hints: read-only, open-world
+   params:
+     - category (optional; string)
+     - q (optional; string)
+     - sort (optional; string, one of recommended | recent | popular | top_rated, default "recommended")
+     - limit (optional; integer, min 1, max 48)
+     - cursor (optional; string)
+
+2. agent_detail
+   params:
+     - id (required; string, minLength 1)
+
+3. agent_categories
+   params: none
+
+4. browse_skills
+   params:
+     - q, category, sort (popular | new | az), limit (1 to 50), cursor
+
+5. skill_categories
+   params: none
+```
+
+Every tool reports `read-only, open-world`. There is no write tool on this
+server to accidentally reach for.
+
+## browse-marketplace.mjs
+
+Four live calls chained the way an agent would actually chain them: discover the
+categories, page the biggest one, expand a card into its full record, then look
+at the skills side of the catalog.
+
+```
+agent_categories: <n> categories, <n> published agents
+    <n>  general
+    <n>  design
+    <n>  programming
+    <n>  marketing
+    <n>  education
+
+browse_agents: category=general q=none sort=popular limit=5
+  5 card(s), next_cursor=5
+  - Example Agent  [general]  <n> views, unrated
+      Looks up token prices and scans wallets on request.
+  ...
+
+agent_detail: a1b2c3d4-0000-4000-8000-000000000009
+  name:     Example Agent
+  category: general
+  tags:     token-price, wallet-scan
+  skills:   token-price, wallet-scan
+  avatar:   https://…/avatar.glb
+
+browse_skills: sort=popular limit=5
+  - <skill-slug>  [analysis]  <n> installs, free
+  - <skill-slug>  [crypto]  <n> installs, $0.005/call
+  ...
+
+All four calls were read-only. Nothing was published, purchased, or modified.
+```
+
+The catalog is live, so counts, names, and ids all move between runs. What stays
+stable is the shape: `browse_agents` returns cards plus a `next_cursor`, and
+feeding that cursor back as `cursor` walks the next page.
+
+### Arguments
+
+```bash
+node examples/browse-marketplace.mjs "<category slug>" "<free-text query>"
+```
+
+Both optional. With no category the example picks the one with the most agents.
+A filter that matches nothing is a normal outcome, and the example says so
+instead of failing:
+
+```
+browse_agents: category=programming q=code sort=popular limit=5
+  0 card(s), next_cursor=null
+
+agent_detail: skipped, that filter returned no cards
+```
+
+### Environment
+
+Optional, forwarded to the server if set: `THREE_WS_BASE` (default
+`https://three.ws`) and `THREE_WS_TIMEOUT_MS`. Point `THREE_WS_BASE` at your own
+deployment to browse its catalog instead.
