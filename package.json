@@ -909,7 +909,7 @@
 		"@upstash/ratelimit": "2.0.8",
 		"@upstash/redis": "^1.41.1",
 		"@wallet-standard/app": "^1.1.1",
-		"@walletconnect/ethereum-provider": "^2.26.1",
+		"@walletconnect/ethereum-provider": "^2.26.2",
 		"@x402/axios": "^2.34.0",
 		"@x402/core": "^2.34.0",
 		"@x402/evm": "^2.35.0",
