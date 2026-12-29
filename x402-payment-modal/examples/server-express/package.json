@@ -1,0 +1,22 @@
+{
+  "name": "x402-checkout-example",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Runnable Express server that mounts the @three-ws/x402-payment-modal Solana checkout router and serves a demo paid endpoint.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@solana/spl-token": "*",
+    "@solana/web3.js": "*",
+    "@three-ws/x402-payment-modal": "*",
+    "bigint-buffer": "file:vendor/bigint-buffer",
+    "express": "*"
+  },
+  "overrides": {
+    "uuid@^8": "^11.1.1",
+    "jayson@^4": "^5.0.0",
+    "bigint-buffer": "$bigint-buffer"
+  }
+}
