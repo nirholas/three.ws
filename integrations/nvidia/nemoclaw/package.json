@@ -1,0 +1,17 @@
+{
+  "name": "three-ws-nemoclaw-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Config checks for the three.ws NemoClaw example.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "vitest": "^4.1.12",
+    "yaml": "^2.8.0"
+  }
+}
