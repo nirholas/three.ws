@@ -1,0 +1,24 @@
+{
+  "name": "avatar-stream",
+  "owner": {
+    "name": "nirholas"
+  },
+  "description": "Pack a GLB into a layered A3S stream that renders a skinned avatar from its first slice, then refines over byte-range requests.",
+  "plugins": [
+    {
+      "name": "avatar-stream",
+      "source": "./plugins/avatar-stream",
+      "description": "Pack a GLB into a layered A3S stream that renders a skinned avatar from its first slice, then refines over byte-range requests.",
+      "category": "development",
+      "tags": [
+        "glb",
+        "gltf",
+        "progressive-loading",
+        "lod",
+        "avatar",
+        "threejs",
+        "three-ws"
+      ]
+    }
+  ]
+}
