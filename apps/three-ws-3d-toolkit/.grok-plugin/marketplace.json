@@ -1,0 +1,14 @@
+{
+  "name": "three-ws",
+  "description": "Plugins from three.ws.",
+  "owner": {
+    "name": "three.ws"
+  },
+  "plugins": [
+    {
+      "name": "three-ws-3d-toolkit",
+      "source": "./",
+      "description": "See and fix web 3D: render, inspect, validate and optimize glTF/GLB models with visual proof, write three.js, React Three Fiber and model-viewer embeds, and find out why a three.js canvas is blank."
+    }
+  ]
+}
