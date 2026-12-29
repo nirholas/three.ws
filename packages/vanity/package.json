@@ -1,0 +1,56 @@
+{
+  "name": "@three-ws/vanity",
+  "version": "0.1.4",
+  "description": "Mine Solana vanity addresses (custom prefix/suffix) locally in Node or the browser. Zero-dependency grind() over the platform's native Ed25519, with progress, difficulty/ETA, and a paid x402 fallback.",
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "solana",
+    "vanity",
+    "vanity-address",
+    "keypair",
+    "ed25519",
+    "bs58",
+    "base58",
+    "wallet",
+    "mnemonic",
+    "x402",
+    "three.ws"
+  ],
+  "author": "nirholas <support@three.ws>",
+  "license": "Apache-2.0",
+  "homepage": "https://three.ws/vanity-wallet",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/threews/three.ws.git",
+    "directory": "packages/vanity"
+  },
+  "bugs": {
+    "url": "https://github.com/threews/three.ws/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}
