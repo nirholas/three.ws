@@ -1,0 +1,75 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "M8 plain washer",
+    "purpose": "A spacer washer under an M8 bolt head.",
+    "overall_mm": {
+      "x": 16.0,
+      "y": 16.0,
+      "z": 1.6
+    },
+    "features": [
+      {
+        "id": "disc",
+        "kind": "plate",
+        "description": "Flat round disc.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "value_mm": 16.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "washer_t",
+            "value_mm": 1.6,
+            "source": "assumed",
+            "confidence": 0.75,
+            "basis": "ISO 7089 M8; edge in photo 1 is about 0.1 x the diameter"
+          }
+        ],
+        "position": "centred, from Z=0 up",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "bore",
+        "kind": "hole",
+        "description": "Centre hole for the bolt.",
+        "dimensions": [
+          {
+            "name": "inner_d",
+            "value_mm": 8.4,
+            "source": "assumed",
+            "confidence": 0.85,
+            "basis": "ISO 7089 M8; hole is about 0.52 x the outer diameter"
+          }
+        ],
+        "position": "centred, through",
+        "fit": "hole",
+        "mates_with": "M8 bolt shank"
+      }
+    ],
+    "symmetry": [
+      "rotational about Z"
+    ],
+    "load_axis": "z",
+    "load_note": "Clamped between the bolt head and the surface.",
+    "stress_axes": [],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 20,
+        "elevation_deg": 50
+      }
+    ],
+    "questions": [
+      "Will it carry high clamping force? PETG washers creep under load."
+    ]
+  },
+  "usage": {}
+}
