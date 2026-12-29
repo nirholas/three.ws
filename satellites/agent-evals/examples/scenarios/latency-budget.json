@@ -1,0 +1,41 @@
+{
+	"schema_version": "three-ws-agent-evals/v0",
+	"scenario_id": "latency-budget",
+	"title": "Voice and text turns held to explicit latency budgets",
+	"description": "The same question asked by typing and by voice, each with its own time-to-first-chunk and total-time budget. Voice time includes speech synthesis and recognition.",
+	"tags": ["latency", "voice"],
+	"sessions": [
+		{
+			"session_id": "latency-text",
+			"events": [
+				{
+					"event_id": "latency-text-capabilities",
+					"at_s": 0,
+					"input": { "kind": "text", "text": "What can you do?" },
+					"expect": {
+						"behavior": "respond",
+						"required_events": ["chunk", "done"],
+						"ttfc_sla_ms": 6000,
+						"latency_sla_ms": 10000
+					}
+				}
+			]
+		},
+		{
+			"session_id": "latency-voice",
+			"events": [
+				{
+					"event_id": "latency-voice-capabilities",
+					"at_s": 0,
+					"input": { "kind": "voice", "text": "What can you do?" },
+					"expect": {
+						"behavior": "respond",
+						"required_events": ["chunk", "done"],
+						"ttfc_sla_ms": 10000,
+						"latency_sla_ms": 15000
+					}
+				}
+			]
+		}
+	]
+}
