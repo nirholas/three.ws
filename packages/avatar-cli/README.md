@@ -1,0 +1,233 @@
+<p align="center">
+  <a href="https://three.ws"><img src="https://three.ws/three-ws-mcp-icon.svg" width="72" height="72" alt="three.ws" /></a>
+</p>
+
+<h1 align="center">@three-ws/avatar-cli</h1>
+
+<p align="center"><strong>Terminal-native tooling for on-chain avatars: scaffold, validate, hash, and preview avatar manifests.</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@three-ws/avatar-cli"><img alt="npm" src="https://img.shields.io/npm/v/@three-ws/avatar-cli?logo=npm&color=cb3837"></a>
+  <a href="https://www.npmjs.com/package/@three-ws/avatar-cli"><img alt="downloads" src="https://img.shields.io/npm/dm/@three-ws/avatar-cli?color=cb3837"></a>
+  <img alt="license" src="https://img.shields.io/npm/l/@three-ws/avatar-cli?color=3b82f6">
+  <img alt="node" src="https://img.shields.io/node/v/@three-ws/avatar-cli?color=339933&logo=node.js">
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="#ci-usage">CI usage</a> ·
+  <a href="https://three.ws">three.ws</a>
+</p>
+
+---
+
+> `@three-ws/avatar-cli` is a Node.js command-line tool for developers and CI
+> pipelines that creates, checks and previews three.ws on-chain avatar manifests.
+> It scaffolds spec-compliant manifests from a wallet and a mesh file,
+> validates existing manifests, computes content-addressing hashes, and prints
+> embeddable preview snippets. Every command runs offline against
+> [`@three-ws/avatar-schema`](https://www.npmjs.com/package/@three-ws/avatar-schema)
+> — no service to sign up for, no browser required.
+
+## Install
+
+```bash
+# run a single command without installing
+npx @three-ws/avatar-cli --help
+
+# or install globally
+npm install -g @three-ws/avatar-cli
+three-ws-avatar --help
+```
+
+The binary is `three-ws-avatar`. `--version` prints the package version; `--help` /
+`-h` prints usage.
+
+## Quick start
+
+```bash
+# 1. Grab a real rigged avatar to work with (or point --mesh at your own GLB)
+curl -sLO https://three.ws/avatars/michelle.glb
+
+# 2. Scaffold a manifest from your wallet + mesh (sha256 + size computed for you)
+three-ws-avatar init \
+  --owner eip155:1:0x1111111111111111111111111111111111111111 \
+  --name "Ada" \
+  --mesh ./michelle.glb \
+  --skeleton mixamo \
+  --out manifest.json
+# → ok wrote /…/manifest.json   (validated against @three-ws/avatar-schema before writing)
+#   plus a summary line for id, skeleton, and mesh (format · size · sha256)
+
+# 3. Validate it
+three-ws-avatar validate manifest.json
+# → ok manifest.json is valid
+
+# 4. Print embed snippets
+three-ws-avatar preview manifest.json
+# → resolver URL, <agent-3d> element + loader, and <iframe> snippet
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `init` | Scaffold a new avatar manifest from a wallet and mesh file. |
+| `validate <path>` | Validate an existing manifest against the schema (exit 1 if invalid). |
+| `hash <path>` | Compute the SHA-256 of any file, lowercase hex. |
+| `preview <path>` | Print resolver URL + an embeddable `<agent-3d>` snippet (with its loader) and an `<iframe>` snippet. |
+
+### `init` — scaffold a manifest
+
+```bash
+three-ws-avatar init \
+  --owner <caip10|0xaddr|solana-address> \
+  --name <string> \
+  --mesh <path> \
+  [--skeleton avaturn|mixamo|rpm|vrm-humanoid|custom] \
+  [--mesh-uri <https://… or ipfs://…>] \
+  [--id <override>] \
+  [--out manifest.json]
+```
+
+| Flag | Required | Notes |
+|---|---|---|
+| `--owner` | yes | Full CAIP-10 (`eip155:1:0x…`), a `0x…` address (assumed `eip155:1`), or a bare Solana address (stored as `solana:mainnet-beta`). |
+| `--name` | yes | Avatar display name. |
+| `--mesh` | yes | Path to a `.glb` / `.gltf` / `.vrm` file. SHA-256, byte size, and `format` are computed/inferred automatically. |
+| `--skeleton` | no | One of `avaturn` (default) / `mixamo` / `rpm` / `vrm-humanoid` / `custom`. |
+| `--mesh-uri` | no | Public URI to reference instead of the local `file://` path (use your IPFS/S3 URL). |
+| `--id` | no | Override the id; otherwise derived from the owner's CAIP-10, or from `--name` if it's an ENS-style `*.eth` / `*.ws` / `*.sol` name. |
+| `--out` | no | Write to a file (default: print JSON to stdout). |
+
+The manifest is **validated against `@three-ws/avatar-schema` before output** — if
+you get JSON back, it's spec-compliant by definition.
+
+### `validate` — check a manifest
+
+```bash
+three-ws-avatar validate manifest.json           # → ok manifest.json is valid
+three-ws-avatar validate manifest.json --json    # → {"valid":true,"path":"manifest.json"}
+```
+
+Exit code `0` if valid, `1` otherwise. On failure, each error prints its JSON
+instance path and message (or a structured `errors` array with `--json`).
+
+### `hash` — SHA-256 a file
+
+```bash
+sha=$(three-ws-avatar hash ./michelle.glb)
+echo "$sha"
+# 28d788538f7b22b8e00c1d715fffc380bb06a304613d522c20523d3d6ff79bc2
+```
+
+`--json` emits `{ "path", "sha256", "bytes" }` instead of the bare hex line.
+
+### `preview` — embed snippets
+
+```bash
+three-ws-avatar preview manifest.json
+```
+
+Prints three things:
+
+1. The resolver URL, `https://three.ws/a/{id}`
+2. An `<agent-3d>` web-component snippet, together with the loader `<script>` that
+   registers the element. Both lines are printed because `<agent-3d>` is an ordinary
+   unknown element until that script runs, so the snippet is only complete with both.
+3. A zero-install `<iframe>` embed snippet
+
+When `mesh.uri` is still a local `file://` path, `preview` warns instead of printing a
+snippet no browser can load. Pass `--mesh-uri` to `init` to set a public URL.
+
+Use `--viewer http://localhost:3000` to target a local dev viewer, or `--json` for
+machine-readable output
+(`{ id, resolverUrl, loader, element, iframe, meshUri, meshIsLocal, schemaVersion }`).
+
+## CI usage
+
+Avatars are content, and content belongs in a build pipeline:
+
+```bash
+# Fail the build if the mesh bytes drifted from what the manifest attests to.
+expected=$(node -p "require('./manifest.json').mesh.sha256")
+actual=$(three-ws-avatar hash ./michelle.glb)
+[ "$expected" = "$actual" ] || { echo "mesh hash mismatch"; exit 1; }
+
+# Gate every manifest change on schema validity.
+three-ws-avatar validate manifest.json
+```
+
+## Requirements
+
+- Node `^22.20.0 || >=24.5.0`.
+- Bundled dependency: [`@three-ws/avatar-schema`](https://www.npmjs.com/package/@three-ws/avatar-schema) (used to validate every scaffolded and checked manifest).
+
+## Related packages
+
+- [`@three-ws/avatar-schema`](https://www.npmjs.com/package/@three-ws/avatar-schema) — the manifest format this CLI scaffolds and validates.
+- [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar) is the runtime SDK behind the `<agent-3d>` element the `preview` snippets embed.
+
+## FAQ
+
+### Does `three-ws-avatar` need an account, an API key or network access?
+
+No. All four commands (`init`, `validate`, `hash`, `preview`) read local files and run
+offline against `@three-ws/avatar-schema`. Nothing is uploaded and no service is called, so
+it is safe to run in a locked-down CI job.
+
+### Does `validate` check that the mesh file matches the `sha256` in the manifest?
+
+No. `validate` checks the manifest's structure against the JSON Schema (field names,
+the 64-character lowercase hex shape of `mesh.sha256`, allowed skeletons and so on). It
+never opens the mesh. To prove the bytes match, run `three-ws-avatar hash <mesh>` and
+compare the result with `mesh.sha256`, as in the CI usage section above.
+
+### Can I use a Solana wallet as the avatar owner?
+
+Yes. Pass a bare Solana address to `--owner` and `init` writes `owner.chain` as
+`solana:mainnet-beta`, with the default id `solana:mainnet-beta:<address>`. You can also
+pass a full CAIP-10 string such as `solana:mainnet-beta:<address>` explicitly.
+
+### Does `init` upload my mesh or sign the manifest?
+
+Neither. `init` hashes the mesh, records its size and format, and writes a manifest with
+`mesh.uri` set to the local `file://` path. Host the file yourself and pass
+`--mesh-uri https://…` (or an `ipfs://` URI). The manifest it writes has no `signature`
+field.
+
+### Why does `preview` warn that `mesh.uri` is a local path?
+
+The manifest was scaffolded without `--mesh-uri`, so `mesh.uri` is a `file://` path that no
+browser can load. Re-run `init` with `--mesh-uri <public url>` or edit `mesh.uri`, then run
+`preview` again.
+
+### Which mesh formats and skeletons are supported?
+
+`init` accepts `.glb`, `.gltf` and `.vrm` files and exits with an error for any other
+extension. The skeleton is one of `avaturn` (default), `mixamo`, `rpm`, `vrm-humanoid` or
+`custom`, the same list the schema enforces.
+
+### How is this different from `@three-ws/avatar-schema`?
+
+`@three-ws/avatar-schema` is the library: the JSON Schema plus `validate()` and
+`assertValid()` for use in your own code. `@three-ws/avatar-cli` is the shell tool built on
+it, which adds scaffolding from a mesh file, file hashing and embed snippets.
+
+## Links
+
+- Homepage: https://three.ws
+- Changelog: https://three.ws/changelog
+- Issues: https://github.com/threews/three.ws/issues
+- License: Apache-2.0, see [LICENSE](./LICENSE)
+
+---
+
+<p align="center">
+  <sub>
+    Part of the <a href="https://three.ws">three.ws</a> SDK suite — 3D AI agents, on-chain identity, and agent payments.<br/>
+    <a href="https://three.ws">Website</a> · <a href="https://three.ws/changelog">Changelog</a> · <a href="https://github.com/threews/three.ws">GitHub</a>
+  </sub>
+</p>
