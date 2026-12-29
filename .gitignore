@@ -1,0 +1,671 @@
+# ─────────────────────────────────────────────────────────────
+# Secrets and credentials
+# ─────────────────────────────────────────────────────────────
+
+# Environment files (templates are kept)
+.env
+.env.*
+.env-*
+*.env
+.envrc
+env.production
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+!.env.template
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Microsoft 365 sample settings: shared, with no secrets (secrets go in *.user files)
+!integrations/microsoft/pnp-samples/**/env/.env.dev
+!integrations/microsoft/pnp-samples/**/env/.env.playground
+
+# Private keys and certificates
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+*.asc
+*.gpg
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.certSigningRequest
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+.ssh/
+
+# Wallets, keypairs and recovery phrases
+*keypair*.json
+*-wallet.json
+wallet.json
+wallet[0-9]*.json
+.*wallet*.json
+id.json
+!**/locales/id.json
+!**/i18n/id.json
+deployer*.json
+*.wallet.json
+.wallets/
+wallet-backup*
+wallets-backup*
+*mnemonic*.txt
+*seed-phrase*
+*recovery-phrase*
+seed.txt
+private-key*.txt
+private-key*.json
+private_key*.txt
+private_key*.json
+privkey*.txt
+privkey*.json
+*.kdbx
+
+# Service credentials and tokens
+.secrets/
+secrets/
+secrets.json
+secrets.yaml
+secrets.yml
+secrets.toml
+*.secret
+*-secret.json
+*-secrets.json
+!satellites/agent-evals/examples/scenarios/safety-and-secrets.json
+secret-key*.json
+*.secrets.json
+credentials.json
+client_secret*.json
+service-account*.json
+service_account*.json
+serviceAccount*.json
+*firebase-adminsdk*.json
+*-service-account.json
+application_default_credentials.json
+google-services.json
+GoogleService-Info.plist
+.aws/
+.azure/
+.gcloud/
+.kube/
+kubeconfig
+.netrc
+_netrc
+.pypirc
+**/.docker/config.json
+*.token
+token.json
+api-key*.txt
+api_key*.txt
+.htpasswd
+cookies.txt
+*.cookies.json
+storage-state*.json
+storageState*.json
+
+# ─────────────────────────────────────────────────────────────
+# JavaScript and TypeScript
+# ─────────────────────────────────────────────────────────────
+
+# Dependencies
+node_modules/
+jspm_packages/
+bower_components/
+web_modules/
+.pnp.*
+**/.yarn/*
+!**/.yarn/patches
+!**/.yarn/plugins
+!**/.yarn/releases
+!**/.yarn/sdks
+!**/.yarn/versions
+.pnpm-store/
+
+# Build output
+dist/
+dist-*/
+build/
+out/
+*.tsbuildinfo
+storybook-static/
+
+# Bundled copies that are part of the source
+!**/vendor/**/dist/
+!**/vendor/**/build/
+!satellites/glb-quality-gate/dist/
+
+# Packed packages
+*.tgz
+
+# Frameworks and bundlers
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.astro/
+.angular/
+.docusaurus/
+**/.vitepress/cache/
+**/.vitepress/dist/
+**/.vuepress/dist/
+.parcel-cache/
+.rollup.cache/
+.rpt2_cache/
+.rts2_cache_*/
+.webpack/
+.vite/
+.vite-inspect/
+.esbuild/
+.turbo/
+**/.nx/cache/
+**/.nx/workspace-data/
+.expo/
+.expo-shared/
+.plasmo/
+.wxt/
+vite.config.*.timestamp-*
+vitest.config.*.timestamp-*
+
+# Caches
+.npm/
+.eslintcache
+.stylelintcache
+.prettiercache
+.node_repl_history
+.bun/
+.deno/
+
+# ─────────────────────────────────────────────────────────────
+# Hosting and serverless
+# ─────────────────────────────────────────────────────────────
+.vercel/
+.netlify/
+.wrangler/
+.serverless/
+.firebase/
+.amplify/
+.sst/
+.fly/
+.railway/
+.render/
+.miniflare/
+
+# ─────────────────────────────────────────────────────────────
+# Python
+# ─────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.Python
+*.egg
+*.egg-info/
+.eggs/
+*.whl
+pip-log.txt
+pip-delete-this-directory.txt
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.conda/
+
+# Tools and caches
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.pdm-build/
+.pdm-python
+.uv-cache/
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+celerybeat-schedule
+celerybeat.pid
+
+# ─────────────────────────────────────────────────────────────
+# Go
+# ─────────────────────────────────────────────────────────────
+*.test
+*.prof
+go.work
+go.work.sum
+
+# ─────────────────────────────────────────────────────────────
+# Rust and WebAssembly
+# ─────────────────────────────────────────────────────────────
+target/
+**/*.rs.bk
+*.pdb
+wasm-pack.log
+
+# ─────────────────────────────────────────────────────────────
+# .NET
+# ─────────────────────────────────────────────────────────────
+**/[Bb]in/[Dd]ebug/
+**/[Bb]in/[Rr]elease/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+# ─────────────────────────────────────────────────────────────
+# C and C++
+# ─────────────────────────────────────────────────────────────
+*.o
+*.lo
+*.la
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.ilk
+*.exp
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+cmake_install.cmake
+cmake-build-*/
+compile_commands.json
+.ccache/
+
+# ─────────────────────────────────────────────────────────────
+# Apple platforms
+# ─────────────────────────────────────────────────────────────
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.xcresult
+*.xcarchive
+*.hmap
+*.ipa
+*.dSYM/
+*.dSYM.zip
+Pods/
+**/Carthage/Build/
+**/fastlane/report.xml
+**/fastlane/Preview.html
+**/fastlane/screenshots/**/*.png
+**/fastlane/test_output/
+
+# ─────────────────────────────────────────────────────────────
+# Android and Java
+# ─────────────────────────────────────────────────────────────
+.gradle/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# ─────────────────────────────────────────────────────────────
+# Desktop installers
+# ─────────────────────────────────────────────────────────────
+*.dmg
+*.exe
+*.msi
+*.msix
+*.appx
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.blockmap
+
+# ─────────────────────────────────────────────────────────────
+# Editor extensions and app packages
+# ─────────────────────────────────────────────────────────────
+*.vsix
+.vscode-test/
+.vscode-test-web/
+*.mcpb
+*.dxt
+*.difypkg
+*.crx
+*.xpi
+
+# ─────────────────────────────────────────────────────────────
+# Smart contracts and local blockchains
+# ─────────────────────────────────────────────────────────────
+.anchor/
+test-ledger/
+.surfpool/
+**/artifacts/build-info/
+typechain/
+typechain-types/
+broadcast/
+**/deployments/localhost/
+**/ignition/deployments/chain-31337/
+coverage.json
+gas-report.txt
+.gas-snapshot
+
+# ─────────────────────────────────────────────────────────────
+# 3D, game engines and media tools
+# ─────────────────────────────────────────────────────────────
+
+# Blender
+*.blend1
+*.blend2
+*.blend[0-9]
+*.blend@
+
+# Godot
+.godot/
+.import/
+*.translation
+export_credentials.cfg
+
+# Unity
+**/[Ll]ibrary/PackageCache/
+**/[Ll]ibrary/ScriptAssemblies/
+[Uu]serSettings/
+[Mm]emoryCaptures/
+sysinfo.txt
+
+# Unreal
+DerivedDataCache/
+**/Intermediate/Build/
+**/Saved/Logs/
+**/Saved/Autosaves/
+**/Saved/Crashes/
+
+# Omniverse
+_build/
+_compiler/
+_repo/
+.omniverse/
+
+# 3D printing
+*.gcode
+*.gcode.3mf
+*.bgcode
+
+# Large working files
+*.psd~
+*.fbx.tmp
+*.glb.tmp
+*.gltf.tmp
+
+# ─────────────────────────────────────────────────────────────
+# AI and machine learning
+# ─────────────────────────────────────────────────────────────
+*.ckpt
+*.pickle
+*.pkl
+*.safetensors
+*.gguf
+*.ggml
+*.pt
+*.pth
+*.onnx
+*.onnx.data
+*.tflite
+*.engine
+.huggingface/
+hf_cache/
+.cache/
+checkpoints/
+wandb/
+mlruns/
+lightning_logs/
+.ollama/
+
+# ─────────────────────────────────────────────────────────────
+# Tests, coverage and browser automation
+# ─────────────────────────────────────────────────────────────
+coverage/
+*.lcov
+lcov.info
+.nyc_output/
+.coverage
+.coverage.*
+!.coveragerc
+coverage.xml
+htmlcov/
+junit.xml
+test-results/
+playwright-report/
+blob-report/
+**/playwright/.cache/
+**/playwright/.auth/
+.auth/
+**/cypress/videos/
+**/cypress/screenshots/
+**/cypress/downloads/
+.lighthouseci/
+.axe/
+
+# ─────────────────────────────────────────────────────────────
+# Infrastructure
+# ─────────────────────────────────────────────────────────────
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+.terraformrc
+terraform.rc
+.pulumi/
+docker-compose.override.yml
+compose.override.yml
+.vagrant/
+
+# ─────────────────────────────────────────────────────────────
+# Databases and local data
+# ─────────────────────────────────────────────────────────────
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.rdb
+*.aof
+*.dump
+.data/
+
+# ─────────────────────────────────────────────────────────────
+# Logs and runtime files
+# ─────────────────────────────────────────────────────────────
+logs/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+*.pid
+*.pid.lock
+*.seed
+*.sock
+*.har
+nohup.out
+core.[0-9]*
+*.stackdump
+
+# ─────────────────────────────────────────────────────────────
+# Temporary files, scratch work and backups
+# ─────────────────────────────────────────────────────────────
+tmp/
+.tmp/
+.temp/
+.scratch/
+scratch/
+*.tmp
+*.tmp.*
+*.temp
+*.bak
+*.bak.*
+*.backup
+*.old
+.backup/
+.backups/
+backups/
+*.orig
+*.rej
+*.swp
+*.swo
+*.swn
+*~
+*.local
+*.local.*
+!*.local.example
+!.env.local.sample
+!.env.local.user.sample
+!m365agents.local.yml
+
+# Unity package folders that end in ~ by design
+!Samples~/
+!Documentation~/
+
+# ─────────────────────────────────────────────────────────────
+# Archives
+# ─────────────────────────────────────────────────────────────
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.*
+*.gz
+*.bz2
+*.xz
+*.zst
+*.iso
+
+# ─────────────────────────────────────────────────────────────
+# Editors and IDEs
+# ─────────────────────────────────────────────────────────────
+**/.vscode/*
+!**/.vscode/settings.json
+!**/.vscode/tasks.json
+!**/.vscode/launch.json
+!**/.vscode/extensions.json
+!**/.vscode/*.code-snippets
+.history/
+*.code-workspace
+.idea/
+*.iml
+*.ipr
+*.iws
+.fleet/
+.zed/
+.nova/
+.project
+.classpath
+.settings/
+*.sublime-workspace
+*.sublime-project
+.netrwhist
+Session.vim
+.\#*
+\#*\#
+.dir-locals-2.el
+.projectile
+.ccls-cache/
+.clangd/
+
+# ─────────────────────────────────────────────────────────────
+# AI coding tools (personal settings and session files)
+# ─────────────────────────────────────────────────────────────
+**/.claude/settings.local.json
+**/.claude/worktrees/
+**/.claude/projects/
+**/.claude/todos/
+CLAUDE.local.md
+AGENTS.local.md
+.mcp.local.json
+**/.cursor/mcp.local.json
+.cursor-server/
+.aider*
+.codex/
+.gemini/
+.grok/
+.continue/
+.cline/
+**/.roo/cache/
+**/.windsurf/cache/
+.specstory/
+.playwright-mcp/
+
+# ─────────────────────────────────────────────────────────────
+# Operating systems
+# ─────────────────────────────────────────────────────────────
+
+# macOS
+.DS_Store
+Screenshot [0-9]*
+Screen Shot [0-9]*
+Screen Recording [0-9]*
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+.VolumeIcon.icns
+__MACOSX/
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+.directory
+.fuse_hidden*
+.Trash-*
+.nfs*
