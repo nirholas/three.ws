@@ -1,0 +1,55 @@
+{
+	"name": "@three-ws/procedural-assets",
+	"version": "0.1.0",
+	"description": "Seeded trees, plants, rocks, buildings, terrain, textures and level-of-detail billboards as three.js geometry.",
+	"keywords": [
+		"three.js",
+		"procedural",
+		"trees",
+		"foliage",
+		"terrain",
+		"impostor",
+		"textures"
+	],
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://github.com/threews/three.ws/tree/main/packages/procedural-assets",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/procedural-assets"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"private": true,
+	"type": "module",
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js",
+		"./species": "./src/species.js",
+		"./package.json": "./package.json"
+	},
+	"sideEffects": false,
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"test": "node --test test/*.test.js"
+	},
+	"dependencies": {
+		"meshoptimizer": "^1.2.0"
+	},
+	"peerDependencies": {
+		"three": ">=0.170.0"
+	},
+	"devDependencies": {
+		"@napi-rs/canvas": "^1.2.1",
+		"three": "^0.188.0"
+	}
+}
