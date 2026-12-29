@@ -1,0 +1,66 @@
+{
+	"name": "@three-ws/splat-scan",
+	"version": "0.1.0",
+	"description": "Turn a Gaussian splat scan of a standing person into a rigged, animatable avatar in the browser, and sample a skinned mesh into splats.",
+	"keywords": [
+		"three.js",
+		"gaussian-splatting",
+		"3dgs",
+		"splat",
+		"avatar",
+		"rigging",
+		"skinning",
+		"gltf",
+		"glb",
+		"spark",
+		"3d"
+	],
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/splat-scan"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"type": "module",
+	"main": "./src/index.js",
+	"module": "./src/index.js",
+	"exports": {
+		".": "./src/index.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"test": "node --test test/*.test.js",
+		"test:browser": "node test/browser/run.js"
+	},
+	"dependencies": {
+		"@three-ws/retarget": "^0.1.2",
+		"fflate": "^0.8.4",
+		"three-mesh-bvh": "^0.10.1"
+	},
+	"peerDependencies": {
+		"@sparkjsdev/spark": "^2.5.0",
+		"three": ">=0.180.0"
+	},
+	"devDependencies": {
+		"@sparkjsdev/spark": "^2.5.0",
+		"playwright-core": "^1.66.1",
+		"three": "^0.188.0",
+		"vite": "^8.4.6"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}
