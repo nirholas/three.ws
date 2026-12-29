@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The hex nut matches the photos: regular hex body with flats front/back, a centred through hole, a top-only outer chamfer, and a sharp bottom edge. The outline is 12\u201319% wider in the renders only because those views are more top-down than the photos; in-plane ratios (hole vs across-corners, chamfer vs height) agree, so that is camera angle, not size. Thread pitch is assumed (helix not visible) and is not flagged.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 5498,
+    "prompt_image_tokens": 4623,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 110,
+    "reasoning_tokens": 31616,
+    "cost_usd": 0.20887,
+    "cost_source": "api",
+    "seconds": 511.2330310239995,
+    "note": ""
+  }
+}
