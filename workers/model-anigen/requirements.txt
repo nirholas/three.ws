@@ -1,0 +1,10 @@
+# The HTTP service. The model's own packages are in requirements-model.txt.
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+httpx==0.27.2
+# Decodes untrusted images, so keep it current.
+Pillow==13.0.0
+# Downloads the checkpoints.
+huggingface_hub==2.8.0
