@@ -1,0 +1,22 @@
+{
+	"name": "@three-ws/example-google-adk",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"description": "A Google Agent Development Kit (ADK) agent that calls the free three.ws MCP server through MCPToolset.",
+	"scripts": {
+		"start": "node index.mjs",
+		"check": "node index.mjs --check",
+		"test": "node --test test.mjs"
+	},
+	"dependencies": {
+		"@google/adk": "^2.3.0",
+		"@modelcontextprotocol/sdk": "^1.0.0"
+	},
+	"engines": {
+		"node": ">=20"
+	},
+	"overrides": {
+		"fast-uri@^3": "^3.1.9"
+	}
+}
