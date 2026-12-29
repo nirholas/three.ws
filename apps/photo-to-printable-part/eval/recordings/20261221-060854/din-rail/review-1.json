@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is a short 100 mm section of a much longer photographed rail, so length and slot count are not mismatches. The overhead photo cannot settle rail height, sheet thickness, or the clip-lip, and those stay as assumed. The visible profile and slot pattern match the photo within measurement error.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 6764,
+    "prompt_image_tokens": 3113,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 70,
+    "reasoning_tokens": 179,
+    "cost_usd": 0.01952,
+    "cost_source": "api",
+    "seconds": 7.004288706000807,
+    "note": ""
+  }
+}
