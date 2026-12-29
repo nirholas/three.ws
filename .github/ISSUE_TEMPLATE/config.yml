@@ -1,0 +1,23 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask in GitHub Discussions
+    url: https://github.com/nirholas/three.ws/discussions
+    about: Design questions, feature ideas, and anything worth keeping searchable.
+  - name: Telegram community
+    url: https://t.me/three_ws_community
+    about: Real-time chat and quick help from other builders.
+  - name: X community
+    url: https://x.com/i/communities/1923523161230078106
+    about: Demos and avatars people built.
+  - name: three.ws user group on IBM Community
+    url: https://community.ibm.com/community/user/usergroup?CommunityKey=e71510cc-d953-408f-9a1c-019f5c0a7016
+    about: An independent user group for enterprise and integration discussion, hosted on IBM Community.
+  - name: Report a security vulnerability
+    url: https://github.com/nirholas/three.ws/security/advisories/new
+    about: Privately report a security issue. Please do NOT open a public issue.
+  - name: Private or account-specific help
+    url: mailto:support@three.ws
+    about: Billing, account issues, or anything you would rather not post publicly.
+  - name: Documentation
+    url: https://three.ws/docs
+    about: Guides, API reference, and SDK docs.
