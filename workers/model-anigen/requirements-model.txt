@@ -1,0 +1,9 @@
+# Installed after torch and AniGen's own requirements.txt. See the Dockerfile.
+# AniGen moves skin weights and colours onto the simplified mesh with trimesh's
+# closest_point, which needs rtree. AniGen does not list it.
+trimesh>=4.4,<5
+rtree==1.4.1
+# The normal estimator. This transformers needs Python 3.11 and torch 2.6.
+diffusers==0.43.0
+transformers==5.27.1
+accelerate==1.15.0
