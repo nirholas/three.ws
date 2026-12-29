@@ -1,0 +1,33 @@
+{
+	"name": "@three-ws/home-satellite",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Home Assistant voice satellite that streams microphone, speech and pipeline state to a screen showing a 3D agent.",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "apps/home-satellite"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"bin": {
+		"three-ws-home-satellite": "src/index.js"
+	},
+	"scripts": {
+		"start": "node src/index.js satellite",
+		"hub": "node src/index.js hub",
+		"token": "node src/index.js token",
+		"test": "node --test test/*.test.js"
+	},
+	"dependencies": {
+		"ws": "^8.21.0"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	}
+}
