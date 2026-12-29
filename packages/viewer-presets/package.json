@@ -1,0 +1,69 @@
+{
+	"name": "@three-ws/viewer-presets",
+	"version": "0.4.2",
+	"description": "Tuned visual presets for three.ws avatar viewers — light rigs, floor reflection, bloom, and PBR material presets (chrome/gold/glass/…) with seeded variants.",
+	"keywords": [
+		"three.ws",
+		"three.js",
+		"avatar",
+		"viewer",
+		"lighting",
+		"postprocessing",
+		"bloom",
+		"floor-reflection",
+		"pbr",
+		"material",
+		"restyle",
+		"readyplayerme-alternative",
+		"visage-derived"
+	],
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/viewer-presets"
+	},
+	"type": "module",
+	"main": "./src/index.js",
+	"module": "./src/index.js",
+	"types": "./src/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./src/index.d.ts",
+			"import": "./src/index.js",
+			"default": "./src/index.js"
+		},
+		"./lights": "./src/lights.js",
+		"./floor": "./src/floor.js",
+		"./bloom": "./src/bloom.js",
+		"./materials": "./src/materials.js"
+	},
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE",
+		"NOTICE"
+	],
+	"scripts": {
+		"test": "node --test test/*.test.js"
+	},
+	"peerDependencies": {
+		"three": ">=0.150.0"
+	},
+	"peerDependenciesMeta": {
+		"three": {
+			"optional": true
+		}
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}
