@@ -1,0 +1,18 @@
+# What TripoSG imports, besides torch (see the Dockerfile). Its own
+# requirements.txt is not used: it leaves most versions open and pins numpy
+# 1.22.3, which has no wheel for Python 3.11.
+#
+# diffusers 0.43 needs patch_layernorm.py.
+diffusers==0.43.0
+transformers==5.27.1
+accelerate==1.15.0
+peft==0.19.1
+huggingface_hub==2.4.0
+safetensors==0.8.0
+einops==0.8.0
+omegaconf==2.3.0
+antlr4-python3-runtime==4.9.3
+jaxtyping==0.2.36
+typeguard==4.4.2
+scikit-image==0.26.0
+opencv-python-headless==4.13.0.92
