@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok after comparing the round-1 renders with the photos; see eval/README.md.",
+  "response": {
+    "summary": "The profile, slots, centre bore and length match both photos. The slot openings look a touch wider in photo 2.",
+    "mismatches": [
+      {
+        "feature": "slots",
+        "kind": "wrong_size",
+        "severity": "low",
+        "description": "Slot openings look about 6.2 mm in photo 2, a little wider than the model's 6.0.",
+        "parameter": "slot_w",
+        "suggested_value_mm": 6.2
+      }
+    ]
+  },
+  "usage": {}
+}
