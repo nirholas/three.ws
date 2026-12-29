@@ -1,0 +1,3 @@
+# render_preview.py and test_preview.py.
+-r requirements.txt
+matplotlib==3.11.2
