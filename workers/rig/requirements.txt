@@ -1,0 +1,13 @@
+# The service, rig_glb.py and blendshapes.py. No GPU packages.
+fastapi==0.163.2
+# Named so it is not downgraded: releases before 0.49.1 are slow to parse a
+# crafted Range header, which GET /files accepts from anyone. Gradio, in
+# requirements-engine.txt, does not allow 1.x.
+starlette==0.52.1
+uvicorn[standard]==0.58.0
+pydantic==2.12.3
+httpx==0.27.2
+numpy==1.26.4
+scipy==1.14.1
+trimesh==4.12.2
+pygltflib==1.16.5
