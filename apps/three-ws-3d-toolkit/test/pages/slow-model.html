@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>slow-model</title><style>html,body{margin:0;height:100%}canvas{display:block}</style><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script></head><body>
+
+<script type="module">
+// A model that takes seconds to arrive (like a 17 MB GLB on a slow link), on a page that forgot
+// the lights. The probe must wait for it and report no_lights, not an empty scene.
+import * as THREE from "three";
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const delay = new URLSearchParams(location.search).get('delay') || '4000';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(640, 400);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x202020);
+const camera = new THREE.PerspectiveCamera(50, 640 / 400, 0.1, 100);
+camera.position.set(2, 1.5, 3);
+camera.lookAt(0, 0.8, 0);
+new GLTFLoader().load(`/slow/${delay}/fixtures/khronos/Fox.glb`, (g) => { g.scene.scale.setScalar(0.02); scene.add(g.scene); });
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script></body></html>
