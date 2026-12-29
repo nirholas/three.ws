@@ -1,0 +1,22 @@
+{
+  "name": "three-ws-agents",
+  "owner": {
+    "name": "nirholas"
+  },
+  "description": "Drive the three.ws v1 Agents API from TypeScript: agents, chat, runs, skills, automations, wallet reads and swap quotes.",
+  "plugins": [
+    {
+      "name": "three-ws-agents",
+      "source": "./plugins/three-ws-agents",
+      "description": "Drive the three.ws v1 Agents API from TypeScript: agents, chat, runs, skills, automations, wallet reads and swap quotes.",
+      "category": "development",
+      "tags": [
+        "agents",
+        "typescript",
+        "sdk",
+        "solana",
+        "three-ws"
+      ]
+    }
+  ]
+}
