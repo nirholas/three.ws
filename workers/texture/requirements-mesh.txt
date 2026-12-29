@@ -1,0 +1,6 @@
+# Painting a whole model: everything but the image model.
+trimesh==5.2.6
+networkx==3.7
+scipy==1.18.1
+xatlas==0.0.11
+pyrender==0.1.45
