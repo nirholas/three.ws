@@ -1,0 +1,17 @@
+# torch and torchvision are installed first (see the Dockerfile), and MoGe comes
+# from requirements-moge.txt.
+fastapi==0.168.1
+# Named so it is not downgraded: releases before 0.49.1 are slow to parse a
+# crafted Range header, which GET /files accepts from anyone.
+starlette==1.10.0
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+httpx==0.28.1
+numpy==2.2.6
+opencv-python-headless==4.12.0.88
+scipy==1.15.3
+huggingface-hub==0.35.3
+tqdm==4.70.1
+# These two decode untrusted images, so keep them current.
+Pillow==13.0.0
+OpenEXR==3.5.5
