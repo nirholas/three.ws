@@ -1,0 +1,11 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Test fixture, written by hand to walk every branch of the pipeline: a build error, a parameter-only revision, a model revision, and a clean stop.",
+  "response": {
+    "notes": "Base plate and upright as boxes.",
+    "code": "base_l = 40.0  # derived: 2 x the base depth\nbase_w = 20.0  # derived: 4 x the hole diameter\nplate_t = 4.0  # derived: 0.8 x the hole diameter\nupright_h = 20.0  # derived: half the base length\nhole_d = 5.0  # measured: given\nhole_spacing = 24.0  # derived: 0.6 x the base length\n\nwith BuildPart() as bracket:\n    with Locations((0, 0, plate_t / 2)):\n        Box(base_l, base_w)\nresult = bracket.part\n"
+  },
+  "usage": {}
+}
