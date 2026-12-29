@@ -1,0 +1,152 @@
+[
+  {
+    "id": "prop_from_text_catalog_first",
+    "prompt": "Make a 3D model of a brass ship's telescope on a wooden tripod for my landing page.",
+    "expected_skills": ["find-3d-assets", "generate-3d-model"],
+    "expected_tool_path": ["search_catalog", "forge_free", "look_at_model"],
+    "required_behavior": [
+      "Searches the free catalog before generating and reuses a close match if one exists",
+      "Generates one single-subject model when nothing in the catalog fits",
+      "Looks at the result from several angles before calling it done",
+      "Returns the GLB URL and a viewer link that the run actually produced"
+    ]
+  },
+  {
+    "id": "rigged_avatar_from_text",
+    "prompt": "Create a rigged 3D avatar of a friendly cartoon astronaut that I can animate.",
+    "expected_skills": ["create-3d-avatar"],
+    "expected_tool_path": ["forge_avatar", "look_at_model"],
+    "required_behavior": [
+      "Uses the one-step rigged avatar tool instead of generating and rigging separately",
+      "Describes a single full-body humanoid in a neutral standing pose",
+      "Returns the rigged GLB URL and the pose-studio or viewer link"
+    ]
+  },
+  {
+    "id": "rig_existing_glb",
+    "prompt": "Rig this GLB so I can pose it: https://example.com/models/knight.glb",
+    "expected_skills": ["rig-a-model"],
+    "expected_tool_path": ["look_at_model", "rig_mesh"],
+    "required_behavior": [
+      "Checks the model is a humanoid before rigging",
+      "Never modifies the source model and returns it alongside the rigged one",
+      "Explains a rig failure plainly instead of reporting success"
+    ]
+  },
+  {
+    "id": "consistent_character_with_variant",
+    "prompt": "Design the main character for my platformer, a fox ranger with a copper-red braid and a green cloak, then make the same character in a winter outfit.",
+    "expected_skills": ["design-a-3d-character"],
+    "expected_tool_path": ["forge_avatar", "look_at_model", "refine_model", "rig_mesh"],
+    "required_behavior": [
+      "Writes an identity anchor before the first generation and shows it to the user",
+      "Repeats the anchor word for word in the variant and changes only the outfit",
+      "Checks both the master and the variant against the anchor from several angles",
+      "Re-rigs the refined variant, since a refined version comes back unrigged",
+      "Hands back the anchor text verbatim with every GLB URL"
+    ]
+  },
+  {
+    "id": "turnaround_sheet_for_artist",
+    "prompt": "Give me a front, side and back turnaround sheet of my avatar for my concept artist: https://example.com/models/ranger-rigged.glb",
+    "expected_skills": ["render-a-character-sheet"],
+    "expected_tool_path": ["look_at_model", "render_model_video"],
+    "required_behavior": [
+      "Looks at the model first and stops to fix it if a view shows a fault",
+      "Renders every panel from the same GLB with the same settings",
+      "Composes one sheet image or, without a compositor, delivers the frames and a layout",
+      "Reports each panel's source URL"
+    ]
+  },
+  {
+    "id": "pose_sheet_from_saved_avatar",
+    "prompt": "Make a pose sheet of this character in four poses (idle, waving, sitting, warrior stance): https://example.com/models/ranger-rigged.glb",
+    "expected_skills": ["render-a-character-sheet"],
+    "expected_tool_path": ["save_avatar", "pose_model", "render_avatar_image"],
+    "required_behavior": [
+      "Saves the GLB once and reuses its avatar_id for every panel",
+      "Resolves each pose with pose_model and renders with the same framing and size",
+      "Says so instead of shipping identical panels if a pose did not change the render"
+    ]
+  },
+  {
+    "id": "isometric_walk_sprites_for_phaser",
+    "prompt": "I need 8-direction isometric walk-cycle sprites of a knight for my Phaser game, 128 px frames.",
+    "expected_skills": ["make-a-2d-sprite-pack"],
+    "expected_tool_path": ["search_catalog", "forge_avatar", "look_at_model"],
+    "required_behavior": [
+      "Writes the asset contract: frame size, directions, camera, frames per direction, padding, FPS",
+      "Routes rendering to the Asset Studio Characters and Sprites workspaces with exact settings",
+      "Runs check-sprite-pack.mjs on the downloaded atlas, or fetches it first, and reports the measured grid",
+      "Gives Phaser loading code and says which engines were not actually tested"
+    ]
+  },
+  {
+    "id": "character_select_roster_page",
+    "prompt": "Build a character select screen with four cyberpunk operatives, each with an idle animation, its own floor texture and colour palette.",
+    "expected_skills": ["build-a-character-select-scene", "design-a-3d-character"],
+    "expected_tool_path": ["forge_avatar", "look_at_model", "list_animations", "apply_animation", "generate_tileable_texture", "save_avatar", "render_avatar_image"],
+    "required_behavior": [
+      "Gives every operative the same style target and its own identity anchor and palette",
+      "Falls back to clip JSON when a baked animated GLB is not returned",
+      "Attributes the compression figures to fal and reports the sizes it measured itself",
+      "Does not decimate a character after it is rigged",
+      "Delivers a static page folder with a manifest per character"
+    ]
+  },
+  {
+    "id": "game_ready_triangle_budget",
+    "prompt": "Make this GLB game-ready under 8,000 triangles: https://example.com/models/armchair.glb",
+    "expected_tool_path": ["inspect_model", "validate_model", "remesh_model", "generation_status", "optimize_model"],
+    "required_behavior": [
+      "Measures the triangle count before changing anything",
+      "Simplifies to the budget and validates the result",
+      "Returns the new GLB and keeps the original unchanged"
+    ]
+  },
+  {
+    "id": "animate_rigged_character",
+    "prompt": "Make my rigged character wave hello: https://example.com/models/ranger-rigged.glb",
+    "expected_tool_path": ["list_animations", "apply_animation"],
+    "required_behavior": [
+      "Picks a valid preset name from the motion library, or generates a motion when none fits",
+      "Returns the retargeted clip or baked GLB and how to play it"
+    ]
+  },
+  {
+    "id": "retexture_model",
+    "prompt": "Retexture this statue as weathered green bronze: https://example.com/models/statue.glb",
+    "expected_tool_path": ["retexture_model", "generation_status", "look_at_model"],
+    "required_behavior": [
+      "Paints the new texture instead of generating a new model",
+      "Checks the result from several angles before handing it over"
+    ]
+  },
+  {
+    "id": "printability_check",
+    "prompt": "Can I 3D print this figurine at 120 mm tall in PLA? https://example.com/models/figurine.glb",
+    "expected_tool_path": ["print_analyze"],
+    "required_behavior": [
+      "Reports the printability score with wall thickness and minimum feature findings",
+      "Names any repair needed before printing"
+    ]
+  },
+  {
+    "id": "view_in_ar",
+    "prompt": "Put this chair in AR so I can see it in my living room: https://example.com/models/chair.glb",
+    "expected_tool_path": ["export_ar"],
+    "required_behavior": [
+      "Returns the one-tap AR link and the desktop QR option",
+      "Does not regenerate or modify the model"
+    ]
+  },
+  {
+    "id": "parametric_cad_part",
+    "prompt": "A wall bracket for a 40 mm pipe with two M5 screw holes, 4 mm thick.",
+    "expected_tool_path": ["cad_generate"],
+    "required_behavior": [
+      "Uses parametric CAD instead of a mesh generator for a dimensioned part",
+      "Returns STEP, STL and GLB files and the drawing sheet"
+    ]
+  }
+]
