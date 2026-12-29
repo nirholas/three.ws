@@ -1,0 +1,4 @@
+node_modules/
+tests/live-bots/.cache/
+tests/live-bots/results/
+listings/directory-check.json
