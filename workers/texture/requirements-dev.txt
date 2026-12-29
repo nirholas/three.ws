@@ -1,0 +1,4 @@
+# The tests. None of them needs torch or a GPU.
+-r requirements.txt
+-r requirements-mesh.txt
+pytest==9.2.0
