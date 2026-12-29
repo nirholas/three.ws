@@ -1,0 +1,93 @@
+{
+	"id": "threewsTour0001",
+	"name": "three.ws node tour",
+	"active": false,
+	"settings": {},
+	"connections": {
+		"Start": { "main": [[{ "node": "Find lamps", "type": "main", "index": 0 }]] },
+		"Find lamps": { "main": [[{ "node": "Inspect", "type": "main", "index": 0 }]] },
+		"Inspect": { "main": [[{ "node": "Embed code", "type": "main", "index": 0 }]] },
+		"Embed code": { "main": [[{ "node": "Generate (no wait)", "type": "main", "index": 0 }]] },
+		"Generate (no wait)": { "main": [[{ "node": "Job status", "type": "main", "index": 0 }]] }
+	},
+	"nodes": [
+		{
+			"id": "tour-start",
+			"name": "Start",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"parameters": {}
+		},
+		{
+			"id": "tour-find",
+			"name": "Find lamps",
+			"type": "n8n-nodes-three-ws.threeWs",
+			"typeVersion": 1,
+			"position": [220, 0],
+			"credentials": { "threeWsApi": { "id": "threewsTourCred", "name": "three.ws API" } },
+			"parameters": {
+				"resource": "asset",
+				"operation": "getAll",
+				"query": "lamp",
+				"returnAll": false,
+				"limit": 2,
+				"simplify": true
+			}
+		},
+		{
+			"id": "tour-inspect",
+			"name": "Inspect",
+			"type": "n8n-nodes-three-ws.threeWs",
+			"typeVersion": 1,
+			"position": [440, 0],
+			"credentials": { "threeWsApi": { "id": "threewsTourCred", "name": "three.ws API" } },
+			"parameters": {
+				"resource": "model",
+				"operation": "inspect",
+				"glbUrl": "={{ $json.glbUrl }}",
+				"views": ["side", "top"],
+				"size": 256
+			}
+		},
+		{
+			"id": "tour-embed",
+			"name": "Embed code",
+			"type": "n8n-nodes-three-ws.threeWs",
+			"typeVersion": 1,
+			"position": [660, 0],
+			"credentials": { "threeWsApi": { "id": "threewsTourCred", "name": "three.ws API" } },
+			"parameters": {
+				"resource": "asset",
+				"operation": "getEmbedCode",
+				"assetId": "={{ $('Find lamps').item.json.id }}",
+				"framework": "model-viewer"
+			}
+		},
+		{
+			"id": "tour-generate",
+			"name": "Generate (no wait)",
+			"type": "n8n-nodes-three-ws.threeWs",
+			"typeVersion": 1,
+			"position": [880, 0],
+			"executeOnce": true,
+			"credentials": { "threeWsApi": { "id": "threewsTourCred", "name": "three.ws API" } },
+			"parameters": {
+				"resource": "model",
+				"operation": "generate",
+				"prompt": "a small ceramic teapot",
+				"tier": "draft",
+				"wait": false
+			}
+		},
+		{
+			"id": "tour-job",
+			"name": "Job status",
+			"type": "n8n-nodes-three-ws.threeWs",
+			"typeVersion": 1,
+			"position": [1100, 0],
+			"credentials": { "threeWsApi": { "id": "threewsTourCred", "name": "three.ws API" } },
+			"parameters": { "resource": "job", "operation": "get", "jobId": "={{ $json.jobId }}" }
+		}
+	]
+}
