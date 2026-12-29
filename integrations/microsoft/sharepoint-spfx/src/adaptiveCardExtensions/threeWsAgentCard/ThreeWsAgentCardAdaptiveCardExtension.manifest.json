@@ -1,0 +1,23 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx/adaptive-card-extension-manifest.schema.json",
+  "id": "d2763815-eac8-4db4-a63f-f44650e0c509",
+  "alias": "ThreeWsAgentCardAdaptiveCardExtension",
+  "componentType": "AdaptiveCardExtension",
+  "version": "*",
+  "manifestVersion": 2,
+  "requiresCustomScript": false,
+  "supportedHosts": ["Dashboard"],
+  "preconfiguredEntries": [{
+    "groupId": "bd067b1e-3ad5-4d5d-a5fe-505f07d7f59c",
+    "group": { "default": "Dashboard" },
+    "title": { "default": "three.ws Agent card" },
+    "description": { "default": "A three.ws agent's avatar, name and live status, with a button to talk to it." },
+    "iconImageUrl": "https://three.ws/apple-touch-icon.png",
+    "properties": {
+      "title": "three.ws Agent",
+      "agentId": "",
+      "agentName": ""
+    },
+    "cardSize": "Medium"
+  }]
+}
