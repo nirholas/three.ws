@@ -1,0 +1,184 @@
+.threews-tip {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(280px * var(--threews-text-scale));
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--threews-radius-m);
+  background: var(--threews-accent-user);
+  color: var(--threews-accent-user-text);
+  font-family: var(--threews-font-ui);
+  pointer-events: none;
+  animation: threews-tip-in var(--threews-motion-deliberate) var(--threews-motion-ease) both;
+}
+
+.threews-tip--over-picture {
+  box-shadow: 0 0 0 1px var(--threews-edge-onlight);
+}
+
+.threews-tip--leaving {
+  animation: threews-tip-out var(--threews-motion-fast) linear both;
+}
+
+/* In: scale .92 → 1 and a fade from the tail, 250 ms; Reduce motion: the fade alone. */
+@keyframes threews-tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes threews-tip-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes threews-tip-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.threews-reduce-motion .threews-tip:not(.threews-tip--leaving) {
+  animation-name: threews-tip-fade-in;
+  animation-duration: var(--threews-motion-fast);
+}
+
+.threews-tip__tail {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--threews-accent-user);
+  transform: rotate(45deg);
+}
+
+.threews-tip--above .threews-tip__tail {
+  bottom: -7px;
+}
+
+.threews-tip--below .threews-tip__tail {
+  top: -7px;
+}
+
+.threews-tip--left .threews-tip__tail {
+  right: -7px;
+}
+
+.threews-tip--right .threews-tip__tail {
+  left: -7px;
+}
+
+/* The edge follows the tail's outer sides only, so none is drawn inside the bubble. */
+.threews-tip--over-picture.threews-tip--above .threews-tip__tail {
+  box-shadow: 1px 1px 0 0 var(--threews-edge-onlight);
+}
+
+.threews-tip--over-picture.threews-tip--below .threews-tip__tail {
+  box-shadow: -1px -1px 0 0 var(--threews-edge-onlight);
+}
+
+.threews-tip--over-picture.threews-tip--left .threews-tip__tail {
+  box-shadow: 1px -1px 0 0 var(--threews-edge-onlight);
+}
+
+.threews-tip--over-picture.threews-tip--right .threews-tip__tail {
+  box-shadow: -1px 1px 0 0 var(--threews-edge-onlight);
+}
+
+.threews-tip__title {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--threews-size-body);
+  font-weight: 600;
+  line-height: normal;
+  hyphens: auto;
+}
+
+.threews-tip__key {
+  display: flex;
+  box-sizing: border-box;
+  min-width: calc(22px * var(--threews-text-scale));
+  height: calc(22px * var(--threews-text-scale));
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: var(--threews-radius-xs);
+  background: var(--threews-accent-user-key);
+  font-family: inherit;
+  font-size: var(--threews-size-control);
+  font-weight: 600;
+}
+
+.threews-tip__line {
+  position: relative;
+  color: var(--threews-accent-user-text-quiet);
+  font-size: var(--threews-size-control);
+  font-weight: 400;
+  line-height: 1.4;
+  text-wrap: pretty;
+  hyphens: auto;
+}
+
+/* The halo follows the target's shape, breathes once for 1.2 s, then stays still.
+   Reduced motion disables the animation. */
+.threews-tip-halo {
+  position: fixed;
+  z-index: 19;
+  box-shadow: 0 0 6px 4px color-mix(in srgb, var(--threews-accent-user) 32%, transparent);
+  pointer-events: none;
+  animation: threews-tip-breathe 1.2s cubic-bezier(0, 0.55, 0.45, 1) 1 both;
+}
+
+.threews-tip-halo--leaving {
+  animation: threews-tip-out var(--threews-motion-fast) linear both;
+}
+
+@keyframes threews-tip-breathe {
+  0% {
+    opacity: 0;
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.threews-reduce-motion .threews-tip-halo:not(.threews-tip-halo--leaving) {
+  animation: none;
+}
+
+/* Forced colors drop shadows: the bubble keeps an outline and the halo a ring of its own. */
+@media (forced-colors: active) {
+  .threews-tip {
+    outline: 1px solid CanvasText;
+  }
+
+  .threews-tip__tail {
+    display: none;
+  }
+
+  .threews-tip-halo {
+    outline: 2px dashed Highlight;
+    outline-offset: 4px;
+  }
+}
+
+/* One bubble on screen: while it shows, the target's own tooltip would stand where it stands. */
+.threews-tip-shows .threews-tooltip {
+  visibility: hidden;
+}
