@@ -1,0 +1,15 @@
+{
+ "title": "Igbo cultural dance (with travel)",
+ "description": "The same performance as a 12-second clip with root motion kept: the dancer steps forward with the group.",
+ "license": "CC0-1.0",
+ "source": {
+  "title": "File:Beautiful Igbo cultural dancers.webm",
+  "page": "https://commons.wikimedia.org/wiki/File%3ABeautiful_Igbo_cultural_dancers.webm",
+  "author": "Akum20",
+  "license": "CC0",
+  "trim_s": [
+   0.0,
+   12.0
+  ]
+ }
+}
