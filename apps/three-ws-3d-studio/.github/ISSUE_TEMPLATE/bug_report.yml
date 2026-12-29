@@ -1,0 +1,39 @@
+name: Bug report
+description: A tool call, a skill, a bot template or a script didn't do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked for, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Where you used it
+      options:
+        - Grok Bot (Slack or Teams)
+        - Grok Build
+        - Cursor
+        - Another MCP client
+        - scripts/directory-check.mjs
+        - scripts/live-bot-run.mjs
+  - type: input
+    id: tool
+    attributes:
+      label: Tool and reason
+      description: The tool that failed and the reason it returned, if any.
+      placeholder: create_model, reason "lane_unavailable"
+  - type: input
+    id: template
+    attributes:
+      label: Skill or bot template
+      placeholder: three-ws-3d-studio skill, Product 3D and AR template
+  - type: textarea
+    id: logs
+    attributes:
+      label: Tool result, transcript or logs
+      description: Remove keys and links with signatures (X-Amz-Signature and similar) first.
+      render: json
