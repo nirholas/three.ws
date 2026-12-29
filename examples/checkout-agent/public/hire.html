@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hire an agent</title>
+<meta name="description" content="Send a payout in USDC on Base and a 3D agent starts work.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <div class="stage" id="stage"></div>
+  <section>
+    <form id="ask">
+      <h1>Hire an agent</h1>
+      <p>It makes a 3D model of anything you describe. Your payout starts it. It draws the idea, then spends part of its pay hiring another company's agent for the 3D work.</p>
+      <label for="brief">What should it make?</label>
+      <input id="brief" required minlength="3" maxlength="200" autocomplete="off" placeholder="A ceramic robot holding a gold coin">
+      <button>Get a price</button>
+    </form>
+    <div id="pay" hidden>
+      <p class="amount" id="amount"></p>
+      <p>Send exactly this much USDC on Base to the agent:</p>
+      <code class="box mono" id="to"></code>
+      <div class="pair"><button id="copyTo" type="button" class="quiet">Copy address</button><button id="copyAll" type="button">Copy payout request</button></div>
+    </div>
+    <div id="work" hidden>
+      <h1 id="title">On it</h1>
+      <p id="note"></p>
+      <ol class="steps" id="steps"></ol>
+    </div>
+    <div id="done" hidden>
+      <div class="pair"><button id="file" type="button">Download 3D file</button><button id="share" type="button" class="quiet">Copy link</button></div>
+    </div>
+    <p id="status" role="status"></p>
+    <footer>A demo by three.ws. Payouts are real USDC and cannot be refunded automatically.</footer>
+  </section>
+</main>
+<script type="module">
+import { $, api, copy, needInvite, play, reveal, say, steps, wait } from '/common.js';
+let agent;
+const show = (...ids) => { for (const s of ['ask', 'pay', 'work', 'done']) $(s).hidden = !ids.includes(s); };
+// The agent's body loads only while there is a job to do. A finished job shows just the trophy.
+function showAgent() {
+  if (agent) return;
+  agent = document.createElement('agent-3d');
+  for (const [k, v] of Object.entries({ body: 'https://three.ws/avatars/xbot.glb', mode: 'inline', kiosk: '', 'aria-label': '3D agent' })) agent.setAttribute(k, v);
+  agent.addEventListener('agent:ready', () => { agent.ready3d = true; play(agent, 'wave'); }, { once: true });
+  $('stage').append(agent);
+  import('https://three.ws/agent-3d/1.5/agent-3d.js').catch(() => {});
+}
+
+async function follow(id) {
+  let working = false;
+  for (;;) {
+    let job;
+    try { job = await api('jobs/' + id); } catch (err) {
+      if (err.code === 'no_job') { show('ask'); return say(err.message, true); }
+      say(err.message, true); await wait(5000); continue;
+    }
+    if (job.status === 'delivered') return deliver(job);
+    showAgent();
+    if (job.status === 'waiting') {
+      $('amount').textContent = job.display; $('to').textContent = job.payTo;
+      $('copyTo').onclick = () => copy(job.payTo, $('copyTo'));
+      $('copyAll').onclick = () => copy(`Send exactly ${Number(job.amount) / 1e6} USDC on Base to ${job.payTo}`, $('copyAll'));
+      show('pay'); say('Waiting for your payout…');
+    } else {
+      if (!working) { working = true; play(agent, 'think'); show('work'); }
+      progress(job); say(job.stage === 'hiring' || job.stage === 'modeling' ? 'The 3D agent is modeling. This takes up to a minute…' : '');
+    }
+    await wait(job.status === 'waiting' ? 3000 : 1500);
+  }
+}
+function progress(job) {
+  if (job.idea) { $('title').textContent = job.idea.title; $('note').textContent = job.idea.note; }
+  if (job.art && !document.querySelector('.art')) { const art = new Image(); art.className = 'art'; art.alt = 'Concept drawing'; art.src = job.art; if (agent) agent.style.display = 'none'; $('stage').append(art); }
+  steps($('steps'), job);
+}
+async function deliver(job) {
+  progress(job); show('work'); say('Loading the model…');
+  const view = document.createElement('div'); view.style.cssText = 'position:absolute;inset:0';
+  $('stage').append(view);
+  $('file').onclick = await reveal(view, job);
+  // Removing a body that is still loading makes it throw, so that one is only hidden.
+  if (agent?.ready3d) agent.remove(); else if (agent) agent.style.display = 'none';
+  document.querySelector('.art')?.remove();
+  if (!job.model) { $('title').textContent = job.design.title; $('note').textContent = 'The 3D agent could not make this one, so here is a trophy instead.'; $('steps').hidden = true; }
+  document.title = $('title').textContent;
+  $('share').onclick = () => copy(location.origin + '/hire?job=' + job.id, $('share'));
+  show('work', 'done'); say('');
+}
+$('ask').onsubmit = async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector('button'); button.disabled = true; say('Asking the agent…');
+  try { const job = await api('jobs', { brief: $('brief').value }); history.replaceState(null, '', '/hire?job=' + job.id + location.hash); follow(job.id).catch((err) => say(err.message, true)); }
+  catch (err) { say(err.message, true); }
+  button.disabled = false;
+};
+const id = new URLSearchParams(location.search).get('job');
+if (id) { show(); say('Loading…'); follow(id).catch((err) => say(err.message, true)); } else { showAgent(); needInvite($('ask').querySelector('button')); }
+</script>
+</body>
+</html>
