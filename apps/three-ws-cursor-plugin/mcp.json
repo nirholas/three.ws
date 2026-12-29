@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "three-ws": {
+      "type": "http",
+      "url": "https://three.ws/mcp/3d"
+    }
+  }
+}
