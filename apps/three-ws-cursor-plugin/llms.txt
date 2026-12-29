@@ -1,0 +1,33 @@
+# three.ws plugin for Cursor
+
+> A Cursor plugin that puts the whole three.ws 3D suite in the Cursor agent through one hosted MCP server: generate models, avatars, CAD parts, materials and scenes; retexture, remesh, segment, rig and animate them; render, inspect and print-check them; export to AR or OpenUSD; and search a free catalog of ready-made assets. Free, with a free three.ws account.
+
+The plugin has no local code: it is configuration plus Markdown in the Cursor plugin format (`.cursor-plugin/plugin.json`, `mcp.json`, `rules/`, `skills/`, `commands/`). It points Cursor at the hosted server and bundles rules, slash commands and skills that teach the agent when to use which tool. The tool list is served by three.ws at run time. Apache-2.0.
+
+## For AI agents
+
+- MCP server (Streamable HTTP, MCP OAuth): https://three.ws/mcp/3d
+  An `Authorization: Bearer <API key>` header also works; keys come from https://three.ws/dashboard/api
+- Server only, without the plugin: add it under `mcpServers` in `~/.cursor/mcp.json` (see Install below)
+
+## Docs
+
+- [README](README.md): install, tools, rules, commands and disclosures
+- [Install](README.md#install)
+- [What the agent gets](README.md#what-the-agent-gets): the server's tools
+- [Rules](README.md#rules)
+- [Commands](README.md#commands)
+- [Bundled skills](README.md#bundled-skills)
+- [Disclosures](README.md#disclosures): network calls, data handling, credentials, rate limits
+- [FAQ](README.md#faq)
+- [CHANGELOG.md](CHANGELOG.md)
+- [AGENTS.md](AGENTS.md): guidance for coding agents
+- [three.ws MCP docs](https://three.ws/docs/mcp)
+
+## Project
+
+- [Source](https://github.com/nirholas/three-ws-cursor-plugin)
+- [Issues](https://github.com/nirholas/three-ws-cursor-plugin/issues)
+- [Homepage](https://three.ws/docs/mcp)
+- [three.ws](https://three.ws): the platform this is part of; the plugin is exported from the three.ws monorepo (`integrations/cursor/three-ws`)
+- [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)
