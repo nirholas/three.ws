@@ -1,0 +1,321 @@
+{
+	"$comment": "Directory of hosted three.ws Model Context Protocol servers. Every endpoint speaks MCP over Streamable HTTP (JSON-RPC 2.0, POST). Dozens more install-and-run servers are published on npm under the @three-ws scope; find all of them in the official MCP registry.",
+	"name": "three.ws",
+	"description": "The 3D agent economy: generate, rig, and animate 3D avatars and worlds; pay and get paid per call with x402 (USDC on Solana and Base); read live crypto market and on-chain intelligence.",
+	"website": "https://three.ws",
+	"documentation": "https://three.ws/docs/mcp",
+	"setup": {
+		"command": "npx @three-ws/cli setup",
+		"description": "One command signs you in (OAuth or API key), writes these servers into Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, Codex, Gemini CLI or Hermes, prints a ready Grok Bot connector (npx @three-ws/cli setup --client grok-bot), and verifies each with a live tools/list.",
+		"documentation": "https://three.ws/docs/cli"
+	},
+	"clients": {
+		"$comment": "three.ws extension, not part of any MCP spec: per-client setup hints so an agent can connect without a human. Consumers must ignore unknown fields. Each recommendedServer is an endpoint listed in servers[].",
+		"documentation": "https://three.ws/connect",
+		"claude": {
+			"name": "Claude (claude.ai and Claude desktop)",
+			"recommendedServer": "https://three.ws/api/mcp",
+			"auth": "oauth2.1",
+			"settings": {
+				"where": "Customize, Connectors, Add custom connector",
+				"fields": {
+					"name": "three.ws",
+					"url": "https://three.ws/api/mcp"
+				}
+			},
+			"deepLink": "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=three.ws&connectorUrl=https%3A%2F%2Fthree.ws%2Fapi%2Fmcp",
+			"guide": "https://three.ws/connect"
+		},
+		"claude-code": {
+			"name": "Claude Code",
+			"recommendedServer": "https://three.ws/api/mcp",
+			"auth": "oauth2.1",
+			"settings": {
+				"where": "claude mcp add, or /mcp inside Claude Code",
+				"fields": {
+					"name": "three-ws-main",
+					"url": "https://three.ws/api/mcp"
+				}
+			},
+			"command": "claude mcp add --transport http three-ws-main https://three.ws/api/mcp",
+			"guide": "https://three.ws/connect?client=claude-code"
+		},
+		"chatgpt": {
+			"name": "ChatGPT",
+			"recommendedServer": "https://three.ws/api/mcp",
+			"auth": "oauth2.1",
+			"settings": {
+				"where": "Settings, Apps and Connectors, Advanced settings (turn on Developer mode), then Create",
+				"fields": {
+					"name": "three.ws",
+					"url": "https://three.ws/api/mcp",
+					"authentication": "OAuth"
+				}
+			},
+			"guide": "https://three.ws/connect"
+		},
+		"cursor": {
+			"name": "Cursor",
+			"recommendedServer": "https://three.ws/api/mcp",
+			"auth": "oauth2.1",
+			"settings": {
+				"where": "mcp.json or the Add to Cursor button on the connect page",
+				"config": {
+					"mcpServers": {
+						"three-ws": {
+							"url": "https://three.ws/api/mcp"
+						}
+					}
+				}
+			},
+			"guide": "https://three.ws/connect"
+		},
+		"vscode": {
+			"name": "VS Code",
+			"recommendedServer": "https://three.ws/api/mcp",
+			"auth": "oauth2.1",
+			"settings": {
+				"where": ".vscode/mcp.json or the Add to VS Code button on the connect page",
+				"config": {
+					"servers": {
+						"three-ws": {
+							"type": "http",
+							"url": "https://three.ws/api/mcp"
+						}
+					}
+				}
+			},
+			"guide": "https://three.ws/connect"
+		},
+		"grok-bot": {
+			"name": "Grok Bot (xAI)",
+			"recommendedServer": "https://three.ws/api/mcp-grok",
+			"auth": "none",
+			"authUpgrade": {
+				"mode": "oauth2.1",
+				"url": "https://three.ws/api/mcp-grok?auth=oauth",
+				"adds": "making and rigging 3D models as the free account, plus the account's agent, memory, skill and avatar tools; never a wallet or payment tool"
+			},
+			"settings": {
+				"where": "Connectors, add a custom MCP connector",
+				"fields": {
+					"transport": "streamable-http",
+					"url": "https://three.ws/api/mcp-grok",
+					"authentication": "none"
+				},
+				"note": "The URL must be public: Grok Bot connects from xAI's cloud, so a localhost URL never works."
+			},
+			"skill": "https://three.ws/grok-skill.md",
+			"guide": "https://three.ws/grok"
+		},
+		"ibm-bob": {
+			"name": "IBM Bob",
+			"recommendedServer": "https://three.ws/api/mcp-studio",
+			"auth": "none",
+			"authUpgrade": {
+				"mode": "oauth2.1",
+				"url": "https://three.ws/api/mcp-studio?auth=oauth",
+				"adds": "making and rigging 3D models as your free three.ws account, through Bob's built-in OAuth on first connect"
+			},
+			"settings": {
+				"where": ".bob/mcp.json in the project, or ~/.bob/settings/mcp.json for every workspace (Bob panel, MCP tab, Edit Project MCP or Edit Global MCP)",
+				"config": {
+					"mcpServers": {
+						"three-ws": {
+							"type": "streamable-http",
+							"url": "https://three.ws/api/mcp-studio"
+						}
+					}
+				},
+				"note": "Bob Shell reads the same files but names the URL key httpURL."
+			},
+			"guide": "https://three.ws/connect?client=bob&server=three-ws-studio"
+		}
+	},
+	"registry": "https://registry.modelcontextprotocol.io/?q=io.github.nirholas",
+	"x402Catalog": "https://three.ws/.well-known/x402.json",
+	"agentCard": "https://three.ws/.well-known/agent-card.json",
+	"llms": "https://three.ws/llms.txt",
+	"servers": [
+		{
+			"name": "three.ws",
+			"endpoint": "https://three.ws/api/mcp",
+			"transport": "streamable-http",
+			"auth": "OAuth 2.1 (end-user), API key (server-to-server), or x402 pay-per-call",
+			"description": "Avatars, glTF/GLB validation and inspection, agent data, memory, and copy-trading tools.",
+			"documentation": "https://three.ws/docs/mcp",
+			"resources": [
+				"three://me",
+				"three://agents",
+				"three://marketplace",
+				"three://models",
+				"three://wallets",
+				"three://launches",
+				"three://x402/services"
+			],
+			"resourceTemplates": [
+				"three://agents/{agentId}",
+				"three://agents/{agentId}/wallet",
+				"three://agents/{agentId}/usage",
+				"three://agents/{agentId}/chat",
+				"three://agents/{agentId}/runs",
+				"three://agents/{agentId}/runs/{runId}",
+				"three://agents/{agentId}/orders",
+				"three://agents/{agentId}/dca",
+				"three://agents/{agentId}/intents",
+				"three://agents/{agentId}/earnings"
+			],
+			"prompts": [
+				"get-started",
+				"create-agent",
+				"trade",
+				"launch-token",
+				"hire-agent",
+				"review-costs",
+				"setup-automations",
+				"setup-dca",
+				"explore-marketplace",
+				"explore-x402",
+				"earn-yield",
+				"perps",
+				"predictions",
+				"embed-avatar",
+				"agent-get-started",
+				"agent-report",
+				"market-brief"
+			]
+		},
+		{
+			"name": "three.ws (unified)",
+			"endpoint": "https://three.ws/mcp",
+			"transport": "streamable-http",
+			"auth": "OAuth 2.1 (one sign-in for every tool), API key (server-to-server), or x402 pay-per-call",
+			"description": "One endpoint for the whole platform: the 3D studio, avatars, agent wallets, marketplace, trading and intelligence tools behind one sign-in, with the policy tiers deciding which are on.",
+			"documentation": "https://three.ws/docs/mcp"
+		},
+		{
+			"name": "three.ws 3D suite",
+			"endpoint": "https://three.ws/mcp/3d",
+			"transport": "streamable-http",
+			"auth": "a free three.ws account: OAuth 2.1 (one sign-in) or an API key. Catalog search, docs search and job status also answer without one. No payment is ever taken",
+			"signIn": "https://three.ws/mcp/3d",
+			"description": "Every three.ws 3D tool on one endpoint: text, image and CAD generation, avatars, retexture, remesh, segment, rig, animate, pose, render, inspect, print-check, AR and OpenUSD export, interactive scenes and the asset catalog. Free with an account.",
+			"documentation": "https://three.ws/docs/mcp#3d-suite"
+		},
+		{
+			"name": "3D Studio",
+			"endpoint": "https://three.ws/api/mcp-3d",
+			"transport": "streamable-http",
+			"auth": "OAuth 2.1 or x402 pay-per-call",
+			"description": "Paid text-to-3D and image-to-3D generation, rigging, retexture, and optimization.",
+			"documentation": "https://three.ws/docs/mcp-3d-studio",
+			"resources": ["three://me", "three://agents", "three://models"],
+			"resourceTemplates": ["three://agents/{agentId}", "three://assets/{id}"],
+			"prompts": ["get-started", "generate-3d", "3d-print", "print-in-color"]
+		},
+		{
+			"name": "3D Studio (free)",
+			"endpoint": "https://three.ws/api/mcp-studio",
+			"transport": "streamable-http",
+			"auth": "none to connect, search the catalog and check jobs; a free three.ws account (OAuth 2.1 or an API key) to make or rig a model",
+			"signIn": "https://three.ws/api/mcp-studio?auth=oauth",
+			"description": "Free text-to-3D, image-to-3D, rigged avatars, persistent talking personas, and a search of the ready-made asset catalog. Making a model needs a free three.ws account; nothing to pay, and new models stay unlisted until you publish them.",
+			"documentation": "https://three.ws/docs/mcp-studio",
+			"prompts": ["agent-get-started", "daily-3d-brief", "asset-pack", "avatar-from-photo"]
+		},
+		{
+			"name": "Grok",
+			"endpoint": "https://three.ws/api/mcp-grok",
+			"transport": "streamable-http",
+			"auth": "none to connect and search the catalog; a free three.ws account (OAuth 2.1 or a connector API key) to make or rig a model and for the account's agent tools",
+			"signIn": "https://three.ws/api/mcp-grok?auth=oauth",
+			"description": "One connector URL for Grok Bot and the xAI API: the free 3D studio with agent-ready links and no widgets (sign in with a free account to make models), plus your agents, their memory and skills once signed in. Never lists a wallet or payment tool.",
+			"documentation": "https://three.ws/docs/grok",
+			"prompts": ["agent-get-started", "daily-3d-brief", "asset-pack", "avatar-from-photo"]
+		},
+		{
+			"name": "3D Studio for teams",
+			"endpoint": "https://three.ws/api/mcp-studio/teams",
+			"transport": "streamable-http",
+			"auth": "a free three.ws account: OAuth 2.1 (sign in once; the account is the workspace) or a connector API key. Connecting without one lists the tools, and each tool answers with how to sign in",
+			"signIn": "https://three.ws/api/mcp-studio/teams?auth=oauth",
+			"description": "3D production for business teams in Grok Bot, Slack and Teams: text, photos or a sketch to a GLB, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. No payments and no crypto.",
+			"documentation": "https://three.ws/docs/grok-bot-3d-studio"
+		},
+		{
+			"name": "Agent wallet",
+			"endpoint": "https://three.ws/api/mcp-agent",
+			"transport": "streamable-http",
+			"auth": "OAuth 2.1",
+			"description": "The agent's custodial wallet: check balance, find and pay x402 services, monetize an endpoint.",
+			"documentation": "https://three.ws/docs/mcp-agent",
+			"resources": [
+				"three://me",
+				"three://agents",
+				"three://wallets",
+				"three://launches",
+				"three://marketplace",
+				"three://x402/services"
+			],
+			"resourceTemplates": [
+				"three://agents/{agentId}",
+				"three://agents/{agentId}/wallet",
+				"three://agents/{agentId}/usage",
+				"three://agents/{agentId}/runs",
+				"three://agents/{agentId}/runs/{runId}",
+				"three://agents/{agentId}/orders",
+				"three://agents/{agentId}/dca",
+				"three://agents/{agentId}/intents",
+				"three://agents/{agentId}/earnings"
+			],
+			"prompts": [
+				"get-started",
+				"setup-wallet",
+				"hire-agent",
+				"sell-a-skill",
+				"setup-dca",
+				"explore-marketplace",
+				"explore-x402",
+				"perps",
+				"predictions",
+				"agent-report"
+			]
+		},
+		{
+			"name": "x402 Bazaar",
+			"endpoint": "https://three.ws/api/mcp-bazaar",
+			"transport": "streamable-http",
+			"auth": "OAuth 2.1 or x402",
+			"description": "Discover, browse, and price paid agent services across the x402 facilitator network.",
+			"documentation": "https://three.ws/docs/mcp-x402-bazaar",
+			"resources": ["three://me", "three://x402/services", "three://marketplace"],
+			"resourceTemplates": [],
+			"prompts": ["get-started", "hire-agent", "explore-marketplace", "explore-x402"]
+		},
+		{
+			"name": "Oracle",
+			"endpoint": "https://three.ws/api/mcp-oracle",
+			"transport": "streamable-http",
+			"auth": "none for the read tools; OAuth 2.1 for oracle_arm_watch and oracle_watch_status",
+			"description": "The Oracle conviction signal on pump.fun launches: free scores, backtest and wins, plus arming an agent on the live stream inside a spend limit.",
+			"documentation": "https://three.ws/docs/oracle",
+			"prompts": []
+		},
+		{
+			"name": "pump.fun",
+			"endpoint": "https://three.ws/api/pump-fun-mcp",
+			"transport": "streamable-http",
+			"auth": "none for the read-only tools; API key or x402 for pumpfun_upload_metadata",
+			"description": "Free pump.fun and Solana token tools: holders, trades, curve, intel. One write: metadata upload.",
+			"documentation": "https://three.ws/docs/mcp"
+		},
+		{
+			"name": "IBM x402",
+			"endpoint": "https://three.ws/api/ibm-mcp",
+			"transport": "streamable-http",
+			"auth": "x402 pay-per-call (authenticated three.ws principals call without per-call payment)",
+			"description": "Pay-per-use IBM Granite AI.",
+			"documentation": "https://three.ws/docs/ibm-x402-mcp"
+		}
+	]
+}
