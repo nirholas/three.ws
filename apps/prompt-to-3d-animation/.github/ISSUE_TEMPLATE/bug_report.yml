@@ -1,0 +1,35 @@
+name: Bug report
+description: Something went wrong with a run, the capture, or the export
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got instead.
+    validations:
+      required: true
+  - type: input
+    id: move
+    attributes:
+      label: Move and options
+      placeholder: '"a zombie walk" --style "slow and stiff" --lite'
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How you ran it
+      options:
+        - Web page (npm run web)
+        - Terminal (npm start)
+        - Tests (npm test)
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Node 22.13, Chrome 140, macOS 15, GPU or CPU only
+  - type: textarea
+    id: report
+    attributes:
+      label: report.json or logs
+      description: From output/<move>/. Remove any secrets first.
+      render: json
