@@ -1,0 +1,27 @@
+{
+	"name": "@three-ws/fleet-console",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Checks whether the links, demos and npm packages named in a GitHub owner's repositories really work. Dashboard, command line and MCP server.",
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "apps/fleet-console"
+	},
+	"type": "module",
+	"main": "./src/server.js",
+	"bin": {
+		"fleet-console": "src/cli.js",
+		"fleet-console-mcp": "src/mcp.js"
+	},
+	"scripts": {
+		"start": "node src/server.js",
+		"scan": "node src/cli.js scan",
+		"mcp": "node src/mcp.js",
+		"test": "node --test test/*.test.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	}
+}
