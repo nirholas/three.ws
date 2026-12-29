@@ -1,0 +1,71 @@
+{
+	"name": "@three-ws/blender-mcp",
+	"version": "0.6.0",
+	"mcpName": "io.github.nirholas/blender-mcp",
+	"description": "Drive the Blender on your machine from any AI agent, headless. Inspect a 3D file, convert between GLB/glTF/FBX/OBJ/STL/PLY/DAE/USD/Alembic/.blend, render a preview that comes back inline so the assistant can see it, run a bpy script against a scene, and generate a model from a text prompt through the Forge pipeline on three.ws with a free three.ws account. Keeps a live scene between calls under the tool names blender-kiln calls, with CC0 models, textures and HDRIs from three.ws and Poly Haven. Meshopt- and Draco-compressed glTF is decoded automatically. No GUI, no add-on to install.",
+	"type": "module",
+	"author": "nirholas <support@three.ws>",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/blender-mcp"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"keywords": [
+		"3d",
+		"ai-agent",
+		"blender",
+		"blender-kiln",
+		"bpy",
+		"decimate",
+		"draco",
+		"fbx",
+		"glb",
+		"gltf",
+		"headless",
+		"mcp",
+		"meshopt",
+		"model-context-protocol",
+		"optimization",
+		"polyhaven",
+		"render",
+		"three.ws",
+		"usd"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"server.json",
+		"README.md",
+		"LICENSE"
+	],
+	"bin": {
+		"blender-mcp": "src/index.js"
+	},
+	"main": "./src/index.js",
+	"exports": {
+		".": "./src/index.js"
+	},
+	"engines": {
+		"node": "^22.20.0 || >=24.5.0"
+	},
+	"scripts": {
+		"start": "node src/index.js",
+		"test": "node --test \"test/**/*.test.mjs\"",
+		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
+	},
+	"dependencies": {
+		"@gltf-transform/core": "^4.4.0",
+		"@gltf-transform/extensions": "^4.5.1",
+		"@modelcontextprotocol/sdk": "^1.29.0",
+		"draco3dgltf": "^1.5.7",
+		"meshoptimizer": "^1.2.0",
+		"zod": "^4.6.7"
+	}
+}
