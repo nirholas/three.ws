@@ -1,0 +1,23 @@
+three.ws Agent Evals
+Copyright 2026 nirholas and the three.ws contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product is derived from Convai Evals (https://github.com/Conv-AI/convai-evals), Copyright
+Convai Technologies Inc., licensed under the Apache License, Version 2.0.
+
+Changes made by three.ws (2026-12-02): the files were modified for three.ws.
+
+  - Replaced the Convai transport with a client for the three.ws API: agent chat over server-sent
+    events (/api/chat), speech recognition (/api/asr), speech synthesis (/api/tts/speak) and the agent
+    directory (/api/agents, /api/agents/public) (src/client/).
+  - Voice turns are synthesized to a 16 kHz WAV, transcribed, and then sent to the agent as chat.
+  - Replaced "abstain" and "no call" checks with checks on the agent's actions, and replaced
+    Convai-specific failure reasons with ones that match the three.ws API (src/analysis/).
+  - Replaced the Convai LLM judge with a judge that is a three.ws agent chat (src/runner/judge.ts).
+  - Removed the lipsync, priority-preemption and dynamic-context scenarios, which depend on Convai
+    features three.ws agents do not have.
+  - Rewrote the scenario schema, report schema, examples, recipes and documentation for three.ws
+    agents, and rebranded the CLI and web interface. Removed Convai's names, marks and sample
+    characters.
+  - Ported the code to TypeScript that runs directly on Node 22.18 or newer.
