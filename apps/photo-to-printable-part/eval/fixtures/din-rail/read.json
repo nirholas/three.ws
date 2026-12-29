@@ -1,0 +1,112 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "TS35 DIN rail section",
+    "purpose": "A 100 mm long printed section of this rail to mount one module.",
+    "overall_mm": {
+      "x": 35.0,
+      "y": 100.0,
+      "z": 7.5
+    },
+    "features": [
+      {
+        "id": "hat_profile",
+        "kind": "rib",
+        "description": "Top-hat profile: a flat base, two walls, and two outward lips at the top.",
+        "dimensions": [
+          {
+            "name": "rail_w",
+            "value_mm": 35.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "rail_l",
+            "value_mm": 100.0,
+            "source": "measured",
+            "confidence": 0.95,
+            "basis": "asked for in the purpose"
+          },
+          {
+            "name": "depth",
+            "value_mm": 7.5,
+            "source": "assumed",
+            "confidence": 0.7,
+            "basis": "EN 60715 TS35 x 7.5; the photo shows only the top"
+          },
+          {
+            "name": "sheet_t",
+            "value_mm": 1.0,
+            "source": "assumed",
+            "confidence": 0.7,
+            "basis": "EN 60715 TS35 x 7.5"
+          },
+          {
+            "name": "base_w",
+            "value_mm": 27.0,
+            "source": "assumed",
+            "confidence": 0.6,
+            "basis": "EN 60715 TS35: 27 mm across the base; the base strip is about 0.75 x the width in the photo"
+          }
+        ],
+        "position": "along Y, base on Z=0",
+        "fit": "slide",
+        "mates_with": "DIN modules clip over the lips"
+      },
+      {
+        "id": "slots",
+        "kind": "slot",
+        "description": "Row of long slots along the base for mounting screws.",
+        "dimensions": [
+          {
+            "name": "slot_l",
+            "value_mm": 18.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.51 x the rail width in the photo"
+          },
+          {
+            "name": "slot_w",
+            "value_mm": 5.2,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.15 x the rail width; 5.2 mm suits M5 screws"
+          },
+          {
+            "name": "slot_pitch",
+            "value_mm": 25.0,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "about 0.73 x the rail width between slot centres"
+          }
+        ],
+        "position": "centred along the base",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "mirror across X = 0"
+    ],
+    "load_axis": "z",
+    "load_note": "Modules pull away from the panel against the lips.",
+    "stress_axes": [
+      "x"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0,
+        "elevation_deg": 90
+      }
+    ],
+    "questions": [
+      "Is this the 7.5 mm deep rail or the 15 mm deep one? Only the top is visible."
+    ]
+  },
+  "usage": {}
+}
