@@ -1,0 +1,52 @@
+// Gateway rotation for decentralised content (src/ipfs.js).
+//
+// A CID is served identically by every IPFS gateway, and any one gateway can
+// rate-limit a browser. uriCandidates lets a caller walk the whole list,
+// including when the URL already names a gateway.
+
+import { describe, it, expect } from 'vitest';
+
+import { uriCandidates, resolveURI } from '../src/ipfs.js';
+
+describe('uriCandidates', () => {
+	it('expands an ipfs:// URI across every gateway, primary first', () => {
+		const out = uriCandidates('ipfs://bafyCID/model.glb');
+		expect(out.length).toBeGreaterThan(1);
+		expect(out[0]).toBe(resolveURI('ipfs://bafyCID/model.glb'));
+		expect(new Set(out).size).toBe(out.length);
+		for (const url of out) expect(url.endsWith('bafyCID/model.glb')).toBe(true);
+	});
+
+	it('re-extracts the CID from a URL whose gateway was already chosen', () => {
+		const out = uriCandidates('https://4everland.io/ipfs/bafyCID');
+		// The caller's own choice stays first (most likely warm in a CDN), and the
+		// other gateways follow as recovery options.
+		expect(out[0]).toBe('https://4everland.io/ipfs/bafyCID');
+		expect(out.length).toBeGreaterThan(1);
+		expect(out.some((url) => url.startsWith('https://ipfs.filebase.io/ipfs/bafyCID'))).toBe(true);
+	});
+
+	// Cloudflare's gateways fail DNS; ipfs.io and its sibling hosts answer every
+	// programmatic read with 429. pump.fun still hands out ipfs.io URLs.
+	it.each(['cloudflare-ipfs.com', 'ipfs.io', 'dweb.link', 'w3s.link', 'nftstorage.link'])(
+		'rewrites the retired gateway host %s onto a live one',
+		(host) => {
+			const out = uriCandidates(`https://${host}/ipfs/bafyCID`);
+			expect(out.every((url) => !url.startsWith(`https://${host}/`))).toBe(true);
+			expect(out.every((url) => url.endsWith('bafyCID'))).toBe(true);
+		},
+	);
+
+	it('returns one entry for a plain URL so callers can loop unconditionally', () => {
+		expect(uriCandidates('https://cdn.example/model.glb')).toEqual(['https://cdn.example/model.glb']);
+	});
+
+	it('resolves an ar:// URI to its single gateway', () => {
+		expect(uriCandidates('ar://TX123')).toEqual(['https://arweave.net/TX123']);
+	});
+
+	it('returns nothing for an empty URI', () => {
+		expect(uriCandidates('')).toEqual([]);
+		expect(uriCandidates(null)).toEqual([]);
+	});
+});
