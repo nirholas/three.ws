@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "The pin, stop flange and tongue are fused on a shared axis parallel to Y, flange rim on Z=0, in the in-use pose. The pin is a plain undersize shaft for the 5 mm hole; the tongue is a rectangular blade with a semicircular side-view nose, left at measured size because the shelf only bears on its top.",
+    "code": "pin_d = 5.0  # measured: given pin diameter = 5 mm (cabinet hole)\npin_l = 16.6  # derived: 298 px against 90 px for the 5 mm pin diameter, photo 2\nflange_d = 8.2  # derived: 148 px against 90 px for the 5 mm pin diameter, photo 2\nflange_t = 1.2  # derived: 22 px against 90 px for the 5 mm pin diameter, photo 2\ntongue_l = 12.9  # derived: 233 px against 90 px for the 5 mm pin diameter, photo 2\ntongue_h = 3.2  # derived: 58 px against 90 px for the 5 mm pin diameter, photo 2\ntongue_w = 4.0  # derived: photo 1 oblique, about 66/82 of the 5 mm pin, foreshortened\ntongue_end_r = 1.6  # derived: photo 2, tip rounds over the full tongue height\n\n# Plain shaft, not threaded: printed undersize so it enters the 5 mm hole.\npin_r = (pin_d - SHAFT_CLEARANCE) / 2\nflange_r = flange_d / 2\n# Flange is the tallest feature; its rim rests on the XY plane.\naxis_z = flange_r\n# Internal only, so the outer sizes stay exact and the fuse stays one solid.\nfuse_overlap = 0.05\n\n# Along Y, centred on Y = 0. Free pin end is +Y; tongue tip (front) is -Y.\nhalf_y = (pin_l + flange_t + tongue_l) / 2\npin_end_y = half_y\npin_root_y = pin_end_y - pin_l\nflange_inner_y = pin_root_y - flange_t\ntongue_tip_y = flange_inner_y - tongue_l\n\npin_center_y = pin_end_y - pin_l / 2 - fuse_overlap / 2\nflange_center_y = (pin_root_y + flange_inner_y) / 2\nnose_center_y = tongue_tip_y + tongue_end_r\ntongue_straight_l = tongue_l - tongue_end_r\ntongue_straight_center_y = (nose_center_y + flange_inner_y) / 2 + fuse_overlap / 2\n\n# Cylinders are born on Z, then turned onto Y (pin, flange) or X (nose).\npin = (\n    Pos(0, pin_center_y, axis_z)\n    * Rot(90, 0, 0)\n    * Cylinder(radius=pin_r, height=pin_l + fuse_overlap)\n)\nflange = (\n    Pos(0, flange_center_y, axis_z)\n    * Rot(90, 0, 0)\n    * Cylinder(radius=flange_r, height=flange_t)\n)\n# Shelf bears on the top face, so the tongue is not reduced by a slide gap.\n# Keep tongue_end_r equal to tongue_h / 2 so the nose meets the blade flush.\ntongue_shank = Pos(0, tongue_straight_center_y, axis_z) * Box(\n    tongue_w, tongue_straight_l + fuse_overlap, tongue_h\n)\ntongue_nose = (\n    Pos(0, nose_center_y, axis_z)\n    * Rot(0, 90, 0)\n    * Cylinder(radius=tongue_end_r, height=tongue_w)\n)\n\nwith BuildPart() as shelf_pin:\n    add(pin)\n    add(flange)\n    add(tongue_shank)\n    add(tongue_nose)\nresult = shelf_pin.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 4157,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1008,
+    "reasoning_tokens": 16400,
+    "cost_usd": 0.11103400000000001,
+    "cost_source": "api",
+    "seconds": 240.82470930499767,
+    "note": ""
+  }
+}
