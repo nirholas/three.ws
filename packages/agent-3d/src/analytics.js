@@ -1,0 +1,310 @@
+// Analytics — PostHog identity + a typed, documented event taxonomy.
+//
+// The three.ws site loads PostHog, and only after the visitor accepts analytics in
+// the cookie banner; before that nothing is collected. This module adds:
+//   1. Identity      — identifyUser() / resetIdentity() (call after auth resolves).
+//   2. Event catalog  — ANALYTICS_EVENTS: the single source of truth for every
+//                       product-meaningful event name + its documented props.
+//   3. track()        — a validating facade. Unknown events are rejected (and
+//                       surfaced in dev) so the taxonomy can't silently drift.
+//   4. Funnels        — trackFunnelStep() for ordered conversion journeys
+//                       (landing → connect-wallet → action → success).
+//   5. Errors         — trackError() to capture handled boundary failures with
+//                       context, so reliability shows up alongside behaviour.
+//
+// Privacy: never pass raw wallet addresses or other PII as props — use
+// shortWallet() to truncate. Every call is a no-op when window.posthog isn't
+// loaded (embed pages, ad-blockers) so callers can fire-and-forget and analytics
+// can never break the app.
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Event taxonomy — the documented catalog. Keys are stable event names sent to
+// PostHog; comments describe the props each event should carry. Group by journey.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { shortAddress as shortWallet } from './shared/address.js';
+
+export const ANALYTICS_EVENTS = Object.freeze({
+	// ── Acquisition ──────────────────────────────────────────────────────────
+	/** Landing/home surfaced. props: { referrer?, utm_source?, path? } */
+	LANDING_VIEWED: 'landing_viewed',
+	/** A primary CTA was clicked. props: { cta: string, location: string } */
+	CTA_CLICKED: 'cta_clicked',
+
+	// ── Activation ───────────────────────────────────────────────────────────
+	/** Wallet connect initiated. props: { provider?: string } */
+	WALLET_CONNECT_STARTED: 'wallet_connect_started',
+	/** Wallet connected. props: { provider?, wallet_short?, chain? } */
+	WALLET_CONNECT_SUCCEEDED: 'wallet_connect_succeeded',
+	/** Wallet connect failed. props: { provider?, reason? } */
+	WALLET_CONNECT_FAILED: 'wallet_connect_failed',
+	/** An agent was created. props: { agent_id?, source? } */
+	AGENT_CREATED: 'agent_created',
+	/** A create-wizard template was applied. props: { source, template } */
+	CREATE_AGENT_TEMPLATE_USED: 'create_agent_template_used',
+	/** The persona interview produced (or failed to produce) a profile. props: { source, ok, questions_answered? } */
+	PERSONA_INTERVIEW_GENERATE: 'persona_interview_generate',
+	/** A recorded voice sample was cloned onto the agent. props: { agent_id?, billing?, source? } */
+	VOICE_CLONE_BOUND: 'agent_voice_clone_bound',
+	/** First embed/snippet generated for an agent. props: { agent_id?, embed_kind? } */
+	EMBED_GENERATED: 'embed_generated',
+
+	// ── Agent coin launch funnel (ordered - see FUNNELS.agentLaunch) ─────────
+	/** The owner saw the draft coin plan card. props: { agent_id?, auto_drafted? } */
+	PLAN_VIEWED: 'plan_viewed',
+	/** The owner saved a change to the coin plan. props: { agent_id?, network? } */
+	PLAN_EDITED: 'plan_edited',
+	/** The agent's launch wallet holds enough SOL for a launch. props: { agent_id? } */
+	WALLET_FUNDED: 'wallet_funded',
+	/** The launch confirmation screen opened. props: { agent_id?, source? } */
+	LAUNCH_CONFIRM_OPENED: 'launch_confirm_opened',
+	/** A launch transaction was submitted for signing. props: { agent_id?, network? } */
+	LAUNCH_SUBMITTED: 'launch_submitted',
+	/** The launch confirmed on chain. props: { agent_id?, network? } */
+	LAUNCH_SUCCEEDED: 'launch_succeeded',
+
+	// ── Upgrade / paywall funnel (ordered — see FUNNELS.upgrade) ─────────────
+	/** A paywall prompt was shown at a free-lane limit. props:
+	 *  { feature?, reason?, pay_per_use_usd? } */
+	UPGRADE_GATE_SHOWN: 'upgrade_gate_shown',
+	/** User chose the contextual "Pay per use" path from the gate. props:
+	 *  { feature?, action?, pay_per_use_usd? } */
+	UPGRADE_PAY_PER_USE_CLICKED: 'upgrade_pay_per_use_clicked',
+	/** The gated action completed after a gate was shown — the conversion. props:
+	 *  { feature?, path: 'pay_per_use', usd? } */
+	UPGRADE_CONVERTED: 'upgrade_converted',
+
+	// ── Engagement ───────────────────────────────────────────────────────────
+	/** Marketplace search/filter used. props: { query_len?, filters? } */
+	MARKETPLACE_SEARCHED: 'marketplace_searched',
+	/** An agent profile was opened. props: { agent_id? } */
+	AGENT_PROFILE_VIEWED: 'agent_profile_viewed',
+	/** Visualizer/dashboard surface opened. props: { surface: string } — name
+	 *  surfaces as `category:name` (e.g. 'dashboard:monetize', 'visualizer:galaxy')
+	 *  so insights group cleanly across surfaces. */
+	SURFACE_OPENED: 'surface_opened',
+
+	// ── Creator monetization funnel (ordered — see FUNNELS.creator) ──────────
+	/** Creator dashboard opened / "become a creator" intent. props: { agent_count?, has_prices? } */
+	CREATOR_ONBOARDING_STARTED: 'creator_onboarding_started',
+	/** A skill price (or pricing rule) was saved. props: { agent_id?, skill?, price_usdc?, gate_type?, is_first? } */
+	CREATOR_PRICE_SET: 'creator_price_set',
+	/** A payout wallet was configured for an agent. props: { agent_id?, network? } */
+	CREATOR_PAYOUT_CONFIGURED: 'creator_payout_configured',
+	/** The creator's first observed sale surfaced in the dashboard. props: { agent_id?, revenue_usd? } */
+	CREATOR_FIRST_SALE: 'creator_first_sale',
+
+	// ── Share (this module's own instrumentation surface) ────────────────────
+	/** Share card flow opened. props: { kind: string, entity_id? } */
+	SHARE_CARD_OPENED: 'share_card_opened',
+	/** A share action fired. props: { kind, channel: 'copy'|'download'|'native'|'x', entity_id? } */
+	SHARE_CARD_ACTION: 'share_card_action',
+
+	// ── Errors ───────────────────────────────────────────────────────────────
+	/** A handled error at a boundary. props: { context, message, code?, status? } */
+	ERROR_OCCURRED: 'error_occurred',
+});
+
+const _eventValues = new Set(Object.values(ANALYTICS_EVENTS));
+
+/**
+ * Ordered conversion funnels. Each is a list of event names from
+ * ANALYTICS_EVENTS; trackFunnelStep() tags events with their funnel + step index
+ * so PostHog funnel insights line up without per-call configuration.
+ */
+export const FUNNELS = Object.freeze({
+	activation: [
+		ANALYTICS_EVENTS.LANDING_VIEWED,
+		ANALYTICS_EVENTS.WALLET_CONNECT_STARTED,
+		ANALYTICS_EVENTS.WALLET_CONNECT_SUCCEEDED,
+		ANALYTICS_EVENTS.AGENT_CREATED,
+	],
+	agentLaunch: [
+		ANALYTICS_EVENTS.PLAN_VIEWED,
+		ANALYTICS_EVENTS.PLAN_EDITED,
+		ANALYTICS_EVENTS.WALLET_FUNDED,
+		ANALYTICS_EVENTS.LAUNCH_CONFIRM_OPENED,
+		ANALYTICS_EVENTS.LAUNCH_SUBMITTED,
+		ANALYTICS_EVENTS.LAUNCH_SUCCEEDED,
+	],
+	// Creator setup: onboarding, price, payout wallet.
+	creator: [
+		ANALYTICS_EVENTS.CREATOR_ONBOARDING_STARTED,
+		ANALYTICS_EVENTS.CREATOR_PRICE_SET,
+		ANALYTICS_EVENTS.CREATOR_PAYOUT_CONFIGURED,
+		ANALYTICS_EVENTS.CREATOR_FIRST_SALE,
+	],
+	// A paywall prompt at a free-lane limit, through pay per use, to the finished action.
+	upgrade: [
+		ANALYTICS_EVENTS.UPGRADE_GATE_SHOWN,
+		ANALYTICS_EVENTS.UPGRADE_PAY_PER_USE_CLICKED,
+		ANALYTICS_EVENTS.UPGRADE_CONVERTED,
+	],
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PostHog plumbing
+// ─────────────────────────────────────────────────────────────────────────────
+
+function ph() {
+	if (typeof window === 'undefined') return null;
+	if (window.__posthog_blocked) return null;
+	const p = window.posthog;
+	if (!p || typeof p.capture !== 'function') return null;
+	return p;
+}
+
+const _isDev =
+	typeof import.meta !== 'undefined' && import.meta.env ? Boolean(import.meta.env.DEV) : false;
+
+let _lastDistinctId = null;
+
+/**
+ * Tie subsequent events to a stable user.
+ * @param {{ id: string, username?: string, display_name?: string, created_at?: string }} user
+ */
+export function identifyUser(user) {
+	if (!user?.id) return;
+	const p = ph();
+	if (!p || typeof p.identify !== 'function') return;
+	// Avoid re-identifying on every getMe() call (most pages call it on load).
+	if (_lastDistinctId === user.id) return;
+	_lastDistinctId = user.id;
+	try {
+		// Opaque user id only. Never send an email address, and never use a
+		// username or display name that is itself an email.
+		const safe = (v) => (typeof v === 'string' && v && !v.includes('@') ? v : undefined);
+		p.identify(String(user.id), {
+			username: safe(user.username),
+			name: safe(user.display_name) || safe(user.username),
+			created_at: user.created_at || undefined,
+		});
+	} catch {
+		/* swallow — analytics must never break the app */
+	}
+}
+
+/** Wipe the cookie-stored distinct_id so the next visit isn't tied to the user. */
+export function resetIdentity() {
+	_lastDistinctId = null;
+	const p = ph();
+	if (!p || typeof p.reset !== 'function') return;
+	try {
+		p.reset();
+	} catch {
+		/* swallow */
+	}
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// track() — the validating facade every call site uses
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Capture a product-meaningful event. Reserve for actions in the catalog above —
+ * most behaviour is already auto-captured. Unknown event names are rejected so
+ * the taxonomy can't silently drift; in dev the rejection is logged.
+ *
+ * @param {string} event — must be a value from ANALYTICS_EVENTS.
+ * @param {Record<string, any>} [props]
+ * @returns {boolean} whether the event was accepted + sent.
+ */
+export function track(event, props = {}) {
+	if (!_eventValues.has(event)) {
+		if (_isDev && typeof console !== 'undefined') {
+			console.warn(
+				`[analytics] rejected unknown event "${event}" — add it to ANALYTICS_EVENTS in src/analytics.js`,
+			);
+		}
+		return false;
+	}
+	const p = ph();
+	if (!p) return false;
+	try {
+		p.capture(event, sanitizeProps(props));
+		return true;
+	} catch {
+		/* swallow — analytics must never break the app */
+		return false;
+	}
+}
+
+/**
+ * Track one step of a named conversion funnel. Stamps the event with
+ * `funnel` + `funnel_step` (1-based) so funnel insights align in PostHog.
+ *
+ * @param {keyof typeof FUNNELS} funnel
+ * @param {string} event — must belong to FUNNELS[funnel].
+ * @param {Record<string, any>} [props]
+ * @returns {boolean}
+ */
+export function trackFunnelStep(funnel, event, props = {}) {
+	const steps = FUNNELS[funnel];
+	if (!steps) {
+		if (_isDev && typeof console !== 'undefined') {
+			console.warn(`[analytics] unknown funnel "${funnel}"`);
+		}
+		return false;
+	}
+	const idx = steps.indexOf(event);
+	if (idx < 0) {
+		if (_isDev && typeof console !== 'undefined') {
+			console.warn(`[analytics] event "${event}" is not a step of funnel "${funnel}"`);
+		}
+		return false;
+	}
+	return track(event, { ...props, funnel, funnel_step: idx + 1 });
+}
+
+/**
+ * Capture a handled error at a boundary (network, user input, parse) with
+ * enough context to triage without leaking internals. Errors are non-fatal to
+ * the app — this is observability, not control flow.
+ *
+ * @param {string} context — where it happened, e.g. 'share_card.generate'.
+ * @param {unknown} err — the caught error / value.
+ * @param {Record<string, any>} [extra] — additional safe context.
+ */
+export function trackError(context, err, extra = {}) {
+	const message =
+		err instanceof Error ? err.message : typeof err === 'string' ? err : String(err ?? 'unknown');
+	const code = err && typeof err === 'object' ? err.code : undefined;
+	const status = err && typeof err === 'object' ? err.status : undefined;
+	return track(ANALYTICS_EVENTS.ERROR_OCCURRED, {
+		context,
+		message: String(message).slice(0, 300),
+		...(code != null ? { code: String(code) } : {}),
+		...(status != null ? { status: Number(status) } : {}),
+		...extra,
+	});
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Truncate a wallet address for analytics props so a raw public key never lands
+ * in an event payload: "FeMb…Jpump".
+ * @param {string} addr
+ * @returns {string}
+ */
+export { shortWallet };
+
+// Defensive: strip obvious full-length wallet/PII shapes from props so a careless
+// call site can't leak a raw address. Values are kept otherwise as-is.
+const _BASE58_WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const _EVM_ADDRESS = /^0x[a-fA-F0-9]{40}$/;
+function sanitizeProps(props) {
+	if (!props || typeof props !== 'object') return {};
+	const out = {};
+	for (const [k, v] of Object.entries(props)) {
+		if (v == null) continue;
+		if (typeof v === 'string' && (_BASE58_WALLET.test(v) || _EVM_ADDRESS.test(v))) {
+			out[k] = shortWallet(v);
+		} else {
+			out[k] = v;
+		}
+	}
+	return out;
+}
