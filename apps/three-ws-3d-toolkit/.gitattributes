@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+# Binary assets
+*.glb binary
+*.bin binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.gif binary
+*.mp4 binary
+# Test models are byte-exact inputs (some are binary STL/PLY); never convert line endings
+test/fixtures/** -text
+
+# Language stats: count the server, renderer and scripts, not generated files, test inputs or docs
+package-lock.json linguist-generated
+test/fixtures/** linguist-vendored
+test/pages/** linguist-vendored
+test/vendor/** linguist-vendored
+bench/** linguist-documentation
+docs/** linguist-documentation
+listings/** linguist-documentation
+demo/** linguist-documentation
