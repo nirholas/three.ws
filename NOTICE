@@ -1,0 +1,75 @@
+three.ws
+Copyright 2026 nirholas
+
+This product includes software developed as part of the three.ws project
+(https://github.com/threews/three.ws).
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file in the
+root of this repository for the full terms. Folders with their own LICENSE
+file use that licence instead.
+
+Vendored and derived third-party code keeps its own license and attribution.
+Those notices live alongside the code they cover:
+
+  public/avatars/CREDITS.md           test models
+  satellites/vision-assistant/NOTICE  derived from Convai Vision Assistant
+                                      for the web (Apache-2.0)
+  satellites/threews-cli/NOTICE       derived from Convai CLI (Apache-2.0)
+  satellites/agent-evals/NOTICE       derived from Convai Evals (Apache-2.0)
+  satellites/oracle-desk/web/fonts/OFL.txt
+                                      fonts (SIL Open Font License 1.1)
+
+three-gltf-viewer (https://github.com/donmccurdy/three-gltf-viewer), MIT
+License, Copyright (c) 2017 Don McCurdy, and Sonar
+(https://github.com/nirholas/sonar.cool), MIT License, Copyright (c) 2026
+Emanuel Perez. Full texts in packages/agent-3d/NOTICE:
+
+  packages/agent-3d/                  the 3D viewer and the hand-wave sensing
+
+Modly (https://github.com/lightningpixel/modly), MIT License,
+Copyright (c) 2026 Lightning Pixel:
+
+  apps/forge-desktop/LICENSE          fork of the Modly desktop app
+  integrations/modly/tests/host/      copy of Modly's BaseGenerator for tests
+
+fal-ai-community skills (https://github.com/fal-ai-community/skills), MIT
+License, Copyright (c) 2026 fal.ai. three.ws adapts four of its skills,
+rewritten to drive three.ws's own tools; each carries the notice in its body:
+
+  .agents/skills/design-a-3d-character/         from character-design
+  .agents/skills/render-a-character-sheet/      from character-sheet
+  .agents/skills/make-a-2d-sprite-pack/         from game-asset-production
+  .agents/skills/build-a-character-select-scene/ from fal-regenerate-3d
+  (and their copies under integrations/)
+
+fal-grok-plugin (https://github.com/fal-ai-community/fal-grok-plugin), MIT
+License, Copyright (c) 2026 fal.ai:
+
+  integrations/grok/three-ws/evals/   eval layout (cases written for three.ws)
+
+The MIT License terms for the works above:
+
+  Permission is hereby granted, free of charge, to any person obtaining a
+  copy of this software and associated documentation files (the "Software"),
+  to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
+agentic-wallet-skills (https://github.com/coinbase/agentic-wallet-skills),
+MIT License, Copyright (c) 2026 Coinbase. Adapted in the wallet and x402
+skills under .agents/skills. Full text:
+.agents/LICENSE-coinbase-agentic-wallet-skills.md
+
+Nothing in this NOTICE modifies the terms of the Apache License, Version 2.0.
