@@ -1,0 +1,7 @@
+{
+  "name": "threejs-craft",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agent skills for three.js: loading and optimizing glTF, PBR lighting, shadows, post-processing and mobile performance.",
+  "license": "Apache-2.0"
+}
