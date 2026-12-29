@@ -1,0 +1,10 @@
+# The web service. Enough to run the tests on any machine, without a GPU. These
+# are the last releases for Python 3.10, which the Docker image uses.
+fastapi==0.162.5
+starlette==1.7.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+httpx==0.27.2
+numpy==2.2.6
+# Decodes untrusted images, so keep it current.
+Pillow==12.3.0
