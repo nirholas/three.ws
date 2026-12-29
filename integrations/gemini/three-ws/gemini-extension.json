@@ -1,0 +1,12 @@
+{
+  "name": "three-ws",
+  "version": "1.0.0",
+  "description": "Free text-to-3D for Gemini CLI: generate textured GLB models and rigged, animation-ready avatars, auto-rig a GLB, render a model so the agent can check it, and search CC0 props and motion clips and Mixamo-licensed rigged characters. Making a model needs a free three.ws account: run /mcp auth three-ws once to sign in.",
+  "contextFileName": "three-ws-context.md",
+  "mcpServers": {
+    "three-ws": {
+      "url": "https://three.ws/api/mcp-studio?auth=oauth",
+      "type": "http"
+    }
+  }
+}
