@@ -1,0 +1,71 @@
+{
+ "recorded": "2026-11-28",
+ "exchanges": [
+  {
+   "path": "/api/forge/mine?limit=2",
+   "status": 200,
+   "body": {
+    "models": [
+     {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "A brass desk lamp with a green glass shade",
+      "prompt": "a brass desk lamp with a green glass shade",
+      "previewImageUrl": "https://three.ws/cdn/forge/example/00000000-0000-4000-8000-000000000001.jpg",
+      "visibility": "unlisted",
+      "exportable": true,
+      "modelUrl": "https://three.ws/m/00000000-0000-4000-8000-000000000001",
+      "createdAt": "2026-11-28T07:22:35.757Z"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "A wooden toy sailboat with a red sail",
+      "prompt": "a wooden toy sailboat with a red sail",
+      "previewImageUrl": "https://three.ws/cdn/forge/example/00000000-0000-4000-8000-000000000002.jpg",
+      "visibility": "unlisted",
+      "exportable": true,
+      "modelUrl": "https://three.ws/m/00000000-0000-4000-8000-000000000002",
+      "createdAt": "2026-11-27T22:25:15.966Z"
+     }
+    ],
+    "nextBefore": "2026-11-27T22:25:15.966Z"
+   }
+  },
+  {
+   "path": "/api/forge/mine?limit=2&before=2026-11-27T22%3A25%3A15.966Z",
+   "status": 200,
+   "body": {
+    "models": [
+     {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "A small ceramic teapot with a bamboo handle",
+      "prompt": "a small ceramic teapot with a bamboo handle",
+      "previewImageUrl": "https://three.ws/cdn/forge/example/00000000-0000-4000-8000-000000000003.jpg",
+      "visibility": "unlisted",
+      "exportable": true,
+      "modelUrl": "https://three.ws/m/00000000-0000-4000-8000-000000000003",
+      "createdAt": "2026-11-27T22:21:50.269Z"
+     },
+     {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "title": "A friendly cartoon astronaut in a white suit",
+      "prompt": "a friendly cartoon astronaut in a white suit",
+      "previewImageUrl": "https://three.ws/cdn/forge/example/00000000-0000-4000-8000-000000000004.jpg",
+      "visibility": "unlisted",
+      "exportable": true,
+      "modelUrl": "https://three.ws/m/00000000-0000-4000-8000-000000000004",
+      "createdAt": "2026-11-27T22:14:38.816Z"
+     }
+    ],
+    "nextBefore": "2026-11-27T22:14:38.816Z"
+   }
+  },
+  {
+   "path": "/api/forge/mine?limit=2",
+   "status": 401,
+   "body": {
+    "error": "unauthorized",
+    "error_description": "Sign in to three.ws to see your models."
+   }
+  }
+ ]
+}
