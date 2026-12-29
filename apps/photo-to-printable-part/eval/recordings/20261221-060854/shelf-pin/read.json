@@ -1,0 +1,198 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "shelf support pin",
+    "purpose": "Shelf support pin that plugs into a 5 mm cabinet hole; the collar stops against the cabinet side and the protruding end carries the shelf.",
+    "overall_mm": {
+      "x": 8.6,
+      "y": 32.4,
+      "z": 8.6
+    },
+    "features": [
+      {
+        "id": "shank",
+        "kind": "cylinder",
+        "description": "Round pin that inserts into the cabinet side hole. Coaxial with the head, on the far side of the collar.",
+        "dimensions": [
+          {
+            "name": "pin_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 512.0,
+              "y1": 368.0,
+              "x2": 512.0,
+              "y2": 432.0
+            },
+            "basis": "given: pin diameter = 5 mm",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 5.0
+          },
+          {
+            "name": "shank_l",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 548.0,
+              "y1": 400.0,
+              "x2": 788.0,
+              "y2": 400.0
+            },
+            "basis": "240 px against 64 px for the 5.0 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.7,
+            "value_mm": 18.8
+          }
+        ],
+        "position": "axis along Y, from the collar toward +Y (into the cabinet); centered on X=0",
+        "fit": "shaft",
+        "mates_with": "5 mm hole in the cabinet side panel"
+      },
+      {
+        "id": "collar",
+        "kind": "lip",
+        "description": "Thin circular flange between shank and head that seats against the cabinet side so the pin cannot push through.",
+        "dimensions": [
+          {
+            "name": "collar_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 535.0,
+              "y1": 328.0,
+              "x2": 535.0,
+              "y2": 478.0
+            },
+            "basis": "150 px against 64 px for the 5.0 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.65,
+            "value_mm": 11.7
+          },
+          {
+            "name": "collar_t",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 522.0,
+              "y1": 400.0,
+              "x2": 548.0,
+              "y2": 400.0
+            },
+            "basis": "26 px against 64 px for the 5.0 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.55,
+            "value_mm": 2.0
+          }
+        ],
+        "position": "concentric with the pin axis, between head and shank",
+        "fit": "none",
+        "mates_with": "bears on the inside face of the cabinet side"
+      },
+      {
+        "id": "head",
+        "kind": "cylinder",
+        "description": "Larger round portion the shelf rests on, on the near side of the collar. End is a plain flat face with a slight edge radius.",
+        "dimensions": [
+          {
+            "name": "head_d",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 400.0,
+              "y1": 355.0,
+              "x2": 400.0,
+              "y2": 455.0
+            },
+            "basis": "100 px against 64 px for the 5.0 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.7,
+            "value_mm": 7.8
+          },
+          {
+            "name": "head_l",
+            "visibility": "across",
+            "span": {
+              "photo": 2,
+              "x1": 236.0,
+              "y1": 405.0,
+              "x2": 522.0,
+              "y2": 405.0
+            },
+            "basis": "286 px against 64 px for the 5.0 mm pin diameter, photo 2",
+            "source": "derived",
+            "confidence": 0.65,
+            "value_mm": 22.3
+          },
+          {
+            "name": "end_fillet_r",
+            "visibility": "foreshortened",
+            "span": null,
+            "basis": "small edge break visible on the head end face in photo 1; typical 0.4 mm print fillet",
+            "source": "assumed",
+            "confidence": 0.3,
+            "value_mm": 0.4
+          }
+        ],
+        "position": "axis along Y, from the collar toward -Y (into the cabinet interior); centered on X=0, lowest point at Z=0",
+        "fit": "slide",
+        "mates_with": "underside of the shelf"
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the pin axis (Y)",
+      "mirror across X=0",
+      "mirror across Z = head_d/2"
+    ],
+    "load_axis": "z",
+    "load_note": "The shelf bears down on the head, so the pin is loaded in shear and bending at the collar where it enters the cabinet hole.",
+    "stress_axes": [
+      "y",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 248.0,
+          "top": 338.0,
+          "right": 742.0,
+          "bottom": 728.0
+        },
+        "azimuth_deg": 215.0,
+        "elevation_deg": 28.0
+      },
+      {
+        "photo": 2,
+        "part_box": {
+          "left": 230.0,
+          "top": 325.0,
+          "right": 795.0,
+          "bottom": 482.0
+        },
+        "azimuth_deg": 90.0,
+        "elevation_deg": 0.0
+      }
+    ],
+    "questions": [
+      "Which end is the 5 mm pin \u2014 the smaller section or the larger head? I took the smaller section past the collar as the 5 mm shank that enters the cabinet hole.",
+      "Is the head a plain cylinder, or does it have flats so the shelf sits on a flat? Photo 1 reads as a round head; please confirm.",
+      "How long should the shank be for your cabinet side thickness? I scaled about 19 mm from the photo.",
+      "Collar diameter and thickness are scaled from a small feature in photo 2 \u2014 please check them with calipers.",
+      "Does the shelf rest on top of the head, or does the head plug into a hole in the shelf edge?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3936,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1178,
+    "reasoning_tokens": 5157,
+    "cost_usd": 0.048258,
+    "cost_source": "api",
+    "seconds": 109.20607571100118,
+    "note": ""
+  }
+}
