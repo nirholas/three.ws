@@ -1,0 +1,21 @@
+{
+	"name": "coinbase-checkout-agent",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "A 3D agent that creates a Coinbase Business checkout link in the middle of a conversation. Zero dependencies, Coinbase sandbox by default.",
+	"scripts": {
+		"start": "node --env-file-if-exists=.env src/index.js",
+		"check": "node --env-file-if-exists=.env src/check.js",
+		"test": "node --test \"test/**/*.test.mjs\""
+	},
+	"license": "Apache-2.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/nirholas/three.ws.git",
+		"directory": "examples/coinbase-checkout-agent"
+	},
+	"engines": {
+		"node": ">=22.9"
+	}
+}
