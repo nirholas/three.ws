@@ -1,0 +1,257 @@
+<p align="center">
+  <a href="https://three.ws"><img src="https://three.ws/three-ws-mcp-icon.svg" width="72" height="72" alt="three.ws" /></a>
+</p>
+
+<h1 align="center">@three-ws/agent-vitals</h1>
+
+<p align="center"><strong>Your agent says it is healthy. Is it still doing its job?</strong></p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@three-ws/agent-vitals"><img alt="npm" src="https://img.shields.io/npm/v/@three-ws/agent-vitals?logo=npm&color=cb3837"></a>
+  <a href="https://www.npmjs.com/package/@three-ws/agent-vitals"><img alt="downloads" src="https://img.shields.io/npm/dm/@three-ws/agent-vitals?color=cb3837"></a>
+  <img alt="license" src="https://img.shields.io/npm/l/@three-ws/agent-vitals?color=3b82f6">
+  <img alt="node" src="https://img.shields.io/node/v/@three-ws/agent-vitals?color=339933">
+  <img alt="dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen">
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#the-idea">The idea</a> ·
+  <a href="#api">API</a> ·
+  <a href="#design-rules">Design rules</a> ·
+  <a href="https://three.ws">three.ws</a>
+</p>
+
+`@three-ws/agent-vitals` is a zero-dependency JavaScript library for people who run autonomous agents. It models what an agent needs in order to act as a graph of preconditions, checks them, and tells you the root cause of why it cannot act and the command that fixes it.
+
+---
+
+## Why
+
+An agent can look healthy and still be unable to act. The process is up, the feed is streaming, every
+setting says enabled and every dashboard is green, yet nothing happens, because something further
+down is missing:
+
+- a model ID the provider has retired, so every call answers `404`
+- an API key that has expired
+- a wallet that cannot fund a single action
+
+Liveness checks measure the *process*. Acting requires a chain of preconditions the process knows
+nothing about. This library checks that chain and names the first broken link.
+
+## Install
+
+```bash
+npm i @three-ws/agent-vitals
+```
+
+Zero dependencies. The package declares Node.js `^22.20.0` or `>=24.5.0`, and ships TypeScript types (`src/index.d.ts`). The core is pure JavaScript, so it runs wherever your probes can run.
+
+## Quick start
+
+Declare what your agent *needs* in order to act, and how those needs depend on
+each other. Then ask.
+
+```js
+import { vitals } from '@three-ws/agent-vitals';
+
+const chart = vitals({ agent: 'trader-01' })
+  .vital('deploy-fresh', {
+    describe: 'the running image is the code we think it is',
+    probe: async () => ({
+      ok: (await imageAgeDays()) < 7,
+      detail: `image is ${await imageAgeDays()} days old`,
+    }),
+    remedy: 'gcloud builds submit --config worker/cloudbuild.yaml',
+  })
+  .vital('cognition', {
+    describe: 'the agent can reach a model and get a decision',
+    needs: ['deploy-fresh'],                    // <- a stale image CAUSES this to fail
+    probe: async () => ({ ok: await modelChainAnswers() }),
+    remedy: 'top up the model provider credits',
+  })
+  .vital('solvency', {
+    describe: 'the wallet can fund one action',
+    probe: async () => ({ ok: balance >= perAction, data: { short: perAction - balance } }),
+    remedy: ({ data }) => `send ${data.short.toFixed(4)} SOL to ${wallet}`,
+  })
+  .capability('trade', { needs: ['cognition', 'solvency'] })
+  .capability('exit',  { needs: ['solvency'] });   // exiting needs no model
+
+const verdict = await chart.attest();
+
+verdict.can.trade;        // false
+verdict.can.exit;         // true   <- it can still close its open risk
+verdict.rootCauses[0].id; // 'deploy-fresh'   NOT 'cognition'
+verdict.remedies;         // ['gcloud builds submit --config worker/cloudbuild.yaml']
+```
+
+```
+> console.log(verdict.explain())
+
+trader-01: cannot trade because cognition is blocked, because deploy-fresh is down (image is 16 days old)
+fix: gcloud builds submit --config worker/cloudbuild.yaml
+```
+
+The output is one sentence with the cause, and the command that fixes it.
+
+## The idea
+
+### Health checks report symptoms. This reports causes.
+
+A checklist gives you three red rows and makes a human guess which to chase:
+
+```
+✗ decision queue saturated
+✗ model chain unreachable
+✗ deployment stale
+```
+
+Those are not three problems. They are **one problem and two of its
+consequences**. `agent-vitals` takes `needs` edges between preconditions, walks
+the graph, and returns only the nodes that nothing else explains:
+
+```
+ROOT  deploy-fresh is down: image is 16 days old
+      fix: gcloud builds submit --config worker/cloudbuild.yaml
+      (blocked downstream, not probed: cognition, decision-queue)
+```
+
+### A vital behind a failing dependency is never probed
+
+If `deploy-fresh` is down, probing `cognition` only spends a timeout to
+rediscover something already known, and the slow probes can look like another,
+independent fault. Blocked vitals are marked `blocked` and skipped.
+
+### "I could not tell" is never "it is broken"
+
+An unread balance is not a balance of zero. A probe that throws, times out, or
+returns no verdict is `unknown`, and `unknown` never becomes `down`. A
+capability with an unreadable precondition is `null` (cannot say), not `false`
+(cannot act). One flaky RPC call must not page someone to a healthy fleet.
+
+This rule propagates. Blocking on an *unreadable* dependency yields
+`blockedSeverity: 'unknown'` and leaves the capability `unknown`; only a block
+tracing back to something genuinely `down` makes it `unable`.
+
+### Every failure carries its fix
+
+`remedy` is part of a vital's declaration, and it can be a function that
+receives the probe's own `detail` and `data`. `send 0.0437 SOL to <ADDRESS>`
+is a fix. `solvency: down` is a status page.
+
+### Capabilities are scoped, so partial failure stays partial
+
+`exit` above depends on `solvency` but not `cognition`. When the model chain
+dies, the agent correctly reports that it can still close its open positions.
+Collapsing that into one "agent unhealthy" bit tells an operator their risk is
+stranded when it is not.
+
+## API
+
+The package exports `vitals`, plus the `VitalsChart` and `Verdict` classes and the `DEFAULT_TIMEOUT_MS` constant.
+
+### `vitals(opts?) → VitalsChart`
+
+`{ agent?: string, timeoutMs?: number }`. Default per-probe deadline is 10s.
+
+### `.vital(id, spec) → this`
+
+| field | type | meaning |
+|---|---|---|
+| `probe` | `() => ProbeResult \| Promise<ProbeResult>` | **required.** Return `{ ok, detail?, data? }`, or a bare boolean. |
+| `needs` | `string[]` | Vitals that must be `up` before this one is worth probing. |
+| `describe` | `string` | What being `up` means, in a sentence. |
+| `remedy` | `string \| (ctx) => string` | The fix. The function form receives `{ detail, data }`. |
+| `timeoutMs` | `number` | Overrides the chart default for this probe. |
+
+`ok: true` → `up`. `ok: false` → `down`. Anything else (missing, `null`, a
+throw, a timeout, a non-result value) → `unknown`. A vital that is not probed
+because a dependency is not up is reported as `blocked`.
+
+### `.capability(id, { needs, describe? }) → this`
+
+An action the agent should be able to perform, as an AND over vitals. The
+transitive `needs` closure is included automatically.
+
+### `.attest({ signal? }) → Promise<Verdict>`
+
+Probes layer by layer. Everything at one dependency depth runs concurrently. If `signal` aborts, probes that have not started are reported as `unknown` rather than run.
+Throws at call time on a dependency cycle or an edge to an undeclared vital,
+with the offending names in the message.
+
+### `Verdict`
+
+| member | type | meaning |
+|---|---|---|
+| `can` | `Record<string, boolean \| null>` | Per capability. `true` ready, `false` unable, `null` cannot say. |
+| `healthy` | `boolean` | Every capability is ready. |
+| `rootCauses` | `VitalReport[]` | Deduplicated causes across all failing capabilities, worst first. |
+| `remedies` | `string[]` | Distinct fixes, in the same order. |
+| `vitals` | `VitalReport[]` | Every reading, including `blocked` ones. |
+| `capabilities` | `CapabilityReport[]` | Per capability status, root causes and a one-line `explain`. |
+| `vital(id)` | `VitalReport \| null` | One reading by id. |
+| `explain()` | `string` | The whole verdict as a paragraph, written to be pasted into an incident channel. |
+| `toJSON()` | `object` | Plain and serialisable, answer first. |
+
+A `VitalReport` carries `status`, `detail`, `data`, `remedy`, `needs`,
+`blockedBy`, `blockedSeverity` and `ms`.
+
+## Design rules
+
+These are the invariants. Each one is enforced by a test.
+
+1. **Report causes, never symptoms.** A failing vital with a failing dependency
+   is not a root cause.
+2. **Never probe behind a known failure.** It costs a timeout to learn nothing.
+3. **Unreadable is not failed**, at any depth, including through a chain of
+   blocks.
+4. **A definite failure outranks an unreadable one.** If one precondition is
+   genuinely broken, the agent genuinely cannot act.
+5. **Every failure carries its fix**, with real values in it.
+6. **One cause blocking five capabilities is one work item**, not five.
+7. **Pure core, injected I/O.** Graph building, ordering, cycle detection,
+   blocking and root-cause resolution are synchronous and side-effect free. The
+   whole test suite runs with no network, no clock and no database.
+
+## A note on being wrong
+
+A capability model is a model, and models are wrong. So give your ledger a vote.
+If the graph says `unable` and the agent demonstrably acted five minutes ago,
+the graph is wrong. Compare the verdict with a record of what the agent actually
+did, and report the contradiction instead of hiding it.
+
+## FAQ
+
+### What is the difference between a health check and agent-vitals?
+
+A health check tells you whether a process is alive. `agent-vitals` tells you whether the agent can act, by checking the chain of preconditions (a fresh deployment, a reachable model, a funded wallet) and naming the one cause that explains the rest. Dependent failures are marked `blocked` and are not probed.
+
+### How do I install it and run a first check?
+
+Run `npm i @three-ws/agent-vitals`, then build a chart with `vitals({ agent: 'my-agent' })`, add `.vital(...)` and `.capability(...)` entries and call `await chart.attest()`. The Quick start above is a complete example, and `verdict.explain()` returns the result as a short paragraph.
+
+### Does it need any service, account or dependency?
+
+No. It has no dependencies and makes no network calls of its own. The only I/O is whatever your own `probe` functions do, and the whole test suite runs with no network, clock or database.
+
+### What happens if a probe throws or times out?
+
+The vital becomes `unknown`, not `down`, and a capability that depends on it is `null` (cannot say) rather than `false`. The default per-probe deadline is 10 seconds (`DEFAULT_TIMEOUT_MS`), and you can override it for the chart or for one vital with `timeoutMs`.
+
+### How does it find the root cause?
+
+You declare `needs` edges between vitals. `attest()` probes layer by layer, skips any vital whose dependency is not up, and returns as `rootCauses` only the failing vitals that no other failure explains. Cycles, or a `needs` edge to an undeclared vital, throw when you call `attest()`.
+
+### Can I use it from TypeScript?
+
+Yes. The package exports types from `src/index.d.ts` for the chart, the vital and capability specs, and the verdict.
+
+### Can I serialize the verdict for a dashboard or an alert?
+
+Yes. `verdict.toJSON()` returns plain data with `healthy`, `can`, `capabilities`, `vitals`, `root_causes` and `remedies`. `verdict.explain()` returns text written to be pasted into an incident channel.
+
+## License
+
+Apache-2.0 · [three.ws](https://three.ws)
