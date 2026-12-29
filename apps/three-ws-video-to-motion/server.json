@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nirholas/three-ws-video-to-motion",
+  "title": "three.ws Video to Motion",
+  "description": "Turn a video of a person moving into 3D animation: GLB, BVH, seamless loops, or your own character.",
+  "websiteUrl": "https://github.com/nirholas/three-ws-video-to-motion",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/nirholas/three-ws-video-to-motion/main/assets/logo.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/nirholas/three-ws-video-to-motion",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://motion.three.ws/mcp"
+    }
+  ]
+}
