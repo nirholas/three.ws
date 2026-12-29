@@ -1,0 +1,120 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "M8 spacer washer",
+    "purpose": "Spacer washer under an M8 bolt head",
+    "overall_mm": {
+      "x": 16.0,
+      "y": 16.0,
+      "z": 1.7
+    },
+    "features": [
+      {
+        "id": "washer_body",
+        "kind": "plate",
+        "description": "Flat annular disc, clamped between the M8 bolt head and the workpiece.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 250.0,
+              "y1": 532.0,
+              "x2": 774.0,
+              "y2": 532.0
+            },
+            "basis": "given",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 16.0
+          },
+          {
+            "name": "thickness_t",
+            "visibility": "foreshortened",
+            "span": {
+              "photo": 1,
+              "x1": 512.0,
+              "y1": 754.0,
+              "x2": 512.0,
+              "y2": 783.0
+            },
+            "basis": "front edge band 29 px against 524 px for the 16 mm outer diameter, photo 1; elevation 58 deg from the top-face ellipse (minor axis 444 px / major 524 px), so the upright edge is shortened by cos 58 deg = 0.53, giving 1.7 mm. ISO 7089 M8 thickness is 1.6 mm, within this error.",
+            "source": "derived",
+            "confidence": 0.5,
+            "value_mm": 1.7
+          }
+        ],
+        "position": "centred on X=0 and Y=0, bottom face on the XY plane (Z=0)",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "bolt_hole",
+        "kind": "hole",
+        "description": "Central clearance hole the M8 bolt passes through.",
+        "dimensions": [
+          {
+            "name": "hole_d",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 387.0,
+              "y1": 532.0,
+              "x2": 637.0,
+              "y2": 532.0
+            },
+            "basis": "250 px against 524 px for the 16 mm outer diameter, photo 1. ISO 7089 gives 8.4 mm clearance for M8, which this reading undershoots; see questions.",
+            "source": "derived",
+            "confidence": 0.45,
+            "value_mm": 7.6
+          }
+        ],
+        "position": "on the axis, X=0, Y=0, through the full thickness",
+        "fit": "hole",
+        "mates_with": "M8 bolt"
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the Z axis",
+      "mirror across X=0",
+      "mirror across Y=0"
+    ],
+    "load_axis": "z",
+    "load_note": "Clamped flat in compression between the M8 bolt head and the workpiece; no bending.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 250.0,
+          "top": 310.0,
+          "right": 774.0,
+          "bottom": 783.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 58.0
+      }
+    ],
+    "questions": [
+      "What is the inside diameter? I read about 7.6 mm, but an M8 bolt is 8 mm across and ISO 7089 gives an 8.4 mm clearance hole for an M8 washer of this 16 mm outside diameter.",
+      "What is the thickness? I derive about 1.7 mm after correcting the angled edge; ISO 7089 M8 is 1.6 mm, within my error.",
+      "Are the inner and outer edges square, or is there a chamfer or small radius?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3874,
+    "prompt_image_tokens": 1026,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 722,
+    "reasoning_tokens": 26081,
+    "cost_usd": 0.16889,
+    "cost_source": "api",
+    "seconds": 403.2021171749984,
+    "note": ""
+  }
+}
