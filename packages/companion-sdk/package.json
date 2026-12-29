@@ -1,0 +1,67 @@
+{
+	"name": "@three-ws/companion",
+	"version": "0.1.0",
+	"description": "Client, command line tool and MCP server for the three.ws companion API, with local rules that decide whether a message is worth an interruption.",
+	"keywords": [
+		"three.ws",
+		"companion",
+		"3d-avatar",
+		"notifications",
+		"triage",
+		"sse",
+		"mcp",
+		"imap"
+	],
+	"author": "three.ws <support@three.ws> (https://three.ws)",
+	"license": "Apache-2.0",
+	"homepage": "https://three.ws/companion",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/threews/three.ws.git",
+		"directory": "packages/companion-sdk"
+	},
+	"bugs": {
+		"url": "https://github.com/threews/three.ws/issues"
+	},
+	"private": true,
+	"type": "module",
+	"main": "./src/index.js",
+	"module": "./src/index.js",
+	"exports": {
+		".": "./src/index.js",
+		"./triage": "./src/triage-rules.js",
+		"./stage": "./src/stage.js",
+		"./package.json": "./package.json",
+		"./config": "./src/config.js",
+		"./client": "./src/client.js"
+	},
+	"bin": {
+		"companion": "./src/cli.mjs"
+	},
+	"files": [
+		"src",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=20"
+	},
+	"scripts": {
+		"test": "node --test tests/*.test.js"
+	},
+	"peerDependencies": {
+		"@modelcontextprotocol/sdk": "^1.0.0",
+		"imapflow": "^1.0.0 || ^2.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@modelcontextprotocol/sdk": {
+			"optional": true
+		},
+		"imapflow": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@modelcontextprotocol/sdk": "^1.32.3"
+	}
+}
