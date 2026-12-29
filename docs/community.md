@@ -7,7 +7,7 @@ three.ws is built in the open and the conversation happens in public. Pick the r
 | Channel | Best for | Link |
 |---|---|---|
 | **GitHub Discussions** | Design questions, feature ideas, showing off what you built, anything worth keeping searchable | [github.com/threews/three.ws/discussions](https://github.com/threews/three.ws/discussions) |
-| **Telegram community** | Real-time chat, quick help, "is this thing on?" | [t.me/three_ws_community](https://t.me/three_ws_community) |
+| **Telegram community** | Real-time chat, quick help, "is this thing on?" | [t.me/three_ws](https://t.me/three_ws) |
 | **three.ws user group on IBM Community** | Enterprise and integration discussion in an independent user group hosted on IBM Community | [community.ibm.com group](https://community.ibm.com/community/user/groups/community-home?communitykey=e71510cc-d953-408f-9a1c-019f5c0a7016) |
 | **Release channel** | Every user-visible change, pushed automatically on deploy | [t.me/three_ws](https://t.me/three_ws) and [/changelog](https://three.ws/changelog) |
 | **Issues** | Bugs and concrete feature requests | [github.com/threews/three.ws/issues](https://github.com/threews/three.ws/issues) |
