@@ -1,0 +1,82 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "authored",
+  "note": "Authored by hand as a stand-in for Grok (no xAI key was available); see eval/README.md.",
+  "response": {
+    "name": "6304 bearing bushing",
+    "purpose": "A printed bushing the same size as this bearing.",
+    "overall_mm": {
+      "x": 52.0,
+      "y": 52.0,
+      "z": 15.0
+    },
+    "features": [
+      {
+        "id": "outer_ring",
+        "kind": "cylinder",
+        "description": "Outer ring; it presses into a housing.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "value_mm": 52.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "width",
+            "value_mm": 15.0,
+            "source": "assumed",
+            "confidence": 0.5,
+            "basis": "6304 per ISO 15; both photos are face-on, so the width is not visible"
+          }
+        ],
+        "position": "centred, from Z=0 up",
+        "fit": "shaft",
+        "mates_with": "52 mm housing"
+      },
+      {
+        "id": "bore",
+        "kind": "hole",
+        "description": "Bore for the shaft.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "value_mm": 17.8,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "0.34 x the 52 mm OD in both photos. ISO 15 gives 20 mm for a 6304, but the photos show a smaller bore."
+          }
+        ],
+        "position": "centre, through",
+        "fit": "hole",
+        "mates_with": "shaft"
+      }
+    ],
+    "symmetry": [
+      "rotational about Z",
+      "mirror across Z = 7.5"
+    ],
+    "load_axis": "none",
+    "load_note": "Radial load from the shaft.",
+    "stress_axes": [],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0,
+        "elevation_deg": 90
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 0,
+        "elevation_deg": -90
+      }
+    ],
+    "questions": [
+      "The bore measures about 17.8 mm from the photos, but a 6304 has a 20 mm bore. Which is right?",
+      "Both photos are face-on: is the width 15 mm, as for a standard 6304?"
+    ]
+  },
+  "usage": {}
+}
