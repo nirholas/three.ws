@@ -1,0 +1,8 @@
+# The service only. Each stage has its own list in requirements.d.
+fastapi==0.168.1
+# Named so it is not downgraded: releases before 0.49.1 are slow to parse a
+# crafted Range header, which GET /files accepts.
+starlette==1.10.0
+uvicorn[standard]==0.57.0
+pydantic==2.14.4
+httpx==0.27.2
