@@ -1,0 +1,222 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Slotted DIN rail section",
+    "purpose": "A 100 mm printed section of this TS35 slotted top-hat DIN rail, to clip on one module and screw to a panel.",
+    "overall_mm": {
+      "x": 100.0,
+      "y": 35.0,
+      "z": 7.5
+    },
+    "features": [
+      {
+        "id": "rail_profile",
+        "kind": "other",
+        "description": "Extruded top-hat (omega) DIN-rail profile: two bottom flanges resting on the panel, vertical side walls, and a raised flat web. Symmetric about Y=0. Outer envelope matches the rail so a module clips on; printed in PETG.",
+        "dimensions": [
+          {
+            "name": "section_l",
+            "visibility": "unstated",
+            "span": null,
+            "basis": "given: a 100 mm long printed section",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 100.0
+          },
+          {
+            "name": "rail_w",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 700.0,
+              "y1": 353.0,
+              "x2": 700.0,
+              "y2": 497.0
+            },
+            "basis": "given: rail width = 35 mm (144 px across the rail, photo 1)",
+            "source": "measured",
+            "confidence": 1.0,
+            "value_mm": 35.0
+          },
+          {
+            "name": "rail_h",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "assumed EN 60715 TH35-7.5 low top-hat; the overhead photo hides the height, so it could instead be the 15 mm deep rail",
+            "source": "assumed",
+            "confidence": 0.4,
+            "value_mm": 7.5
+          },
+          {
+            "name": "sheet_t",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "assumed typical 1.0 mm sheet for a TH35-7.5 rail; the edge thickness is not measurable from above",
+            "source": "assumed",
+            "confidence": 0.35,
+            "value_mm": 1.0
+          },
+          {
+            "name": "flange_w",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 700.0,
+              "y1": 353.0,
+              "x2": 700.0,
+              "y2": 373.0
+            },
+            "basis": "20 px against 144 px for the 35 mm width, photo 1 (outer edge to the side-wall line, each side)",
+            "source": "derived",
+            "confidence": 0.5,
+            "value_mm": 4.9
+          },
+          {
+            "name": "hat_w",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 700.0,
+              "y1": 373.0,
+              "x2": 700.0,
+              "y2": 477.0
+            },
+            "basis": "35 - 2 x flange_w 4.9; the two side-wall lines measure 104 px apart against 144 px for the 35 mm width (=25.3 mm), photo 1, taken as 25.2 to sum to the 35 mm width",
+            "source": "derived",
+            "confidence": 0.45,
+            "value_mm": 25.2
+          }
+        ],
+        "position": "Extruded along X from -50 to +50, centred on X=0 and Y=0; flanges sit on Z=0 and the hat rises to Z=rail_h. Side walls at Y=+/- hat_w/2.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "mounting_slots",
+        "kind": "slot",
+        "description": "Oblong (stadium) through-slots punched along the web centreline, for screwing the rail to a panel. On the photographed rail they repeat at a regular pitch; the 100 mm section keeps that pitch, centred symmetrically.",
+        "dimensions": [
+          {
+            "name": "slot_l",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 733.0,
+              "y1": 425.0,
+              "x2": 807.0,
+              "y2": 425.0
+            },
+            "basis": "74 px against 144 px for the 35 mm width, photo 1",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 18.0
+          },
+          {
+            "name": "slot_w",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 770.0,
+              "y1": 412.0,
+              "x2": 770.0,
+              "y2": 438.0
+            },
+            "basis": "26 px against 144 px for the 35 mm width, photo 1; a common standard slot is 6.2 mm wide, within this measurement's error",
+            "source": "derived",
+            "confidence": 0.6,
+            "value_mm": 6.3
+          },
+          {
+            "name": "slot_pitch_l",
+            "visibility": "across",
+            "span": {
+              "photo": 1,
+              "x1": 718.0,
+              "y1": 425.0,
+              "x2": 821.0,
+              "y2": 425.0
+            },
+            "basis": "103 px between adjacent slot centres against 144 px for the 35 mm width, photo 1; agrees with the common 25 mm pitch",
+            "source": "derived",
+            "confidence": 0.55,
+            "value_mm": 25.0
+          }
+        ],
+        "position": "Through the web, centred on Y=0, long axis along X. Four slots centred at X = -37.5, -12.5, +12.5, +37.5 mm (symmetric about X=0).",
+        "fit": "hole",
+        "mates_with": "panel mounting screw (M5 or M6)"
+      },
+      {
+        "id": "clip_lips",
+        "kind": "lip",
+        "description": "The short downward fold at each top inner edge of the hat that a module's fixed hook and spring clip snap under. Small and seen only edge-on from above, so its size is assumed.",
+        "dimensions": [
+          {
+            "name": "lip_drop_h",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "assumed typical downward clip-lip of about 1.5 mm; not resolvable in the overhead photo",
+            "source": "assumed",
+            "confidence": 0.3,
+            "value_mm": 1.5
+          },
+          {
+            "name": "lip_inset_w",
+            "visibility": "hidden",
+            "span": null,
+            "basis": "assumed ~1 mm inward offset of the lip from the side wall; the top photo shows it only as a soft edge line",
+            "source": "assumed",
+            "confidence": 0.3,
+            "value_mm": 1.0
+          }
+        ],
+        "position": "One each side at Y = +/-(hat_w/2 - lip_inset_w) = +/-11.6 mm, at the top of the hat (Z = rail_h), folding down toward the web.",
+        "fit": "shaft",
+        "mates_with": "DIN module mounting clip (hooks under the lip)"
+      }
+    ],
+    "symmetry": [
+      "mirror across Y=0",
+      "mirror across X=0"
+    ],
+    "load_axis": "z",
+    "load_note": "The module clips onto the two lips and is held against being pulled off normal to the mounting face (Z); the spring clips also pry the lips and side walls inward (Y). Screwed to a panel through the slots, the short section is well supported, so bending along its length (X) is minor. The cross-section is what is stressed, so print PETG with the layers parallel to the YZ plane (rail standing on its end): FDM is weakest across its layers, and a flat print would run the layer lines straight across the lips.",
+    "stress_axes": [
+      "y",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "part_box": {
+          "left": 27.0,
+          "top": 353.0,
+          "right": 1509.0,
+          "bottom": 497.0
+        },
+        "azimuth_deg": 0.0,
+        "elevation_deg": 90.0
+      }
+    ],
+    "questions": [
+      "What is the rail height, 7.5 mm or 15 mm? The overhead photo hides it, so I assumed the low 7.5 mm top-hat (EN 60715 TH35-7.5).",
+      "What is the sheet thickness? I assumed 1.0 mm. Do you want the print as a thin shell, or a solid profile with the same outer clip shape but thicker walls? 1 mm walls are marginal in PETG.",
+      "Please confirm the slots with a caliper: I derive about 18 mm long by 6.3 mm wide at a 25 mm pitch (a common standard is 18 x 6.2 at 25 mm). Which screw, M5 or M6, fixes the rail to the panel?",
+      "The flange-to-hat split and the small downward clip-lip are only soft edge lines from above (I estimate a 4.9 mm flange each side, a 25.2 mm hat, and a 1.5 mm lip drop). Can you measure the end profile or send an end-on photo so the module snaps on correctly?",
+      "I placed four slots symmetric at X = -37.5, -12.5, +12.5, +37.5 mm, which leaves only about 3.5 mm of web past the outer slots. Do you want that phasing, or fewer slots (for example two near the ends) with more material at the ends?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3879,
+    "prompt_image_tokens": 1346,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1869,
+    "reasoning_tokens": 37848,
+    "cost_usd": 0.24702400000000002,
+    "cost_source": "api",
+    "seconds": 466.2241296259999,
+    "note": ""
+  }
+}
