@@ -1,7 +1,7 @@
 {
   "name": "glb-diff",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Structural diff for glTF and GLB models with rename detection, severity levels and a CI-ready CLI.",
   "plugins": [

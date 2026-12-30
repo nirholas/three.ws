@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=22 <25"
   },
-  "author": "nirholas",
+  "author": "three.ws",
   "license": "MIT",
   "main": "./dist/index.js",
   "files": [

@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/activity-mcp",
 	"description": "three.ws live discovery surface from any AI agent — trending agents and coins, and the site-wide activity ticker. Read-only over the live public API. No key, no signer, no payment.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

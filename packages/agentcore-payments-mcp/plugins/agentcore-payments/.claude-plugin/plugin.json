@@ -3,7 +3,7 @@
   "version": "0.1.6",
   "description": "MCP server for budgeted agent payment sessions: quote and pay x402 endpoints under spend limits and URL allowlists.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/agentcore-payments-mcp",
   "homepage": "https://nirholas.github.io/agentcore-payments-mcp/",

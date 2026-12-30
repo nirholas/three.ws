@@ -337,7 +337,7 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To
 
 ## License and credits
 
-[Apache-2.0](LICENSE), Copyright (c) 2026 nirholas ([@nirholas](https://github.com/nirholas)). Portions of
+[Apache-2.0](LICENSE), Copyright (c) 2026 three.ws. Portions of
 `forge_bot/xchat/` derive from `xdevplatform/xchat-agent-skeleton` and follow `xdevplatform/xchat-grokbot-helper`,
 both MIT, Copyright (c) 2026 X Corp.; their MIT notice is kept in [`NOTICE`](NOTICE). The vendored
 `@google/model-viewer` bundle is Apache-2.0 (`forge_bot/web/LICENSE.model-viewer`). See

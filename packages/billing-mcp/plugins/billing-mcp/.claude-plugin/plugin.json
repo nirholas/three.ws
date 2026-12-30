@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Read-only MCP server for three.ws plan quotas, metered usage, invoices, receipts and the platform fee rate.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/billing-mcp",
   "homepage": "https://nirholas.github.io/billing-mcp/",

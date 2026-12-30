@@ -1,7 +1,7 @@
 {
   "name": "assistant-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Generate an embeddable 3D avatar chatbot widget.",
   "plugins": [

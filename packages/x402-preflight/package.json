@@ -44,7 +44,7 @@
     "reliability",
     "three.ws"
   ],
-  "author": "nirholas <support@three.ws>",
+  "author": "three.ws <support@three.ws>",
   "license": "Apache-2.0",
   "homepage": "https://three.ws/preflight",
   "repository": {

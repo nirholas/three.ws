@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Search the free three.ws catalog of CC0 3D props, rigged characters and motion clips and get the code that renders them.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-assets",
   "homepage": "https://nirholas.github.io/three-ws-assets/",

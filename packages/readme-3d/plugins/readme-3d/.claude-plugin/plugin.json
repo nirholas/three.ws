@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "Convert GLB, glTF, OBJ and STL models into ASCII STL blocks that GitHub renders as interactive 3D in markdown.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/readme-3d",
   "homepage": "https://nirholas.github.io/readme-3d/",

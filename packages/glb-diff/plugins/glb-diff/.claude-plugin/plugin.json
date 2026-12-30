@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Structural diff for glTF and GLB models with rename detection, severity levels and a CI-ready CLI.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/glb-diff",
   "homepage": "https://nirholas.github.io/glb-diff/",

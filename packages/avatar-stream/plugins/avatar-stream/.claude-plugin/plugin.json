@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Pack a GLB into a layered A3S stream that renders a skinned avatar from its first slice, then refines over byte-range requests.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/avatar-stream",
   "homepage": "https://nirholas.github.io/avatar-stream/",

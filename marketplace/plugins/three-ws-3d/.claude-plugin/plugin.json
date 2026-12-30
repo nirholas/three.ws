@@ -4,7 +4,7 @@
   "description": "The whole three.ws 3D suite in Claude Code through one hosted MCP server (https://three.ws/mcp/3d): text or photos to textured 3D models and rigged avatars; rigging, motion and posing; parametric CAD parts and 3D-print checks; interactive Anatomy cutaways of machines; AR viewer links and OpenUSD export; Three.js scenes and 360 capture; and renders the agent looks at to check its own work. Runs on a free three.ws account with OAuth sign-in. No tool takes a payment.",
   "version": "2.0.0",
   "author": {
-    "name": "nirholas",
+    "name": "three.ws",
     "url": "https://three.ws"
   },
   "homepage": "https://three.ws/docs/mcp#3d-suite",

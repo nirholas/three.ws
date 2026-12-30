@@ -1,7 +1,7 @@
 {
   "name": "three-ws-portal",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Read any public web page as structure or turn it into a walkable 3D world, over MCP or CLI.",
   "plugins": [

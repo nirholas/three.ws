@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Append-only, signed agent action log over MCP: record what an agent did and audit and verify any trail.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/provenance-mcp",
   "homepage": "https://nirholas.github.io/provenance-mcp/",

@@ -1,7 +1,7 @@
 {
   "name": "three-ws-witness",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Compile a recorded user session into a Playwright spec that stays red until the bug is fixed.",
   "plugins": [

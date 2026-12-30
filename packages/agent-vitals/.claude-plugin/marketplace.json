@@ -1,7 +1,7 @@
 {
   "name": "agent-vitals",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Capability attestation for autonomous agents: model preconditions as a causal graph and get the root blocker and fix.",
   "plugins": [

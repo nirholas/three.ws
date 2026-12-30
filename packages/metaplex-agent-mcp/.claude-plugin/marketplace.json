@@ -1,7 +1,7 @@
 {
   "name": "metaplex-agent-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Mint and register AI agents in the Metaplex Agent Registry on Solana through an MCP server.",
   "plugins": [

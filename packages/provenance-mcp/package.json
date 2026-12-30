@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/provenance-mcp",
 	"description": "The three.ws agent action-provenance log over MCP — append-only, ERC-191-signed, verifiable offline with ecrecover. Record what your agents did and audit the trails of agents you own. Cursor-paginated reads + a signed append to an immutable ledger.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

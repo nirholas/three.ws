@@ -1,7 +1,7 @@
 {
   "name": "push-notifications-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Manage a three.ws notification inbox over MCP: list and mark events, tune delivery preferences, register Web Push devices.",
   "plugins": [

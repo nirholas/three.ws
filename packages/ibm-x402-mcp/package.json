@@ -3,7 +3,7 @@
 	"version": "1.2.0",
 	"description": "x402 pay-per-use MCP server for IBM Granite AI — chat, code, embeddings, analysis, and time-series forecasting. Pay USDC on Solana per call. No IBM Cloud account required.",
 	"type": "module",
-	"author": "nirholas",
+	"author": "three.ws",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"mcpName": "io.github.nirholas/ibm-x402-mcp",

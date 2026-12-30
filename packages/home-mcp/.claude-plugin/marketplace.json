@@ -1,7 +1,7 @@
 {
   "name": "home-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server that gives an assistant safe control of a Home Assistant house, with a gate that refuses anything that opens it.",
   "plugins": [

@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Read any public web page as structure or turn it into a walkable 3D world, over MCP or CLI.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-portal",
   "homepage": "https://nirholas.github.io/three-ws-portal/",

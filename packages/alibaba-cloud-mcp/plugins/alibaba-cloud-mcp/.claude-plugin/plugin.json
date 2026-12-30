@@ -3,7 +3,7 @@
   "version": "0.1.5",
   "description": "MCP server for Alibaba Cloud DashScope: Qwen chat, text embeddings and model listing with your own API key.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/alibaba-cloud-mcp",
   "homepage": "https://nirholas.github.io/alibaba-cloud-mcp/",

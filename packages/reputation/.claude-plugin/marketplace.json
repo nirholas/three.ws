@@ -1,7 +1,7 @@
 {
   "name": "three-ws-reputation",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Read ERC-8004 and Solana agent trust scores, leaderboards and validations with the @three-ws/reputation SDK.",
   "plugins": [

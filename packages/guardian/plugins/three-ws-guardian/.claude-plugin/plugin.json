@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Screen agent input for jailbreaks and harm, moderate content and cap autonomous sends with the Guardian SDK.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-guardian",
   "homepage": "https://nirholas.github.io/three-ws-guardian/",

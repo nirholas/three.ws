@@ -3,7 +3,7 @@
   "version": "0.2.2",
   "description": "Mint and register AI agents in the Metaplex Agent Registry on Solana through an MCP server.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/metaplex-agent-mcp",
   "homepage": "https://nirholas.github.io/metaplex-agent-mcp/",

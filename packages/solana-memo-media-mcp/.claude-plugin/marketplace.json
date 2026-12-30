@@ -1,7 +1,7 @@
 {
   "name": "solana-memo-media-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Solana SPL Memo image viewer for MCP clients.",
   "plugins": [

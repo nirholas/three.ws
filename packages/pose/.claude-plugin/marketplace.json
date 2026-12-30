@@ -1,7 +1,7 @@
 {
   "name": "three-ws-pose",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Map a text prompt to a deterministic named pose seed and Euler joint rotations for rigged 3D avatars.",
   "plugins": [

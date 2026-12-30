@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "Persistent, embeddings-backed memory for agents: remember facts, recall them semantically, walk the entity graph.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/agent-memory",
   "homepage": "https://nirholas.github.io/agent-memory/",

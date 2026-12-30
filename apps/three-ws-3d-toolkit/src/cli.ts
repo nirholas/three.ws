@@ -43,14 +43,14 @@ nothing more will happen here. Press Ctrl+C to quit, then add it to your agent i
 
   Claude Code   claude mcp add threews -- npx -y ${PKG}
   Cursor        .cursor/mcp.json: {"mcpServers":{"threews":{"command":"npx","args":["-y","${PKG}"]}}}
-  Grok Build    grok plugin marketplace add nirholas/three-ws-3d-toolkit
+  Grok Build    grok plugin marketplace add threews/three-ws-3d-toolkit
                 then grok plugin install three-ws-3d-toolkit --trust
 
 Run this once first to download the headless Chromium used for rendering:
 
   npx -y ${PKG} install-browser
 
-More: https://github.com/nirholas/three-ws-3d-toolkit#readme
+More: https://github.com/threews/three-ws-3d-toolkit#readme
 `;
 
 function parse(argv: string[]) {

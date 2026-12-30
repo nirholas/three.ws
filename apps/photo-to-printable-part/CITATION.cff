@@ -9,7 +9,7 @@ abstract: >-
   the photos over review rounds, and exports STEP, STL and 3MF files with a
   printability report.
 authors:
-  - alias: nirholas
+  - name: three.ws
 repository-code: "https://github.com/nirholas/photo-to-printable-part"
 url: "https://github.com/nirholas/photo-to-printable-part"
 license: MIT

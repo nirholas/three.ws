@@ -1,7 +1,7 @@
 {
   "name": "three-ws-assets",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Search the free three.ws catalog of CC0 3D props, rigged characters and motion clips and get the code that renders them.",
   "plugins": [

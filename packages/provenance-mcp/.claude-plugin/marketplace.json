@@ -1,7 +1,7 @@
 {
   "name": "provenance-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Append-only, signed agent action log over MCP: record what an agent did and audit and verify any trail.",
   "plugins": [

@@ -3,7 +3,7 @@
 	"version": "0.2.3",
 	"description": "MCP server for IBM watsonx.ai by three.ws — chat, text generation, embeddings, tokenization, and model discovery with IBM Granite foundation models. Uses your own IBM Cloud credentials.",
 	"type": "module",
-	"author": "nirholas",
+	"author": "three.ws",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"mcpName": "io.github.nirholas/ibm-watsonx",

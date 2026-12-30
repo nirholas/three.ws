@@ -1,7 +1,7 @@
 {
   "name": "brain-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server for the three.ws multi-provider LLM router: list models and run a chat completion on any of them.",
   "plugins": [

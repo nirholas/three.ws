@@ -1,7 +1,7 @@
 {
   "name": "tty-3d",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Render a rigged, animated GLB as ANSI frames in a terminal with a software rasterizer, no GPU needed.",
   "plugins": [

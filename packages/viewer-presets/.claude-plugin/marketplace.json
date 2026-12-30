@@ -1,7 +1,7 @@
 {
   "name": "viewer-presets",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Visual presets library for three.js avatar viewers.",
   "plugins": [

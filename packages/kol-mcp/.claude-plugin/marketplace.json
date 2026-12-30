@@ -1,7 +1,7 @@
 {
   "name": "kol-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Read-only KOL wallet lookup over MCP: a tracked trader's portfolio P&L and its trades on a given mint.",
   "plugins": [

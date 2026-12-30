@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please don't report security problems in public issues. Report them privately through GitHub's
-[private vulnerability reporting](https://github.com/nirholas/three-ws-forge-3d/security/advisories/new).
+[private vulnerability reporting](https://github.com/threews/three-ws-forge-3d/security/advisories/new).
 Include the steps to reproduce the problem and its impact.
 
 ## Scope

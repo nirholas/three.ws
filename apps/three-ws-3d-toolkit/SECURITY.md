@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please don't report security problems in public issues. Report them privately through GitHub's
-[private vulnerability reporting](https://github.com/nirholas/three-ws-3d-toolkit/security/advisories/new).
+[private vulnerability reporting](https://github.com/threews/three-ws-3d-toolkit/security/advisories/new).
 Include the steps to reproduce the problem, the mode you ran (stdio, `--http` or `--remote`) and its impact.
 
 ## Scope

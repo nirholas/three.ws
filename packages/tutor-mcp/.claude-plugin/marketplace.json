@@ -1,7 +1,7 @@
 {
   "name": "ai-tutor-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server that reads a three.ws Pay-As-You-Learn session ledger and closes it for an attested invoice.",
   "plugins": [

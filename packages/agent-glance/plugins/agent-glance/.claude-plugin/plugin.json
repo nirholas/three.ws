@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Render a three.ws agent card in the terminal or as README badge, SVG and embed snippets with the agent-glance CLI.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/agent-glance",
   "homepage": "https://nirholas.github.io/agent-glance/",

@@ -1,7 +1,7 @@
 {
   "name": "three-ws-react",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Embed live three.ws 3D AI agents in a React app with the Agent3D component and its imperative ref handle.",
   "plugins": [

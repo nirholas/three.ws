@@ -7,8 +7,8 @@
     "name": "three.ws",
     "url": "https://three.ws"
   },
-  "homepage": "https://github.com/nirholas/three-ws-3d-toolkit",
-  "repository": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "homepage": "https://github.com/threews/three-ws-3d-toolkit",
+  "repository": "https://github.com/threews/three-ws-3d-toolkit",
   "license": "Apache-2.0",
   "keywords": [
     "three.ws",

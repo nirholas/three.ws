@@ -26,8 +26,8 @@ The plugin has no local code: it is configuration plus Markdown in the Cursor pl
 
 ## Project
 
-- [Source](https://github.com/nirholas/three-ws-cursor-plugin)
-- [Issues](https://github.com/nirholas/three-ws-cursor-plugin/issues)
+- [Source](https://github.com/threews/three-ws-cursor-plugin)
+- [Issues](https://github.com/threews/three-ws-cursor-plugin/issues)
 - [Homepage](https://three.ws/docs/mcp)
 - [three.ws](https://three.ws): the platform this is part of; the plugin is exported from the three.ws monorepo (`integrations/cursor/three-ws`)
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

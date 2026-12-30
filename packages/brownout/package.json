@@ -32,7 +32,7 @@
     "three.ws"
   ],
   "license": "Apache-2.0",
-  "author": "nirholas <support@three.ws>",
+  "author": "three.ws <support@three.ws>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/threews/three.ws.git",

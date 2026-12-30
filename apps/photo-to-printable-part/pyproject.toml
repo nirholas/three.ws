@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Photos of a part and one measurement in; parametric build123d CAD, STEP, STL, 3MF and a printability report out, with Grok"
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "nirholas" }]
+authors = [{ name = "three.ws" }]
 keywords = [
   "3d-printing", "cad", "parametric-cad", "build123d", "image-to-cad", "photo-to-cad",
   "replacement-parts", "reverse-engineering", "stl", "step", "3mf", "printability",

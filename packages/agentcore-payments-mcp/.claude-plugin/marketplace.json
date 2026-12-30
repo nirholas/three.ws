@@ -1,7 +1,7 @@
 {
   "name": "agentcore-payments-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server for budgeted agent payment sessions: quote and pay x402 endpoints under spend limits and URL allowlists.",
   "plugins": [

@@ -2,7 +2,7 @@
 
 > Drop a full augmented-reality studio into any web page. Place any number of 3D models in your real room through the camera, generate new ones from a text prompt, arrange them, then share the scene as a link, a QR code, or a live room. WebXR + Quick Look + Scene Viewer, a free CC0 model library, and an MCP server for agents.
 
-3D-AR-Studio is an open-source repository by nirholas, part of the three.ws ecosystem.
+3D-AR-Studio is an open-source repository by three.ws, part of the three.ws ecosystem.
 
 ## Docs
 

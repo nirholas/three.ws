@@ -9,9 +9,9 @@ abstract: >-
   three.js canvases on a running page.
 type: software
 authors:
-  - alias: nirholas
-repository-code: "https://github.com/nirholas/three-ws-3d-toolkit"
-url: "https://github.com/nirholas/three-ws-3d-toolkit"
+  - name: three.ws
+repository-code: "https://github.com/threews/three-ws-3d-toolkit"
+url: "https://github.com/threews/three-ws-3d-toolkit"
 license: Apache-2.0
 version: 0.1.1
 date-released: "2026-12-20"

@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Score coins and wallets, and read signal feeds and KOL trades with three.ws market intelligence.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/intel-mcp",
   "homepage": "https://nirholas.github.io/intel-mcp/",

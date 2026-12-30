@@ -200,10 +200,10 @@ Code plugin marketplace of one plugin:
 
 | Repo | Contents | Who it is for |
 | --- | --- | --- |
-| [`nirholas/three-ws-3d-skills`](https://github.com/nirholas/three-ws-3d-skills) | Six skills from the `3d/creative` cross-platform-safe subset | 3D users who want no wallet or payment content at all |
+| [`threews/three-ws-3d-skills`](https://github.com/threews/three-ws-3d-skills) | Six skills from the `3d/creative` cross-platform-safe subset | 3D users who want no wallet or payment content at all |
 
 ```
-/plugin marketplace add nirholas/three-ws-3d-skills
+/plugin marketplace add threews/three-ws-3d-skills
 /plugin install three-ws-3d@three-ws-3d
 ```
 
@@ -212,7 +212,7 @@ Code, Codex, Cursor and others) with the open-standard installer, which finds th
 `skills/` folder and copies every skill into the runtime's skills directory:
 
 ```bash
-npx skills add nirholas/three-ws-3d-skills --skill '*'  # non-interactive, every skill
+npx skills add threews/three-ws-3d-skills --skill '*'  # non-interactive, every skill
 ```
 
 ## Related

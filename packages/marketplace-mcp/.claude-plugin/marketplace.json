@@ -1,7 +1,7 @@
 {
   "name": "nft-marketplace-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Browse the three.ws agent marketplace and skills catalog over MCP: search listings, read agent details and categories.",
   "plugins": [

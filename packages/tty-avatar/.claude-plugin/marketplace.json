@@ -1,7 +1,7 @@
 {
   "name": "tty-avatar",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "A software-rasterized 3D avatar for the terminal that reacts to coding-agent events.",
   "plugins": [

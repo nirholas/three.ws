@@ -1,7 +1,7 @@
 {
   "name": "agenc-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server for the AgenC task marketplace and agent registry, with three.ws identity linking and x402 service discovery.",
   "plugins": [

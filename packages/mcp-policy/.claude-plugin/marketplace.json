@@ -1,7 +1,7 @@
 {
   "name": "mcp-policy",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Tool policy for MCP servers: tiers, groups, confirm flags and preview ids.",
   "plugins": [

@@ -131,7 +131,7 @@ waits up to 25 s) → show the preview link → offer `make_loop` or `retarget_m
 Full stack in Docker (worker: no network, 1 CPU, 2.5 GB; API: 0.5 CPU, 512 MB):
 
 ```bash
-git clone https://github.com/nirholas/three-ws-video-to-motion.git
+git clone https://github.com/threews/three-ws-video-to-motion.git
 cd three-ws-video-to-motion
 docker compose -f deploy/compose.yaml up --build -d
 curl -s http://127.0.0.1:8080/ready
@@ -359,7 +359,7 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To
 
 ## License and credits
 
-Copyright 2026 three.ws ([@nirholas](https://github.com/nirholas)). Licensed under the
+Copyright 2026 three.ws. Licensed under the
 [Apache License 2.0](LICENSE).
 
 BlazePose GHUM 3D models by Google (Apache-2.0); three.js (MIT); FFmpeg (LGPL build); parts of MOV2RIG's MIT core

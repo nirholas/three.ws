@@ -1,4 +1,4 @@
-// Copyright 2026 nirholas. Licensed under the Apache License, Version 2.0.
+// Copyright 2026 three.ws. Licensed under the Apache License, Version 2.0.
 // Automation tests for the parts of FThreeWsClient that need no network:
 // the public defaults a project can rely on, and the empty result shapes the
 // callbacks hand back before a request completes. Run from the Session Frontend

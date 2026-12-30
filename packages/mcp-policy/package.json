@@ -17,7 +17,7 @@
 	"engines": {
 		"node": "^22.20.0 || >=24.5.0"
 	},
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws/docs/mcp#tool-policy",
 	"repository": {

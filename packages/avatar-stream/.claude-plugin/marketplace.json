@@ -1,7 +1,7 @@
 {
   "name": "avatar-stream",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Pack a GLB into a layered A3S stream that renders a skinned avatar from its first slice, then refines over byte-range requests.",
   "plugins": [

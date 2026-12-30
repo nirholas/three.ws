@@ -1,7 +1,7 @@
 ---
 name: pump-fun-reactive
 version: 0.1.0
-author: nirholas
+author: three.ws
 description: Drives live avatar movement from the real pump.fun PumpPortal feed.
 trust: any
 ---

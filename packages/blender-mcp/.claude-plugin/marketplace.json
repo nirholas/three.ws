@@ -1,7 +1,7 @@
 {
   "name": "blender-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Headless Blender tools for AI agents: inspect, convert, optimize, render and script 3D files.",
   "plugins": [

@@ -1,7 +1,7 @@
 {
   "name": "ibm-watsonx-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "IBM watsonx.ai over MCP: Granite chat, text generation, embeddings, tokenization, time-series forecasts and model discovery.",
   "plugins": [

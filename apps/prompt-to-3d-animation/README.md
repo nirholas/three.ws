@@ -59,7 +59,7 @@ You need **Node.js 22.13 or later** and an **xAI API key** (`XAI_API_KEY`). Ever
 (see [Cost and speed](#cost-and-speed)).
 
 ```bash
-git clone https://github.com/nirholas/prompt-to-3d-animation.git
+git clone https://github.com/threews/prompt-to-3d-animation.git
 cd prompt-to-3d-animation
 echo "XAI_API_KEY=your-key-here" > .env    # at the root of the repo, not in typescript/
 
@@ -230,7 +230,7 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To
 
 ## License and credits
 
-Copyright 2026 [nirholas](https://github.com/nirholas). Licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 three.ws. Licensed under the [Apache License 2.0](LICENSE).
 
 Built with [three.js](https://threejs.org) (MIT), [MediaPipe](https://ai.google.dev/edge/mediapipe) (Apache-2.0)
 and [Playwright](https://playwright.dev) (Apache-2.0). The test clips come from Wikimedia Commons under CC BY-SA 4.0

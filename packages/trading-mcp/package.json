@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/trading-mcp",
 	"description": "Quote and fill guarded Solana swaps from a three.ws agent wallet over MCP. Per-trade cap, daily budget, price-impact breaker, rug firewall and kill switch run server-side.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

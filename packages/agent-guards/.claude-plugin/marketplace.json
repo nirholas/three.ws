@@ -1,7 +1,7 @@
 {
   "name": "agent-guards",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Spend and trade guardrails for autonomous agents.",
   "plugins": [

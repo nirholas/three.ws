@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Capability attestation for autonomous agents: model preconditions as a causal graph and get the root blocker and fix.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/agent-vitals",
   "homepage": "https://nirholas.github.io/agent-vitals/",

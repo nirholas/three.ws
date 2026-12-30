@@ -1,7 +1,7 @@
 {
   "name": "loom-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Browse, fetch and submit creations in the three.ws Loom community 3D gallery from an agent.",
   "plugins": [

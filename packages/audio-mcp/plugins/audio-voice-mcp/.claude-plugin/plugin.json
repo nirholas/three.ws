@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Text-to-speech, speech-to-text, audio-to-face lipsync and motion-capture clips for 3D agents over the live three.ws API.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/audio-mcp",
   "homepage": "https://github.com/nirholas/audio-mcp",

@@ -1,7 +1,7 @@
 {
   "name": "three-ws-retarget",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Retarget animation clips onto any humanoid GLB, canonicalizing bone names so no rig freezes in a T-pose.",
   "plugins": [

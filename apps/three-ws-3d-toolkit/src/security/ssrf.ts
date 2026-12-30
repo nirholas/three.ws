@@ -239,7 +239,7 @@ function requestOnce(
         method: 'GET',
         lookup: guardedLookup(resolve, trusted),
         headers: {
-          'user-agent': 'three-ws-3d-toolkit (+https://github.com/nirholas/three-ws-3d-toolkit)',
+          'user-agent': 'three-ws-3d-toolkit (+https://github.com/threews/three-ws-3d-toolkit)',
           accept: '*/*',
           'accept-encoding': 'identity',
           ...(opts.headers ?? {}),

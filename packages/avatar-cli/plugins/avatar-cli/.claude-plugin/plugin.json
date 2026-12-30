@@ -3,7 +3,7 @@
   "version": "0.2.3",
   "description": "Scaffold, validate, hash and preview three.ws on-chain avatar manifests from the shell with the three-ws-avatar CLI.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/avatar-cli",
   "homepage": "https://nirholas.github.io/avatar-cli/",

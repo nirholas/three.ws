@@ -8,8 +8,8 @@ abstract: >-
   scripts.
 type: software
 authors:
-  - alias: nirholas
-repository-code: "https://github.com/nirholas/three-ws-3d-studio"
+  - name: three.ws
+repository-code: "https://github.com/threews/three-ws-3d-studio"
 url: "https://three.ws/docs/grok-bot-3d-studio"
 license: Apache-2.0
 version: "1.0.0"

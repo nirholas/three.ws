@@ -3,7 +3,7 @@
   "version": "0.1.3",
   "description": "Spend policies and trade guards for autonomous agents: pre-check a Solana trade or spend against owner-set caps before signing.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/agent-guards",
   "homepage": "https://nirholas.github.io/agent-guards/",

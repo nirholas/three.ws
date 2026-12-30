@@ -1,7 +1,7 @@
 {
   "name": "three-ws-voice",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Speech for 3D avatars: speech to text, text to speech and Audio2Face-3D lipsync visemes through the @three-ws/voice SDK.",
   "plugins": [

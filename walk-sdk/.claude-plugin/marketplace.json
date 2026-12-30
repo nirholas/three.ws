@@ -1,7 +1,7 @@
 {
   "name": "3d-avatar-companion",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Add an animated 3D walking avatar companion and full-page playground to a website with the @three-ws/walk package.",
   "plugins": [

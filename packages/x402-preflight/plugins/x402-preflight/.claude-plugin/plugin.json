@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Check whether an x402 seller can actually settle before signing a payment, using a signed payability attestation.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/x402-preflight",
   "homepage": "https://nirholas.github.io/x402-preflight/",

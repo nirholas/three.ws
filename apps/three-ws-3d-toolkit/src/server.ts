@@ -36,8 +36,8 @@ export interface ServerOptions {
 /** Clients that pass the model structuredContent instead of the text content (see toResult). */
 export const DROPS_TEXT_WITH_STRUCTURED = /claude-code|claude code/i;
 
-export const ICON_URL = 'https://raw.githubusercontent.com/nirholas/three-ws-3d-toolkit/main/assets/logo.png';
-export const SITE_URL = 'https://github.com/nirholas/three-ws-3d-toolkit';
+export const ICON_URL = 'https://raw.githubusercontent.com/threews/three-ws-3d-toolkit/main/assets/logo.png';
+export const SITE_URL = 'https://github.com/threews/three-ws-3d-toolkit';
 /** Keep text results within what every host shows the model (Grok truncates near 20 KB). */
 const MAX_TEXT = 18_000;
 

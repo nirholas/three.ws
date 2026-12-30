@@ -1,7 +1,7 @@
 {
   "name": "image-analysis-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Analyze and describe images from Claude Code through the free-first three.ws vision pipeline.",
   "plugins": [

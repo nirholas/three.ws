@@ -1,7 +1,7 @@
 {
   "name": "herald-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server that lets an agent tell its human something in person through a 3D character on their open browser tab.",
   "plugins": [

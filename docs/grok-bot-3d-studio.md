@@ -13,7 +13,7 @@ A remote MCP server that gives a team's AI assistant a 3D production studio: Gro
 | **Workspace** | the three.ws account the connector signed in as |
 | **Tools** | 12, listed anonymously; every call needs a signed-in workspace |
 | **Payments** | none: no wallet, token, x402 or paid lane anywhere on this server |
-| **Bot templates and skills** | public repo [`nirholas/three-ws-3d-studio`](https://github.com/nirholas/three-ws-3d-studio) |
+| **Bot templates and skills** | public repo [`threews/three-ws-3d-studio`](https://github.com/threews/three-ws-3d-studio) |
 
 ## Connect it
 

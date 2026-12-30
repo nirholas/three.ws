@@ -1,7 +1,7 @@
 {
   "name": "three-ws-assistant",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Embed the three.ws 3D avatar assistant widget with chat and speak modes on any website.",
   "plugins": [

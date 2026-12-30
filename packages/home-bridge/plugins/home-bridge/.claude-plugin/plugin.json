@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Connect an agent to a real Home Assistant instance: live state, gated service calls, a room graph and scene intents.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/home-bridge",
   "homepage": "https://nirholas.github.io/home-bridge/",

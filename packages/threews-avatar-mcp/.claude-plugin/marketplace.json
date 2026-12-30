@@ -1,7 +1,7 @@
 {
   "name": "threews-avatar-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Render a live three.ws 3D avatar inline, get an iframe embed, or fetch avatar metadata from an AI agent.",
   "plugins": [

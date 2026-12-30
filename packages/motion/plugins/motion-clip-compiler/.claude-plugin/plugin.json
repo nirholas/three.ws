@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Compile a prompt or a Motion Score into a full-body humanoid three.js AnimationClip using the @three-ws/motion CLI.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-motion",
   "homepage": "https://nirholas.github.io/three-ws-motion/",

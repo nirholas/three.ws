@@ -8,9 +8,9 @@ abstract: >-
   foot locking with two-bone IK. Served as a remote MCP server and usable as a command line.
 type: software
 authors:
-  - alias: nirholas
-repository-code: "https://github.com/nirholas/three-ws-video-to-motion"
-url: "https://github.com/nirholas/three-ws-video-to-motion"
+  - name: three.ws
+repository-code: "https://github.com/threews/three-ws-video-to-motion"
+url: "https://github.com/threews/three-ws-video-to-motion"
 license: Apache-2.0
 version: "0.1.0"
 date-released: "2026-12-19"

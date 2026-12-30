@@ -7,9 +7,9 @@ abstract: >-
   retargeted onto a humanoid rig, and Grok vision judges the result. Exports animated GLB and BVH.
 type: software
 authors:
-  - alias: nirholas
-repository-code: "https://github.com/nirholas/prompt-to-3d-animation"
-url: "https://github.com/nirholas/prompt-to-3d-animation"
+  - name: three.ws
+repository-code: "https://github.com/threews/prompt-to-3d-animation"
+url: "https://github.com/threews/prompt-to-3d-animation"
 license: Apache-2.0
 date-released: "2026-12-19"
 keywords:

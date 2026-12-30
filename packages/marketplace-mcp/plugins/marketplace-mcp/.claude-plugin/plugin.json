@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Browse the three.ws agent marketplace and skills catalog over MCP: search listings, read agent details and categories.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/nft-marketplace-mcp",
   "homepage": "https://nirholas.github.io/nft-marketplace-mcp/",

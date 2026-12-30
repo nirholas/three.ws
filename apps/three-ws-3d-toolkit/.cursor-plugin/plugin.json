@@ -6,8 +6,8 @@
   "author": {
     "name": "three.ws"
   },
-  "homepage": "https://github.com/nirholas/three-ws-3d-toolkit",
-  "repository": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "homepage": "https://github.com/threews/three-ws-3d-toolkit",
+  "repository": "https://github.com/threews/three-ws-3d-toolkit",
   "license": "Apache-2.0",
   "logo": "assets/logo.svg",
   "keywords": [

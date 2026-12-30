@@ -1,7 +1,7 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/nirholas/three-ws-3d-studio/security/advisories/new
+    url: https://github.com/threews/three-ws-3d-studio/security/advisories/new
     about: Report security problems privately.
   - name: Server reference
     url: https://three.ws/docs/grok-bot-3d-studio

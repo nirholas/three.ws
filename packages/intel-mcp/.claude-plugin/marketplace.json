@@ -1,7 +1,7 @@
 {
   "name": "intel-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Score coins and wallets, and read signal feeds and KOL trades with three.ws market intelligence.",
   "plugins": [

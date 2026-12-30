@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Render a rigged, animated GLB as ANSI frames in a terminal with a software rasterizer, no GPU needed.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/tty-3d",
   "homepage": "https://nirholas.github.io/tty-3d/",

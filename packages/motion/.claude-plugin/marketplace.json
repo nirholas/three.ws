@@ -1,7 +1,7 @@
 {
   "name": "three-ws-motion",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Compile text or a Motion Score into a humanoid three.js AnimationClip with no mocap data or model weights.",
   "plugins": [

@@ -5,12 +5,12 @@
   "description": "Give coding agents eyes and hands for web 3D. An MCP server and plugin that renders, inspects, validates, optimizes and embeds glTF/GLB/OBJ/STL/PLY models, and explains why a three.js canvas is blank.",
   "license": "Apache-2.0",
   "author": "three.ws (https://three.ws)",
-  "homepage": "https://github.com/nirholas/three-ws-3d-toolkit#readme",
+  "homepage": "https://github.com/threews/three-ws-3d-toolkit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nirholas/three-ws-3d-toolkit.git"
+    "url": "git+https://github.com/threews/three-ws-3d-toolkit.git"
   },
-  "bugs": "https://github.com/nirholas/three-ws-3d-toolkit/issues",
+  "bugs": "https://github.com/threews/three-ws-3d-toolkit/issues",
   "keywords": [
     "mcp",
     "model-context-protocol",

@@ -1,7 +1,7 @@
 {
   "name": "three-ws-agents",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Drive the three.ws v1 Agents API from TypeScript: agents, chat, runs, skills, automations, wallet reads and swap quotes.",
   "plugins": [

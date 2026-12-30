@@ -1,7 +1,7 @@
 {
   "name": "home-bridge",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Connect an agent to a real Home Assistant instance: live state, gated service calls, a room graph and scene intents.",
   "plugins": [

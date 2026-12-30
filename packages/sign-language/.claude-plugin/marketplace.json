@@ -1,7 +1,7 @@
 {
   "name": "sign-language",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "ASL clip compiler for 3D avatars.",
   "plugins": [

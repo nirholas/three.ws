@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"description": "Home Assistant voice satellite that streams microphone, speech and pipeline state to a screen showing a 3D agent.",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

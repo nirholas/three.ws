@@ -242,7 +242,7 @@ export async function startHttp(
         description: 'MCP server: render, inspect, validate and optimize glTF models; debug blank three.js canvases.',
         mcp: mcpPath,
         transport: 'streamable-http',
-        source: 'https://github.com/nirholas/three-ws-3d-toolkit',
+        source: 'https://github.com/threews/three-ws-3d-toolkit',
       });
     }
     const dl = /^\/dl\/([\w-]{22})\/([\w.-]{1,100})$/.exec(url.pathname);

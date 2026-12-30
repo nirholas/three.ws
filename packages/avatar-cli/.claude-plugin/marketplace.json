@@ -1,7 +1,7 @@
 {
   "name": "avatar-cli",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "CLI workflow for on-chain avatar manifests.",
   "plugins": [

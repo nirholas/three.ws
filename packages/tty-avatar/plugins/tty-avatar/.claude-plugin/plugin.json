@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Render a live 3D avatar in the terminal and drive its mood and caption from Claude Code hooks.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/tty-avatar",
   "homepage": "https://nirholas.github.io/tty-avatar/",

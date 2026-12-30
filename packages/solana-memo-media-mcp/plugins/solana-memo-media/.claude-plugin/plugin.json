@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Read-only MCP server that extracts and displays validated image data URIs embedded in Solana SPL Memo instructions.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/solana-memo-media-mcp",
   "homepage": "https://nirholas.github.io/solana-memo-media-mcp/",

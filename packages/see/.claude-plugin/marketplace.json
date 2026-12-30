@@ -1,7 +1,7 @@
 {
   "name": "three-ws-see",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Let Claude look at a 3D model: render a GLB from several angles and read the geometry facts.",
   "plugins": [

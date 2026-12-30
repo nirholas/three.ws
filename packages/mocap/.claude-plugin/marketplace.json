@@ -1,7 +1,7 @@
 {
   "name": "three-ws-mocap",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Save, fetch and replay face, pose and hand motion capture clips on three.ws avatars with the @three-ws/mocap SDK.",
   "plugins": [

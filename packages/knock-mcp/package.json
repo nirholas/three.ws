@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/knock-mcp",
 	"description": "Let an agent reach a real person. Read what someone charges for one message, browse every open door, knock, and read the reply. Paid doors are quoted, never auto-paid: this server holds no wallet.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws/knock",
 	"repository": {

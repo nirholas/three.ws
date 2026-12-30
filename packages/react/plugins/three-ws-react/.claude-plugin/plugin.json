@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "description": "Embed live three.ws 3D AI agents in a React app with the Agent3D component and its imperative ref handle.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-react",
   "homepage": "https://nirholas.github.io/three-ws-react/",

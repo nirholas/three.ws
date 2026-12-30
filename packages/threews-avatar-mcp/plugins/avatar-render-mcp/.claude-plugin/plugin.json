@@ -3,7 +3,7 @@
   "version": "0.3.3",
   "description": "Render a live three.ws 3D avatar inline, get an iframe embed, or fetch avatar metadata from an AI agent.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/threews-avatar-mcp",
   "homepage": "https://nirholas.github.io/threews-avatar-mcp/",

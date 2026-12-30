@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please don't report security problems in public issues. Report them privately through GitHub's
-[private vulnerability reporting](https://github.com/nirholas/prompt-to-3d-animation/security/advisories/new). Include the steps to reproduce the problem and
+[private vulnerability reporting](https://github.com/threews/prompt-to-3d-animation/security/advisories/new). Include the steps to reproduce the problem and
 its impact.
 
 ## Scope

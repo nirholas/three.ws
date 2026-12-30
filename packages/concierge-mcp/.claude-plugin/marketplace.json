@@ -1,7 +1,7 @@
 {
   "name": "concierge-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Grounded page Q&A and embed-code generation for the three.ws Concierge widget.",
   "plugins": [

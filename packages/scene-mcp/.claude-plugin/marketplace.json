@@ -1,7 +1,7 @@
 {
   "name": "3d-scene-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Keyless MCP server that turns a sentence into a 3D world.",
   "plugins": [

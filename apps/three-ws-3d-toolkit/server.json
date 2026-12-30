@@ -3,10 +3,10 @@
   "name": "io.github.nirholas/three-ws-3d-toolkit",
   "title": "three.ws 3D Toolkit",
   "description": "Render, inspect, validate and optimize glTF/GLB models, write embeds, debug blank three.js canvases.",
-  "websiteUrl": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "websiteUrl": "https://github.com/threews/three-ws-3d-toolkit",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/nirholas/three-ws-3d-toolkit/main/assets/logo.png",
+      "src": "https://raw.githubusercontent.com/threews/three-ws-3d-toolkit/main/assets/logo.png",
       "mimeType": "image/png",
       "sizes": [
         "512x512"
@@ -14,7 +14,7 @@
     }
   ],
   "repository": {
-    "url": "https://github.com/nirholas/three-ws-3d-toolkit",
+    "url": "https://github.com/threews/three-ws-3d-toolkit",
     "source": "github"
   },
   "version": "0.1.1",

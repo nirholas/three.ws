@@ -1,7 +1,7 @@
 {
   "name": "skill-license",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "On-chain skill license checks for agents.",
   "plugins": [

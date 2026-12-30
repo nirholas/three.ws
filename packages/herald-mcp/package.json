@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/herald-mcp",
 	"description": "Let an AI agent tell its human something in person: a 3D character walks onto the browser tab they have open and says it out loud. Announce a line, report a finished task with the right urgency, or check the rail. Account-scoped over the live three.ws API via a Bearer API key.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws/herald",
 	"repository": {

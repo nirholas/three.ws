@@ -3,7 +3,7 @@
   "version": "0.3.2",
   "description": "Generate or find 3D models, arrange them into a scene and get links that open it in augmented reality on a phone.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/3D-AR-Studio",
   "homepage": "https://nirholas.github.io/3D-AR-Studio/",

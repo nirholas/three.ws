@@ -3,7 +3,7 @@
   "version": "0.1.5",
   "description": "MCP server for the three.ws multi-provider LLM router: list models and run a chat completion on any of them.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/brain-mcp",
   "homepage": "https://nirholas.github.io/brain-mcp/",

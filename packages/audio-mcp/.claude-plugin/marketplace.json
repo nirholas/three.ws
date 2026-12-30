@@ -1,7 +1,7 @@
 {
   "name": "audio-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server giving 3D agents a voice, speech recognition, ARKit lipsync tracks and a motion-capture clip library.",
   "plugins": [

@@ -1,7 +1,7 @@
 {
   "name": "agent-glance",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "CLI and library that put a three.ws agent on any surface with a slot.",
   "plugins": [

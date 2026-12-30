@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/signals-mcp",
 	"description": "Discover, subscribe to, and track three.ws copy-trade signal feeds from any AI agent — a marketplace ranked by past realized results (past results do not predict future ones), a publisher leaderboard from real on-chain performance, and account-scoped subscribe + kill-switch controls over the live API.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

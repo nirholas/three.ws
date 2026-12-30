@@ -69,13 +69,13 @@ claude mcp add threews -- npx -y @three-ws/3d-toolkit@0.1.1   # then start claud
 
 Then ask in plain words, e.g. "render public/models/robot.glb and tell me what's wrong with it" or "my three.js scene at http://localhost:5173 is just black". The local server reads and writes files in your project, opens your dev server, and can audit a whole folder.
 
-To get the four skills and five slash commands too, install the plugin instead (it starts the same local server, so skip `claude mcp add`): `/plugin marketplace add nirholas/three-ws-3d-toolkit`, then `/plugin install three-ws-3d-toolkit@three-ws`. Claude Code shows plugin commands with the plugin's name in front: `/three-ws-3d-toolkit:3d-why-blank`, `/three-ws-3d-toolkit:3d-optimize`, and so on.
+To get the four skills and five slash commands too, install the plugin instead (it starts the same local server, so skip `claude mcp add`): `/plugin marketplace add threews/three-ws-3d-toolkit`, then `/plugin install three-ws-3d-toolkit@three-ws`. Claude Code shows plugin commands with the plugin's name in front: `/three-ws-3d-toolkit:3d-why-blank`, `/three-ws-3d-toolkit:3d-optimize`, and so on.
 
 ### Other hosts
 
 | Host | Install |
 |---|---|
-| **Grok Build** | `grok plugin marketplace add nirholas/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit`. Use `grok-4.3` or newer (`grok -m grok-4.3`, or `/model`): see [Which Grok model](#which-grok-model) |
+| **Grok Build** | `grok plugin marketplace add threews/three-ws-3d-toolkit` then `grok plugin install three-ws-3d-toolkit --trust` and `grok plugin enable three-ws-3d-toolkit`. Use `grok-4.3` or newer (`grok -m grok-4.3`, or `/model`): see [Which Grok model](#which-grok-model) |
 | **Cursor** | Add the MCP server below to `.cursor/mcp.json` and copy `skills/` |
 | **Any MCP client (stdio)** | `{"mcpServers": {"threews": {"command": "npx", "args": ["-y", "@three-ws/3d-toolkit@0.1.1"]}}}` |
 | **Hosted (Grok Bot, web clients)** | Streamable HTTP at `https://3d-toolkit.three.ws/mcp`, e.g. `claude mcp add --transport http threews-hosted https://3d-toolkit.three.ws/mcp` |
@@ -178,7 +178,7 @@ Five Khronos sample models, 2026-12-19, on a 4-core VM with no GPU (one run of `
 
 ## Live agent run
 
-Grok Build 1.0.116 (model `grok-4.20-0309-non-reasoning`, headless `grok -p`), 2026-12-19. The plugin was installed from GitHub with `grok plugin marketplace add nirholas/three-ws-3d-toolkit` and `grok plugin install`, and Grok started the published `@three-ws/3d-toolkit@0.1.0` from npm. The project is a three.js page with no lights and a 16.7 MB GLB (`demo/agent-project.mjs`). The last prompt ran against the hosted server. Recorder: `demo/record-agent.mjs`.
+Grok Build 1.0.116 (model `grok-4.20-0309-non-reasoning`, headless `grok -p`), 2026-12-19. The plugin was installed from GitHub with `grok plugin marketplace add threews/three-ws-3d-toolkit` and `grok plugin install`, and Grok started the published `@three-ws/3d-toolkit@0.1.0` from npm. The project is a three.js page with no lights and a 16.7 MB GLB (`demo/agent-project.mjs`). The last prompt ran against the hosted server. Recorder: `demo/record-agent.mjs`.
 
 | Prompt | What the agent did | Wall time |
 |---|---|---|

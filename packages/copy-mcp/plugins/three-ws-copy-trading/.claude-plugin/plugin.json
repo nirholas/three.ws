@@ -3,7 +3,7 @@
   "version": "0.1.5",
   "description": "Manage three.ws copy-trade follows, sizing and guard rules, the copy-intent inbox and fees owed from Claude Code.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/copy-mcp",
   "homepage": "https://nirholas.github.io/copy-mcp/",

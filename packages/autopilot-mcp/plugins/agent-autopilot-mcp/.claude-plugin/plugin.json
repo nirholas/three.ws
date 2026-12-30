@@ -3,7 +3,7 @@
   "version": "0.2.2",
   "description": "Set autopilot scopes and a daily SOL cap for a three.ws agent, then run the propose, dry-run, execute and undo loop.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/autopilot-mcp",
   "homepage": "https://github.com/nirholas/autopilot-mcp",

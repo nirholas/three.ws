@@ -8,9 +8,9 @@ abstract: >-
   end-to-end encrypted X Chat with a GLB, a turntable video rendered from the mesh, and a printable STL.
 type: software
 authors:
-  - alias: nirholas
-repository-code: "https://github.com/nirholas/three-ws-forge-3d"
-url: "https://github.com/nirholas/three-ws-forge-3d"
+  - name: three.ws
+repository-code: "https://github.com/threews/three-ws-forge-3d"
+url: "https://github.com/threews/three-ws-forge-3d"
 license: Apache-2.0
 version: "0.1.0"
 date-released: "2026-12-19"

@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "Compile English text into a continuous American Sign Language animation clip for 3D avatars, with fingerspelling fallback.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/sign-language",
   "homepage": "https://nirholas.github.io/sign-language/",

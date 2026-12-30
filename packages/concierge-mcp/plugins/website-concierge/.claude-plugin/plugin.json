@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "Ask a grounded question about any web page and generate embed code for a three.ws Concierge chat widget with a 3D avatar.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/concierge-mcp",
   "homepage": "https://nirholas.github.io/concierge-mcp/",

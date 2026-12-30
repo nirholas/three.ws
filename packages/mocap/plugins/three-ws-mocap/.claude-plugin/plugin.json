@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "Save, fetch and replay face, pose and hand motion capture clips on three.ws avatars with the @three-ws/mocap SDK.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-mocap",
   "homepage": "https://nirholas.github.io/three-ws-mocap/",

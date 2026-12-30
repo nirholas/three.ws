@@ -1,7 +1,7 @@
 {
   "name": "autopilot-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server for the three.ws agent autopilot control plane with server-enforced scopes and spend caps.",
   "plugins": [

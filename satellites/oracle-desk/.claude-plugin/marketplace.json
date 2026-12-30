@@ -1,7 +1,7 @@
 {
   "name": "oracle-desk",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Run and operate a self-custody autonomous Solana launch trading desk (paper by default) from Claude Code.",
   "plugins": [

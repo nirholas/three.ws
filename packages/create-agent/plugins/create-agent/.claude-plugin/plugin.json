@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Turn a one-sentence prompt into a rigged, animated 3D agent with a ready-to-open embed page.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/create-agent",
   "homepage": "https://nirholas.github.io/create-agent/",

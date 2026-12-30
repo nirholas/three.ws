@@ -3,7 +3,7 @@
   "version": "0.1.5",
   "description": "Manage a three.ws notification inbox over MCP: list and mark events, tune delivery preferences, register Web Push devices.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/push-notifications-mcp",
   "homepage": "https://nirholas.github.io/push-notifications-mcp/",

@@ -1,7 +1,7 @@
 {
   "name": "x402-preflight",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Check whether an x402 seller can actually settle before signing a payment, using a signed payability attestation.",
   "plugins": [

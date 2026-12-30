@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Render rigged GLB avatars to PNG, animated PNG or terminal output with a pure JavaScript CPU rasterizer.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/three-ws-render",
   "homepage": "https://nirholas.github.io/three-ws-render/",

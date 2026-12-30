@@ -3,7 +3,7 @@
   "version": "0.1.1",
   "description": "Build, validate and lint Spatial MCP artifacts: the open shape for returning an interactive 3D scene as an MCP tool result.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/spatial-mcp",
   "homepage": "https://nirholas.github.io/spatial-mcp/",

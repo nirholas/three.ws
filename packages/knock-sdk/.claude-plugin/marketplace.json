@@ -1,7 +1,7 @@
 {
   "name": "three-ws-knock",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Reach a real person through their priced three.ws door from the CLI or JS, with an explicit confirmation before any spend.",
   "plugins": [

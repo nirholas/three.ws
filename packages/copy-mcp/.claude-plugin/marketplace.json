@@ -1,7 +1,7 @@
 {
   "name": "copy-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Manage three.ws copy-trade follows, sizing and guard rules, the copy-intent inbox and fees owed from Claude Code.",
   "plugins": [

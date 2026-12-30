@@ -1,7 +1,7 @@
 {
   "name": "create-agent",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Turn a one-sentence prompt into a rigged, animated 3D agent with a ready-to-open embed page.",
   "plugins": [

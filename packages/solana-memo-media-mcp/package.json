@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/solana-memo-media-mcp",
 	"description": "Extract, validate, and display image data URIs embedded in Solana SPL Memo instructions. Read-only, local decoding, no key required.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": { "type": "git", "url": "git+https://github.com/threews/three.ws.git", "directory": "packages/solana-memo-media-mcp" },

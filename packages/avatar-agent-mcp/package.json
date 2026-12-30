@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/3D-AI-Agent-Avatar",
 	"description": "3D AI Agent Avatar \u2014 MCP server that spawns a textured GLB avatar, inspects/validates/optimizes any 3D model, gives the agent a Solana wallet + a voice, and reads, buys and collects creator fees on pump.fun. Powered by three.ws.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

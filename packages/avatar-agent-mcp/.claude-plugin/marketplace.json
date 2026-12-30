@@ -1,7 +1,7 @@
 {
   "name": "avatar-agent-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server for 3D avatar sessions and GLB inspection, validation, optimization and rendering.",
   "plugins": [

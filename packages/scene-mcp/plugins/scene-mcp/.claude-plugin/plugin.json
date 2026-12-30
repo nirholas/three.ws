@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "description": "Compose a placed 3D diorama from one sentence, build and export it as a single GLB, and browse saved scenes over MCP.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/3d-scene-mcp",
   "homepage": "https://three.ws/docs/mcp",

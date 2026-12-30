@@ -4,7 +4,7 @@
 	"mcpName": "io.github.nirholas/intel-mcp",
 	"description": "three.ws market intelligence from any AI agent — smart-money scoring, wallet intel, signal feeds, and KOL leaderboards/trades. Read-only over the live public API. No key, no signer, no payment.",
 	"type": "module",
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"license": "Apache-2.0",
 	"homepage": "https://three.ws",
 	"repository": {

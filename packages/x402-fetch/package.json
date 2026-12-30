@@ -43,7 +43,7 @@
 		"agent",
 		"three.ws"
 	],
-	"author": "nirholas <support@three.ws>",
+	"author": "three.ws <support@three.ws>",
 	"homepage": "https://three.ws",
 	"repository": {
 		"type": "git",

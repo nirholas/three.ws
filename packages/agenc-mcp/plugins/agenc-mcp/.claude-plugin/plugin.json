@@ -3,7 +3,7 @@
   "version": "0.1.4",
   "description": "MCP server for the AgenC task marketplace and agent registry, with three.ws identity linking and x402 service discovery.",
   "author": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "repository": "https://github.com/nirholas/agenc-mcp",
   "homepage": "https://nirholas.github.io/agenc-mcp/",

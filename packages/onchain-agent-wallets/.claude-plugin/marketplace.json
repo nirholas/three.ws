@@ -1,7 +1,7 @@
 {
   "name": "onchain-agent-wallets",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "Give an AI agent a capped Solana spending allowance enforced on-chain, with guardrails, x402 payments and a kill switch.",
   "plugins": [

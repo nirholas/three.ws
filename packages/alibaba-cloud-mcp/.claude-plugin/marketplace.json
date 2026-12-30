@@ -1,7 +1,7 @@
 {
   "name": "alibaba-cloud-mcp",
   "owner": {
-    "name": "nirholas"
+    "name": "three.ws"
   },
   "description": "MCP server for Alibaba Cloud DashScope: Qwen chat, text embeddings and model listing with your own API key.",
   "plugins": [
