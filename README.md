@@ -6,6 +6,8 @@ This repository holds the developer side of [three.ws](https://three.ws): SDKs, 
 
 [Website](https://three.ws) · [Docs](https://three.ws/docs) · [Guides](./docs) · [Examples](./examples) · [Discussions](https://github.com/threews/three.ws/discussions) · [Telegram](https://t.me/three_ws)
 
+three.ws is a Google Cloud partner. See our listing in [Google Cloud Partner Finder](https://cloud.google.com/find-a-partner/partner/three).
+
 ## Start here
 
 ### Put a 3D avatar on a page
