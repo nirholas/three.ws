@@ -67,7 +67,8 @@
     "minimatch@>=7.0.0 <11.0.1": "$minimatch",
     "tar@^7": "$tar",
     "@electron/asar": "^4.3.4",
-    "glob@^7": "^14.0.7",
+    "glob@^7": "^15.0.14",
+    "glob@^14": "^15.0.14",
     "semver@^7": "^7.8.6"
   },
   "homepage": "https://three.ws/forge-desktop",

@@ -119,8 +119,8 @@
     "deepmerge": "$deepmerge",
     "bigint-buffer": "$bigint-buffer",
     "minimatch@>=7.0.0 <11.0.1": "$minimatch",
-    "glob@>=9.0.0 <14.0.6": "^14.0.7",
+    "glob@>=9.0.0 <14.0.6": "^15.0.14",
     "test-exclude@^6": "^7.0.2",
-    "minimatch@>=11.0.1 <11.0.10": "^11.0.10"
+    "minimatch@>=11.0.1 <11.0.10": "^11.0.25"
   }
 }
