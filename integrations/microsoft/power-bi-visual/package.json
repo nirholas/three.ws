@@ -42,7 +42,7 @@
   "overrides": {
     "uuid": "^11.1.1",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.10"
+      "minimatch": "^11.0.25"
     },
     "websocket-driver": "^0.8.3"
   }
